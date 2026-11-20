@@ -6,7 +6,7 @@ import { SAMPLE_CAMPAIGN, sampleRules } from '../../domain/samples'
 import { expForLevel } from '../../game-rules/exp'
 import { useMessages } from '../../i18n'
 import { type SheetChange, encodeMessage } from '../../shared/protocol/session'
-import type { CampaignDocument } from '../../shared/schema/campaign'
+import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
 import type { CharacterDocument } from '../../shared/schema/character'
 import { newId } from '../../storage/ids'
 import { Note, Phone, usePack } from '../../ui/stories/board'
@@ -78,7 +78,7 @@ function partyOf(pack: DataPack, seat: Who, mousseUp = false): CharacterDocument
 
 /** A session of the board's campaign with that party in it; when asked, the game master has just started a rest for the seat's character. */
 function sessionOf(pack: DataPack, characters: CharacterDocument[], resting: boolean): HostSession {
-  const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: 2, ...SAMPLE_CAMPAIGN, revision: 1, dataPackVersion: pack.version, rulesHistory: [sampleRules(pack, 2, 2, 4)], characters, encounters: [] }
+  const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, ...SAMPLE_CAMPAIGN, revision: 1, dataPackVersion: pack.version, rulesHistory: [sampleRules(pack, 2, 2, 4)], characters, encounters: [] }
   const session: HostSession = { campaign, revision: 1, requests: [], party: characters.map((character, index) => ({ peer: index === 0 ? YOU : `peer-${index}`, character, present: true })) }
   return resting && characters[0] ? hostStep(session, { on: 'rest', character: characters[0].id }, pack).session : session
 }

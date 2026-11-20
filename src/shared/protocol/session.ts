@@ -32,9 +32,11 @@ import { intent, intentRefusal, playerFight } from './battle.ts'
  *
  * 6: the rules have roles and move groups (decisions 310 and 315), which open
  * moves and item packs: the rules sent with `about`, and the characters made
- * under them, would not read on a device without them.
+ * under them, would not read on a device without them. *
+ * 7: a character carries its play record (decision 328): a device without it
+ * would drop the record from the copies it keeps.
  */
-export const SESSION_VERSION = 6
+export const SESSION_VERSION = 7
 
 /**
  * What a member asks to change of a sheet outside a fight (milestone 7):

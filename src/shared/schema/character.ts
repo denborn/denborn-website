@@ -9,8 +9,8 @@ import { type ReadResult, dataId, documentId, itemStack, readDocument, statSprea
 import { campaignRules, rulesFromVersion1 } from './rules.ts'
 
 export const CHARACTER_KIND = 'denborn.character'
-/** 2 since the rules have roles and move groups (decisions 310 and 315). */
-export const CHARACTER_SCHEMA_VERSION = 2
+/** 2 since the rules have roles and move groups (decisions 310 and 315); 3 since a character keeps its creation date and its time in sessions (decision 328). */
+export const CHARACTER_SCHEMA_VERSION = 3
 
 export const attributePoints = z.object({
   strength: whole(0, 95),
@@ -72,15 +72,32 @@ export const characterDocument = z.object({
   hp: whole(0, 999),
   status: z.enum(['psn', 'tox', 'brn', 'par', 'slp', 'frz']).optional(),
   condition,
+
+  /**
+   * Its play record (decision 328): the day it was created, and the seconds it
+   * spent joined to live sessions. Neither is a change of the character: two
+   * copies that differ only there are alike (src/domain/play-record.ts). A
+   * character made before they were recorded has neither.
+   */
+  createdOn: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  sessionSeconds: whole(0, 999_999_999).optional(),
 })
 
 export type CharacterDocument = z.infer<typeof characterDocument>
 
-/** A character of an older version of the format, brought up to date: its rules, when it carries them, as `rulesFromVersion1` says. */
+/**
+ * A character of an older version of the format, brought up to date: from 1,
+ * its rules, when it carries them, as `rulesFromVersion1` says; from 2,
+ * nothing but the number, its play record being simply not there.
+ */
 export function characterFromOlder(document: object, from: number): unknown {
-  if (from !== 1) return document
+  if (from >= CHARACTER_SCHEMA_VERSION) return document
   const rules = (document as { rules?: unknown }).rules
-  return { ...document, schemaVersion: 2, ...(rules === undefined ? {} : { rules: rulesFromVersion1(rules) }) }
+  const upgraded = from === 1 && rules !== undefined ? { rules: rulesFromVersion1(rules) } : {}
+  return { ...document, schemaVersion: CHARACTER_SCHEMA_VERSION, ...upgraded }
 }
 
 export function readCharacter(input: unknown): ReadResult<CharacterDocument> {

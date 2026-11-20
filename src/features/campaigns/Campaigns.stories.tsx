@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { sampleRules } from '../../domain/samples'
-import type { CampaignDocument } from '../../shared/schema/campaign'
+import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
 import { Note, Phone, usePack } from '../../ui/stories/board'
 import { CampaignEditor, type RuleId } from './CampaignEditor'
 import { CampaignList } from './CampaignList'
@@ -19,7 +19,7 @@ function Editor({ saved }: Args) {
   const [rule, setRule] = useState<RuleId>()
   const [campaign, setCampaign] = useState<CampaignDocument | undefined>(() =>
     saved
-      ? { kind: 'denborn.campaign', schemaVersion: 2, id: 'Hn4wB9cE2yU6sJ5d', revision: 2, dataPackVersion: pack.version, name: 'Les Égarés de Denborn', rulesHistory: [{ ...sampleRules(pack, 2, 2, 4), version: 1 }], characters: [], encounters: [] }
+      ? { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, id: 'Hn4wB9cE2yU6sJ5d', revision: 2, dataPackVersion: pack.version, name: 'Les Égarés de Denborn', rulesHistory: [{ ...sampleRules(pack, 2, 2, 4), version: 1 }], characters: [], encounters: [] }
       : undefined,
   )
   return (
@@ -90,7 +90,7 @@ function Campaigns() {
   const pack = usePack()
   const kept = (id: string, name: string, version: number, species: number): CampaignDocument => ({
     kind: 'denborn.campaign',
-    schemaVersion: 2,
+    schemaVersion: CAMPAIGN_SCHEMA_VERSION,
     id,
     revision: version,
     dataPackVersion: pack.version,
@@ -120,7 +120,7 @@ function Importing({ standing }: { standing: 'new' | 'newer' }) {
   const pack = usePack()
   const made = (version: number, species: number, startingLevel: number): CampaignDocument => ({
     kind: 'denborn.campaign',
-    schemaVersion: 2,
+    schemaVersion: CAMPAIGN_SCHEMA_VERSION,
     id: 'Hn4wB9cE2yU6sJ5d',
     revision: version,
     dataPackVersion: pack.version,

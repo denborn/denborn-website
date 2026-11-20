@@ -1,10 +1,11 @@
 import { ExpBar, ScrollingBlock, ScrollingText } from '../../ui'
-import type { SheetView } from './shown'
+import { type SheetView, dayText, playTime } from './shown'
 
 /**
  * Who it is beyond the top screen (the sheet's second tab): its Ability and
- * what it does, its campaign and the version of the rules it follows, its
- * EXP against the next level, and the points still waiting to be placed.
+ * what it does, its campaign and the version of the rules it follows, the
+ * day it was created and its time in sessions, its EXP against the next
+ * level, and the points still waiting to be placed.
  */
 export function ProfileTab({ pack, character, numbers, language, messages, still }: SheetView & { still: boolean }) {
   const text = messages.sheet
@@ -29,6 +30,15 @@ export function ProfileTab({ pack, character, numbers, language, messages, still
           <dd className="dn-sheet-row__value">
             <ScrollingText text={`${character.campaign.name} · ${text.rulesVersion(character.campaign.rulesVersion)}`} still={still} />
           </dd>
+        </div>
+        {/* Its play record (decision 328); a character made before it was recorded says so. */}
+        <div className="dn-sheet-row">
+          <dt className="dn-sheet-row__name">{text.createdOn}</dt>
+          <dd className="dn-sheet-row__value">{character.createdOn === undefined ? text.notRecorded : dayText(character.createdOn, language)}</dd>
+        </div>
+        <div className="dn-sheet-row">
+          <dt className="dn-sheet-row__name">{text.sessionTime}</dt>
+          <dd className="dn-sheet-row__value">{character.sessionSeconds === undefined ? text.notRecorded : playTime(character.sessionSeconds)}</dd>
         </div>
         <div className="dn-sheet-row dn-sheet-row--exp">
           <dt className="dn-sheet-row__name">{text.exp}</dt>

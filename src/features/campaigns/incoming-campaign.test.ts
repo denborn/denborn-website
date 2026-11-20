@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { newcomer, testPack, testRules } from '../../domain/test-pack'
-import type { CampaignDocument } from '../../shared/schema/campaign'
+import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
 import { campaignFile, characterFile } from '../../storage/files'
 import type { Stored } from '../../storage/library'
 import { readIncomingCampaign } from './incoming-campaign'
 
-const campaign = (changes: Partial<CampaignDocument> = {}): CampaignDocument => ({ kind: 'denborn.campaign', schemaVersion: 2, id: 'campaign-0001', revision: 3, dataPackVersion: 'test-pack', name: 'Night Shift', rulesHistory: [testRules()], characters: [], encounters: [], ...changes })
+const campaign = (changes: Partial<CampaignDocument> = {}): CampaignDocument => ({ kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, id: 'campaign-0001', revision: 3, dataPackVersion: 'test-pack', name: 'Night Shift', rulesHistory: [testRules()], characters: [], encounters: [], ...changes })
 const kept = (document: CampaignDocument): Stored<CampaignDocument> => ({ id: document.id, read: { ok: true, value: document }, raw: JSON.stringify(document) })
 const read = (document: CampaignDocument, here: Stored<CampaignDocument>[] = []) => readIncomingCampaign(campaignFile(document).text, testPack, here)
 

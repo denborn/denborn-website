@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { DataPack } from '../../data/types'
 import { sampleCharacter, sampleRules } from '../../domain/samples'
 import type { Party } from '../../shared/protocol/session'
-import type { CampaignDocument } from '../../shared/schema/campaign'
+import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
 import type { CharacterDocument } from '../../shared/schema/character'
 import { Note, Phone, usePack } from '../../ui/stories/board'
 import { sampleFord, sampleQuarry } from '../encounters/samples'
@@ -32,7 +32,7 @@ function heroes(pack: DataPack): CharacterDocument[] {
 
 function campaign(pack: DataPack, characters: CharacterDocument[] = []): CampaignDocument {
   const rules = { ...sampleRules(pack, 2, 2, 4), version: 1 }
-  return { kind: 'denborn.campaign', schemaVersion: 2, ...CAMPAIGN, revision: 4, dataPackVersion: pack.version, rulesHistory: [rules], characters, encounters: [sampleQuarry(pack, rules), sampleFord(pack, rules)] }
+  return { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, ...CAMPAIGN, revision: 4, dataPackVersion: pack.version, rulesHistory: [rules], characters, encounters: [sampleQuarry(pack, rules), sampleFord(pack, rules)] }
 }
 
 interface HostArgs {

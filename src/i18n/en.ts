@@ -90,6 +90,9 @@ export const en = {
     /** The profile tab. */
     hiddenAbility: 'Hidden Ability',
     rulesVersion: (version: number) => `rules v${version}`,
+    createdOn: 'Created on',
+    sessionTime: 'Time in sessions',
+    notRecorded: '—',
     toPlace: 'To place',
     toPlaceNone: 'Nothing waits',
     toPlacePoints: (attributes: number, tv: number) =>

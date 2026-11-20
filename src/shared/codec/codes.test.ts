@@ -90,10 +90,17 @@ describe('a character code', () => {
     ['six moves, PP Ups and spent PP', { moves: ['tackle', 'spark', 'megabolt', 'tmwave', 'eggkick', 'shared'].map((id, index) => ({ id, ppUps: index % 4, pp: index })) }],
     ['a full bag and money', { bag: [{ item: 'potion', quantity: 999 }, { item: 'rope', quantity: 1 }], money: 123_456 }],
     ['a name with accents and punctuation', { nickname: "Éclair-2 d'Été." }],
+    ['its play record', { createdOn: '2026-11-20', sessionSeconds: 12_345 }],
   ])('carries %s', (_, changes) => {
     const character = newcomer(changes)
     // Absent fields stay absent rather than become "undefined".
     expect(there(character)).toEqual({ ok: true, value: JSON.parse(JSON.stringify(character)) as CharacterDocument })
+  })
+
+  it('of the first format, made before the play record, carries none', () => {
+    // The fields as the first format had them: the same, without the last two.
+    const second = unpack(encodeCharacterCode(newcomer({ createdOn: '2026-11-20', sessionSeconds: 60 })).replace(/^dnc\d+\./, ''), 100_000) as unknown[]
+    expect(decodeCharacterCode(`dnc1.${pack(second.slice(0, -2))}`)).toEqual({ ok: true, value: newcomer() })
   })
 
   it('names its rules without carrying them, unlike a file', () => {
@@ -113,14 +120,14 @@ describe('a code in its QR form', () => {
   it('is in capitals and digits, and reads as the same code', () => {
     const code = encodeCharacterCode(newcomer())
     const forQr = qrForm(code)
-    expect(forQr).toMatch(/^DNC1\.[A-Z2-7]+$/)
+    expect(forQr).toMatch(/^DNC\d\.[A-Z2-7]+$/)
     expect(decodeCharacterCode(forQr)).toEqual(decodeCharacterCode(code))
     expect(decodeCreationCode(qrForm(encodeCreationCode(invite, species)), species)).toEqual({ ok: true, value: invite })
   })
 
   it('can be a link to the app, which any camera can open, and still reads', () => {
     const link = qrForm(encodeCharacterCode(newcomer()), 'https://denborn.example')
-    expect(link.startsWith('https://denborn.example/#DNC1.')).toBe(true)
+    expect(link.startsWith('https://denborn.example/#DNC')).toBe(true)
     expect(decodeCharacterCode(link).ok).toBe(true)
   })
 

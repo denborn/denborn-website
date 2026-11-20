@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { usePack } from '../data/use-pack'
+import { withPlayRecordKept } from '../domain/play-record'
 import { BattleScreen } from '../features/battle/BattleScreen'
 import { PROGRESS_VIEWS, ProgressScreen } from '../features/progress/ProgressScreen'
 import { JoinScreen } from '../features/session/JoinScreen'
@@ -14,6 +15,7 @@ import { useMessages } from '../i18n'
 import { joinCodeIn } from '../shared/protocol/room-code'
 import { useGoBack } from './go-back'
 import { useLibrary } from './library-store'
+import { useSessionClock } from './session-clock'
 import { sessionKeys } from './session-keys'
 import { usePageTitle } from './page-title'
 
@@ -54,8 +56,13 @@ export function JoinSessionPage() {
         if (next.why === 'ended' || next.why === 'noSession' || next.why === 'left') sessionKeys.forgetSeat(code)
         else if (next.why === 'refused' || next.why === 'removed') sessionKeys.bring(code, undefined)
       },
-      // The copy the game master's side gave back is the one that counts (decision 13): it takes the place of the device's.
-      onKeep: (copy) => void useLibrary.getState().saveCharacter(copy),
+      // The copy the game master's side gave back is the one that counts (decision 13): it takes the place of the device's, whose
+      // play record is kept (decision 328).
+      onKeep: (copy) => {
+        const library = useLibrary.getState()
+        const stored = library.characters().find((entry) => entry.id === copy.id)
+        void library.saveCharacter(withPlayRecordKept(stored?.read.ok ? stored.read.value : undefined, copy))
+      },
       // The screen's alone: how far the relay is, for the strip of a fight.
       onLatency: (milliseconds) => setLatency({ visit, milliseconds }),
     })
@@ -67,6 +74,8 @@ export function JoinSessionPage() {
   }, [code, pack, visit])
 
   const state = code ? (stand?.visit === visit ? stand.state : GUEST_START) : undefined
+  // Time in sessions runs while the character is in the session and this device's line is up, the screen on or off (decision 328).
+  useSessionClock(state?.at === 'in' ? state.party.you : undefined, state?.at === 'in' && state.linked)
   const fighting = state?.at === 'in' && state.fight !== undefined
   /** What the player opened for their character between two fights (milestone 7). */
   const opened = PROGRESS_VIEWS.find((view) => view === search.get('open'))

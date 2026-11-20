@@ -9,11 +9,11 @@
  * back from a dropped connection, and keeps the copy of its character the
  * game master's side gives back.
  */
+import { sameSheet } from '../../domain/play-record.ts'
 import type { Invitation } from '../../shared/codec/codes.ts'
 import type { Intent, PlayerFight } from '../../shared/protocol/battle.ts'
 import { CLOSED } from '../../shared/protocol/relay.ts'
 import { type Granted, type GuestMessage, type Party, type Refusal, type Rewards, type SheetChange, decodeHostMessage } from '../../shared/protocol/session.ts'
-import { sameValue } from '../../shared/same-value.ts'
 import type { CharacterDocument } from '../../shared/schema/character.ts'
 
 /** Why a player is out of a session for good, until they ask again. */
@@ -198,7 +198,8 @@ export function guestStep(state: GuestState, event: GuestEvent, mine: Mine): Gue
         ...(state.at === 'in' && state.granted ? { granted: state.granted } : {}),
       }
       const brought = mine.character ? bare(mine.character) : undefined
-      return { state: next, send: [], ...(counted && !sameValue(counted, brought) ? { keep: counted } : {}) }
+      // A copy that differs only in its play record changes nothing on the sheet (decision 328): the device's own record is kept.
+      return { state: next, send: [], ...(counted && !(brought && sameSheet(counted, brought)) ? { keep: counted } : {}) }
     }
     case 'closed': {
       const reason = outFor(event.code)

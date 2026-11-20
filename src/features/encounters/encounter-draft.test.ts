@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { testPack, testRules } from '../../domain/test-pack'
-import type { CampaignDocument } from '../../shared/schema/campaign'
+import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
 import type { Encounter } from '../../shared/schema/encounter'
 import { type CreationDraft, choose, emptyDraft } from '../creation/draft'
 import { type EncounterDraft, type EnemyDraft, NEW_ENCOUNTER, changedEnemy, draftOfEncounter, draftOfEnemy, encounterOf, encounterState, enemyContext, enemyOf, enemyState, hasChanges, moved, newEnemy, withEncounter, withoutEncounter } from './encounter-draft'
@@ -111,7 +111,7 @@ describe('an encounter being prepared', () => {
 })
 
 describe('a campaign’s encounters', () => {
-  const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: 2, id: 'campaign-0001', revision: 3, dataPackVersion: 'test-pack', name: 'Test', rulesHistory: [rules], characters: [], encounters: [] }
+  const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, id: 'campaign-0001', revision: 3, dataPackVersion: 'test-pack', name: 'Test', rulesHistory: [rules], characters: [], encounters: [] }
   const made = (id: string, name: string) => {
     const encounter = encounterOf(draft({ name }), id, rules)
     if (!encounter) throw new Error('The draft should make an encounter')

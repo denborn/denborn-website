@@ -6,9 +6,9 @@
  */
 import type { DataPack } from '../../data/types.ts'
 import { openCharacter } from '../../domain/open-character.ts'
+import { sameSheet } from '../../domain/play-record.ts'
 import { decodeCharacterCode, decodeCreationCode } from '../../shared/codec/codes.ts'
 import type { CharacterDocument } from '../../shared/schema/character.ts'
-import { sameValue } from '../../shared/same-value.ts'
 import type { CampaignRules } from '../../shared/schema/rules.ts'
 import { openFile } from '../../storage/files.ts'
 import type { Stored } from '../../storage/library.ts'
@@ -93,13 +93,13 @@ function judge(character: CharacterDocument, device: Device): Incoming {
   }
 }
 
-/** Whether two copies are the same character in every respect. The rules a copy may carry are not part of it: a code carries none. */
+/** Whether two copies are the same character in every respect. The rules a copy may carry are not part of it (a code carries none), nor its play record (decision 328). */
 function sameCharacter(one: CharacterDocument, other: CharacterDocument): boolean {
-  return sameValue(withoutRules(one), withoutRules(other))
+  return sameSheet(withoutRules(one), withoutRules(other))
 }
 
-function withoutRules(character: CharacterDocument): unknown {
-  const bare: Partial<CharacterDocument> = { ...character }
+function withoutRules(character: CharacterDocument): CharacterDocument {
+  const bare: CharacterDocument = { ...character }
   delete bare.rules
   return bare
 }

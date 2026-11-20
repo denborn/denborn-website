@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { newcomer, testRules } from '../../domain/test-pack'
-import { readCampaign } from './campaign'
-import { readCharacter } from './character'
+import { CAMPAIGN_SCHEMA_VERSION, readCampaign } from './campaign'
+import { CHARACTER_SCHEMA_VERSION, readCharacter } from './character'
 
-const campaign = { kind: 'denborn.campaign', schemaVersion: 2, id: 'campaign-0001', revision: 0, dataPackVersion: 'test-pack', name: 'Test', rulesHistory: [testRules()], characters: [newcomer()], encounters: [] }
+const campaign = { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, id: 'campaign-0001', revision: 0, dataPackVersion: 'test-pack', name: 'Test', rulesHistory: [testRules()], characters: [newcomer()], encounters: [] }
 
 describe('reading a saved document', () => {
   it('gives the document back when it is well formed', () => {
@@ -39,6 +39,26 @@ describe('reading a saved document', () => {
     })
   })
 
+  describe('of the second version, before the play record', () => {
+    const secondCharacter = { ...newcomer(), schemaVersion: 2 }
+
+    it('reads a character as it was, with no creation date and no time in sessions (decision 328)', () => {
+      expect(readCharacter(secondCharacter)).toEqual({ ok: true, value: newcomer() })
+    })
+
+    it('reads a campaign and every character it keeps, whatever version each says', () => {
+      const secondCampaign = { ...campaign, schemaVersion: 2, characters: [secondCharacter, { ...newcomer({ id: 'character-0002' }), schemaVersion: 1 }] }
+      expect(readCampaign(secondCampaign)).toEqual({ ok: true, value: { ...campaign, characters: [newcomer(), newcomer({ id: 'character-0002' })] } })
+    })
+  })
+
+  it('keeps a character’s play record, and refuses one that is not a day or a count of seconds', () => {
+    const played = newcomer({ createdOn: '2026-11-20', sessionSeconds: 12_000 })
+    expect(readCharacter(JSON.parse(JSON.stringify(played)))).toEqual({ ok: true, value: played })
+    expect(readCharacter({ ...played, createdOn: '20/11/2026' })).toMatchObject({ ok: false, reason: 'malformed' })
+    expect(readCharacter({ ...played, sessionSeconds: -1 })).toMatchObject({ ok: false, reason: 'malformed' })
+  })
+
   it('refuses rules that leave a player no item pack to pick', () => {
     const packless = { ...campaign, rulesHistory: [testRules({ itemPacks: [], roles: [] })] }
     expect(readCampaign(packless)).toMatchObject({ ok: false, reason: 'malformed' })
@@ -50,12 +70,13 @@ describe('reading a saved document', () => {
     expect(readCharacter(file)).toMatchObject({ ok: true, value: { nickname: 'Volt', rules: { version: 1 } } })
   })
 
-  it.each([null, 'a string', 42, [], {}, { kind: 'denborn.campaign', schemaVersion: 2 }])('says %j is not a character at all', (input) => {
+  it.each([null, 'a string', 42, [], {}, { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION }])('says %j is not a character at all', (input) => {
     expect(readCharacter(input)).toEqual({ ok: false, reason: 'not-this-kind' })
   })
 
   it('refuses a document written by a newer version of the app, rather than half-read it', () => {
-    expect(readCharacter({ ...newcomer(), schemaVersion: 3 })).toEqual({ ok: false, reason: 'newer-version', found: 3 })
+    const next = CHARACTER_SCHEMA_VERSION + 1
+    expect(readCharacter({ ...newcomer(), schemaVersion: next })).toEqual({ ok: false, reason: 'newer-version', found: next })
   })
 
   it('says where a malformed document is wrong', () => {

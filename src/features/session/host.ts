@@ -15,12 +15,12 @@ import { type Grant, granted } from '../../domain/grants.ts'
 import { withHeldItem, withItemUsed, withItemsTaken } from '../../domain/items.ts'
 import { withPointsPlaced } from '../../domain/level-up.ts'
 import { openCharacter } from '../../domain/open-character.ts'
+import { sameSheet } from '../../domain/play-record.ts'
 import { reselected, rested } from '../../domain/rest.ts'
 import { type RewardDefaults, rewardDefaults } from '../../domain/rewards.ts'
 import { PARTY_MAX } from '../../game-rules/party.ts'
 import type { Intent } from '../../shared/protocol/battle.ts'
 import { type Granted, type HostMessage, type Party, type Refusal, type SheetChange, decodeGuestMessage } from '../../shared/protocol/session.ts'
-import { sameValue } from '../../shared/same-value.ts'
 import type { CampaignDocument } from '../../shared/schema/campaign.ts'
 import type { CharacterDocument } from '../../shared/schema/character.ts'
 import { type LaunchProblem, fightSetup } from '../battle/fight-setup.ts'
@@ -476,7 +476,8 @@ function heard(session: HostSession, peer: string, body: unknown, pack: DataPack
   if (session.party.length >= PARTY_MAX) return refuse(session, peer, 'full')
 
   const kept = session.campaign.characters.find((copy) => copy.id === character.id)
-  const standing: JoinRequest['standing'] = !kept ? 'new' : sameValue(kept, character) ? 'same' : character.revision > kept.revision ? 'newer' : character.revision < kept.revision ? 'older' : 'differs'
+  // Copies that differ only in their play record are the same sheet (decision 328): the game master is not asked to pick.
+  const standing: JoinRequest['standing'] = !kept ? 'new' : sameSheet(kept, character) ? 'same' : character.revision > kept.revision ? 'newer' : character.revision < kept.revision ? 'older' : 'differs'
   const request: JoinRequest = { peer, character, standing, ...(kept && standing !== 'same' ? { kept } : {}) }
   return {
     session: { ...session, requests: [...session.requests.filter((entry) => entry.peer !== peer), request] },

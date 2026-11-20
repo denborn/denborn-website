@@ -46,7 +46,8 @@ function withPossiblePp(character: CharacterDocument, pack: DataPack): Character
 /** The sample of every story: a Pokémon at level 50 a little into its level, whose PP are ones its moves can have. */
 function useSample(condition: Args['condition']): { pack: DataPack; character: CharacterDocument; numbers: SheetNumbers } | undefined {
   const pack = usePack()
-  const sample = withPossiblePp({ ...sampleCharacter(pack, 50, 'Braise', 6, 12), exp: expForLevel(50) + 3200 }, pack)
+  // Created on the board's day, three hours and twenty minutes in sessions (decision 328).
+  const sample = withPossiblePp({ ...sampleCharacter(pack, 50, 'Braise', 6, 12), exp: expForLevel(50) + 3200, createdOn: '2026-11-20', sessionSeconds: 12_000 }, pack)
   const character = inCondition(sample, condition)
   const numbers = sheetNumbers(character, pack)
   return numbers && { pack, character, numbers }

@@ -3,13 +3,13 @@ import { progressPack } from '../../domain/progress-pack'
 import { newcomer, testPack, testRules } from '../../domain/test-pack'
 import { PARTY_MAX } from '../../game-rules/party'
 import { type GuestMessage, encodeMessage } from '../../shared/protocol/session'
-import type { CampaignDocument } from '../../shared/schema/campaign'
+import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
 import type { CharacterDocument } from '../../shared/schema/character'
 import { type HostEvent, type HostSession, hostStep, openSession } from './host'
 
 const campaign = (changes: Partial<CampaignDocument> = {}): CampaignDocument => ({
   kind: 'denborn.campaign',
-  schemaVersion: 2,
+  schemaVersion: CAMPAIGN_SCHEMA_VERSION,
   id: 'campaign-0001',
   revision: 0,
   dataPackVersion: 'test-pack',
@@ -98,6 +98,11 @@ describe('the character the game master already has a copy of (decision 13)', ()
     const request = play(session, from('ann', asks({ ...mine, rules: testRules() }))).session.requests[0]
     expect(request).toMatchObject({ standing: 'same' })
     expect(request?.kept).toBeUndefined()
+  })
+
+  it('has nothing to choose when the two differ only in their play record (decision 328)', () => {
+    const played = play(session, from('ann', asks({ ...mine, createdOn: '2026-11-20', sessionSeconds: 7200 }))).session.requests[0]
+    expect(played).toMatchObject({ standing: 'same' })
   })
 
   it('comes in as the copy the game master picks, and the player is given that one back', () => {

@@ -6,7 +6,7 @@
 import type { DataPack } from '../data/types.ts'
 import { expForLevel } from '../game-rules/exp.ts'
 import { ROLE_IDS } from '../game-rules/roles.ts'
-import type { CharacterDocument } from '../shared/schema/character.ts'
+import { CHARACTER_SCHEMA_VERSION, type CharacterDocument } from '../shared/schema/character.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
 
 const even = { strength: 50, dexterity: 50, endurance: 50, perception: 50, charisma: 50, intelligence: 50 }
@@ -27,7 +27,7 @@ export function sampleCharacter(pack: DataPack, level: number, nickname: string,
     .map((item) => item.id)
   return {
     kind: 'denborn.character',
-    schemaVersion: 2,
+    schemaVersion: CHARACTER_SCHEMA_VERSION,
     id: 'q8Zr3vX1mK7pL0aT',
     revision: level,
     dataPackVersion: pack.version,

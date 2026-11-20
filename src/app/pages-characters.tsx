@@ -20,6 +20,7 @@ import { sheetToShow } from '../features/sheet/open-sheet'
 import { PointsScreen } from '../features/progress/PointsScreen'
 import { refusalWords } from '../features/progress/refusal'
 import { withPointsPlaced } from '../domain/level-up'
+import { dayOf, withPlayRecordKept } from '../domain/play-record'
 import { useLanguage, useMessages } from '../i18n'
 import type { Invitation } from '../shared/codec/codes'
 import type { CharacterDocument } from '../shared/schema/character'
@@ -81,7 +82,9 @@ export function ImportCharacterPage() {
       camera={(props) => <QrCamera {...props} />}
       // Kept with the rules it was checked under, like a character made here; back on the list, it is the one shown.
       onKeep={(incoming) => {
-        const saved = library.saveCharacter({ ...incoming.character, rules: incoming.rules })
+        // Brought in in place of a copy here, it keeps that copy's play record (decision 328).
+        const here = library.characters().find((entry) => entry.id === incoming.character.id)
+        const saved = library.saveCharacter({ ...withPlayRecordKept(here?.read.ok ? here.read.value : undefined, incoming.character), rules: incoming.rules })
         if (saved.ok) show(incoming.character.id)
         return saved
       }}
@@ -253,8 +256,10 @@ export function CreateCharacterPage() {
     )
   }
 
-  const keep = (character: CharacterDocument): void => {
+  const keep = (made: CharacterDocument): void => {
     if (!invitation) return
+    // The day it was created begins its play record (decision 328).
+    const character: CharacterDocument = { ...made, createdOn: dayOf(new Date()) }
     // Kept with the rules it was made under, like its file: the entry alone is enough to check it later.
     const saved = library.saveCharacter({ ...character, rules: invitation.rules })
     if (!saved.ok) {

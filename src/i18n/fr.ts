@@ -86,6 +86,9 @@ export const fr: Messages = {
     heldLead: 'Il le tient.',
     hiddenAbility: 'Talent caché',
     rulesVersion: (version) => `règles v${version}`,
+    createdOn: 'Créé le',
+    sessionTime: 'Temps en session',
+    notRecorded: '—',
     toPlace: 'À placer',
     toPlaceNone: 'Rien n’attend',
     toPlacePoints: (attributes, tv) =>

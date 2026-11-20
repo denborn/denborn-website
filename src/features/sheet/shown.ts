@@ -27,3 +27,15 @@ export function typeName(pack: DataPack, type: string, language: Language): stri
 export function characterLink(character: CharacterDocument, origin: string): string {
   return qrForm(encodeCharacterCode(character), origin)
 }
+
+/** Its time in sessions as the games show play time (decision 328): hours, then minutes, "3:20". */
+export function playTime(seconds: number): string {
+  const minutes = Math.floor(seconds / 60)
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
+}
+
+/** A day of its play record as the language writes a date: "20 Nov 2026", « 20 nov. 2026 ». */
+export function dayText(day: string, language: Language): string {
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number)
+  return new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(year, month - 1, date))
+}
