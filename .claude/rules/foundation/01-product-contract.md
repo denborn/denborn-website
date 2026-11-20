@@ -7,4 +7,4 @@
 - Unresolved design items stay `OWNER_DECISION_REQUIRED`. `DECISIONS.md` is the record: section 1 holds what the owner has decided (Agony, reach on lines of any length, IV/EV respec, rewards and much else were settled on 2026-11-14), section 4 the rulings still to ask before each milestone. Check it before treating anything in a spec as open or as settled.
 - Do not reinterpret "Run" as fleeing (it means repositioning) or "Switch" as bringing out another Pokémon (it swaps two allies' Speed for the round with consent, retaining move priority).
 - Character move and Ability changes occur only during character creation or a Pokécenter rest, not simply because the player leveled up. Combat PP only; narrative use consumes no PP.
-- Do not add trainer battles, tactical grids, account systems, databases, microtransactions or AI-driven enemy actions unless the owner approves.
+- Do not add trainer battles, tactical grids, account systems, databases, microtransactions or AI-driven enemy actions unless the owner approves. (An AI plays Pokémon in the training ground only: decision 329.)

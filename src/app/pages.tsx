@@ -7,13 +7,14 @@
  * opened (App.tsx): a player's characters, a game master's campaigns, a
  * session.
  */
-import { useLocation, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { Account } from '../features/account/Account'
 import { Credits } from '../features/credits/Credits'
 import { Home } from '../features/home/Home'
 import { Options } from '../features/options/Options'
 import { useTitleAnimation } from '../features/options/title-animation'
 import { useMessages } from '../i18n'
+import { useGoBack } from './go-back'
 import { useOffline } from './offline'
 import { usePageTitle } from './page-title'
 import { useTitleGate } from './title-gate'
@@ -44,10 +45,10 @@ export function AccountPage() {
 /** The credits inside the app (decision 184). */
 export function CreditsPage() {
   const navigate = useNavigate()
-  const location = useLocation()
+  const goBack = useGoBack()
   usePageTitle(useMessages().credits.title)
   // Back to the screen it was opened from, the Options, when it is in this visit's history.
-  return <Credits onBack={() => void (location.key !== 'default' ? navigate(-1) : navigate('/'))} />
+  return <Credits onBack={() => goBack(() => void navigate('/'))} />
 }
 
 export function OptionsPage() {

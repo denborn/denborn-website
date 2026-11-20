@@ -17,6 +17,9 @@ import { PaperSheet } from '../features/sheet/PaperSheet'
 import { RemoveCharacter } from '../features/sheet/RemoveCharacter'
 import { SheetUnavailable } from '../features/sheet/SheetUnavailable'
 import { sheetToShow } from '../features/sheet/open-sheet'
+import { PointsScreen } from '../features/progress/PointsScreen'
+import { refusalWords } from '../features/progress/refusal'
+import { withPointsPlaced } from '../domain/level-up'
 import { useLanguage, useMessages } from '../i18n'
 import type { Invitation } from '../shared/codec/codes'
 import type { CharacterDocument } from '../shared/schema/character'
@@ -26,6 +29,7 @@ import { newId } from '../storage/ids'
 import type { WriteResult } from '../storage/library'
 import { DualScreen, OptionButton, Panel, Screen, StepHeader } from '../ui'
 import { NEW_CAMPAIGN_FOR_CHARACTER } from './campaign-for-character'
+import { useGoBack } from './go-back'
 import { useLibrary } from './library-store'
 import { useShownCharacter } from './shown-character'
 import { sessionKeys } from './session-keys'
@@ -81,7 +85,8 @@ export function ImportCharacterPage() {
         if (saved.ok) show(incoming.character.id)
         return saved
       }}
-      onOpen={(id) => void navigate(`/characters/${id}`)}
+      // The sheet takes the import's place: its back arrow goes where the import was opened from.
+      onOpen={(id) => void navigate(`/characters/${id}`, { replace: true })}
       onBack={() => void navigate('/characters')}
     />
   )
@@ -89,6 +94,7 @@ export function ImportCharacterPage() {
 
 export function CharacterPage() {
   const navigate = useNavigate()
+  const goBack = useGoBack()
   const pack = usePack()
   const library = useLibrary()
   const messages = useMessages()
@@ -97,7 +103,8 @@ export function CharacterPage() {
   const entry = library.characters().find((stored) => stored.id === id)
   const shown = sheetToShow(entry, (campaign) => library.rulesOf(campaign.id, campaign.rulesVersion, pack.species), pack)
   usePageTitle(shown.show === 'sheet' ? shown.character.nickname : messages.sheet.title)
-  const back = (): void => void navigate('/characters')
+  // Back to the screen the sheet was opened from: the list, mostly; the list when the visit opened on the sheet.
+  const back = (): void => goBack(() => void navigate('/characters', { replace: true }))
 
   const remove = (): void => void navigate(`/characters/${id ?? ''}/remove`)
 
@@ -125,6 +132,7 @@ export function CharacterPage() {
         onSaveFile={() => saveToDevice(characterFile(shown.character, shown.rules))}
         onPrint={() => window.print()}
         onRemove={remove}
+        onPlacePoints={() => void navigate(`/characters/${shown.character.id}/points`)}
       />
       {/* Out of sight on screen; in print it takes the place of the screens. */}
       <PaperSheet pack={pack} character={shown.character} numbers={shown.numbers} language={language} messages={messages} origin={origin} />
@@ -132,8 +140,45 @@ export function CharacterPage() {
   )
 }
 
+/** The points a character's levels brought, placed on this device: saved at once; its game master's copy catches up at its next join, checked as every join is. */
+export function PlacePointsPage() {
+  const navigate = useNavigate()
+  const goBack = useGoBack()
+  const pack = usePack()
+  const library = useLibrary()
+  const messages = useMessages()
+  const { id } = useParams()
+  const entry = library.characters().find((stored) => stored.id === id)
+  const shown = sheetToShow(entry, (campaign) => library.rulesOf(campaign.id, campaign.rulesVersion, pack.species), pack)
+  const [refused, setRefused] = useState<string>()
+  usePageTitle(shown.show === 'sheet' ? messages.progress.points.title(shown.character.nickname) : messages.sheet.title)
+  const back = (): void => goBack(() => void navigate(`/characters/${id ?? ''}`, { replace: true }))
+  if (shown.show === 'problem') return <SheetUnavailable problem={shown.problem} onBack={back} />
+  return (
+    <PointsScreen
+      pack={pack}
+      character={shown.character}
+      notes={refused && <p className="dn-note--error">{refused}</p>}
+      busy={false}
+      onPlace={(placement) => {
+        const placed = withPointsPlaced(shown.character, placement, pack)
+        if (!placed.ok) {
+          setRefused(refusalWords(messages.progress.refused, placed.problem))
+          return
+        }
+        const saved = library.saveCharacter({ ...placed.character, rules: shown.rules })
+        // Back to the sheet, where the points it placed now are; a device that refuses to keep it says so here.
+        if (saved.ok) back()
+        else setRefused(messages.saving[saved.reason])
+      }}
+      onBack={back}
+    />
+  )
+}
+
 export function RemoveCharacterPage() {
   const navigate = useNavigate()
+  const goBack = useGoBack()
   const pack = usePack()
   const library = useLibrary()
   const messages = useMessages()
@@ -155,7 +200,8 @@ export function RemoveCharacterPage() {
         // The list takes this page's place: going back does not return to a question already answered.
         void navigate('/characters', { replace: true })
       }}
-      onKeep={() => void navigate(`/characters/${entry.id}`)}
+      // Back to the sheet the question was asked from, rather than a second copy of it.
+      onKeep={() => goBack(() => void navigate(`/characters/${entry.id}`, { replace: true }))}
     />
   )
 }

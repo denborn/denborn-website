@@ -79,8 +79,46 @@ export const en = {
     unknownCampaign: 'This campaign is not on this device. Open its creation link again.',
   },
   sheet: {
-    tabs: { info: 'INFO', stats: 'STATS', moves: 'MOVES', bag: 'BAG', share: 'SHARE' },
+    /** The sheet's tabs: their names, read out and said along the bottom; the bar shows their icons. */
+    tabs: { bag: 'Bag', profile: 'Profile', moves: 'Moves', species: 'Matchups and evolution', share: 'Share' },
+    leave: 'Leave the sheet',
     title: 'Character sheet',
+    /** The Bag tab: the wheel of what it holds and carries, and what the one in the middle is. */
+    bagList: 'What it holds and what its Bag carries',
+    heldMark: 'HELD',
+    heldLead: 'It holds it.',
+    /** The profile tab. */
+    hiddenAbility: 'Hidden Ability',
+    rulesVersion: (version: number) => `rules v${version}`,
+    toPlace: 'To place',
+    toPlaceNone: 'Nothing waits',
+    toPlacePoints: (attributes: number, tv: number) =>
+      [attributes > 0 ? `${attributes} roleplay point${attributes === 1 ? '' : 's'}` : '', tv > 0 ? `${tv} TV` : ''].filter((part) => part !== '').join(', '),
+    /** The moves tab: what each move reaches, and when it goes. */
+    movesList: 'Its moves',
+    priority: (priority: number) => `Priority ${priority > 0 ? '+' : ''}${priority}`,
+    targets: {
+      normal: 'One adjacent Pokémon',
+      adjacentFoe: 'One adjacent foe',
+      adjacentAlly: 'One adjacent ally',
+      adjacentAllyOrSelf: 'Itself or an adjacent ally',
+      any: 'Any other Pokémon',
+      randomNormal: 'A random adjacent foe',
+      scripted: 'The foe that hit it',
+      allAdjacentFoes: 'Every adjacent foe',
+      allAdjacent: 'Every adjacent Pokémon',
+      self: 'Itself',
+      allySide: 'Its own line',
+      allyTeam: 'Its whole party',
+      allies: 'It and its allies',
+      foeSide: 'The foes’ line',
+      all: 'The whole field',
+    } as Record<string, string>,
+    /** The tab of its types and its evolution. */
+    matchups: 'Against its types',
+    matchupsHint: 'By type, not Ability',
+    takes: { x4: 'Four times the damage', x2: 'Twice the damage', half: 'Half the damage', quarter: 'A quarter of the damage', none: 'No damage' },
+    evolution: 'Evolution',
     problems: {
       missing: 'This character is not on this device.',
       unreadable: 'This character is kept in a form this version of the app cannot read. Its file can still be saved.',
@@ -543,6 +581,7 @@ export const en = {
       tv: (left: number) => `TV: ${left} left to place (94 per stat at most)`,
       attributes: (left: number) => `Roleplay attributes: ${left} left to place (95 each at most)`,
       none: 'It has no points to place.',
+      leave: 'Leave without placing',
       place: 'PLACE',
       question: (points: number) => (points === 1 ? 'Place this point? It can never be moved.' : `Place these ${points} points? They can never be moved.`),
       yes: 'PLACE',

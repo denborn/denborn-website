@@ -629,9 +629,19 @@ button.dn-dex-bar:disabled {
   border: calc(1 * var(--dn-u)) solid transparent;
 }
 
-.dn-dex-step[aria-current='step']::before {
+.dn-dex-step[aria-current='step']::before,
+.dn-dex-step[aria-selected='true']::before {
   background: var(--dn-dex-bar-lit);
   border-color: var(--dn-dex-bar-line);
+}
+
+/* Tabs have no lamp: nothing is done or left to do in looking. Their icons stand in the middle of their keys. */
+.dn-dex-steps--tabs .dn-dex-step::after {
+  content: none;
+}
+
+.dn-dex-steps--tabs .dn-dex-step__icon {
+  margin-top: 0;
 }
 
 /* The lamp: hollow, then on once the step has what it needs. */
@@ -659,7 +669,8 @@ button.dn-dex-bar:disabled {
 }
 
 /* The step being done hops, as the shown one of a strip does. */
-.dn-dex-step[aria-current='step'] .dn-dex-step__icon {
+.dn-dex-step[aria-current='step'] .dn-dex-step__icon,
+.dn-dex-step[aria-selected='true'] .dn-dex-step__icon {
   animation: dn-dex-step-hop var(--dn-strip-hop) steps(2, jump-none) infinite;
 }
 
@@ -1337,6 +1348,53 @@ button.dn-dex-bar:disabled {
 
 .dn-recap__down {
   color: var(--dn-exp);
+}
+
+/* A character made (the sheet): its HP and condition on one line, a battle plate's bar and figures. */
+.dn-recap__hp {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(3 * var(--dn-u));
+  min-width: 0;
+}
+
+.dn-recap__hp .dn-meter {
+  flex: 1;
+  min-width: calc(30 * var(--dn-u));
+  max-width: calc(48 * var(--dn-u));
+}
+
+.dn-recap__figures {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-recap__dead {
+  background: var(--dn-ink);
+}
+
+/* On the sprite's plate: a band along its foot, as dark as a row, the Pokémon standing on it. */
+.dn-recap__stage:has(.dn-recap__vitals) {
+  padding-bottom: calc(17 * var(--dn-u));
+}
+
+.dn-recap__vitals {
+  position: absolute;
+  left: calc(3 * var(--dn-u));
+  right: calc(3 * var(--dn-u));
+  bottom: calc(3 * var(--dn-u));
+  height: calc(12 * var(--dn-u));
+  padding: 0 calc(3 * var(--dn-u));
+  font-size: calc(9 * var(--dn-t));
+  line-height: calc(12 * var(--dn-u));
+  color: var(--dn-text);
+  background: var(--dn-dex-bar);
+}
+
+.dn-recap__vitals .dn-recap__hp {
+  height: 100%;
+  justify-content: space-between;
 }
 
 /* --- Step 0: the campaign (decisions 289 and 297) ------------------------------------------------------------------------ */

@@ -352,6 +352,20 @@ export const STEP_ICONS = {
   review: 429,
 } as const satisfies Record<string, number>
 
+/**
+ * The icons of a character sheet's tabs, cells of the same sheet: the Oran
+ * Berry and the Red Card and the Technical Record of creation's own steps for
+ * the Bag, the profile and the moves, the Thunder Stone for its types and its
+ * evolution, the Destiny Knot for sharing it.
+ */
+export const SHEET_ICONS = {
+  bag: STEP_ICONS.items,
+  profile: STEP_ICONS.identity,
+  moves: STEP_ICONS.moves,
+  species: 492,
+  share: 95,
+} as const satisfies Record<string, number>
+
 /** A cell of Showdown's item sheet, for an icon that is no item of the data pack. */
 export function itemSheetIcon(index: number): ItemIcon {
   return { from: 'showdown', index }

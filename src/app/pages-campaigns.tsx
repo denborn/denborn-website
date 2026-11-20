@@ -26,6 +26,7 @@ import { DualScreen, OptionButton, Screen, StepHeader } from '../ui'
 import { isForCharacter, withForCharacter } from './campaign-for-character'
 import { copyText } from './clipboard'
 import { useHosting } from './hosting'
+import { useGoBack } from './go-back'
 import { useLibrary } from './library-store'
 import { useUnsavedGuard } from './unsaved-guard'
 import { usePageTitle } from './page-title'
@@ -130,7 +131,7 @@ const isRule = (value: string | null): value is RuleId => RULE_IDS.some((id) => 
 /** A campaign's page: a new campaign at /campaigns/new, a kept one at /campaigns/<id>. The rule that is open is in the address, so that Back closes it. */
 export function CampaignPage() {
   const navigate = useNavigate()
-  const location = useLocation()
+  const goBack = useGoBack()
   const pack = usePack()
   const library = useLibrary()
   const messages = useMessages()
@@ -162,8 +163,7 @@ export function CampaignPage() {
       onRule={(rule) => {
         if (rule) setSearch(withForCharacter(forCharacter, { rule }))
         // Closing a rule goes back to the page it was opened from, when there is one in this visit's history.
-        else if (location.key !== 'default') void navigate(-1)
-        else setSearch(withForCharacter(forCharacter, {}), { replace: true })
+        else goBack(() => setSearch(withForCharacter(forCharacter, {}), { replace: true }))
       }}
       newId={newId}
       onSave={(made) => {
@@ -196,7 +196,7 @@ export function HostSessionPage() {
   const library = useLibrary()
   const messages = useMessages()
   const { id } = useParams()
-  const location = useLocation()
+  const goBack = useGoBack()
   const [search, setSearch] = useSearchParams()
   const hosting = useHosting()
   /** During a fight: whether the session's own screen is shown in the console's place. */
@@ -269,8 +269,7 @@ export function HostSessionPage() {
         onDone={(given) => {
           if (given) setGranted(receiving.nickname)
           // Back to the session's screen it was opened from, when it is in this visit's history.
-          if (location.key !== 'default') void navigate(-1)
-          else setSearch({}, { replace: true })
+          goBack(() => setSearch({}, { replace: true }))
         }}
       />
     )
@@ -342,6 +341,7 @@ const depthOf = (view: EncounterView): number => (view.at === 'hub' ? 0 : view.a
 export function EncounterPage() {
   const navigate = useNavigate()
   const location = useLocation()
+  const goBack = useGoBack()
   const pack = usePack()
   const library = useLibrary()
   const messages = useMessages()
@@ -377,12 +377,14 @@ export function EncounterPage() {
       view={view}
       onView={(next) => {
         // Closing what is open goes back one page when this visit opened it; otherwise the address is set straight.
-        if (depthOf(next) < depthOf(view) && location.key !== 'default') void navigate(-1)
-        else
+        const closing = depthOf(next) < depthOf(view)
+        const setStraight = (): void =>
           setSearch(next.at === 'enemy' ? { enemy: next.id, ...(next.field ? { field: next.field } : {}) } : next.at === 'hub' ? {} : { open: next.at }, {
-            replace: depthOf(next) < depthOf(view),
+            replace: closing,
             state: location.state as unknown,
           })
+        if (closing) goBack(setStraight)
+        else setStraight()
       }}
       newId={newId}
       onSave={(made) => {

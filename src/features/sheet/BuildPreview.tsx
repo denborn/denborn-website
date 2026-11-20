@@ -1,13 +1,12 @@
 import type { DataPack } from '../../data/types'
-import { ATTRIBUTE_CAP, ATTRIBUTE_IDS } from '../../game-rules/attributes'
 import { STAT_IDS, computeStats } from '../../game-rules/stats'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
 import { PokemonSprite, StatRow, TypeLabel } from '../../ui'
 import type { CreationDraft } from '../creation/draft'
 
-/** What the facts beside the Pokémon are: its species' base stats, its roleplay attributes, or its stats at its level. */
-export type BuildView = 'base' | 'attributes' | 'stats'
+/** What the facts beside the Pokémon are: its species' base stats, or its stats at its level. */
+export type BuildView = 'base' | 'stats'
 
 export interface BuildPreviewProps {
   pack: DataPack
@@ -60,30 +59,19 @@ export function BuildPreview({ pack, draft, level, view, language, text, levelTe
             <TypeLabel key={type} type={type} text={pack.types[type.toLowerCase()]?.name[language] ?? type} />
           ))}
         </div>
-        {view === 'attributes' ? (
-          <>
-            <span className="dn-label">{text.attributes.title}</span>
-            {ATTRIBUTE_IDS.map((attribute) => (
-              <StatRow key={attribute} name={text.attributes.names[attribute]} value={draft.attributes[attribute]} max={ATTRIBUTE_CAP} />
-            ))}
-          </>
-        ) : (
-          <>
-            <span className="dn-label">{view === 'base' ? text.baseStats : text.training.statsAt(level)}</span>
-            {STAT_IDS.map((stat) => {
-              const trend = nature?.plus === stat ? 'up' : nature?.minus === stat ? 'down' : undefined
-              return (
-                <StatRow
-                  key={stat}
-                  name={pack.statNames[stat][language]}
-                  value={view === 'base' ? species.baseStats[stat] : stats[stat]}
-                  max={view === 'base' ? BASE_STAT_MAX : statMax}
-                  {...(trend ? { trend, trendLabel: trend === 'up' ? text.raised : text.lowered } : {})}
-                />
-              )
-            })}
-          </>
-        )}
+        <span className="dn-label">{view === 'base' ? text.baseStats : text.training.statsAt(level)}</span>
+        {STAT_IDS.map((stat) => {
+          const trend = nature?.plus === stat ? 'up' : nature?.minus === stat ? 'down' : undefined
+          return (
+            <StatRow
+              key={stat}
+              name={pack.statNames[stat][language]}
+              value={view === 'base' ? species.baseStats[stat] : stats[stat]}
+              max={view === 'base' ? BASE_STAT_MAX : statMax}
+              {...(trend ? { trend, trendLabel: trend === 'up' ? text.raised : text.lowered } : {})}
+            />
+          )
+        })}
         {ability && <span className="dn-preview__ability">{ability.name[language]}</span>}
       </div>
     </div>

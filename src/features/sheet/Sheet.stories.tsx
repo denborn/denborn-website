@@ -1,12 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
 import type { DataPack } from '../../data/types'
 import { sampleCharacter } from '../../domain/samples'
-import { sheetNumbers } from '../../domain/sheet'
+import { withPointsPlaced } from '../../domain/level-up'
+import { type SheetNumbers, sheetNumbers } from '../../domain/sheet'
 import { expForLevel } from '../../game-rules/exp'
 import { maxPp } from '../../game-rules/pp'
 import type { CharacterDocument } from '../../shared/schema/character'
-import { Note, Phone, usePack } from '../../ui/stories/board'
+import { DualScreenFrame } from '../../ui'
+import { Device, Note, Phone, usePack } from '../../ui/stories/board'
 import { useLanguage, useMessages } from '../../i18n'
+import { Account } from '../account/Account'
+import { PointsScreen } from '../progress/PointsScreen'
 import { CharacterSheet } from './CharacterSheet'
 import { PaperSheet } from './PaperSheet'
 import { RemoveCharacter } from './RemoveCharacter'
@@ -17,6 +22,8 @@ const ORIGIN = 'https://denborn-website.kori-san.workers.dev'
 
 interface Args {
   condition: 'standing' | 'downed' | 'dead'
+  /** The window the DS is in. */
+  width: number
 }
 
 /** The sample as it stands (paralysed, hurt), or brought down: no HP and no status left. */
@@ -36,19 +43,35 @@ function withPossiblePp(character: CharacterDocument, pack: DataPack): Character
   return { ...character, moves }
 }
 
-function Sheet({ condition }: Args) {
+/** The sample of every story: a Pokémon at level 50 a little into its level, whose PP are ones its moves can have. */
+function useSample(condition: Args['condition']): { pack: DataPack; character: CharacterDocument; numbers: SheetNumbers } | undefined {
   const pack = usePack()
   const sample = withPossiblePp({ ...sampleCharacter(pack, 50, 'Braise', 6, 12), exp: expForLevel(50) + 3200 }, pack)
   const character = inCondition(sample, condition)
   const numbers = sheetNumbers(character, pack)
-  if (!numbers) return null
+  return numbers && { pack, character, numbers }
+}
+
+const NO_WAY = { onBack: () => undefined, onSaveFile: () => undefined, onPrint: () => undefined, onRemove: () => undefined, onPlacePoints: () => undefined }
+
+function Sheet({ condition, width }: Args) {
+  const sample = useSample(condition)
+  if (!sample) return null
   return (
     <Phone>
-      <CharacterSheet pack={pack} character={character} numbers={numbers} origin={ORIGIN} onBack={() => undefined} onSaveFile={() => undefined} onPrint={() => window.print()} onRemove={() => undefined} />
+      <Device width={width} height={Math.round(width * 1.5) + 40}>
+        <DualScreenFrame route="sheet" depth={0}>
+          <CharacterSheet {...sample} origin={ORIGIN} {...NO_WAY} onPrint={() => window.print()} />
+        </DualScreenFrame>
+      </Device>
       <Note>
-        A character’s sheet. The Pokémon, its HP and its condition stay on the top screen; below, five parts: who it is and its roleplay
-        attributes, its stats with the IVs and EVs behind them, its six moves, its bag, and the ways to take it elsewhere (its file, its
-        sheet on paper, its QR code). It only shows: nothing can be changed here. The control below sets its condition.
+        A character’s sheet in the Pokédex of its creation: the same top screen, filled, with its HP and its condition on a band at the foot
+        of the Pokémon’s plate; below, five tabs: the Bag (a wheel of what it holds and carries, its Pokédollars, what the item in the
+        middle does), its profile (its Ability, its campaign, its EXP, the points still to place), its moves (on a wheel, each with its
+        priority and whom it reaches beside it), its types against the others and its evolution, and the ways to take it elsewhere, whose
+        QR code takes the top screen. A tab is no step: the
+        arrow at the start of the bar leaves the sheet, to where it was opened from. It only shows. The controls below set its condition and
+        the window.
       </Note>
     </Phone>
   )
@@ -57,12 +80,86 @@ function Sheet({ condition }: Args) {
 const meta = {
   title: 'Screens/Character sheet',
   component: Sheet,
-  args: { condition: 'standing' },
-  argTypes: { condition: { control: 'inline-radio', options: ['standing', 'downed', 'dead'] } },
+  args: { condition: 'standing', width: 412 },
+  argTypes: {
+    condition: { control: 'inline-radio', options: ['standing', 'downed', 'dead'] },
+    width: { control: 'inline-radio', options: [320, 412, 480] },
+  },
 } satisfies Meta<typeof Sheet>
 export default meta
 
-export const FiveParts: StoryObj<typeof meta> = {}
+export const InAPokedex: StoryObj<typeof meta> = { name: 'In a Pokédex' }
+
+/** The sheet and another page, in the app's own frame, to go between as the app does. */
+function Opening({ condition, width }: Args) {
+  const sample = useSample(condition)
+  const [open, setOpen] = useState(false)
+  if (!sample) return null
+  return (
+    <Phone>
+      <Note>
+        Opening a sheet: the Pokédex comes as it does for creation (decision 287), and once its shutters have parted the Pokémon comes up
+        onto its plate, as it does when chosen in creation. The arrow at the start of the bar of tabs shuts it. With reduced motion a screen
+        is replaced at once.
+      </Note>
+      <div className="sb-tools">
+        <button type="button" onClick={() => setOpen(!open)}>
+          {open ? 'Leave the sheet' : 'Open the sheet'}
+        </button>
+      </div>
+      <Device width={width} height={Math.round(width * 1.5) + 40}>
+        <DualScreenFrame route={open ? 'sheet' : 'account'} depth={open ? 1 : 0}>
+          {open ? <CharacterSheet {...sample} origin={ORIGIN} {...NO_WAY} onBack={() => setOpen(false)} /> : <Account onBack={() => setOpen(true)} />}
+        </DualScreenFrame>
+      </Device>
+    </Phone>
+  )
+}
+
+export const OpeningTheSheet: StoryObj<typeof meta> = { name: 'Opening a sheet', render: (args) => <Opening {...args} /> }
+
+/** The sheet of a character three levels past its points, and the screen PLACE opens on its profile: the points are placed here for real, on the story's copy. */
+function Placing({ condition, width }: Args) {
+  const sample = useSample(condition)
+  const [placing, setPlacing] = useState(false)
+  const [placed, setPlaced] = useState<CharacterDocument>()
+  if (!sample) return null
+  // The sample was made to measure codes, with more TV than its level allows: here it has none placed, and three levels to spend.
+  const none = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }
+  const grown = placed ?? { ...sample.character, level: 53, exp: expForLevel(53), ivs: none, evs: none }
+  const numbers = sheetNumbers(grown, sample.pack)
+  if (!numbers) return null
+  return (
+    <Phone>
+      <Note>
+        Placing points (decision 327): on the Profile tab, PLACE shows while points wait, and opens their screen in the same Pokédex. A tab
+        for each kind of point left, in creation’s six boxes, none going under what is placed for good; the top screen shows the
+        character as the points would make it. PLACE asks to confirm, NOT YET lit. Here the character has its TV and three levels’ roleplay points to place.
+      </Note>
+      <Device width={width} height={Math.round(width * 1.5) + 40}>
+        <DualScreenFrame route={placing ? 'points' : 'sheet'} depth={placing ? 1 : 0}>
+          {placing ? (
+            <PointsScreen
+              pack={sample.pack}
+              character={grown}
+              busy={false}
+              onPlace={(placement) => {
+                const done = withPointsPlaced(grown, placement, sample.pack)
+                if (done.ok) setPlaced(done.character)
+                setPlacing(false)
+              }}
+              onBack={() => setPlacing(false)}
+            />
+          ) : (
+            <CharacterSheet pack={sample.pack} character={grown} numbers={numbers} origin={ORIGIN} {...NO_WAY} opening="profile" onPlacePoints={() => setPlacing(true)} />
+          )}
+        </DualScreenFrame>
+      </Device>
+    </Phone>
+  )
+}
+
+export const PlacingPoints: StoryObj<typeof meta> = { name: 'Placing points', render: (args) => <Placing {...args} /> }
 
 function Paper({ condition }: Args) {
   const pack = usePack()
@@ -76,7 +173,7 @@ function Paper({ condition }: Args) {
     <>
       <PaperSheet pack={pack} character={character} numbers={numbers} language={language} messages={messages} origin={ORIGIN} preview />
       <Note>
-        The sheet on paper (decision 98), shown here as an A4 page. In the app it exists only in print: PRINT ITS SHEET on the SHARE tab, or
+        The sheet on paper (decision 98), shown here as an A4 page. In the app it exists only in print: PRINT ITS SHEET on the Share tab, or
         the browser’s own print command, puts it on the page in place of the screens. Black on white; types and categories are words in
         boxes, since printers leave coloured backgrounds out. The QR code is drawn as lines, so it stays sharp.
       </Note>
@@ -107,7 +204,7 @@ function Removal({ condition }: Args) {
       <Note>
         Before a character leaves the device (decision 110): the removal cannot be undone, so its file is offered first, and it is the
         button put forward. REMOVE and KEEP IT are the two ways out. The second phone shows the same question for an entry that cannot be
-        read. The way here is at the end of the sheet’s SHARE tab (decision 111).
+        read. The way here is the grey key of the sheet’s Share tab (decision 111).
       </Note>
     </>
   )

@@ -1,14 +1,18 @@
 /**
  * What the top screen of creation shows (decision 288): the character as far
  * as it is made. Only what the player has chosen is there; the rest is not
- * known yet, and the screen says so. Pure: the screen draws what this gives.
+ * known yet, and the screen says so. The sheet shows the same screen, of a
+ * character made, with its HP and its condition. Pure: the screen draws what
+ * this gives.
  */
 import type { DataPack, Gender, NatureData, SpeciesData } from '../../data/types.ts'
+import type { SheetNumbers } from '../../domain/sheet.ts'
 import type { AttributePoints } from '../../game-rules/attributes.ts'
 import { expForLevel } from '../../game-rules/exp.ts'
 import { type NatureEffect, STAT_IDS, type StatSpread, computeStats } from '../../game-rules/stats.ts'
 import { tvOf } from '../../game-rules/training.ts'
 import type { Invitation } from '../../shared/codec/codes.ts'
+import type { CharacterDocument } from '../../shared/schema/character.ts'
 import { STEPS } from './draft.ts'
 import type { Flow } from './flow.ts'
 
@@ -36,6 +40,15 @@ export interface Recap {
   attributes: AttributePoints | undefined
   /** With a species: its base stats, what TV and its nature make of them on the same scale, and its stats at its level. */
   profile: { base: StatSpread; trained: StatSpread; stats: StatSpread } | undefined
+  /** A character made: its HP now and at most, its status, and whether it stands, is downed or is dead. Nothing during creation. */
+  vitals?: Vitals | undefined
+}
+
+export interface Vitals {
+  hp: number
+  maxHp: number
+  status: CharacterDocument['status']
+  condition: CharacterDocument['condition']
 }
 
 /**
@@ -81,5 +94,26 @@ export function recapOf(flow: Flow, invitation: Invitation | undefined, pack: Da
             stats: computeStats({ baseStats: species.baseStats, ivs: draft.ivs, evs: draft.evs, level, nature: nature ?? {} }),
           }
         : undefined,
+  }
+}
+
+/** The top screen of a character's sheet: everything is known, its HP and condition with it. */
+export function recapOfCharacter(character: CharacterDocument, numbers: SheetNumbers, pack: DataPack): Recap {
+  const species = pack.species[character.species]
+  const nature = character.nature === undefined ? undefined : pack.natures[character.nature]
+  return {
+    campaign: character.campaign.name,
+    level: character.level,
+    exp: character.exp,
+    species,
+    nickname: character.nickname,
+    gender: character.gender,
+    ability: character.ability,
+    nature,
+    neutral: character.nature === undefined,
+    held: { item: character.heldItem },
+    attributes: numbers.attributes,
+    profile: species ? { base: species.baseStats, trained: trainedProfile(species.baseStats, numbers.tv, nature ?? {}), stats: numbers.stats } : undefined,
+    vitals: { hp: character.hp, maxHp: numbers.stats.hp, status: character.status, condition: character.condition },
   }
 }

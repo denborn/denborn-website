@@ -15,7 +15,7 @@ test('a character saved as a file comes back in from that file', async ({ page }
   await page.goto(`/#${code}`)
   await createPikachu(page, 'Volt')
   await openSheetOf(page, 'Volt')
-  await page.getByRole('tab', { name: 'SHARE' }).click()
+  await page.getByRole('tab', { name: 'Share' }).click()
   const downloading = page.waitForEvent('download')
   await page.getByRole('button', { name: 'SAVE ITS FILE' }).click()
   const file = await (await downloading).path()
@@ -34,8 +34,9 @@ test('a character saved as a file comes back in from that file', async ({ page }
   expect(await moneyKept(page)).toBeUndefined()
   await page.getByRole('button', { name: 'ADD IT' }).click()
 
+  // The sheet took the import's place: its arrow goes back to the list the import was opened from.
   await expect(page.getByRole('heading', { name: 'Volt' })).toBeVisible()
-  await page.getByRole('button', { name: 'BACK' }).click()
+  await page.getByRole('button', { name: 'Leave the sheet' }).click()
   await expect(page.getByRole('button', { name: /Volt/ })).toBeVisible()
 })
 

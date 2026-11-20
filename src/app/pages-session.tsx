@@ -3,7 +3,7 @@
  * character does between two fights. Fetched when first opened.
  */
 import { useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { usePack } from '../data/use-pack'
 import { BattleScreen } from '../features/battle/BattleScreen'
 import { PROGRESS_VIEWS, ProgressScreen } from '../features/progress/ProgressScreen'
@@ -12,6 +12,7 @@ import { GUEST_START, type GuestState } from '../features/session/guest'
 import { type GuestRun, runGuest } from '../features/session/run-guest'
 import { useMessages } from '../i18n'
 import { joinCodeIn } from '../shared/protocol/room-code'
+import { useGoBack } from './go-back'
 import { useLibrary } from './library-store'
 import { sessionKeys } from './session-keys'
 import { usePageTitle } from './page-title'
@@ -22,7 +23,7 @@ export function JoinSessionPage() {
   const pack = usePack()
   const library = useLibrary()
   const { code: given } = useParams()
-  const location = useLocation()
+  const goBack = useGoBack()
   const [search, setSearch] = useSearchParams()
   const code = given !== undefined ? joinCodeIn(given) : undefined
   const run = useRef<GuestRun>(undefined)
@@ -105,10 +106,7 @@ export function JoinSessionPage() {
         changed={state.changed}
         unreachable={!state.linked ? messages.session.join.lineDown : !state.hostThere ? messages.session.join.hostGone : undefined}
         onChange={(change) => run.current?.change(change)}
-        onBack={() => {
-          if (location.key !== 'default') void navigate(-1)
-          else setSearch({}, { replace: true })
-        }}
+        onBack={() => goBack(() => setSearch({}, { replace: true }))}
       />
     )
   }

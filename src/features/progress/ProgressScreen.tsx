@@ -5,13 +5,11 @@ import { useLanguage, useMessages } from '../../i18n'
 import type { Party, SheetChange } from '../../shared/protocol/session'
 import type { CampaignRules } from '../../shared/schema/rules'
 import { DualScreen, Screen, StepHeader } from '../../ui'
-import { BuildPreview } from '../sheet/BuildPreview'
 import { Portrait } from '../sheet/Portrait'
 import { BagView } from './BagView'
 import { EvolveView } from './EvolveView'
-import { PointsView } from './PointsView'
+import { PointsScreen } from './PointsScreen'
 import { RestView } from './RestView'
-import { type PointsDraft, draftOfPoints, placementOf, withPoint } from './points-draft'
 import { refusalWords } from './refusal'
 
 export const PROGRESS_VIEWS = ['points', 'evolve', 'bag', 'rest'] as const
@@ -45,8 +43,6 @@ export function ProgressScreen({ pack, party, view, rules, changed, unreachable,
   const text = messages.progress
   /** The last change asked from this screen, and what to say once it is made. */
   const [asked, setAsked] = useState<{ id: string; said: string }>()
-  /** The points being placed, for the sheet they were started on: a sheet that changed starts them over. */
-  const [points, setPoints] = useState<{ revision: number; draft: PointsDraft; shown: 'stats' | 'attributes'; confirming: boolean }>()
   const member = party.members.find((entry) => entry.character.id === party.you)
   if (!member) return null
   const mine = member.character
@@ -86,46 +82,16 @@ export function ProgressScreen({ pack, party, view, rules, changed, unreachable,
     </>
   )
 
-  const placing = points?.revision === mine.revision ? points : { revision: mine.revision, draft: draftOfPoints(mine), shown: 'stats' as const, confirming: false }
+  // Points are placed in the Pokédex, on the same screen as from the sheet: here each placement is asked of the game master's side.
+  if (view === 'points') return <PointsScreen pack={pack} character={mine} notes={notes} busy={busy} onPlace={(placement) => ask({ do: 'points', ...placement }, text.points.done)} onBack={onBack} />
   const title = text[view].title(mine.nickname)
-  const nature = mine.nature
   return (
     <DualScreen>
       <Screen kind="scene" label={mine.nickname}>
-        {view === 'points' ? (
-          <BuildPreview
-            pack={pack}
-            draft={{ species: mine.species, nickname: mine.nickname, gender: mine.gender, ability: mine.ability, attributes: placing.draft.scores, ivs: placing.draft.ivs, evs: placing.draft.evs, moves: [], ...(nature ? { nature } : {}) }}
-            level={mine.level}
-            view={placing.shown}
-            language={language}
-            text={messages.creation}
-            levelText={messages.battle.level}
-          />
-        ) : (
-          numbers && <Portrait pack={pack} character={mine} numbers={numbers} language={language} messages={messages} />
-        )}
+        {numbers && <Portrait pack={pack} character={mine} numbers={numbers} language={language} messages={messages} />}
       </Screen>
       <Screen kind="menu" label={title} scrolls>
         <StepHeader title={title} />
-        {view === 'points' && (
-          <PointsView
-            pack={pack}
-            character={mine}
-            draft={placing.draft}
-            notes={notes}
-            busy={busy}
-            confirming={placing.confirming}
-            // The top screen shows what the points being moved change: the stats, or the roleplay attributes.
-            onPoint={(target, value) => setPoints({ ...placing, draft: withPoint(mine, placing.draft, target, value), shown: target.kind === 'scores' ? 'attributes' : 'stats', confirming: false })}
-            onConfirming={(confirming) => setPoints({ ...placing, confirming })}
-            onPlace={() => {
-              ask({ do: 'points', ...placementOf(mine, placing.draft) }, text.points.done)
-              setPoints({ ...placing, confirming: false })
-            }}
-            onBack={onBack}
-          />
-        )}
         {view === 'evolve' && <EvolveView pack={pack} character={mine} notes={notes} busy={busy} onEvolve={(to, said) => ask({ do: 'evolve', to }, said)} onBack={onBack} />}
         {view === 'bag' && <BagView pack={pack} characters={party.members.map((entry) => entry.character)} mine={mine} notes={notes} busy={busy} onAsk={ask} onBack={onBack} />}
         {view === 'rest' && (

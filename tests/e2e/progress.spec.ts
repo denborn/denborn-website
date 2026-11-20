@@ -17,19 +17,22 @@ test('between two fights a character places points, receives what the game maste
   // Points: a level-5 character made without placing any has all of them left. Two go to Speed, for good.
   await expect(yours.getByRole('button', { name: /^PLACE POINTS/ })).toContainText('To place: 15 TV · 4 roleplay')
   await yours.getByRole('button', { name: /^PLACE POINTS/ }).click()
-  await expect(player.getByRole('heading', { name: 'Volt: points' })).toBeVisible()
+  // The Pokédex's points screen, the one the sheet opens too (decision 327): a tab for each kind of point left, roleplay first.
+  await expect(player.getByRole('heading', { name: 'Volt: points · Roleplay attributes' })).toBeVisible()
+  await player.getByRole('tab', { name: 'Training Value' }).click()
   const tv = player.getByRole('group', { name: /^TV/ })
   await expect(player.getByRole('button', { name: 'PLACE', exact: true })).toBeDisabled()
   await tv.getByRole('button', { name: 'Raise Speed' }).click()
   await tv.getByRole('button', { name: 'Raise Speed' }).click()
-  await expect(tv.getByText('TV: 13 left to place')).toBeVisible()
+  await expect(player.getByRole('group', { name: /^TV: 13 left to place/ })).toBeVisible()
   await player.getByRole('button', { name: 'PLACE', exact: true }).click()
-  await expect(player.getByRole('alert')).toHaveText('Place these 2 points? They can never be moved.')
-  await player.getByRole('button', { name: 'PLACE', exact: true }).click()
+  const question = player.getByRole('dialog')
+  await expect(question.getByRole('alert')).toHaveText('Place these 2 points? They can never be moved.')
+  await question.getByRole('button', { name: 'PLACE', exact: true }).click()
   await expect(player.getByText('The points are placed.')).toBeVisible()
   // What is placed is now the lowest Speed goes.
   await expect(tv.getByRole('button', { name: 'Lower Speed' })).toBeDisabled()
-  await player.getByRole('button', { name: 'BACK' }).click()
+  await player.getByRole('button', { name: 'Leave without placing' }).click()
   await expect(yours.getByRole('button', { name: /^PLACE POINTS/ })).toContainText('To place: 13 TV · 4 roleplay')
 
   // The game master gives EXP, a Thunder Stone and Leftovers by hand; the player is told, and the level follows.
@@ -101,7 +104,8 @@ test('between two fights a character places points, receives what the game maste
   await player.getByRole('button', { name: /CHARACTERS/ }).click()
   await openSheetOf(player, 'Volt')
   await expect(player.getByText('Lightning Rod', { exact: true })).toBeVisible()
-  await expect(player.getByText('Raichu', { exact: true })).toBeVisible()
+  await player.getByRole('tab', { name: 'Matchups and evolution' }).click()
+  await expect(player.getByText('Raichu has no evolution to come.')).toBeVisible()
 })
 
 test('a Pokémon downed in a fight stays down after it, its Bag opens to its teammate, and a Revive given by the game master brings it back', async ({ page: gm }) => {

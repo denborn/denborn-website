@@ -110,7 +110,17 @@ test('a player’s screens break no rule a machine can check: the home, the acco
   await expectAccessible(page, 'import')
   await page.getByRole('button', { name: 'BACK' }).click()
   await openSheetOf(page, 'Volt')
-  for (const part of ['INFO', 'STATS', 'MOVES', 'BAG', 'SHARE']) {
+  // The points its level brought, placed from the sheet (decision 327): the screen, and the question before placing for good.
+  await page.getByRole('tab', { name: 'Profile' }).click()
+  await page.getByRole('button', { name: 'PLACE', exact: true }).click()
+  await expectAccessible(page, 'points: roleplay attributes')
+  await page.getByRole('tab', { name: 'Training Value' }).click()
+  await page.getByRole('group', { name: /^TV/ }).getByRole('button', { name: 'Raise Speed' }).click()
+  await page.getByRole('button', { name: 'PLACE', exact: true }).click()
+  await expectAccessible(page, 'points: the question')
+  await page.getByRole('dialog').getByRole('button', { name: 'NOT YET' }).click()
+  await page.getByRole('button', { name: 'Leave without placing' }).click()
+  for (const part of ['Bag', 'Profile', 'Moves', 'Matchups and evolution', 'Share']) {
     await page.getByRole('tab', { name: part }).click()
     await expectAccessible(page, `sheet: ${part}`)
   }
@@ -163,10 +173,11 @@ test('a session’s and a fight’s screens break no rule a machine can check, o
   await gm.getByRole('button', { name: /^Volt/ }).click()
   await gm.getByRole('button', { name: 'REST', exact: true }).click()
   const yours = player.getByRole('group', { name: 'Your character' })
-  for (const [row, where] of [[/^PLACE POINTS/, 'points'], [/^EVOLVE/, 'evolve'], [/^BAG/, 'bag'], [/^POKÉMON CENTER/, 'rest']] as const) {
+  // Points are placed in the Pokédex (decision 327), whose way out is its arrow.
+  for (const [row, where, out] of [[/^PLACE POINTS/, 'points', 'Leave without placing'], [/^EVOLVE/, 'evolve', 'BACK'], [/^BAG/, 'bag', 'BACK'], [/^POKÉMON CENTER/, 'rest', 'BACK']] as const) {
     await yours.getByRole('button', { name: row }).click()
     await expectAccessible(player, `progress: ${where}`)
-    await player.getByRole('button', { name: 'BACK' }).click()
+    await player.getByRole('button', { name: out }).click()
   }
 
   // The fight: the game master's seat and the player's, while choosing and once a round was played.

@@ -4,11 +4,12 @@ import type { DataPack, StatId } from '../../data/types'
 import type { AttributeId } from '../../game-rules/attributes'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
-import { ItemIconImage, PokemonSprite, ScrollingText, TypeLabel } from '../../ui'
+import { AgonyBadge, HpBar, ItemIconImage, PokemonSprite, ScrollingText, StatusBadge, TypeLabel } from '../../ui'
 import { Flap, type ProfileCorner, ProfileGraph } from '../../ui/dex'
 import { DURATION, EASE } from '../../ui/motion'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
-import { PROFILE_TOP, type Recap } from './recap'
+import { AGONY_STACKS } from '../sheet/shown'
+import { PROFILE_TOP, type Recap, type Vitals } from './recap'
 
 /** The roleplay attributes in the order the owner set for their boxes (decisions 288 and 292): three of the body, three of the mind. */
 export const ATTRIBUTE_ORDER: readonly AttributeId[] = ['strength', 'dexterity', 'endurance', 'intelligence', 'perception', 'charisma']
@@ -29,7 +30,12 @@ export interface RecapScreenProps {
   recap: Recap
   language: Language
   messages: Messages
+  /** The screen has just come: the Pokémon comes up onto its plate once the Pokédex has opened, as it does when chosen. */
+  arrive?: boolean
 }
+
+/** How long the Pokémon of a screen that has just come waits before it comes up: the Pokédex's shutters part first. */
+const ARRIVAL_DELAY = DURATION.quick * 2
 
 /**
  * The top screen of the Pokédex (decision 288): the character as far as it is
@@ -37,7 +43,7 @@ export interface RecapScreenProps {
  * is chosen comes with a move of its own, since the screen itself stays from
  * step to step and is given none by the frame.
  */
-export function RecapScreen({ pack, recap, language, messages }: RecapScreenProps) {
+export function RecapScreen({ pack, recap, language, messages, arrive = false }: RecapScreenProps) {
   const text = messages.creation
   const still = usePrefersReducedMotion()
   const unknown = text.dex.unknown
@@ -47,6 +53,8 @@ export function RecapScreen({ pack, recap, language, messages }: RecapScreenProp
   const ability = recap.ability ? (pack.abilities[recap.ability]?.name[language] ?? recap.ability) : unknown
   const held = recap.held?.item ? pack.items[recap.held.item] : undefined
   const short = text.dex.training.short
+  const { vitals } = recap
+  const fallen = vitals !== undefined && vitals.condition.state !== 'standing'
 
   const corners: ProfileCorner[] = PROFILE_CORNERS.map((stat) => {
     const trend = nature?.plus === stat && nature.minus !== stat ? 'up' : nature?.minus === stat && nature.plus !== stat ? 'down' : undefined
@@ -70,21 +78,28 @@ export function RecapScreen({ pack, recap, language, messages }: RecapScreenProp
             <ScrollingText text={name} still={still} />
           </p>
           <div className="dn-dex-slab dn-recap__stage">
-            <AnimatePresence mode="wait" initial={false}>
+            <AnimatePresence mode="wait" initial={arrive}>
               {species && (
                 // The Pokémon comes up from the screen below, where it was chosen, and lands on its plate.
                 <motion.span
                   key={`${species.id} ${recap.gender === 'F' && species.femaleSprite ? 'f' : 'm'}`}
                   className="dn-recap__sprite"
                   initial={{ y: '115%' }}
-                  animate={{ y: 0, transition: { duration: DURATION.move, ease: EASE.snap, delay: DURATION.quick } }}
+                  animate={{ y: 0, transition: { duration: DURATION.move, ease: EASE.snap, delay: arrive ? ARRIVAL_DELAY : DURATION.quick } }}
                   exit={{ y: '115%', transition: { duration: DURATION.quick, ease: EASE.in } }}
                 >
-                  <PokemonSprite species={species} name={species.name[language]} female={recap.gender === 'F'} decorative />
+                  {/* A Pokémon downed or dead stands still, as on the list of characters. */}
+                  <PokemonSprite species={species} name={species.name[language]} female={recap.gender === 'F'} frozen={fallen} decorative />
                 </motion.span>
               )}
             </AnimatePresence>
             {!species && <span className="dn-recap__unknown">{unknown}</span>}
+            {/* A character made: its HP and condition on a band along the plate's foot, the Pokémon standing on it. */}
+            {vitals && (
+              <span className="dn-recap__vitals">
+                <VitalsLine vitals={vitals} messages={messages} />
+              </span>
+            )}
           </div>
           <p className="dn-recap__line">
             <Flap shown={`${level} ${species?.id ?? ''}`} block>
@@ -188,5 +203,35 @@ export function RecapScreen({ pack, recap, language, messages }: RecapScreenProp
         </div>
       </div>
     </MotionConfig>
+  )
+}
+
+interface VitalsLineProps {
+  vitals: Vitals
+  messages: Messages
+}
+
+/**
+ * A character's HP and condition on one line, as a battle plate shows them:
+ * its status, then its HP bar and figures; downed, its Agony stacks in the
+ * bar's place (decision 266); dead, DEAD.
+ */
+function VitalsLine({ vitals, messages }: VitalsLineProps) {
+  const battle = messages.battle
+  const { condition, status } = vitals
+  if (condition.state === 'dead') return <span className="dn-status dn-recap__dead">{messages.sheet.dead}</span>
+  return (
+    <span className="dn-recap__hp">
+      {status && <StatusBadge status={status} text={battle.status[status].badge} label={battle.status[status].name} />}
+      {condition.state === 'downed' ? (
+        <AgonyBadge stacks={condition.stacks} text={battle.agony} label={battle.agonyLabel(condition.stacks, AGONY_STACKS)} />
+      ) : (
+        <HpBar current={vitals.hp} max={vitals.maxHp} label={battle.hpLabel(vitals.hp, vitals.maxHp)} />
+      )}
+      {/* The bar and the badge say it in words already. */}
+      <span className="dn-recap__figures" aria-hidden="true">
+        {vitals.hp}/{vitals.maxHp}
+      </span>
+    </span>
   )
 }

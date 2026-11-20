@@ -137,7 +137,6 @@ All in `src/ui/`, exported from `src/ui/index.ts`. They hold no game logic and n
 | `StepHeader` | The title of a step of a flow | — | With "Step 2 of 7". It takes focus when the step changes, so the change is announced. |
 | `.dn-foot`, `.dn-foot--said`, `.dn-foot--even` | The foot of a screen that scrolls: its buttons, kept in sight | Denborn's own | BACK on the left, the main action on the right. With `--even` (the list of characters only, decision 241), the buttons are one size, each an equal share of the row, the main one in the middle. With `--said`, a line of text sits over the buttons on the screen's black: the question they answer, or what the last one did or could not do (decisions 177 to 180). It stays at the bottom of the screen wherever the column above it is scrolled. |
 | `.dn-credits`, `.dn-credit`, `.dn-anchor` | The credits: who, what of theirs is in the app, their pages | Denborn's own | The name in the colour of a slot's outline, what is theirs in the muted text, then links underlined in that same colour (`.dn-anchor`, the kit's link out of the app). A link is never smaller than `--dn-target-min`. |
-| `Tabs` | A row of tabs and the part the current one shows | BW summary pages | Equal widths, the current one lit and underlined. The arrow keys, Home and End move between the tabs; the Tab key goes on to the part. Used by the character sheet. |
 | `.dn-figures` | A small table of numbers | BW summary | Names on the left, figures on the right; the last column, the value, stands out from the figures it is made from. A stat its nature raises is red with an arrow up, a lowered one blue with an arrow down. |
 | `.dn-table`, `.dn-cell` | A table of choices | The games' nature table | The natures: one stat raised per row, one lowered per column, the five neutral ones on the diagonal. |
 | `.dn-camera` | The camera's picture on a top screen | Denborn's own | Fills the screen; a frame in the selection colour marks where to aim, and what lies outside it is dimmed. Nothing moves in it but the picture. |
@@ -439,5 +438,12 @@ Every screen built on the kit must hold to this. The kit's own pieces were check
 | 307 | The roleplay count reads placed / 265 and the level's extra points; points may wait. |
 | 308 | One chooser in a tray for moves, Abilities and items (`FilterWheel`, `MovePicker` for moves); a cross on a filled move place; the pack's wheel on the right. |
 | 309 | In a move place's list, OK alone beside the move's text: the place's cross takes a move off. |
+| 321 | A character's sheet is creation's Pokédex: its top screen, the Pokémon coming up onto its plate as the sheet opens; tabs on the bar of steps (`StepBar` `tabs`), changing as steps do. |
+| 322 | Its tabs: Bag (a wheel and what its middle item is), Profile, Moves, Matchups and evolution, Share; the bar's arrow leaves the sheet. |
+| 323 | A character's HP and condition on a band at the foot of its plate on the top screen (`.dn-recap__vitals`). |
+| 324 | The moves on a wheel on the right, the facts of the one in the middle on the left. |
+| 325 | The tab icons: Oran Berry, Red Card, Technical Record, Thunder Stone, Destiny Knot. |
+| 326 | On Share, the keys that copy blue, the one that removes red. |
+| 327 | Points placed on the Pokédex's points screen: a tab a kind, creation's boxes, the top screen as the points would make it, PLACE asking, NOT YET lit. |
 
 Any change to these is a new ruling. Anything the system does not cover yet (section 5, last paragraph) is shown on the board and ruled before it ships.

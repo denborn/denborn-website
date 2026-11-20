@@ -45,6 +45,7 @@ const CreateCharacterPage = onDemand(characters, 'CreateCharacterPage')
 const ImportCharacterPage = onDemand(characters, 'ImportCharacterPage')
 const CharacterPage = onDemand(characters, 'CharacterPage')
 const RemoveCharacterPage = onDemand(characters, 'RemoveCharacterPage')
+const PlacePointsPage = onDemand(characters, 'PlacePointsPage')
 const CampaignsPage = onDemand(campaigns, 'CampaignsPage')
 const CampaignPage = onDemand(campaigns, 'CampaignPage')
 const ImportCampaignPage = onDemand(campaigns, 'ImportCampaignPage')
@@ -201,6 +202,7 @@ const router = createBrowserRouter([
       { path: 'characters/import', element: <ImportCharacterPage /> },
       { path: 'characters/:id', element: <CharacterPage /> },
       { path: 'characters/:id/remove', element: <RemoveCharacterPage /> },
+      { path: 'characters/:id/points', element: <PlacePointsPage /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

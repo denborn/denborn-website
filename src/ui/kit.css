@@ -1781,39 +1781,6 @@
   user-select: all;
 }
 
-/* A row of tabs under a page's title: equal widths, the current one lit and underlined. */
-.dn-tabs {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: calc(1 * var(--dn-u));
-  padding: calc(3 * var(--dn-u)) calc(4 * var(--dn-u)) 0;
-  border-bottom: calc(1 * var(--dn-u)) solid var(--dn-select-line);
-  background: var(--dn-backdrop);
-  /* As for the rows: a tab on its way in or out is cut off beside the screen. */
-  overflow-x: clip;
-}
-
-.dn-tab {
-  min-height: var(--dn-target);
-  padding: 0 calc(1 * var(--dn-u));
-  font-size: calc(8 * var(--dn-t));
-  line-height: 1;
-  color: var(--dn-text-muted);
-  background: var(--dn-option);
-  border: calc(1 * var(--dn-u)) solid var(--dn-ink);
-  border-bottom: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dn-tab[aria-selected='true'] {
-  color: var(--dn-text);
-  background: linear-gradient(var(--dn-option-selected-band) 0 45%, var(--dn-option-selected) 45% 100%);
-  box-shadow: inset 0 calc(-2 * var(--dn-u)) 0 var(--dn-select);
-}
-
 /* A small table of numbers: names on the left, columns of figures on the right. */
 .dn-figures {
   width: 100%;

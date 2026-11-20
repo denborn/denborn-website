@@ -22,7 +22,7 @@ export interface TrainingStepProps {
 }
 
 /** The stats in the order of their boxes (decision 292): HP, Attack, Defense; Speed, Special Attack, Special Defense. */
-const STAT_ORDER: readonly StatId[] = ['hp', 'atk', 'def', 'spe', 'spa', 'spd']
+export const STAT_ORDER: readonly StatId[] = ['hp', 'atk', 'def', 'spe', 'spa', 'spd']
 
 /**
  * The nature over the TV (decisions 286, 292 and 306): the nature by the stat

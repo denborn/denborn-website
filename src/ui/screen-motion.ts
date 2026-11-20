@@ -68,7 +68,6 @@ export interface Box {
  */
 const PIECES = [
   '.dn-step',
-  '.dn-tabs > *',
   '.dn-stack > *',
   '.dn-menu__grid > *',
   '.dn-menu__notice',

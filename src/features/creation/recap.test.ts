@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { testPack, testRules } from '../../domain/test-pack'
+import { sheetNumbers } from '../../domain/sheet'
+import { newcomer, testPack, testRules } from '../../domain/test-pack'
 import { expForLevel } from '../../game-rules/exp'
 import type { StatSpread } from '../../game-rules/stats'
 import type { Invitation } from '../../shared/codec/codes'
+import type { CharacterDocument } from '../../shared/schema/character'
 import type { CreationDraft } from './draft'
 import { type Flow, NEW_FLOW } from './flow'
-import { recapOf, trainedProfile } from './recap'
+import { recapOf, recapOfCharacter, trainedProfile } from './recap'
 
 const spread = (values: Partial<StatSpread> = {}): StatSpread => ({ hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0, ...values })
 const base = spread({ hp: 35, atk: 55, def: 40, spa: 50, spd: 50, spe: 90 })
@@ -94,5 +96,44 @@ describe('what the top screen shows', () => {
     expect(recapOf(flowWith({ heldItem: 'berry' }), invitation, testPack).held).toBeUndefined()
     expect(recapOf(flowWith({ pack: 'campaign:0' }), invitation, testPack).held).toEqual({ item: undefined })
     expect(recapOf(flowWith({ pack: 'campaign:0', heldItem: 'berry' }), invitation, testPack).held).toEqual({ item: 'berry' })
+  })
+})
+
+describe('the top screen of a character’s sheet', () => {
+  const numbersOf = (character: CharacterDocument) => {
+    const numbers = sheetNumbers(character, testPack)
+    if (!numbers) throw new Error('The test character’s species or nature is missing from the test pack')
+    return numbers
+  }
+
+  it('shows everything as known, its HP and condition with it', () => {
+    const volt = newcomer({ hp: 7, status: 'par' })
+    const numbers = numbersOf(volt)
+    expect(recapOfCharacter(volt, numbers, testPack)).toMatchObject({
+      campaign: 'Test',
+      level: 5,
+      nickname: 'Volt',
+      ability: 'zap',
+      held: { item: 'berry' },
+      attributes: numbers.attributes,
+      vitals: { hp: 7, maxHp: numbers.stats.hp, status: 'par', condition: { state: 'standing' } },
+    })
+  })
+
+  it('draws its trained shape from the TV it placed, and its figures from its stats', () => {
+    const trained = newcomer({ ivs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 10 } })
+    const recap = recapOfCharacter(trained, numbersOf(trained), testPack)
+    expect(recap.profile?.stats).toEqual(numbersOf(trained).stats)
+    expect(recap.profile && recap.profile.trained.spe - recap.profile.base.spe).toBeCloseTo(5)
+  })
+
+  it('says it is neutral when it has no nature, and that it holds nothing when it holds nothing', () => {
+    const plain = newcomer({ nature: undefined, heldItem: undefined })
+    expect(recapOfCharacter(plain, numbersOf(plain), testPack)).toMatchObject({ nature: undefined, neutral: true, held: { item: undefined } })
+  })
+
+  it('keeps a downed or dead character’s condition', () => {
+    const downed = newcomer({ hp: 0, condition: { state: 'downed', stacks: 2 } })
+    expect(recapOfCharacter(downed, numbersOf(downed), testPack).vitals?.condition).toEqual({ state: 'downed', stacks: 2 })
   })
 })

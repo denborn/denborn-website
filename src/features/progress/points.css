@@ -1,0 +1,23 @@
+/*
+ * Denborn DA — placing points in the Pokédex (decision 178): creation's split, its head saying what the points are, or
+ * what became of the last placement, over the six boxes.
+ */
+.dn-points-head {
+  display: flex;
+  align-items: center;
+  padding: calc(2 * var(--dn-u)) calc(5 * var(--dn-u));
+  font-size: calc(8 * var(--dn-t));
+  line-height: calc(11 * var(--dn-u));
+  color: var(--dn-text);
+  background: var(--dn-dex-bar);
+  overflow: hidden;
+}
+
+.dn-points-head p {
+  margin: 0;
+}
+
+.dn-points-head__problem,
+.dn-points-head .dn-note--error {
+  color: var(--dn-stat-up-on-panel);
+}
