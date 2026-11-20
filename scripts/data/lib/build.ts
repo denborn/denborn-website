@@ -28,6 +28,7 @@ import type {
 import type { MoveAccess } from '../../../src/game-rules/eligibility.ts'
 import { isEligible } from '../../../src/game-rules/eligibility.ts'
 import { mergeStages } from '../../../src/game-rules/learnset.ts'
+import { ROLES, TYPE_NAMES } from '../../../src/game-rules/roles.ts'
 import { type BagTable, readBagTable } from './bag-table.ts'
 import { ROOT, readJson, sha256, stableJson } from './pinned.ts'
 import { type PokeapiLock, type Row, ensurePokeapi, readTable } from './pokeapi.ts'
@@ -449,6 +450,28 @@ export async function buildDataPack(): Promise<BuildResult> {
     for (const token of [`--dn-type-${type.id}:`, `--dn-type-${type.id}-shade:`]) {
       if (!tokens.includes(token)) problems.push(`src/ui/tokens.css has no ${token.slice(0, -1)} for the type ${type.name.en}`)
     }
+  }
+
+  // The roles (decision 311) name moves and items of the games: each move one a game master may offer, a typed move of
+  // its type, the item suggested held one that can be held, and the rest of a pack items that do something from a Bag.
+  for (const role of Object.values(ROLES)) {
+    for (const entry of role.moves) {
+      const given = typeof entry === 'string' ? [[undefined, entry] as const] : Object.entries(entry.byFirstType)
+      for (const [type, id] of given) {
+        const move = moves[id]
+        if (!move?.supplement) problems.push(`The role ${role.id} gives the move "${id}", which is not one a game master may offer`)
+        else if (type !== undefined && move.type !== type) problems.push(`The role ${role.id} gives ${move.name.en} to the ${type} type, but it is of the ${move.type} type`)
+      }
+    }
+    if (!items[role.held]?.holdable) problems.push(`The role ${role.id} suggests holding "${role.held}", which cannot be held`)
+    for (const stack of role.bag) if (!items[stack.item]?.bag) problems.push(`The role ${role.id} puts "${stack.item}" in its pack, which does nothing used from a Bag`)
+    for (const token of [`--dn-role-${role.id}:`, `--dn-role-${role.id}-shade:`]) {
+      if (!tokens.includes(token)) problems.push(`src/ui/tokens.css has no ${token.slice(0, -1)} for the role ${role.id}`)
+    }
+  }
+  // A role's typed move is chosen by type name: every type of the data must be one the roles name.
+  for (const type of Object.values(types)) {
+    if (!(TYPE_NAMES as readonly string[]).includes(type.name.en)) problems.push(`The roles have no move for the type ${type.name.en}`)
   }
 
   const content = { species, moves, abilities, items, natures, types, statNames }

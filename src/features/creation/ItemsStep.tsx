@@ -2,13 +2,15 @@ import { useState } from 'react'
 import type { DataPack } from '../../data/types'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
-import type { CampaignRules, ItemPack } from '../../shared/schema/rules'
-import { ItemIconImage, ScrollingText } from '../../ui'
+import { type OfferedPack, packsOffered } from '../../domain/item-packs'
+import type { ItemStack } from '../../shared/schema/common'
+import type { CampaignRules } from '../../shared/schema/rules'
+import { ItemIconImage, RoleBadge, ScrollingText } from '../../ui'
 import { DexIcon, DexKey, DexLamp, DexPage, Tray, Wheel, type WheelSize } from '../../ui/dex'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
 import type { StepChrome } from './Creation'
 import { type About, FilterWheel } from './FilterWheel'
-import type { CreationDraft, DraftChoice } from './draft'
+import { type CreationDraft, type DraftChoice, roleInPlace, startingBag } from './draft'
 
 export interface ItemsStepProps {
   pack: DataPack
@@ -25,32 +27,46 @@ const PACKS: WheelSize = { height: 142, row: 26 }
 /** How many of a pack's items show beside the wheel before the rest is a count. */
 const SHOWN = 8
 
+/** A pack's name: the one the game master gave it, or its role's. */
+export function packName(offered: OfferedPack, messages: Messages): string {
+  return offered.kind === 'role' ? messages.roles[offered.role].name : offered.name
+}
+
 /**
  * The item pack the character starts with (decision 294): the campaign's
- * packs on a wheel on the right, as every wheel of creation is (decision
- * 308), what the one in the middle holds beside it. INSPECT says what each
- * item does, and is where one of them is given to the Pokémon to hold; SELECT
- * takes the pack.
+ * packs and those of its roles on a wheel on the right, as every wheel of
+ * creation is (decision 308), what the one in the middle holds beside it.
+ * The wheel opens on the pack chosen, else on the pack of the role whose
+ * moves are in place (decision 310). INSPECT says what each item does, and
+ * is where one of them is given to the Pokémon to hold; SELECT takes the
+ * pack, a role's with the item it suggests held.
  */
 export function ItemsStep({ pack, language, messages, chrome, rules, draft, onChoose }: ItemsStepProps) {
   const text = messages.creation
   const words = text.dex.items
   const still = usePrefersReducedMotion()
-  const packs = rules.itemPacks.map((itemPack, index) => ({ id: String(index), name: itemPack.name, itemPack, index }))
-  const [looked, setLooked] = useState(draft.pack === undefined ? undefined : String(draft.pack))
+  const packs = packsOffered(rules).map((offered) => ({ ...offered, name: packName(offered, messages) }))
+  const [looked, setLooked] = useState<string | undefined>(() => {
+    const role = roleInPlace(draft, { pack, rules })
+    return draft.pack ?? (role === undefined ? undefined : `role:${role}`)
+  })
   const [inspecting, setInspecting] = useState(false)
   const at = packs.find((one) => one.id === looked) ?? packs[0]
-  const isChosen = at !== undefined && draft.pack === at.index
-  const held = isChosen && draft.heldItem ? pack.items[draft.heldItem] : undefined
+  const isChosen = at !== undefined && draft.pack === at.id
+  // The item held: the one chosen once the pack is taken; before that, the one a role's pack comes with (decision 319).
+  const heldId = isChosen ? draft.heldItem : at?.kind === 'role' ? at.held : undefined
+  const held = heldId === undefined ? undefined : pack.items[heldId]
 
-  const stacks = (itemPack: ItemPack) => itemPack.items.flatMap((stack) => (pack.items[stack.item] ? [{ id: stack.item, name: pack.items[stack.item]?.name[language] ?? stack.item, quantity: stack.quantity }] : []))
-  const contents = at ? stacks(at.itemPack) : []
-  const isHeld = (id: string): boolean => isChosen && draft.heldItem === id
+  const named = (stacks: readonly ItemStack[]) => stacks.flatMap((stack) => (pack.items[stack.item] ? [{ id: stack.item, name: pack.items[stack.item]?.name[language] ?? stack.item, quantity: stack.quantity }] : []))
+  // Everything the pack holds, for INSPECT; beside the wheel, what goes in the Bag: the pack without its item held.
+  const contents = at ? named(at.items) : []
+  const bag = at ? named(startingBag(at.items, heldId)) : []
+  const isHeld = (id: string): boolean => heldId === id
 
   /** The item in the middle is given to hold, or put back: holding one of a pack takes the pack. */
   const hold = (id: string): void => {
     if (!at) return
-    if (!isChosen) onChoose({ choose: 'pack', pack: at.index })
+    if (!isChosen) onChoose({ choose: 'pack', pack: at.id })
     onChoose({ choose: 'held', item: isHeld(id) ? undefined : id })
   }
   const aboutItem = (id: string): About | undefined => {
@@ -72,7 +88,7 @@ export function ItemsStep({ pack, language, messages, chrome, rules, draft, onCh
               {words.inspect}
             </DexKey>
             {/* Between INSPECT and NEXT: a plain key (decision 303). */}
-            <DexKey shape="square" on={isChosen} disabled={!at} onClick={() => at && onChoose({ choose: 'pack', pack: at.index })}>
+            <DexKey shape="square" on={isChosen} disabled={!at} onClick={() => at && onChoose({ choose: 'pack', pack: at.id })}>
               {words.select}
             </DexKey>
             {chrome.next}
@@ -85,12 +101,16 @@ export function ItemsStep({ pack, language, messages, chrome, rules, draft, onCh
             items={packs}
             centred={at?.id}
             onCentre={setLooked}
-            onPick={(id) => onChoose({ choose: 'pack', pack: Number(id) })}
+            onPick={(id) => {
+              const picked = packs.find((one) => one.id === id)
+              if (picked) onChoose({ choose: 'pack', pack: picked.id })
+            }}
             size={PACKS}
             empty={text.items.nothing}
             row={(one, lit) => (
               <span className={`dn-dex-bar dn-dex-row${lit ? ' dn-dex-bar--lit' : ''}`}>
-                <DexLamp on={one.index === draft.pack} />
+                <DexLamp on={one.id === draft.pack} />
+                {one.kind === 'role' && <RoleBadge role={one.role} />}
                 {/* A name too long for its row goes by, on the row in the middle. */}
                 <span className="dn-dex-bar__name">{lit ? <ScrollingText text={one.name} still={still} /> : one.name}</span>
               </span>
@@ -100,8 +120,8 @@ export function ItemsStep({ pack, language, messages, chrome, rules, draft, onCh
         <div className="dn-dex-pack" aria-live="polite">
           <p className="dn-dex-pack__money">{text.review.money(rules.startingMoney)}</p>
           <ul className="dn-dex-pack__items">
-            {contents.length === 0 && <li>{text.items.nothing}</li>}
-            {contents.slice(0, SHOWN).map((stack) => {
+            {bag.length === 0 && <li>{text.items.nothing}</li>}
+            {bag.slice(0, SHOWN).map((stack) => {
               const data = pack.items[stack.id]
               return (
                 <li key={stack.id}>
@@ -111,7 +131,7 @@ export function ItemsStep({ pack, language, messages, chrome, rules, draft, onCh
                 </li>
               )
             })}
-            {contents.length > SHOWN && <li>{words.more(contents.length - SHOWN)}</li>}
+            {bag.length > SHOWN && <li>{words.more(bag.length - SHOWN)}</li>}
           </ul>
           <p className="dn-dex-pack__held">
             {text.items.held}: {held ? held.name[language] : text.dex.none}
@@ -125,7 +145,7 @@ export function ItemsStep({ pack, language, messages, chrome, rules, draft, onCh
             label={at?.name ?? text.items.title}
             none={text.items.nothing}
             options={contents}
-            start={isChosen ? draft.heldItem : undefined}
+            start={heldId}
             isKept={isHeld}
             about={aboutItem}
             still={still}

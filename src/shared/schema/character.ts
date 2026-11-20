@@ -6,10 +6,11 @@
  */
 import { z } from 'zod'
 import { type ReadResult, dataId, documentId, itemStack, readDocument, statSpread, whole } from './common.ts'
-import { campaignRules } from './rules.ts'
+import { campaignRules, rulesFromVersion1 } from './rules.ts'
 
 export const CHARACTER_KIND = 'denborn.character'
-export const CHARACTER_SCHEMA_VERSION = 1
+/** 2 since the rules have roles and move groups (decisions 310 and 315). */
+export const CHARACTER_SCHEMA_VERSION = 2
 
 export const attributePoints = z.object({
   strength: whole(0, 95),
@@ -75,6 +76,13 @@ export const characterDocument = z.object({
 
 export type CharacterDocument = z.infer<typeof characterDocument>
 
+/** A character of an older version of the format, brought up to date: its rules, when it carries them, as `rulesFromVersion1` says. */
+export function characterFromOlder(document: object, from: number): unknown {
+  if (from !== 1) return document
+  const rules = (document as { rules?: unknown }).rules
+  return { ...document, schemaVersion: 2, ...(rules === undefined ? {} : { rules: rulesFromVersion1(rules) }) }
+}
+
 export function readCharacter(input: unknown): ReadResult<CharacterDocument> {
-  return readDocument(characterDocument, CHARACTER_KIND, CHARACTER_SCHEMA_VERSION, input)
+  return readDocument(characterDocument, CHARACTER_KIND, CHARACTER_SCHEMA_VERSION, input, characterFromOlder)
 }

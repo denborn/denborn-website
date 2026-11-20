@@ -19,7 +19,7 @@ function Editor({ saved }: Args) {
   const [rule, setRule] = useState<RuleId>()
   const [campaign, setCampaign] = useState<CampaignDocument | undefined>(() =>
     saved
-      ? { kind: 'denborn.campaign', schemaVersion: 1, id: 'Hn4wB9cE2yU6sJ5d', revision: 2, dataPackVersion: pack.version, name: 'Les Égarés de Denborn', rulesHistory: [{ ...sampleRules(pack, 2, 2, 4), version: 1 }], characters: [], encounters: [] }
+      ? { kind: 'denborn.campaign', schemaVersion: 2, id: 'Hn4wB9cE2yU6sJ5d', revision: 2, dataPackVersion: pack.version, name: 'Les Égarés de Denborn', rulesHistory: [{ ...sampleRules(pack, 2, 2, 4), version: 1 }], characters: [], encounters: [] }
       : undefined,
   )
   return (
@@ -61,7 +61,8 @@ export const NewCampaign: Story = {
       <Editor {...args} />
       <Note>
         A campaign’s page (decision 113): one row per rule. A tap on a row opens that rule alone, and DONE comes back here. Natures and
-        moves have no default and say TO CHOOSE; an item pack is TO ADD; the starting level and Pokédollars show 5 and 3000 (decision 114).
+        moves have no default and say TO CHOOSE; the starting level and Pokédollars show 5 and 300 (decisions 114 and 316); every role
+        is on (decision 310), so the game master’s own item packs may wait: with every role off and no pack, Item packs says TO ADD.
         SAVE THE RULES lights up once nothing is left to choose. Open Pokémon to try the filters of decision 112: set some, then KEEP ONLY
         THE SHOWN makes the Pokémon shown the playable ones in one tap (decision 129).
       </Note>
@@ -89,7 +90,7 @@ function Campaigns() {
   const pack = usePack()
   const kept = (id: string, name: string, version: number, species: number): CampaignDocument => ({
     kind: 'denborn.campaign',
-    schemaVersion: 1,
+    schemaVersion: 2,
     id,
     revision: version,
     dataPackVersion: pack.version,
@@ -119,7 +120,7 @@ function Importing({ standing }: { standing: 'new' | 'newer' }) {
   const pack = usePack()
   const made = (version: number, species: number, startingLevel: number): CampaignDocument => ({
     kind: 'denborn.campaign',
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: 'Hn4wB9cE2yU6sJ5d',
     revision: version,
     dataPackVersion: pack.version,

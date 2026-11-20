@@ -31,7 +31,7 @@ export function pikachu(nickname: string, id: string): CharacterDocument {
     { choose: 'ability', ability: 'static' },
     // The roleplay points start at 5 and may wait (decisions 302 and 307): none is placed here.
     { choose: 'move', move: 'thundershock' },
-    { choose: 'pack', pack: 0 },
+    { choose: 'pack', pack: 'campaign:0' },
   ]
   const character = toCharacter(choices.reduce((draft, choice) => choose(draft, choice, context), emptyDraft), invitation, pack, id)
   if (!character) throw new Error('The steps of creation no longer make this character: update the choices above.')

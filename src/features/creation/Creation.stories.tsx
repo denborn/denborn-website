@@ -5,7 +5,8 @@ import { type Invitation, encodeCharacterCode, encodeCreationCode, qrForm } from
 import type { CharacterDocument } from '../../shared/schema/character'
 import { newId } from '../../storage/ids'
 import { STEP_ICONS, itemSheetIcon } from '../../data/sprites'
-import { DualScreen, DualScreenFrame, ItemIconImage, QrCode, Screen } from '../../ui'
+import { ROLE_IDS } from '../../game-rules/roles'
+import { DualScreen, DualScreenFrame, ItemIconImage, QrCode, RoleBadge, Screen } from '../../ui'
 import { DexKey, Tray } from '../../ui/dex'
 import { Device, Note, Phone, Section, useLocale, usePack } from '../../ui/stories/board'
 import { Account } from '../account/Account'
@@ -13,6 +14,8 @@ import { en } from '../../i18n/en'
 import { fr } from '../../i18n/fr'
 import { Creation } from './Creation'
 import { MovePicker } from './MovePicker'
+import { RolePicker } from './RolePicker'
+import { type CreationDraft, choose, emptyDraft } from './draft'
 import { RecapScreen } from './RecapScreen'
 import { readCampaignLink } from './campaign-link'
 import { FLOW_STEPS } from './flow'
@@ -328,6 +331,57 @@ function Pickers() {
   )
 }
 
+/** The roles' marks, and the tray a role is chosen in (decision 310). Denborn's own: the games have no roles. */
+function Roles() {
+  const pack = usePack()
+  const locale = useLocale()
+  const messages = locale === 'fr' ? fr : en
+  const context = { pack, rules: sampleRules(pack, 3, 4, 6) }
+  const [draft, setDraft] = useState<CreationDraft>(() => choose(emptyDraft, { choose: 'species', species: 'charmander' }, context))
+  return (
+    <Phone>
+      <Section title="The roles’ marks">
+        <Note>
+          A disc of pixels in the role’s colour, its sign in white, as a party’s roles are marked in role-playing games: a cross (Lifekeeper), a
+          shield (Bastion), an axe (Berserker), a wall (Warden), two arrows (Striker), a star (Arcanist), a wisp of fire (Saboteur), the doll a
+          Substitute leaves (Trickster), a die (Gambler). Each drawn on 16 × 16 pixels, shown at its size in the app and twice as large.
+        </Note>
+        <Screen kind="dex" label="Marks">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 'calc(4 * var(--dn-u))', padding: 'calc(6 * var(--dn-u))' }}>
+            {ROLE_IDS.map((role) => (
+              <div key={role} style={{ display: 'grid', justifyItems: 'center', gap: 'calc(3 * var(--dn-u))', padding: 'calc(3 * var(--dn-u))', background: 'var(--dn-dex-chrome)' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 'calc(6 * var(--dn-u))' }}>
+                  <RoleBadge role={role} large />
+                  <RoleBadge role={role} />
+                </span>
+                <span style={{ fontSize: 'calc(8 * var(--dn-t))', lineHeight: 1.1 }}>{messages.roles[role].name}</span>
+              </div>
+            ))}
+          </div>
+        </Screen>
+      </Section>
+      <Section title="ROLES, in the Moves step">
+        <Note>
+          A Charmander, under a campaign that has every role on. OK puts the role’s two moves in the first places free, the Striker’s and
+          the Arcanist’s typed one of its first type; a lamp is lit on a role whose moves are in place. Below, the places as they stand.
+        </Note>
+        <Screen kind="dex" label={messages.creation.dex.roles.title}>
+          <Tray open title={messages.creation.dex.roles.title} closeLabel={messages.creation.dex.close} onClose={() => undefined}>
+            <RolePicker pack={pack} language={locale} messages={messages} context={context} draft={draft} still={false} onPick={(role) => setDraft(choose(draft, { choose: 'role', role }, context))} />
+          </Tray>
+        </Screen>
+        <Note>
+          {draft.moves.map((id) => pack.moves[id]?.name[locale] ?? id).join(' · ') || '—'}{' '}
+          <button type="button" onClick={() => setDraft({ ...draft, moves: [] })}>
+            Empty the places
+          </button>
+        </Note>
+      </Section>
+    </Phone>
+  )
+}
+
 export const MovePickers: StoryObj<typeof meta> = { name: 'One move picker, two uses', render: () => <Pickers /> }
+export const RoleMarks: StoryObj<typeof meta> = { name: 'To decide: the roles’ marks', render: () => <Roles /> }
 export const TheLongest: StoryObj<typeof meta> = { name: 'The top screen, the longest of everything', render: () => <Longest /> }
 export const Rulings: StoryObj<typeof meta> = { name: 'To decide: icons, and the veil', render: () => <ToDecide /> }

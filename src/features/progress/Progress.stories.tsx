@@ -78,7 +78,7 @@ function partyOf(pack: DataPack, seat: Who, mousseUp = false): CharacterDocument
 
 /** A session of the board's campaign with that party in it; when asked, the game master has just started a rest for the seat's character. */
 function sessionOf(pack: DataPack, characters: CharacterDocument[], resting: boolean): HostSession {
-  const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: 1, ...SAMPLE_CAMPAIGN, revision: 1, dataPackVersion: pack.version, rulesHistory: [sampleRules(pack, 2, 2, 4)], characters, encounters: [] }
+  const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: 2, ...SAMPLE_CAMPAIGN, revision: 1, dataPackVersion: pack.version, rulesHistory: [sampleRules(pack, 2, 2, 4)], characters, encounters: [] }
   const session: HostSession = { campaign, revision: 1, requests: [], party: characters.map((character, index) => ({ peer: index === 0 ? YOU : `peer-${index}`, character, present: true })) }
   return resting && characters[0] ? hostStep(session, { on: 'rest', character: characters[0].id }, pack).session : session
 }

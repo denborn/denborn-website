@@ -5,6 +5,7 @@
  * with a reason.
  */
 import type { DataPack } from '../data/types.ts'
+import type { RoleId } from '../game-rules/roles.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
 import { repeated } from './repeated.ts'
 
@@ -19,9 +20,17 @@ export type RulesProblem =
   | { kind: 'repeated-pack-name'; pack: number }
   | { kind: 'unknown-item'; pack: number; item: string }
   | { kind: 'repeated-item'; pack: number; item: string }
+  | { kind: 'repeated-role'; role: RoleId }
+  /** A move group (decision 315): its name, which tells it from the others, and its moves, as the common moves'. */
+  | { kind: 'blank-group-name'; group: number }
+  | { kind: 'repeated-group-name'; group: number }
+  | { kind: 'empty-group'; group: number }
+  | { kind: 'unknown-move'; group: number; move: string }
+  | { kind: 'move-not-offered'; group: number; move: string }
+  | { kind: 'repeated-move'; group: number; move: string }
 
 /** Only the parts of the rules that name game data are looked at: rules still being set can be checked too. */
-export function checkRules(rules: Pick<CampaignRules, 'species' | 'commonMoves' | 'itemPacks'>, pack: DataPack): RulesProblem[] {
+export function checkRules(rules: Pick<CampaignRules, 'species' | 'commonMoves' | 'moveGroups' | 'roles' | 'itemPacks'>, pack: DataPack): RulesProblem[] {
   const problems: RulesProblem[] = []
   for (const species of new Set(rules.species)) {
     if (!(species in pack.species)) problems.push({ kind: 'unknown-species', species })
@@ -34,6 +43,21 @@ export function checkRules(rules: Pick<CampaignRules, 'species' | 'commonMoves' 
     else if (!data.supplement) problems.push({ kind: 'move-not-offered', move })
   }
   for (const move of repeated(rules.commonMoves)) problems.push({ kind: 'repeated-move', move })
+
+  const groups = rules.moveGroups
+  const groupNames = groups.map((group) => group.name.trim().toLowerCase())
+  groups.forEach((group, index) => {
+    if (groupNames[index] === '') problems.push({ kind: 'blank-group-name', group: index })
+    else if (groupNames.indexOf(groupNames[index] ?? '') !== index) problems.push({ kind: 'repeated-group-name', group: index })
+    if (group.moves.length === 0) problems.push({ kind: 'empty-group', group: index })
+    for (const move of new Set(group.moves)) {
+      const data = pack.moves[move]
+      if (!data) problems.push({ kind: 'unknown-move', group: index, move })
+      else if (!data.supplement) problems.push({ kind: 'move-not-offered', group: index, move })
+    }
+    for (const move of repeated(group.moves)) problems.push({ kind: 'repeated-move', group: index, move })
+  })
+  for (const role of repeated(rules.roles)) problems.push({ kind: 'repeated-role', role })
 
   const names = rules.itemPacks.map((itemPack) => itemPack.name.trim().toLowerCase())
   rules.itemPacks.forEach((itemPack, index) => {

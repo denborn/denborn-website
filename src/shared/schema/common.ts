@@ -37,17 +37,25 @@ export type ReadResult<T> =
   | { ok: false; reason: 'malformed'; issues: string[] }
 
 /**
+ * Brings a document of an older version of its format up to the current one.
+ * It is given the untrusted document as read, so it changes only what it
+ * recognises: the schema judges the result.
+ */
+export type Upgrade = (document: object, from: number) => unknown
+
+/**
  * Reads an untrusted value as a document of one kind. A document says what it
  * is (`kind`) and which version of its format it is in (`schemaVersion`): a
- * newer one is refused rather than half-understood, and an older one will be
- * brought up to date here before it is checked, once there is one.
+ * newer one is refused rather than half-understood, and an older one is
+ * brought up to date by `upgrade` before it is checked.
  */
-export function readDocument<T>(schema: z.ZodType<T>, kind: string, version: number, input: unknown): ReadResult<T> {
+export function readDocument<T>(schema: z.ZodType<T>, kind: string, version: number, input: unknown, upgrade?: Upgrade): ReadResult<T> {
   if (typeof input !== 'object' || input === null) return { ok: false, reason: 'not-this-kind' }
   const header = input as { kind?: unknown; schemaVersion?: unknown }
   if (header.kind !== kind || typeof header.schemaVersion !== 'number') return { ok: false, reason: 'not-this-kind' }
   if (header.schemaVersion > version) return { ok: false, reason: 'newer-version', found: header.schemaVersion }
-  const parsed = schema.safeParse(input)
+  const current = header.schemaVersion < version && upgrade ? upgrade(input, header.schemaVersion) : input
+  const parsed = schema.safeParse(current)
   if (parsed.success) return { ok: true, value: parsed.data }
   return { ok: false, reason: 'malformed', issues: parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`) }
 }

@@ -29,8 +29,12 @@ import { intent, intentRefusal, playerFight } from './battle.ts'
  * 5: creation shares 265 roleplay points and may keep some for later (decision
  * 307): a character may come with fewer placed, and points placed later may
  * go to creation's layer, which the placement now carries.
+ *
+ * 6: the rules have roles and move groups (decisions 310 and 315), which open
+ * moves and item packs: the rules sent with `about`, and the characters made
+ * under them, would not read on a device without them.
  */
-export const SESSION_VERSION = 5
+export const SESSION_VERSION = 6
 
 /**
  * What a member asks to change of a sheet outside a fight (milestone 7):

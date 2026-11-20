@@ -15,13 +15,20 @@
  * data is the business of src/domain, as for any document.
  */
 import { z } from 'zod'
+import { ROLE_IDS } from '../../game-rules/roles.ts'
 import { CHARACTER_KIND, CHARACTER_SCHEMA_VERSION, type CharacterDocument, characterDocument } from '../schema/character.ts'
 import { documentId } from '../schema/common.ts'
 import { type CampaignRules, campaignRules } from '../schema/rules.ts'
 import { fromBase32, fromBase64Url, pack, toBase32, unpackBytes } from './packing.ts'
 import { maskToNumbers, numbersToMask } from './species-mask.ts'
 
-const FORMAT = 1
+/**
+ * Each kind of code has its own format number. Rules went to 2 with roles and
+ * move groups (decisions 310 and 315); a role added later needs 3, since an
+ * older app could not tell what it is.
+ */
+const RULES_FORMAT = 2
+const CHARACTER_FORMAT = 1
 const RULES_TAG = 'dnr'
 const CHARACTER_TAG = 'dnc'
 /** Longest code read, in characters, and the most it may inflate to, in bytes. */
@@ -56,18 +63,19 @@ export type SpeciesIndex = Readonly<Record<string, { id: string; num: number }>>
  * text may be the code alone or a link that ends with it after a "#", as a
  * scanned QR code or a pasted link gives.
  */
-function open(text: string, tag: string): CodeResult<unknown[]> {
+function open(text: string, tag: string, newest: number): CodeResult<{ format: number; fields: unknown[] }> {
   if (text.length > MAX_CODE_LENGTH) return { ok: false, reason: 'damaged' }
   const trimmed = text.trim()
   const code = trimmed.slice(trimmed.lastIndexOf('#') + 1)
   const match = /^([a-z]+|[A-Z]+)(\d+)\.(.*)$/s.exec(code)
   if (!match || match[1]?.toLowerCase() !== tag) return { ok: false, reason: 'not-this-kind' }
-  if (Number(match[2]) > FORMAT) return { ok: false, reason: 'newer-version' }
+  const format = Number(match[2])
+  if (format > newest) return { ok: false, reason: 'newer-version' }
   // A tag in capitals marks the QR form, whose payload is in base 32.
   const payload = match[3] ?? ''
   const bytes = match[1] === tag ? fromBase64Url(payload) : fromBase32(payload)
   const fields = unpackBytes(bytes, MAX_INFLATED)
-  return Array.isArray(fields) ? { ok: true, value: fields as unknown[] } : { ok: false, reason: 'damaged' }
+  return Array.isArray(fields) ? { ok: true, value: { format, fields: fields as unknown[] } } : { ok: false, reason: 'damaged' }
 }
 
 /**
@@ -102,7 +110,16 @@ function rulesToFields(rules: CampaignRules, species: SpeciesIndex): unknown[] {
     MOVE_ACCESS.indexOf(rules.moveAccess),
     rules.commonMoves,
     rules.itemPacks.map((itemPack) => [itemPack.name, itemPack.items.map((stack) => [stack.item, stack.quantity])]),
+    // The roles on, one bit each in their order.
+    rules.roles.reduce((mask, role) => mask | (1 << ROLE_IDS.indexOf(role)), 0),
+    rules.moveGroups.map((group) => [group.name, group.moves]),
   ]
+}
+
+/** The roles of a mask; nothing when it has a bit no role of this app stands for. */
+function rolesOf(mask: unknown): unknown {
+  if (typeof mask !== 'number' || !Number.isInteger(mask) || mask < 0 || mask >= 2 ** ROLE_IDS.length) return undefined
+  return ROLE_IDS.filter((_, at) => (mask & (1 << at)) !== 0)
 }
 
 /**
@@ -110,9 +127,9 @@ function rulesToFields(rules: CampaignRules, species: SpeciesIndex): unknown[] {
  * app's data does not have. Shapes are not checked here: the schema does it
  * afterwards, so a wrong field simply ends as a damaged code.
  */
-function fieldsToRules(fields: unknown, species: SpeciesIndex): { rules: unknown } | { unknownSpecies: number } {
+function fieldsToRules(fields: unknown, format: number, species: SpeciesIndex): { rules: unknown } | { unknownSpecies: number } {
   if (!Array.isArray(fields)) return { rules: undefined }
-  const [version, mask, startingLevel, startingMoney, natures, moveAccess, commonMoves, itemPacks] = fields as unknown[]
+  const [version, mask, startingLevel, startingMoney, natures, moveAccess, commonMoves, itemPacks, roles, moveGroups] = fields as unknown[]
   const numbers = typeof mask === 'string' ? maskToNumbers(mask) : undefined
   if (!numbers) return { rules: undefined }
   const byNumber = new Map(Object.values(species).map((entry) => [entry.num, entry.id]))
@@ -132,6 +149,17 @@ function fieldsToRules(fields: unknown, species: SpeciesIndex): { rules: unknown
           return { name, items: Array.isArray(items) ? (items as unknown[]).map((stack) => stackOf(stack)) : items }
         })
       : itemPacks,
+    // A code of the first format was made before roles and move groups: it has none.
+    roles: format < 2 ? [] : rolesOf(roles),
+    moveGroups:
+      format < 2
+        ? []
+        : Array.isArray(moveGroups)
+          ? (moveGroups as unknown[]).map((entry) => {
+              const [name, moves] = Array.isArray(entry) ? (entry as unknown[]) : []
+              return { name, moves }
+            })
+          : moveGroups,
   }
   return { rules }
 }
@@ -142,14 +170,14 @@ function stackOf(fields: unknown): unknown {
 }
 
 export function encodeCreationCode(invite: Invitation, species: SpeciesIndex): string {
-  return `${RULES_TAG}${FORMAT}.${pack([invite.dataPackVersion, invite.campaign.id, invite.campaign.name, rulesToFields(invite.rules, species)])}`
+  return `${RULES_TAG}${RULES_FORMAT}.${pack([invite.dataPackVersion, invite.campaign.id, invite.campaign.name, rulesToFields(invite.rules, species)])}`
 }
 
 export function decodeCreationCode(text: string, species: SpeciesIndex): CodeResult<Invitation> {
-  const opened = open(text, RULES_TAG)
+  const opened = open(text, RULES_TAG, RULES_FORMAT)
   if (!opened.ok) return opened
-  const [dataPackVersion, id, name, rulesFields] = opened.value
-  const rebuilt = fieldsToRules(rulesFields, species)
+  const [dataPackVersion, id, name, rulesFields] = opened.value.fields
+  const rebuilt = fieldsToRules(rulesFields, opened.value.format, species)
   if ('unknownSpecies' in rebuilt) return { ok: false, reason: 'unknown-species', number: rebuilt.unknownSpecies }
   const parsed = invitation.safeParse({ campaign: { id, name }, dataPackVersion, rules: rebuilt.rules })
   return parsed.success ? { ok: true, value: parsed.data } : { ok: false, reason: 'damaged' }
@@ -170,7 +198,7 @@ const recordOf = (keys: readonly string[], values: unknown): unknown =>
 /** The whole character, without the rules a file would carry: a code only names them. */
 export function encodeCharacterCode(character: CharacterDocument): string {
   const condition = character.condition
-  return `${CHARACTER_TAG}${FORMAT}.${pack([
+  return `${CHARACTER_TAG}${CHARACTER_FORMAT}.${pack([
     character.id,
     character.revision,
     character.dataPackVersion,
@@ -199,7 +227,7 @@ export function encodeCharacterCode(character: CharacterDocument): string {
 }
 
 export function decodeCharacterCode(text: string): CodeResult<CharacterDocument> {
-  const opened = open(text, CHARACTER_TAG)
+  const opened = open(text, CHARACTER_TAG, CHARACTER_FORMAT)
   if (!opened.ok) return opened
   const [
     id,
@@ -226,7 +254,7 @@ export function decodeCharacterCode(text: string): CodeResult<CharacterDocument>
     hp,
     status,
     condition,
-  ] = opened.value
+  ] = opened.value.fields
   const absent = (value: unknown): unknown => (value === 0 ? undefined : value)
   const parsed = characterDocument.safeParse({
     kind: CHARACTER_KIND,

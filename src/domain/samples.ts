@@ -5,6 +5,7 @@
  */
 import type { DataPack } from '../data/types.ts'
 import { expForLevel } from '../game-rules/exp.ts'
+import { ROLE_IDS } from '../game-rules/roles.ts'
 import type { CharacterDocument } from '../shared/schema/character.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
 
@@ -26,7 +27,7 @@ export function sampleCharacter(pack: DataPack, level: number, nickname: string,
     .map((item) => item.id)
   return {
     kind: 'denborn.character',
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: 'q8Zr3vX1mK7pL0aT',
     revision: level,
     dataPackVersion: pack.version,
@@ -65,10 +66,13 @@ export function sampleRules(pack: DataPack, commonMoves: number, packs: number, 
     version: 3,
     species,
     startingLevel: 5,
-    startingMoney: 3000,
+    startingMoney: 300,
     natures: 'chosen',
     moveAccess: 'level-up-tm-tutor-egg',
     commonMoves: offered.slice(0, commonMoves),
+    moveGroups: [],
+    // Every role on, as a new campaign has them (decision 310).
+    roles: [...ROLE_IDS],
     itemPacks: Array.from({ length: packs }, (_, index) => ({
       name: `Sac d’aventurier ${index + 1}`,
       items: items.slice(index * itemsPerPack, (index + 1) * itemsPerPack).map((item, at) => ({ item, quantity: 1 + at })),

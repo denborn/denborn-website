@@ -9,7 +9,7 @@ import { type HostEvent, type HostSession, hostStep, openSession } from './host'
 
 const campaign = (changes: Partial<CampaignDocument> = {}): CampaignDocument => ({
   kind: 'denborn.campaign',
-  schemaVersion: 1,
+  schemaVersion: 2,
   id: 'campaign-0001',
   revision: 0,
   dataPackVersion: 'test-pack',

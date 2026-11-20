@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import type { DataPack } from '../../data/types'
 import { maxHpOf } from '../../domain/character-check'
 import { ATTRIBUTE_IDS, CREATION_MIN, attributeScores, unplacedPoints } from '../../game-rules/attributes'
 import { tvOf } from '../../game-rules/training'
-import { testPack, testRules } from '../../domain/test-pack'
+import { item, move, testPack, testRules } from '../../domain/test-pack'
 import type { Invitation } from '../../shared/codec/codes'
 import type { CampaignRules } from '../../shared/schema/rules'
 import {
@@ -16,6 +17,7 @@ import {
   identityProblems,
   isStepDone,
   movesOffered,
+  roleInPlace,
   speciesProblem,
   toCharacter,
 } from './draft'
@@ -284,12 +286,12 @@ describe('the six places of its moves', () => {
 describe('choosing an item pack', () => {
   it('is needed, and must be one of the campaign’s', () => {
     expect(isStepDone('items', emptyDraft, context())).toBe(false)
-    expect(isStepDone('items', after([{ choose: 'pack', pack: 1 }]), context())).toBe(true)
-    expect(after([{ choose: 'pack', pack: 7 }]).pack).toBeUndefined()
+    expect(isStepDone('items', after([{ choose: 'pack', pack: 'campaign:1' }]), context())).toBe(true)
+    expect(after([{ choose: 'pack', pack: 'campaign:7' }]).pack).toBeUndefined()
   })
 
   it('lets the Pokémon hold one item of the pack, if it can be held', () => {
-    const explorer = after([{ choose: 'pack', pack: 0 }])
+    const explorer = after([{ choose: 'pack', pack: 'campaign:0' }])
     expect(after([{ choose: 'held', item: 'berry' }], undefined, explorer).heldItem).toBe('berry')
     // A Potion cannot be held; a rope is in the other pack.
     expect(after([{ choose: 'held', item: 'potion' }], undefined, explorer).heldItem).toBeUndefined()
@@ -298,11 +300,85 @@ describe('choosing an item pack', () => {
 
   it('puts the held item back when another pack is chosen, or when asked', () => {
     const holding = after([
-      { choose: 'pack', pack: 0 },
+      { choose: 'pack', pack: 'campaign:0' },
       { choose: 'held', item: 'berry' },
     ])
-    expect(after([{ choose: 'pack', pack: 1 }], undefined, holding).heldItem).toBeUndefined()
+    expect(after([{ choose: 'pack', pack: 'campaign:1' }], undefined, holding).heldItem).toBeUndefined()
     expect(after([{ choose: 'held', item: undefined }], undefined, holding).heldItem).toBeUndefined()
+  })
+})
+
+describe('a role', () => {
+  // The roles name moves and items of the games: this pack is given the few these tests need, and a species of another first type.
+  const stonegolem = testPack.species.stonegolem
+  if (!stonegolem) throw new Error('The test pack lost its second species')
+  const rolesPack: DataPack = {
+    ...testPack,
+    species: { ...testPack.species, stonegolem: { ...stonegolem, types: ['Rock', 'Ground'] } },
+    moves: { ...testPack.moves, protect: move('protect', 10), followme: move('followme', 20), headbutt: move('headbutt', 15), rocktomb: move('rocktomb', 15), quickattack: move('quickattack', 30) },
+    items: { ...testPack.items, rockyhelmet: item('rockyhelmet', true), oranberry: item('oranberry', true), potion: item('potion', false) },
+  }
+  const rolesContext = (rules: CampaignRules = testRules({ roles: ['bastion', 'striker'] })) => ({ pack: rolesPack, rules })
+  const play = (choices: DraftChoice[], rules?: CampaignRules, from: CreationDraft = emptyDraft): CreationDraft => choices.reduce((draft, choice) => choose(draft, choice, rolesContext(rules)), from)
+  const mouse = play([{ choose: 'species', species: 'sparkmouse' }])
+
+  it('puts its two moves in the first places free, the typed one of the Pokémon’s first type', () => {
+    expect(play([{ choose: 'role', role: 'striker' }], undefined, mouse).moves).toEqual(['headbutt', 'quickattack'])
+    expect(play([{ choose: 'species', species: 'stonegolem' }, { choose: 'role', role: 'striker' }]).moves).toEqual(['rocktomb', 'quickattack'])
+  })
+
+  it('leaves a move already in place where it is, and adds only the other', () => {
+    const placed = play([{ choose: 'move', move: 'tackle' }, { choose: 'move', move: 'protect' }, { choose: 'role', role: 'bastion' }], undefined, mouse)
+    expect(placed.moves).toEqual(['tackle', 'protect', 'followme'])
+  })
+
+  it('changes nothing without room for its moves, or when the campaign has it off', () => {
+    const full = { ...mouse, moves: ['tackle', 'spark', 'onechance', 'shared', 'protect'] }
+    expect(play([{ choose: 'role', role: 'striker' }], undefined, full)).toBe(full)
+    expect(play([{ choose: 'role', role: 'bastion' }], testRules({ roles: ['striker'] }), mouse)).toBe(mouse)
+    // A role that is off opens none of its moves either.
+    expect(movesOffered(mouse, rolesContext(testRules({ roles: ['striker'] })))).not.toContain('followme')
+  })
+
+  it('is the one whose pack the Items step opens on, while its moves are all in place', () => {
+    const striker = play([{ choose: 'move', move: 'tackle' }, { choose: 'role', role: 'bastion' }, { choose: 'role', role: 'striker' }], undefined, mouse)
+    // Both roles' moves are in place: the one placed first.
+    expect(roleInPlace(striker, rolesContext())).toBe('bastion')
+    expect(roleInPlace(play([{ choose: 'slot', slot: 1, move: undefined }], undefined, striker), rolesContext())).toBe('striker')
+    expect(roleInPlace(mouse, rolesContext())).toBeUndefined()
+  })
+
+  it('has a pack that comes with the item it suggests held, which another pack puts back', () => {
+    const bastion = play([{ choose: 'pack', pack: 'role:bastion' }], undefined, mouse)
+    expect(bastion).toMatchObject({ pack: 'role:bastion', heldItem: 'rockyhelmet' })
+    expect(isStepDone('items', bastion, rolesContext())).toBe(true)
+    expect(play([{ choose: 'pack', pack: 'campaign:0' }], undefined, bastion).heldItem).toBeUndefined()
+    // The pack of a role that is off is not there to choose.
+    expect(play([{ choose: 'pack', pack: 'role:warden' }], undefined, mouse).pack).toBeUndefined()
+  })
+
+  it('makes a character the rules accept, its pack in its Bag', () => {
+    const invitation: Invitation = { campaign: { id: 'campaign-0001', name: 'Test' }, dataPackVersion: 'test-pack', rules: testRules({ roles: ['bastion', 'striker'] }) }
+    const made = play([
+      { choose: 'species', species: 'stonegolem' },
+      { choose: 'nickname', nickname: 'Rocky' },
+      { choose: 'nature', nature: 'bold' },
+      ...FULL_CHOICES,
+      { choose: 'role', role: 'bastion' },
+      { choose: 'pack', pack: 'role:bastion' },
+    ])
+    expect(creationProblems(made, invitation, rolesPack)).toEqual([])
+    expect(toCharacter(made, invitation, rolesPack, 'character-0009')).toMatchObject({
+      moves: [
+        { id: 'protect', ppUps: 0, pp: 10 },
+        { id: 'followme', ppUps: 0, pp: 20 },
+      ],
+      heldItem: 'rockyhelmet',
+      bag: [
+        { item: 'potion', quantity: 3 },
+        { item: 'oranberry', quantity: 2 },
+      ],
+    })
   })
 })
 
@@ -320,7 +396,7 @@ describe('the character a finished draft makes', () => {
     { choose: 'tv', stat: 'hp', value: 6 },
     { choose: 'move', move: 'tackle' },
     { choose: 'move', move: 'shared' },
-    { choose: 'pack', pack: 0 },
+    { choose: 'pack', pack: 'campaign:0' },
     { choose: 'held', item: 'berry' },
   ])
 

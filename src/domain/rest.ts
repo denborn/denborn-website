@@ -10,6 +10,7 @@ import { eligibleMoves } from '../game-rules/eligibility.ts'
 import { maxPp } from '../game-rules/pp.ts'
 import type { CharacterDocument, MoveSlot } from '../shared/schema/character.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
+import { campaignMovesFor } from './campaign-moves.ts'
 import { type Changed, revised } from './changed.ts'
 import { maxHpOf } from './character-check.ts'
 import { repeated } from './repeated.ts'
@@ -48,7 +49,7 @@ export type ReselectionProblem = 'dead' | 'ability' | 'moves'
 /** The moves a character may know at its level under its campaign's rules: what its player chooses from during a rest. */
 export function movesOpenTo(character: CharacterDocument, rules: CampaignRules, pack: DataPack): string[] {
   const species = pack.species[character.species]
-  return species ? eligibleMoves(species.learnset, character.level, rules.moveAccess, rules.commonMoves).filter((id) => id in pack.moves) : []
+  return species ? eligibleMoves(species.learnset, character.level, rules.moveAccess, campaignMovesFor(rules, species, pack)).filter((id) => id in pack.moves) : []
 }
 
 /**

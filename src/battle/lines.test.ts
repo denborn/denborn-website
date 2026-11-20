@@ -67,6 +67,14 @@ describe('reach on lines of different lengths', () => {
     expect(damaged(battle)).toEqual(['A', 'C', 'w', 'x', 'y'])
   })
 
+  it('lets Follow Me draw the moves of the foes that can reach its user, and those only (decision 311)', () => {
+    // Players sit at x = -2.5 … 2.5; enemies at x = -1, 0 and 1. C, at -0.5, is in reach of v and w, not of x.
+    const battle = start(line(6, ['followme', 'tackle']), ['v', 'w', 'x'].map((id) => enemy(id, 'Rattata', ['tackle'])))
+
+    round(battle, { C: move('followme'), v: move('tackle', 'B'), w: move('tackle', 'D'), x: move('tackle', 'D') })
+    expect(damaged(battle)).toEqual(['C', 'D'])
+  })
+
   it('lets a single Pokémon face six, and six face one', () => {
     const many = start(line(6, ['tackle']), [enemy('boss', 'Snorlax', ['swift'])])
     round(many, { boss: move('swift'), D: move('tackle', 'boss') })

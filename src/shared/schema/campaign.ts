@@ -5,12 +5,13 @@
  */
 import { z } from 'zod'
 import { type ReadResult, documentId, readDocument, whole } from './common.ts'
-import { characterDocument } from './character.ts'
+import { characterDocument, characterFromOlder } from './character.ts'
 import { encounter } from './encounter.ts'
-import { campaignRules } from './rules.ts'
+import { campaignRules, rulesFromVersion1 } from './rules.ts'
 
 export const CAMPAIGN_KIND = 'denborn.campaign'
-export const CAMPAIGN_SCHEMA_VERSION = 1
+/** 2 since the rules have roles and move groups (decisions 310 and 315). */
+export const CAMPAIGN_SCHEMA_VERSION = 2
 
 export const campaignDocument = z.object({
   kind: z.literal(CAMPAIGN_KIND),
@@ -34,6 +35,19 @@ export const campaignDocument = z.object({
 
 export type CampaignDocument = z.infer<typeof campaignDocument>
 
+/** A campaign of an older version of the format, brought up to date: every version of its rules and every character it keeps. */
+function campaignFromOlder(document: object, from: number): unknown {
+  if (from !== 1) return document
+  const { rulesHistory, characters } = document as { rulesHistory?: unknown; characters?: unknown }
+  const each = (list: unknown, upgrade: (entry: unknown) => unknown): unknown => (Array.isArray(list) ? list.map(upgrade) : list)
+  // Each character says its own version.
+  const upgradeCharacter = (character: unknown): unknown => {
+    const own = typeof character === 'object' && character !== null ? (character as { schemaVersion?: unknown }).schemaVersion : undefined
+    return typeof own === 'number' ? characterFromOlder(character as object, own) : character
+  }
+  return { ...document, schemaVersion: 2, rulesHistory: each(rulesHistory, rulesFromVersion1), characters: each(characters, upgradeCharacter) }
+}
+
 export function readCampaign(input: unknown): ReadResult<CampaignDocument> {
-  return readDocument(campaignDocument, CAMPAIGN_KIND, CAMPAIGN_SCHEMA_VERSION, input)
+  return readDocument(campaignDocument, CAMPAIGN_KIND, CAMPAIGN_SCHEMA_VERSION, input, campaignFromOlder)
 }

@@ -1,5 +1,6 @@
 import { animate, useMotionValue, useMotionValueEvent } from 'motion/react'
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
+import { bitmapPath } from './bitmap'
 import { type HpTone, fillRatio, hpTone } from './meter'
 import { usePrefersReducedMotion } from './reduced-motion'
 import { CategoryIcon, TypeLabel } from './sprites'
@@ -142,11 +143,6 @@ export function AgonyBadge(props: AgonyProps) {
       <AgonyBars {...props} />
     </span>
   )
-}
-
-/** Turns rows of `#` and `.` into the outline of their filled squares. */
-function bitmapPath(rows: readonly string[]): string {
-  return rows.flatMap((row, y) => Array.from({ length: row.length }, (_, x) => (row[x] === '#' ? `M${x} ${y}h1v1h-1z` : ''))).join('')
 }
 
 // Drawn for Denborn on a 6 × 8 grid, in the manner of the games' marks.

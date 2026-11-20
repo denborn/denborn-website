@@ -267,6 +267,28 @@
   --dn-attr-perception-shade: #6b3939;
   --dn-attr-charisma: #ffc631;
   --dn-attr-charisma-shade: #735218;
+  /*
+   * The roles' marks (decision 310): a colour and its shade each. Denborn's own, since the games have no roles;
+   * deep enough that their white sign stands out, each told from the others by its sign too.
+   */
+  --dn-role-lifekeeper: #38a048;
+  --dn-role-lifekeeper-shade: #1f5a28;
+  --dn-role-bastion: #3070d0;
+  --dn-role-bastion-shade: #1c3c78;
+  --dn-role-berserker: #d83828;
+  --dn-role-berserker-shade: #702018;
+  --dn-role-warden: #20a0b0;
+  --dn-role-warden-shade: #105058;
+  --dn-role-striker: #e07818;
+  --dn-role-striker-shade: #703c0c;
+  --dn-role-arcanist: #8848d0;
+  --dn-role-arcanist-shade: #482870;
+  --dn-role-saboteur: #584068;
+  --dn-role-saboteur-shade: #2c2034;
+  --dn-role-trickster: #d04890;
+  --dn-role-trickster-shade: #702448;
+  --dn-role-gambler: #c8a018;
+  --dn-role-gambler-shade: #685008;
 
   /* --- Type ----------------------------------------------------------------- */
   /* VT323, chosen by the owner (decision 82). Loaded by styles.css. */

@@ -11,13 +11,14 @@
 import type { DataPack } from '../../data/types.ts'
 import { type RulesProblem, checkRules } from '../../domain/rules-check.ts'
 import type { MoveAccess } from '../../game-rules/eligibility.ts'
+import { ROLE_IDS, type RoleId } from '../../game-rules/roles.ts'
 import { CAMPAIGN_KIND, CAMPAIGN_SCHEMA_VERSION, type CampaignDocument, campaignDocument } from '../../shared/schema/campaign.ts'
 import { sameValue } from '../../shared/same-value.ts'
-import type { CampaignRules, ItemPack } from '../../shared/schema/rules.ts'
+import type { CampaignRules, ItemPack, MoveGroup } from '../../shared/schema/rules.ts'
 
-/** What the starting level and money show before the game master sets them (decision 114). */
+/** What the starting level and money show before the game master sets them (decisions 114 and 316). */
 export const STARTING_LEVEL_SHOWN = 5
-export const STARTING_MONEY_SHOWN = 3000
+export const STARTING_MONEY_SHOWN = 300
 
 export interface RulesDraft {
   /** The campaign's name, as typed. */
@@ -30,7 +31,15 @@ export interface RulesDraft {
   natures: CampaignRules['natures'] | undefined
   moveAccess: MoveAccess | undefined
   commonMoves: readonly string[]
+  moveGroups: readonly MoveGroup[]
+  /** The roles on, in their own order. */
+  roles: readonly RoleId[]
   itemPacks: readonly ItemPack[]
+}
+
+/** The roles with one turned on or off, in their own order whatever the order of the taps. */
+export function rolesWith(roles: readonly RoleId[], role: RoleId, on: boolean): RoleId[] {
+  return ROLE_IDS.filter((id) => (id === role ? on : roles.includes(id)))
 }
 
 /** The species of a list that the game data has, in Pokédex order, each once. */
@@ -56,7 +65,7 @@ export function unticked(chosen: readonly string[], species: readonly string[]):
   return chosen.filter((id) => !species.includes(id))
 }
 
-/** A campaign not yet set: every species, the start values shown by default, and the rest to choose. */
+/** A campaign not yet set: every species, the start values shown by default, every role on (decision 310), and the rest to choose. */
 export function newDraft(pack: DataPack): RulesDraft {
   return {
     name: '',
@@ -66,6 +75,8 @@ export function newDraft(pack: DataPack): RulesDraft {
     natures: undefined,
     moveAccess: undefined,
     commonMoves: [],
+    moveGroups: [],
+    roles: [...ROLE_IDS],
     itemPacks: [],
   }
 }
@@ -82,6 +93,8 @@ export function draftOf(campaign: CampaignDocument, pack: DataPack): RulesDraft 
     natures: rules.natures,
     moveAccess: rules.moveAccess,
     commonMoves: rules.commonMoves,
+    moveGroups: rules.moveGroups,
+    roles: rules.roles,
     itemPacks: rules.itemPacks,
   }
 }
@@ -101,8 +114,12 @@ export function stateOf(draft: RulesDraft, pack: DataPack): DraftState {
   if (draft.species.length === 0) gaps.push('species')
   if (!draft.natures) gaps.push('natures')
   if (!draft.moveAccess) gaps.push('moveAccess')
-  if (draft.itemPacks.length === 0) gaps.push('itemPacks')
-  return { gaps, problems: checkRules({ species: [...draft.species], commonMoves: [...draft.commonMoves], itemPacks: [...draft.itemPacks] }, pack) }
+  // A player needs a pack to pick: one of the game master's, or one of a role that is on.
+  if (draft.itemPacks.length === 0 && draft.roles.length === 0) gaps.push('itemPacks')
+  return {
+    gaps,
+    problems: checkRules({ species: [...draft.species], commonMoves: [...draft.commonMoves], moveGroups: [...draft.moveGroups], roles: [...draft.roles], itemPacks: [...draft.itemPacks] }, pack),
+  }
 }
 
 /** The rules a draft makes, without their version; nothing while something is still to choose. */
@@ -116,6 +133,8 @@ function rulesOf(draft: RulesDraft, pack: DataPack): Omit<CampaignRules, 'versio
     natures: draft.natures,
     moveAccess: draft.moveAccess,
     commonMoves: [...draft.commonMoves],
+    moveGroups: draft.moveGroups.map((group) => ({ name: group.name.trim(), moves: [...group.moves] })),
+    roles: ROLE_IDS.filter((role) => draft.roles.includes(role)),
     itemPacks: draft.itemPacks.map((itemPack) => ({ name: itemPack.name.trim(), items: itemPack.items.map((stack) => ({ ...stack })) })),
   }
 }

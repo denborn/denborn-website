@@ -92,7 +92,7 @@ describe('what the top screen shows', () => {
 
   it('shows what is held, or that nothing is, only once a pack is chosen', () => {
     expect(recapOf(flowWith({ heldItem: 'berry' }), invitation, testPack).held).toBeUndefined()
-    expect(recapOf(flowWith({ pack: 0 }), invitation, testPack).held).toEqual({ item: undefined })
-    expect(recapOf(flowWith({ pack: 0, heldItem: 'berry' }), invitation, testPack).held).toEqual({ item: 'berry' })
+    expect(recapOf(flowWith({ pack: 'campaign:0' }), invitation, testPack).held).toEqual({ item: undefined })
+    expect(recapOf(flowWith({ pack: 'campaign:0', heldItem: 'berry' }), invitation, testPack).held).toEqual({ item: 'berry' })
   })
 })

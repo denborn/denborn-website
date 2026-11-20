@@ -80,6 +80,13 @@ test('a player’s screens break no rule a machine can check: the home, the acco
   await tray.getByRole('button', { name: 'Close' }).click()
   await next.click()
   await expectAccessible(page, 'creation: moves, none chosen')
+  await page.getByRole('button', { name: 'ROLES', exact: true }).click()
+  await expectAccessible(page, 'creation: the roles')
+  await tray.getByRole('button', { name: 'What roles are' }).click()
+  await expectAccessible(page, 'creation: what roles are')
+  await page.keyboard.press('Escape')
+  await expect(tray).toHaveCount(1)
+  await tray.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Move 1: empty' }).click()
   await expectAccessible(page, 'creation: the list of moves')
   await tray.getByRole('button', { name: 'SEARCH', exact: true }).click()
@@ -116,7 +123,7 @@ test('a game master’s screens break no rule a machine can check: campaigns, ea
   await expectAccessible(page, 'campaigns, none yet')
   await setCampaign(page, 'Dawn Patrol')
   await expectAccessible(page, 'campaign, saved')
-  for (const rule of [/^Name/, /^Pokémon/, /^Starting level/, /^Starting Pokédollars/, /^Natures/, /^Moves/, /^Common moves/, /^Item packs/]) {
+  for (const rule of [/^Name/, /^Pokémon/, /^Starting level/, /^Starting Pokédollars/, /^Natures/, /^Moves/, /^Roles/, /^Common moves/, /^Move groups/, /^Item packs/]) {
     await page.getByRole('button', { name: rule }).first().click()
     await expectAccessible(page, `rule ${String(rule)}`)
     await page.getByRole('button', { name: 'DONE' }).click()

@@ -32,7 +32,7 @@ function heroes(pack: DataPack): CharacterDocument[] {
 
 function campaign(pack: DataPack, characters: CharacterDocument[] = []): CampaignDocument {
   const rules = { ...sampleRules(pack, 2, 2, 4), version: 1 }
-  return { kind: 'denborn.campaign', schemaVersion: 1, ...CAMPAIGN, revision: 4, dataPackVersion: pack.version, rulesHistory: [rules], characters, encounters: [sampleQuarry(pack, rules), sampleFord(pack, rules)] }
+  return { kind: 'denborn.campaign', schemaVersion: 2, ...CAMPAIGN, revision: 4, dataPackVersion: pack.version, rulesHistory: [rules], characters, encounters: [sampleQuarry(pack, rules), sampleFord(pack, rules)] }
 }
 
 interface HostArgs {

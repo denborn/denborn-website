@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { ROLE_IDS } from '../../game-rules/roles'
 import { testPack, testRules } from '../../domain/test-pack'
 import type { CampaignDocument } from '../../shared/schema/campaign'
-import { type RulesDraft, STARTING_LEVEL_SHOWN, STARTING_MONEY_SHOWN, campaignFrom, draftOf, hasChanges, newDraft, only, stateOf, ticked, unticked } from './rules-draft'
+import { type RulesDraft, STARTING_LEVEL_SHOWN, STARTING_MONEY_SHOWN, campaignFrom, draftOf, hasChanges, newDraft, only, rolesWith, stateOf, ticked, unticked } from './rules-draft'
 
 const id = (): string => 'campaign-0001'
 
@@ -17,11 +18,30 @@ const firstSave = (): CampaignDocument => {
 }
 
 describe('rules being set', () => {
-  it('start with every species, and say what the game master must still choose', () => {
+  it('start with every species and every role on, and say what the game master must still choose', () => {
     const draft = newDraft(testPack)
     expect(draft.species).toEqual(['sparkmouse', 'stonegolem'])
-    expect(stateOf(draft, testPack).gaps).toEqual(['name', 'natures', 'moveAccess', 'itemPacks'])
+    expect(draft.roles).toEqual(ROLE_IDS)
+    expect(stateOf(draft, testPack).gaps).toEqual(['name', 'natures', 'moveAccess'])
     expect(stateOf(ready(), testPack)).toEqual({ gaps: [], problems: [] })
+  })
+
+  it('need an item pack to pick: one of the game master’s, or one of a role that is on', () => {
+    expect(stateOf(ready({ itemPacks: [], roles: [] }), testPack).gaps).toEqual(['itemPacks'])
+    expect(stateOf(ready({ itemPacks: [], roles: ['gambler'] }), testPack).gaps).toEqual([])
+  })
+
+  it('keep the roles in their own order, whatever the order of the taps', () => {
+    expect(rolesWith(rolesWith([], 'gambler', true), 'lifekeeper', true)).toEqual(['lifekeeper', 'gambler'])
+    expect(rolesWith(['lifekeeper', 'gambler'], 'lifekeeper', false)).toEqual(['gambler'])
+  })
+
+  it('name what is wrong with the move groups', () => {
+    const groups = [{ name: 'Weather', moves: ['shared'] }, { name: 'weather ', moves: [] }]
+    expect(stateOf(ready({ moveGroups: groups }), testPack).problems).toEqual([
+      { kind: 'repeated-group-name', group: 1 },
+      { kind: 'empty-group', group: 1 },
+    ])
   })
 
   it('cannot go without a single species, nor with a name made of spaces', () => {
@@ -41,7 +61,27 @@ describe('saving a campaign', () => {
   it('makes a campaign with its first rules, species in Pokédex order whatever the order they were ticked in', () => {
     const campaign = campaignFrom(ready({ name: '  Night Shift ', species: ['stonegolem', 'sparkmouse'] }), undefined, testPack, id)
     expect(campaign).toMatchObject({ id: 'campaign-0001', revision: 0, name: 'Night Shift', dataPackVersion: 'test-pack' })
-    expect(campaign?.rulesHistory).toEqual([{ ...testRules(), version: 1, species: ['sparkmouse', 'stonegolem'], startingLevel: STARTING_LEVEL_SHOWN, startingMoney: STARTING_MONEY_SHOWN, commonMoves: [], itemPacks: [{ name: 'Starter', items: [{ item: 'potion', quantity: 2 }] }] }])
+    expect(campaign?.rulesHistory).toEqual([
+      {
+        ...testRules(),
+        version: 1,
+        species: ['sparkmouse', 'stonegolem'],
+        startingLevel: STARTING_LEVEL_SHOWN,
+        startingMoney: STARTING_MONEY_SHOWN,
+        commonMoves: [],
+        roles: ROLE_IDS,
+        itemPacks: [{ name: 'Starter', items: [{ item: 'potion', quantity: 2 }] }],
+      },
+    ])
+  })
+
+  it('adds a version when a role is turned off, as for any rule', () => {
+    const before = firstSave()
+    const after = campaignFrom({ ...draftOf(before, testPack), roles: rolesWith(ROLE_IDS, 'gambler', false) }, before, testPack, id)
+    expect(after?.rulesHistory.map((rules) => [rules.version, rules.roles.includes('gambler')])).toEqual([
+      [1, true],
+      [2, false],
+    ])
   })
 
   it('does not save while something is still to choose or wrong', () => {

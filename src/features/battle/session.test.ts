@@ -70,7 +70,7 @@ const pair: Encounter = {
   ],
   bag: [],
 }
-const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: 1, id: 'campaign-0001', revision: 0, dataPackVersion: pack.version, name: 'Test', rulesHistory: [rules], characters: [], encounters: [encounter, skirmish, pair] }
+const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: 2, id: 'campaign-0001', revision: 0, dataPackVersion: pack.version, name: 'Test', rulesHistory: [rules], characters: [], encounters: [encounter, skirmish, pair] }
 
 /** What the wire does to a message: only what JSON carries arrives. */
 const wired = (body: unknown): unknown => JSON.parse(JSON.stringify(body)) as unknown

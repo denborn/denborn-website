@@ -20,7 +20,7 @@ export function move(id: string, pp: number, part: Partial<Pick<MoveData, 'fixed
   return { id, name: named(id), description: named(id), type: 'Normal', category: 'Physical', power: 40, accuracy: 100, pp, fixedPp: false, priority: 0, target: 'normal', supplement: false, ...part }
 }
 
-function item(id: string, holdable: boolean): ItemData {
+export function item(id: string, holdable: boolean): ItemData {
   return { id, name: named(id), description: named(id), icon: { from: 'showdown', index: 0 }, holdable, berry: false }
 }
 
@@ -74,6 +74,8 @@ export function testRules(changes: Partial<CampaignRules> = {}): CampaignRules {
     natures: 'chosen',
     moveAccess: 'level-up',
     commonMoves: ['shared'],
+    moveGroups: [],
+    roles: [],
     itemPacks: [
       {
         name: 'Explorer',
@@ -96,7 +98,7 @@ const zero = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }
 export function newcomer(changes: Partial<CharacterDocument> = {}): CharacterDocument {
   const character: CharacterDocument = {
     kind: 'denborn.character',
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: 'character-0001',
     revision: 0,
     dataPackVersion: testPack.version,

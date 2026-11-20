@@ -20,7 +20,7 @@ const ALL: DraftChoice[] = [
   { choose: 'nature', nature: 'bold' },
   // The roleplay points start at 5 and may wait (decisions 302 and 307): none is placed here.
   { choose: 'slot', slot: 0, move: 'tackle' },
-  { choose: 'pack', pack: 0 },
+  { choose: 'pack', pack: 'campaign:0' },
 ]
 
 describe('the campaign a draft is made for', () => {

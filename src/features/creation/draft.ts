@@ -9,17 +9,20 @@
  * check. `checkCreation` has the last word on the finished character.
  */
 import type { DataPack, Gender } from '../../data/types.ts'
+import { campaignMovesFor } from '../../domain/campaign-moves.ts'
 import { type CreationProblem, checkCreation, maxHpOf } from '../../domain/character-check.ts'
+import { type PackId, packOffered } from '../../domain/item-packs.ts'
 import { ATTRIBUTE_CAP, type AttributeId, type AttributePoints, CREATION_MIN, attributeTally, splitAttributes } from '../../game-rules/attributes.ts'
 import { eligibleMoves } from '../../game-rules/eligibility.ts'
 import { expForLevel } from '../../game-rules/exp.ts'
 import { type NicknameProblem, checkNickname, tidyNickname } from '../../game-rules/nickname.ts'
 import type { StatId, StatSpread } from '../../game-rules/stats.ts'
+import { ROLES, type RoleId, rolePreset } from '../../game-rules/roles.ts'
 import { checkTraining, tvCeiling, withTv } from '../../game-rules/training.ts'
 import type { Invitation } from '../../shared/codec/codes.ts'
-import type { CharacterDocument } from '../../shared/schema/character.ts'
+import { CHARACTER_SCHEMA_VERSION, type CharacterDocument } from '../../shared/schema/character.ts'
 import type { ItemStack } from '../../shared/schema/common.ts'
-import type { CampaignRules, ItemPack } from '../../shared/schema/rules.ts'
+import type { CampaignRules } from '../../shared/schema/rules.ts'
 
 export const MOVES_MAX = 6
 
@@ -37,8 +40,8 @@ export interface CreationDraft {
   evs: StatSpread
   /** In the order chosen. */
   moves: string[]
-  /** Which of the campaign's item packs, by its place in the list. */
-  pack?: number
+  /** Which of the item packs offered: one of the campaign's or a role's. */
+  pack?: PackId
   heldItem?: string
 }
 
@@ -65,7 +68,10 @@ export type DraftChoice =
   | { choose: 'move'; move: string }
   /** Puts a move in one of the six places, in the place of the one there; with no move, empties the place. */
   | { choose: 'slot'; slot: number; move: string | undefined }
-  | { choose: 'pack'; pack: number }
+  /** Puts a role's moves in the first places free (decision 310); those already in place stay where they are. */
+  | { choose: 'role'; role: RoleId }
+  /** Takes a pack; a role's comes with its item held. */
+  | { choose: 'pack'; pack: PackId }
   | { choose: 'held'; item: string | undefined }
 
 /** What a choice is judged against: the game data and the campaign's rules. */
@@ -86,7 +92,34 @@ export function attributeCeiling(attributes: AttributePoints, attribute: Attribu
 /** The moves the Pokémon may choose from, under the campaign's rules, at its starting level. */
 export function movesOffered(draft: CreationDraft, { pack, rules }: CreationContext): string[] {
   const species = draft.species ? pack.species[draft.species] : undefined
-  return species ? eligibleMoves(species.learnset, rules.startingLevel, rules.moveAccess, rules.commonMoves).filter((move) => move in pack.moves) : []
+  return species ? eligibleMoves(species.learnset, rules.startingLevel, rules.moveAccess, campaignMovesFor(rules, species, pack)).filter((move) => move in pack.moves) : []
+}
+
+/** What a role would put in place for the Pokémon chosen: its moves, those not in place yet, and whether they fit in the places free. */
+export interface RolePick {
+  moves: string[]
+  missing: string[]
+  fits: boolean
+}
+
+export function rolePick(draft: CreationDraft, role: RoleId, context: CreationContext): RolePick {
+  const species = draft.species ? context.pack.species[draft.species] : undefined
+  const moves = species && context.rules.roles.includes(role) ? rolePreset(ROLES[role], species.types[0] ?? '') : []
+  const missing = moves.filter((move) => !draft.moves.includes(move))
+  const offered = movesOffered(draft, context)
+  return { moves, missing, fits: draft.moves.length + missing.length <= MOVES_MAX && missing.every((move) => offered.includes(move)) }
+}
+
+/**
+ * The role whose moves are all in place, the one placed first when several
+ * are: the item pack the Items step opens on. Nothing when there is none.
+ */
+export function roleInPlace(draft: CreationDraft, context: CreationContext): RoleId | undefined {
+  const placed = context.rules.roles.flatMap((role) => {
+    const { moves, missing } = rolePick(draft, role, context)
+    return moves.length > 0 && missing.length === 0 ? [{ role, at: Math.min(...moves.map((move) => draft.moves.indexOf(move))) }] : []
+  })
+  return placed.sort((a, b) => a.at - b.at)[0]?.role
 }
 
 /** The draft after one choice. */
@@ -138,17 +171,22 @@ export function choose(draft: CreationDraft, choice: DraftChoice, context: Creat
       // The places fill from the first: a move put in a place further on takes the first one free.
       return draft.moves.length >= MOVES_MAX ? draft : { ...draft, moves: [...draft.moves, choice.move] }
     }
+    case 'role': {
+      const { missing, fits } = rolePick(draft, choice.role, context)
+      return missing.length === 0 || !fits ? draft : { ...draft, moves: [...draft.moves, ...missing] }
+    }
     case 'pack': {
-      const itemPack = rules.itemPacks[choice.pack]
-      if (!itemPack) return draft
+      const offered = packOffered(rules, choice.pack)
+      if (!offered || choice.pack === draft.pack) return draft
       const next: CreationDraft = { ...draft, pack: choice.pack }
-      // An item held from the other pack goes back with it.
-      if (!itemPack.items.some((stack) => stack.item === draft.heldItem)) delete next.heldItem
+      // An item held from the other pack goes back with it; a role's pack comes with the item it suggests held.
+      if (!offered.items.some((stack) => stack.item === draft.heldItem)) delete next.heldItem
+      if (offered.kind === 'role' && next.heldItem === undefined && pack.items[offered.held]?.holdable) next.heldItem = offered.held
       return next
     }
     case 'held': {
       const next: CreationDraft = { ...draft }
-      const itemPack = draft.pack === undefined ? undefined : rules.itemPacks[draft.pack]
+      const itemPack = draft.pack === undefined ? undefined : packOffered(rules, draft.pack)
       const holdable = choice.item !== undefined && pack.items[choice.item]?.holdable && itemPack?.items.some((stack) => stack.item === choice.item)
       if (holdable && choice.item !== undefined) next.heldItem = choice.item
       else delete next.heldItem
@@ -214,7 +252,7 @@ export function isStepDone(step: StepId, draft: CreationDraft, context: Creation
       return draft.moves.length >= 1 && draft.moves.length <= MOVES_MAX && draft.moves.every((move) => offered.includes(move))
     }
     case 'items': {
-      const itemPack = draft.pack === undefined ? undefined : context.rules.itemPacks[draft.pack]
+      const itemPack = draft.pack === undefined ? undefined : packOffered(context.rules, draft.pack)
       if (!itemPack) return false
       // The item held is one of the pack's, and one a Pokémon can hold.
       return draft.heldItem === undefined || (context.pack.items[draft.heldItem]?.holdable === true && itemPack.items.some((stack) => stack.item === draft.heldItem))
@@ -229,8 +267,8 @@ export function isStepDone(step: StepId, draft: CreationDraft, context: Creation
 // ---------------------------------------------------------------------------
 
 /** What a pack leaves in the Bag once one of its items is held: the held item is one taken out of it. */
-export function startingBag(itemPack: ItemPack, heldItem: string | undefined): ItemStack[] {
-  return itemPack.items.map((stack) => (stack.item === heldItem ? { ...stack, quantity: stack.quantity - 1 } : stack)).filter((stack) => stack.quantity > 0)
+export function startingBag(items: readonly ItemStack[], heldItem: string | undefined): ItemStack[] {
+  return items.map((stack) => (stack.item === heldItem ? { ...stack, quantity: stack.quantity - 1 } : stack)).filter((stack) => stack.quantity > 0)
 }
 
 /**
@@ -242,12 +280,12 @@ export function toCharacter(draft: CreationDraft, invitation: Invitation, pack: 
   const rules = invitation.rules
   const context = { pack, rules }
   if (!STEPS.every((step) => isStepDone(step, draft, context))) return undefined
-  const itemPack = draft.pack === undefined ? undefined : rules.itemPacks[draft.pack]
+  const itemPack = draft.pack === undefined ? undefined : packOffered(rules, draft.pack)
   if (!draft.species || !draft.gender || !draft.ability || !itemPack) return undefined
   const level = rules.startingLevel
   const character: CharacterDocument = {
     kind: 'denborn.character',
-    schemaVersion: 1,
+    schemaVersion: CHARACTER_SCHEMA_VERSION,
     id,
     revision: 0,
     dataPackVersion: pack.version,
@@ -264,7 +302,7 @@ export function toCharacter(draft: CreationDraft, invitation: Invitation, pack: 
     evs: draft.evs,
     moves: draft.moves.map((move) => ({ id: move, ppUps: 0, pp: pack.moves[move]?.pp ?? 0 })),
     ...(draft.heldItem ? { heldItem: draft.heldItem } : {}),
-    bag: startingBag(itemPack, draft.heldItem),
+    bag: startingBag(itemPack.items, draft.heldItem),
     money: rules.startingMoney,
     hp: 0,
     condition: { state: 'standing' },

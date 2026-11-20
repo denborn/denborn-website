@@ -10,6 +10,7 @@ import { eligibleMoves } from '../game-rules/eligibility.ts'
 import type { StatSpread } from '../game-rules/stats.ts'
 import { type TrainingProblem, checkTraining } from '../game-rules/training.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
+import { campaignMovesFor } from './campaign-moves.ts'
 import { repeated } from './repeated.ts'
 
 /** What a character and an enemy have in common. */
@@ -55,7 +56,7 @@ export function checkBuild(build: Build, rules: CampaignRules, pack: DataPack): 
   if (!species.genders.includes(build.gender)) problems.push({ kind: 'gender' })
   if (!species.abilities.includes(build.ability)) problems.push({ kind: 'ability' })
 
-  const eligible = new Set(eligibleMoves(species.learnset, build.level, rules.moveAccess, rules.commonMoves))
+  const eligible = new Set(eligibleMoves(species.learnset, build.level, rules.moveAccess, campaignMovesFor(rules, species, pack)))
   for (const move of repeated(build.moves.map((slot) => slot.id))) problems.push({ kind: 'repeated-move', move })
   for (const slot of build.moves) {
     const move = pack.moves[slot.id]

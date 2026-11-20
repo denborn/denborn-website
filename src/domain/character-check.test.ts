@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import type { DataPack } from '../data/types'
 import { expForLevel } from '../game-rules/exp'
 import type { CharacterDocument } from '../shared/schema/character'
 import { type CharacterProblem, type CreationProblem, checkCharacter, checkCreation, maxHpOf } from './character-check'
-import { newcomer, testPack, testRules } from './test-pack'
+import { item, move, newcomer, testPack, testRules } from './test-pack'
 
 const kinds = (problems: readonly (CharacterProblem | CreationProblem)[]): string[] => problems.map((problem) => problem.kind)
 const check = (changes: Partial<CharacterDocument>, rules = testRules()): string[] => kinds(checkCharacter(newcomer(changes), rules, testPack))
@@ -122,5 +123,33 @@ describe('a character just created', () => {
     ['two packs at once', { bag: [{ item: 'potion', quantity: 3 }, { item: 'rope', quantity: 1 }] }, testRules(), 'not-an-item-pack'],
   ])('is refused with %s', (_, changes, rules, problem) => {
     expect(create(changes, rules)).toEqual([problem])
+  })
+})
+
+describe('a character made with a role’s moves and pack', () => {
+  // The roles name moves and items of the games: this pack is given the Bastion's.
+  const rolesPack: DataPack = {
+    ...testPack,
+    moves: { ...testPack.moves, protect: move('protect', 10), followme: move('followme', 20) },
+    items: { ...testPack.items, rockyhelmet: item('rockyhelmet', true), oranberry: item('oranberry', true) },
+  }
+  const bastion = newcomer({
+    moves: [
+      { id: 'protect', ppUps: 0, pp: 10 },
+      { id: 'followme', ppUps: 0, pp: 20 },
+    ],
+    heldItem: 'rockyhelmet',
+    bag: [
+      { item: 'potion', quantity: 3 },
+      { item: 'oranberry', quantity: 2 },
+    ],
+  })
+
+  it('is accepted while the campaign has the role on', () => {
+    expect(kinds(checkCreation(bastion, testRules({ roles: ['bastion'] }), rolesPack))).toEqual([])
+  })
+
+  it('is refused them under rules that have the role off', () => {
+    expect(kinds(checkCreation(bastion, testRules({ roles: ['warden'] }), rolesPack))).toEqual(['move-not-eligible', 'move-not-eligible', 'not-an-item-pack'])
   })
 })

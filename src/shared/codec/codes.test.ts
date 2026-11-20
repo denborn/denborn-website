@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { newcomer, testPack, testRules } from '../../domain/test-pack'
 import type { CharacterDocument } from '../schema/character'
 import { type Invitation, decodeCharacterCode, decodeCreationCode, encodeCharacterCode, encodeCreationCode, qrForm } from './codes'
-import { pack } from './packing'
+import { pack, unpack } from './packing'
 
 const invite: Invitation = { campaign: { id: 'campaign-0001', name: 'Les Égarés' }, dataPackVersion: 'test-pack', rules: testRules() }
 const species = testPack.species
@@ -20,6 +20,24 @@ describe('a creation code', () => {
     expect(decodeCreationCode(encodeCreationCode(other, species), species)).toEqual({ ok: true, value: other })
   })
 
+  it('carries the roles on and the move groups', () => {
+    const grouped: Invitation = { ...invite, rules: testRules({ roles: ['lifekeeper', 'warden', 'gambler'], moveGroups: [{ name: 'Météo', moves: ['shared', 'tackle'] }], itemPacks: [] }) }
+    expect(decodeCreationCode(encodeCreationCode(grouped, species), species)).toEqual({ ok: true, value: grouped })
+  })
+
+  it('of the first format, made before roles and move groups, carries none', () => {
+    // The fields as the first format had them: the same, without the last two.
+    const fields = unpack(encodeCreationCode(invite, species).replace(/^dnr\d+\./, ''), 100_000) as unknown[]
+    const rules = (fields[3] as unknown[]).slice(0, 8)
+    expect(decodeCreationCode(`dnr1.${pack([...fields.slice(0, 3), rules])}`, species)).toEqual({ ok: true, value: invite })
+  })
+
+  it('naming a role this app does not know is refused as damaged', () => {
+    const fields = unpack(encodeCreationCode(invite, species).replace(/^dnr\d+\./, ''), 100_000) as unknown[]
+    const rules = [...(fields[3] as unknown[]).slice(0, 8), 2 ** 12, []]
+    expect(decodeCreationCode(`dnr2.${pack([...fields.slice(0, 3), rules])}`, species)).toEqual({ ok: false, reason: 'damaged' })
+  })
+
   it('is read from a whole link or with spaces around it, as a paste or a scan gives it', () => {
     const code = encodeCreationCode(invite, species)
     expect(decodeCreationCode(`https://denborn.example/#${code}`, species).ok).toBe(true)
@@ -33,7 +51,7 @@ describe('a creation code', () => {
   })
 
   it('made by a newer app is refused as such', () => {
-    const newer = encodeCreationCode(invite, species).replace(/^dnr1\./, 'dnr2.')
+    const newer = encodeCreationCode(invite, species).replace(/^dnr\d+\./, 'dnr9.')
     expect(decodeCreationCode(newer, species)).toEqual({ ok: false, reason: 'newer-version' })
   })
 

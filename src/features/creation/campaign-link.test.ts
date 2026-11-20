@@ -17,7 +17,7 @@ describe('a campaign brought to this device', () => {
 
   it('says what is wrong with a creation link that cannot be read', () => {
     expect(readCampaignLink(code.slice(0, -6), species)).toEqual({ ok: false, problem: 'damaged' })
-    expect(readCampaignLink(code.replace(/^dnr1\./, 'dnr2.'), species)).toEqual({ ok: false, problem: 'newer-version' })
+    expect(readCampaignLink(code.replace(/^dnr\d+\./, 'dnr9.'), species)).toEqual({ ok: false, problem: 'newer-version' })
   })
 
   it('says so when the text is another of the app’s codes: a character’s, or a session’s', () => {

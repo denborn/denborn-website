@@ -718,6 +718,21 @@ button.dn-dex-bar:disabled {
   text-transform: uppercase;
 }
 
+/* Keys at a tray's top, before its cross: smaller than the bar's, to fit the band. */
+.dn-tray__keys {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(2 * var(--dn-u));
+  margin-left: auto;
+}
+
+.dn-tray__keys .dn-dex-key {
+  height: calc(17 * var(--dn-u));
+  min-width: calc(17 * var(--dn-u));
+  font-size: calc(9 * var(--dn-t));
+}
+
 /* The games' red cross. */
 .dn-tray__close {
   position: relative;
@@ -2052,6 +2067,20 @@ button.dn-dex-bar:disabled {
 .dn-dex-move-about__known {
   margin-left: auto;
   color: var(--dn-stat-up-on-panel);
+}
+
+/* Why a role cannot be put in place, under its two moves: they are in place already, or there is no room. */
+.dn-dex-role-why {
+  margin: 0 0 calc(2 * var(--dn-u));
+  color: var(--dn-stat-up-on-panel);
+}
+
+/* One of a role's two moves over what the role is for (decision 310): its type, then its name. */
+.dn-dex-role-move {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(2 * var(--dn-u));
+  color: var(--dn-text);
 }
 
 .dn-dex-move-about .dn-read__text {

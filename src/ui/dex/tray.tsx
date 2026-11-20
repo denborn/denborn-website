@@ -12,6 +12,10 @@ export interface TrayProps {
   onClose: () => void
   /** Its own keys along the bottom, when it has some. */
   foot?: ReactNode
+  /** Keys at its top, before its cross: an "i" that says what it is for. */
+  keys?: ReactNode
+  /** Another tray is over it: nothing of it can be reached meanwhile. */
+  covered?: boolean
   children: ReactNode
 }
 
@@ -35,7 +39,7 @@ export function Tray({ open, ...box }: TrayProps) {
   )
 }
 
-function TrayBox({ title, closeLabel, onClose, foot, children }: Omit<TrayProps, 'open'>) {
+function TrayBox({ title, closeLabel, onClose, foot, keys, covered = false, children }: Omit<TrayProps, 'open'>) {
   const box = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const present = useIsPresent()
@@ -80,7 +84,7 @@ function TrayBox({ title, closeLabel, onClose, foot, children }: Omit<TrayProps,
       className="dn-tray"
       aria-modal="true"
       aria-labelledby={titleId}
-      inert={!present}
+      inert={!present || covered}
       onKeyDown={key}
       initial={{ y: '100%' }}
       animate={{ y: 0, transition: { duration: DURATION.move, ease: EASE.out } }}
@@ -90,6 +94,7 @@ function TrayBox({ title, closeLabel, onClose, foot, children }: Omit<TrayProps,
         <h3 id={titleId} className="dn-tray__title">
           {title}
         </h3>
+        {keys && <span className="dn-tray__keys">{keys}</span>}
         <button type="button" className="dn-tray__close" aria-label={closeLabel} onClick={onClose} />
       </header>
       <div className="dn-tray__body">{children}</div>

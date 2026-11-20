@@ -111,7 +111,7 @@ describe('an encounter being prepared', () => {
 })
 
 describe('a campaign’s encounters', () => {
-  const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: 1, id: 'campaign-0001', revision: 3, dataPackVersion: 'test-pack', name: 'Test', rulesHistory: [rules], characters: [], encounters: [] }
+  const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: 2, id: 'campaign-0001', revision: 3, dataPackVersion: 'test-pack', name: 'Test', rulesHistory: [rules], characters: [], encounters: [] }
   const made = (id: string, name: string) => {
     const encounter = encounterOf(draft({ name }), id, rules)
     if (!encounter) throw new Error('The draft should make an encounter')

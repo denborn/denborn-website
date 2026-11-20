@@ -3,17 +3,20 @@ import type { DataPack } from '../../data/types'
 import { useLanguage, useMessages } from '../../i18n'
 import { encodeCreationCode, qrForm } from '../../shared/codec/codes'
 import type { CampaignDocument } from '../../shared/schema/campaign'
+import { ROLE_IDS } from '../../game-rules/roles'
 import { STARTING_MONEY_MAX } from '../../shared/schema/rules'
 import type { WriteResult } from '../../storage/library'
 import { DualScreen, NumberField, OptionButton, PokemonSprite, QrCode, Screen, Slot, StepHeader, TextField } from '../../ui'
 import { ViewFoot } from '../progress/ViewFoot'
+import { MoveGroupsRule } from './MoveGroupsRule'
 import { MovesRule } from './MovesRule'
 import { PacksRule } from './PacksRule'
+import { RolesRule } from './RolesRule'
 import { SpeciesRule } from './SpeciesRule'
 import { type Gap, type RulesDraft, campaignFrom, draftOf, hasChanges, newDraft, stateOf } from './rules-draft'
 
 /** The rules of a campaign, in the order its page lists them. */
-export const RULE_IDS = ['name', 'species', 'startingLevel', 'startingMoney', 'natures', 'moveAccess', 'commonMoves', 'itemPacks'] as const
+export const RULE_IDS = ['name', 'species', 'startingLevel', 'startingMoney', 'natures', 'moveAccess', 'roles', 'commonMoves', 'moveGroups', 'itemPacks'] as const
 export type RuleId = (typeof RULE_IDS)[number]
 
 export interface CampaignEditorProps {
@@ -99,12 +102,17 @@ export function CampaignEditor({ pack, campaign, rule, onRule, newId, onSave, or
         return draft.natures ? { value: text.natures[draft.natures].name } : pending(text.toChoose)
       case 'moveAccess':
         return draft.moveAccess ? { value: text.moveAccess[draft.moveAccess].name } : pending(text.toChoose)
+      case 'roles':
+        return { value: text.rolesOn(draft.roles.length, ROLE_IDS.length) }
       case 'commonMoves':
-        if (problems.some((problem) => 'move' in problem)) return pending(text.toFix)
+        if (problems.some((problem) => 'move' in problem && !('group' in problem))) return pending(text.toFix)
         return { value: draft.commonMoves.length === 0 ? text.none : String(draft.commonMoves.length) }
+      case 'moveGroups':
+        if (problems.some((problem) => 'group' in problem)) return pending(text.toFix)
+        return { value: draft.moveGroups.length === 0 ? text.none : String(draft.moveGroups.length) }
       case 'itemPacks':
         if (problems.some((problem) => 'pack' in problem)) return pending(text.toFix)
-        return isGap('itemPacks') ? pending(text.toAdd) : { value: String(draft.itemPacks.length) }
+        return isGap('itemPacks') ? pending(text.toAdd) : { value: draft.itemPacks.length === 0 ? text.none : String(draft.itemPacks.length) }
     }
   }
 
@@ -166,8 +174,12 @@ export function CampaignEditor({ pack, campaign, rule, onRule, newId, onSave, or
             ))}
           </div>
         )
+      case 'roles':
+        return <RolesRule pack={pack} roles={draft.roles} onChange={(roles) => set({ roles })} language={language} messages={messages} />
       case 'commonMoves':
         return <MovesRule pack={pack} chosen={draft.commonMoves} onChange={(commonMoves) => set({ commonMoves })} language={language} messages={messages} />
+      case 'moveGroups':
+        return <MoveGroupsRule pack={pack} groups={draft.moveGroups} problems={problems} onChange={(moveGroups) => set({ moveGroups })} language={language} messages={messages} />
       case 'itemPacks':
         return <PacksRule pack={pack} itemPacks={draft.itemPacks} problems={problems} onChange={(itemPacks) => set({ itemPacks })} language={language} text={text} />
     }

@@ -1,10 +1,12 @@
 import type { DataPack } from '../../data/types'
+import { packOffered } from '../../domain/item-packs'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
 import type { CampaignRules } from '../../shared/schema/rules'
 import { ItemIconImage, TypeLabel } from '../../ui'
 import { DexKey, DexPage } from '../../ui/dex'
 import type { StepChrome } from './Creation'
+import { packName } from './ItemsStep'
 import { type CreationDraft, MOVES_MAX, startingBag } from './draft'
 
 export interface ReviewStepProps {
@@ -28,8 +30,8 @@ const SHOWN = 7
  */
 export function ReviewStep({ pack, language, messages, chrome, rules, draft, ready, onCreate }: ReviewStepProps) {
   const text = messages.creation
-  const itemPack = draft.pack === undefined ? undefined : rules.itemPacks[draft.pack]
-  const bag = itemPack ? startingBag(itemPack, draft.heldItem) : []
+  const itemPack = draft.pack === undefined ? undefined : packOffered(rules, draft.pack)
+  const bag = itemPack ? startingBag(itemPack.items, draft.heldItem) : []
   return (
     <DexPage
       title={text.review.title}
@@ -66,7 +68,7 @@ export function ReviewStep({ pack, language, messages, chrome, rules, draft, rea
           })}
         </ol>
         <h3 className="dn-dex-review__title">
-          {itemPack?.name ?? text.items.title} · {text.review.money(rules.startingMoney)}
+          {itemPack ? packName(itemPack, messages) : text.items.title} · {text.review.money(rules.startingMoney)}
         </h3>
         <ul className="dn-dex-pack__items dn-dex-review__bag">
           {bag.length === 0 && <li>{text.items.nothing}</li>}

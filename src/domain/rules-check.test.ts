@@ -51,6 +51,25 @@ describe('campaign rules against the game data', () => {
   })
 })
 
+describe('a campaign’s move groups and roles', () => {
+  it('refuse a group’s move as the common moves’, and say which group', () => {
+    const groups = [{ name: 'Odd', moves: ['shared', 'nosuchmove', 'kept', 'shared'] }]
+    expect(checkRules(testRules({ moveGroups: groups }), testPack)).toEqual([
+      { kind: 'unknown-move', group: 0, move: 'nosuchmove' },
+      { kind: 'move-not-offered', group: 0, move: 'kept' },
+      { kind: 'repeated-move', group: 0, move: 'shared' },
+    ])
+  })
+
+  it('refuse a group without a name or a move, and a role on twice', () => {
+    expect(checkRules(testRules({ moveGroups: [{ name: ' ', moves: [] }], roles: ['bastion', 'bastion'] }), testPack)).toEqual([
+      { kind: 'blank-group-name', group: 0 },
+      { kind: 'empty-group', group: 0 },
+      { kind: 'repeated-role', role: 'bastion' },
+    ])
+  })
+})
+
 describe('a rules history', () => {
   it('runs 1, 2, 3 with nothing missing', () => {
     expect(isRulesHistoryInOrder([testRules({ version: 1 }), testRules({ version: 2 })])).toBe(true)
