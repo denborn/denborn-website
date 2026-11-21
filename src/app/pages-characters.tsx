@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { usePack } from '../data/use-pack'
 import { CharacterList } from '../features/characters/CharacterList'
+import { castOf } from '../features/characters/cast'
 import { Creation } from '../features/creation/Creation'
 import { type CampaignLinkProblem, type CampaignLinkRead, readCampaignLink } from '../features/creation/campaign-link'
 import { DEN, DenScreen } from '../features/home/DenScreen'
@@ -76,6 +77,8 @@ export function ImportCharacterPage() {
       key={location.key}
       pack={pack}
       arrivedWith={arrivedWith}
+      // The list's den is on top, with the characters on its plain (decision 334).
+      cast={castOf(device.kept, pack)}
       readFile={(text) => readIncomingFile(text, device)}
       readCode={(text) => readIncomingCode(text, device)}
       textOfFile={textOfPickedFile}
@@ -88,6 +91,8 @@ export function ImportCharacterPage() {
         if (saved.ok) show(incoming.character.id)
         return saved
       }}
+      // Once it has sunk into the den, the list takes the import's place: going back does not return to a character already kept.
+      onKept={() => void navigate('/characters', { replace: true })}
       // The sheet takes the import's place: its back arrow goes where the import was opened from.
       onOpen={(id) => void navigate(`/characters/${id}`, { replace: true })}
       onBack={() => void navigate('/characters')}

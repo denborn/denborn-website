@@ -8,7 +8,7 @@ import { GLOW, drawGhost, ghostSheetOf, useGhostPicture } from './ghost-picture'
 import { TITLE } from './motion'
 import type { SceneArea } from './scene-fit'
 import { PokemonSprite } from './sprites'
-import { type Arrival, type Build, type Leg, type Spot, WANDER, arrivals, ghostWait, groundOf, legOf, nextWalk, onStage, restTime, standing, walkerPixel, wayIn, wayOut } from './wander'
+import { type Arrival, type Build, type Leg, type Spot, WANDER, arrivals, facingDen, ghostWait, groundOf, legOf, nextWalk, onStage, restTime, standing, walkerPixel, wayIn, wayOut } from './wander'
 
 /** One of the characters shown on the plain. */
 export interface CastMember {
@@ -21,17 +21,17 @@ export interface CastMember {
   dead: boolean
 }
 
-interface Size {
+export interface Size {
   width: number
   height: number
 }
 
 /** A walker is seen from the front, or from behind when it walks away. */
-type View = 'front' | 'back'
+export type View = 'front' | 'back'
 const VIEWS = ['front', 'back'] as const
 
 /** What was read of a walker once a sprite of it was there: its name's size in DS pixels, and each sprite's own size in its own pixels. */
-interface Measure {
+export interface Measure {
   name: Size
   front?: Size
   back?: Size
@@ -52,6 +52,8 @@ interface DenizenProps {
   away: boolean
   /** It is walking: it hops. */
   hops: boolean
+  /** The den's light has just turned blue: a "!" is over it (decision 337). */
+  startled?: boolean
 }
 
 /**
@@ -61,8 +63,10 @@ interface DenizenProps {
  * the back ones right, so each is mirrored to head the other way. Both are
  * there from the start, one hidden, so that turning round never waits for a
  * picture. The sprite is set on whole device pixels, so that it stays sharp.
+ * Startled, a "!" pops over its name, as over a trainer who spots the player
+ * in the games.
  */
-function Denizen({ member, spritePixel, measure, onMeasure, frozen, right, away, hops }: DenizenProps) {
+export function Denizen({ member, spritePixel, measure, onMeasure, frozen, right, away, hops, startled = false }: DenizenProps) {
   const { unit, ratio } = useScreenMetrics()
   const name = useRef<HTMLSpanElement>(null)
   // Seen from behind only once that sprite is there.
@@ -73,6 +77,7 @@ function Denizen({ member, spritePixel, measure, onMeasure, frozen, right, away,
       <span ref={name} className="dn-denizen__name dn-text-outline" style={{ bottom: height }}>
         {member.name}
       </span>
+      {startled && <StartleMark bottom={height + (measure?.name.height ?? 0) * unit} />}
       {VIEWS.map((each) => {
         const width = (measure?.[each]?.width ?? 0) * spritePixel
         const half = Math.floor((width * ratio) / 2) / ratio
@@ -101,6 +106,31 @@ function Denizen({ member, spritePixel, measure, onMeasure, frozen, right, away,
   )
 }
 
+/**
+ * The "!" over a startled character (decision 337): a white balloon with an
+ * ink outline and a tail pointing down at it, nine pixels of the scene wide,
+ * drawn on the scene's pixels. Denborn's own drawing: no sheet the owner gave
+ * has the games' own.
+ */
+function StartleMark({ bottom }: { bottom: number }) {
+  return (
+    <svg className="dn-denizen__startle" style={{ bottom }} viewBox="0 0 9 11" shapeRendering="crispEdges" aria-hidden="true">
+      <rect className="dn-denizen__startle-face" x={1} y={1} width={7} height={7} />
+      <rect className="dn-denizen__startle-face" x={4} y={8} width={1} height={2} />
+      <rect className="dn-denizen__startle-ink" x={1} y={0} width={7} height={1} />
+      <rect className="dn-denizen__startle-ink" x={0} y={1} width={1} height={7} />
+      <rect className="dn-denizen__startle-ink" x={8} y={1} width={1} height={7} />
+      <rect className="dn-denizen__startle-ink" x={1} y={8} width={3} height={1} />
+      <rect className="dn-denizen__startle-ink" x={5} y={8} width={3} height={1} />
+      <rect className="dn-denizen__startle-ink" x={3} y={9} width={1} height={1} />
+      <rect className="dn-denizen__startle-ink" x={5} y={9} width={1} height={1} />
+      <rect className="dn-denizen__startle-ink" x={4} y={10} width={1} height={1} />
+      <rect className="dn-denizen__startle-ink" x={4} y={2} width={1} height={3} />
+      <rect className="dn-denizen__startle-ink" x={4} y={6} width={1} height={1} />
+    </svg>
+  )
+}
+
 /** Where a walker is drawn, and how: at a spot, come to by a walk or put there at once. */
 interface Pose {
   at: Spot
@@ -108,6 +138,8 @@ interface Pose {
   right: boolean
   away: boolean
   walking: boolean
+  /** It stands facing the den, a "!" over it (decision 337). */
+  startled: boolean
 }
 
 /** How long the browser is given to draw what was just set before the next move starts from it, in milliseconds. */
@@ -123,6 +155,8 @@ interface WandererProps {
   /** One pixel of the scene, in CSS pixels. */
   pixel: number
   still: boolean
+  /** How many times the den has startled those on the plain: each new one stops it and turns it to the den for a moment (decision 337). */
+  startled: number
 }
 
 /**
@@ -134,9 +168,10 @@ interface WandererProps {
  * face whoever looks when it stops. Each straight walk is one move of the
  * browser's, a pixel of the scene at a time, like the rain: its columns on
  * the outer box, its rows on the inner one. When nothing moves it stands in
- * its place.
+ * its place. Startled by the den once it is on the plain, it stops where it
+ * is drawn, turns to face the den, a "!" over it, then roams again.
  */
-function Wanderer({ member, arrival, place, count, visible, pixel, still }: WandererProps) {
+function Wanderer({ member, arrival, place, count, visible, pixel, still, startled }: WandererProps) {
   const { unit, ratio } = useScreenMetrics()
   const [here, gone] = usePresence()
   const [measure, setMeasure] = useState<Measure>()
@@ -157,17 +192,22 @@ function Wanderer({ member, arrival, place, count, visible, pixel, still }: Wand
 
   // Nothing moves: it is put where it stands, as soon as its ground is known and whenever that changes.
   const stand = still && ground ? standing(place, count, ground) : undefined
-  if (stand && (pose?.at.x !== stand.x || pose.at.y !== stand.y || pose.leg || pose.away || pose.walking)) {
-    setPose({ at: stand, leg: undefined, right: false, away: false, walking: false })
+  if (stand && (pose?.at.x !== stand.x || pose.at.y !== stand.y || pose.leg || pose.away || pose.walking || pose.startled)) {
+    setPose({ at: stand, leg: undefined, right: false, away: false, walking: false, startled: false })
   }
 
   // What its walks go by, as it is now: a walk under way is not started again when one of these changes.
-  const latest = useRef({ ground, here, gone, arrival, pose })
+  const latest = useRef({ ground, here, gone, arrival, pose, pixel })
   useEffect(() => {
-    latest.current = { ground, here, gone, arrival, pose }
+    latest.current = { ground, here, gone, arrival, pose, pixel }
   })
   /** Ends its rest at once. */
   const wake = useRef<(() => void) | undefined>(undefined)
+  /** Stops it where it is drawn and turns it to the den for a moment. */
+  const startle = useRef<(() => void) | undefined>(undefined)
+  // Its two boxes, the columns' and the rows': where it is drawn in the middle of a walk is read from them.
+  const columnsBox = useRef<HTMLDivElement>(null)
+  const rowsBox = useRef<HTMLDivElement>(null)
 
   const ready = ground !== undefined
   useEffect(() => {
@@ -182,6 +222,8 @@ function Wanderer({ member, arrival, place, count, visible, pixel, still }: Wand
       return timer
     }
     let at = latest.current.pose?.at
+    // On the plain once its way in is walked: startled before that, it comes in all the same.
+    let entered = at !== undefined
     const walk = (way: readonly Spot[], pace: number, then: () => void): void => {
       const [to, ...rest] = way
       if (!to || !at) {
@@ -193,11 +235,12 @@ function Wanderer({ member, arrival, place, count, visible, pixel, still }: Wand
       const from = at
       const leg = legOf(from, to, pace)
       at = to
-      setPose((before) => ({ at: to, leg, right: to.x === from.x ? (before?.right ?? false) : to.x > from.x, away: to.y < from.y, walking: true }))
+      setPose((before) => ({ at: to, leg, right: to.x === from.x ? (before?.right ?? false) : to.x > from.x, away: to.y < from.y, walking: true, startled: false }))
       // The next walk starts from where this one ends: not before the browser has shown its last pixel.
       later(() => walk(rest, pace, then), leg.seconds * 1000 + DRAWN)
     }
     const roam = (): void => {
+      entered = true
       const now = latest.current
       if (!now.here) {
         // Called back among those out while it was leaving, it walks in again from where it is.
@@ -221,6 +264,27 @@ function Wanderer({ member, arrival, place, count, visible, pixel, still }: Wand
         roam()
       }
     }
+    startle.current = () => {
+      const { here: out, ground: where, pixel: scale } = latest.current
+      if (!out || !at || !where) return
+      // Where it is drawn now, on its way between two spots or resting on one: each box's move is read where it has got to.
+      const columns = columnsBox.current
+      const rows = rowsBox.current
+      const drawn = columns && rows ? { x: Math.round(new DOMMatrixReadOnly(getComputedStyle(columns).transform).m41 / scale), y: Math.round(new DOMMatrixReadOnly(getComputedStyle(rows).transform).m42 / scale) } : at
+      // Still out of sight on its way in, it comes in all the same; once on the plain it stops, wherever it was going.
+      const { pass } = where
+      const onPlain = drawn.x >= pass.left && drawn.x <= pass.right && drawn.y >= pass.top && drawn.y <= pass.bottom
+      if (!entered && !onPlain) return
+      timers.forEach((timer) => window.clearTimeout(timer))
+      timers.clear()
+      wake.current = undefined
+      at = drawn
+      setPose({ at: drawn, leg: undefined, ...facingDen(drawn), walking: false, startled: true })
+      later(() => {
+        setPose((before) => before && { ...before, startled: false })
+        roam()
+      }, WANDER.startle)
+    }
     if (at) roam()
     else {
       const { wait, runs, side } = latest.current.arrival
@@ -230,15 +294,24 @@ function Wanderer({ member, arrival, place, count, visible, pixel, still }: Wand
         if (!from) return
         const first = way[0] ?? from
         at = from
-        setPose({ at: from, leg: undefined, right: first.x > from.x, away: first.y < from.y, walking: false })
+        setPose({ at: from, leg: undefined, right: first.x > from.x, away: first.y < from.y, walking: false, startled: false })
         later(() => walk(way, runs ? WANDER.run : WANDER.walk, roam), DRAWN)
       }, wait)
     }
     return () => {
       timers.forEach((timer) => window.clearTimeout(timer))
       wake.current = undefined
+      startle.current = undefined
     }
   }, [still, ready])
+
+  // The den has startled those on the plain once more. Nothing moves: it stands as it stood.
+  const seen = useRef(startled)
+  useEffect(() => {
+    if (startled === seen.current) return
+    seen.current = startled
+    if (!still) startle.current?.()
+  }, [startled, still])
 
   // No longer among those out. One that is resting leaves at once, one that is walking when its walk ends; one that is not on
   // the plain yet, or cannot move, is taken away.
@@ -262,8 +335,8 @@ function Wanderer({ member, arrival, place, count, visible, pixel, still }: Wand
     ? { transform: `translateY(${pose.at.y * pixel}px)`, transition: moves ? `transform ${leg.seconds}s steps(${Math.max(1, leg.rows)})` : 'none' }
     : {}
   return (
-    <div className="dn-wanderer" style={columns}>
-      <div className="dn-wanderer__rows" style={rows}>
+    <div ref={columnsBox} className="dn-wanderer" style={columns}>
+      <div ref={rowsBox} className="dn-wanderer__rows" style={rows}>
         <Denizen
           member={member}
           spritePixel={spritePixel}
@@ -273,6 +346,7 @@ function Wanderer({ member, arrival, place, count, visible, pixel, still }: Wand
           right={pose?.right ?? false}
           away={pose?.away ?? false}
           hops={pose?.walking ?? false}
+          startled={pose?.startled ?? false}
         />
       </div>
     </div>
@@ -290,6 +364,8 @@ export interface WanderersProps {
   pixel: number
   /** Nothing moves: they stand in their places (reduced motion, or the Options' switch). */
   still: boolean
+  /** How many times the den has startled them: each new one stops them, turned to it, for a moment (decision 337). */
+  startled?: number
 }
 
 /**
@@ -299,7 +375,7 @@ export interface WanderersProps {
  * among its layers by the row its feet stand on. One that is no longer in the
  * cast walks out before it is taken away.
  */
-export function Wanderers({ cast, visible, pixel, still }: WanderersProps) {
+export function Wanderers({ cast, visible, pixel, still, startled = 0 }: WanderersProps) {
   const [turn, setTurn] = useState(0)
   const waiting = cast.length > WANDER.stage
   useEffect(() => {
@@ -329,6 +405,7 @@ export function Wanderers({ cast, visible, pixel, still }: WanderersProps) {
           visible={visible}
           pixel={pixel}
           still={still}
+          startled={startled}
         />
       ))}
     </AnimatePresence>
@@ -527,6 +604,8 @@ export interface GhostsProps {
   pixel: number
   top: number
   still: boolean
+  /** The light carries a character in or out (decision 334): no other ghost rises; one rising goes on. */
+  paused?: boolean
 }
 
 /**
@@ -536,16 +615,16 @@ export interface GhostsProps {
  * light: over it, under the rocks in front. When nothing moves the first of
  * them stands in the light.
  */
-export function Ghosts({ cast, pixel, top, still }: GhostsProps) {
+export function Ghosts({ cast, pixel, top, still, paused = false }: GhostsProps) {
   const [rise, setRise] = useState({ nth: -1, up: false })
   const haunted = cast.length > 0
   const { nth, up } = rise
   useEffect(() => {
-    if (still || !haunted || up) return
+    if (still || !haunted || up || paused) return
     const wait = nth < 0 ? WANDER.ghostFirst : ghostWait(Math.random)
     const timer = window.setTimeout(() => setRise({ nth: nth + 1, up: true }), wait)
     return () => window.clearTimeout(timer)
-  }, [still, haunted, up, nth])
+  }, [still, haunted, up, nth, paused])
   const down = useCallback(() => setRise((before) => ({ ...before, up: false })), [])
 
   const member = still ? cast[0] : up ? cast[nth % cast.length] : undefined

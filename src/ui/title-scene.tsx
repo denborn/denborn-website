@@ -9,7 +9,11 @@ import { usePrefersReducedMotion } from './reduced-motion'
 import { fitScene } from './scene-fit'
 import { type BoltPoint, boltOnto, boltPath, nextStrike } from './storm'
 import { type TitlePhase, nextPhase, phaseLength, reached } from './title-intro'
+import { type Transfer, TransferFigure } from './transfer'
 import { type CastMember, Ghosts, Wanderers } from './wanderers'
+
+/** The den's light: its own pink, or the blue of the import screen (decision 334). */
+export type DenLight = 'den' | 'transfer'
 
 export interface TitleSceneProps {
   /** Plays the intro from the den in daylight. Without it, the storm is already there. */
@@ -24,6 +28,18 @@ export interface TitleSceneProps {
   lightning?: boolean
   /** The characters on the plain (decision 225): the living walk round the den, the dead rise in its light. */
   cast?: readonly CastMember[]
+  /**
+   * The den's light. Turned blue (the import screen, decision 334), it changes
+   * in a few steps of colour, those on the plain stop and face the den a
+   * moment (decision 337), and no ghost rises in it.
+   */
+  light?: DenLight
+  /** A character the blue light carries in, or into the den (decision 338). */
+  transfer?: Transfer | undefined
+  /** It has come down onto the den. */
+  onLanded?: (() => void) | undefined
+  /** It has sunk into the den. */
+  onSwallowed?: (() => void) | undefined
   /** The title, set a little above the middle of the screen. */
   children?: ReactNode
 }
@@ -57,8 +73,11 @@ interface Strike {
  * The name comes and goes with the page as it appears in the intro, by fading
  * (decision 238): the scene stays, from the home to a page that shows the den
  * without it and back.
+ *
+ * On the import screen its light is blue (decision 334), and it carries the
+ * character being brought in down to the den, or into it (decision 338).
  */
-export function TitleScene({ intro, still, onStorm, at, lightning = true, cast = NOBODY, children }: TitleSceneProps) {
+export function TitleScene({ intro, still, onStorm, at, lightning = true, cast = NOBODY, light: colour = 'den', transfer, onLanded, onSwallowed, children }: TitleSceneProps) {
   const reduced = usePrefersReducedMotion()
   const { unit, ratio } = useScreenMetrics()
   const fit = fitScene(TITLE_PLAIN, unit * DS_WIDTH, ratio, TITLE_DEN.middle.x)
@@ -67,6 +86,10 @@ export function TitleScene({ intro, still, onStorm, at, lightning = true, cast =
   const [strike, setStrike] = useState<Strike>()
   const playing = intro && !still && at === undefined
   const phase: TitlePhase = at ?? (playing ? played : 'storm')
+
+  // Each time the light turns blue on a scene already there, those on the plain are startled once more.
+  const [turned, setTurned] = useState({ colour, startled: 0 })
+  if (turned.colour !== colour) setTurned({ colour, startled: turned.startled + (colour === 'transfer' ? 1 : 0) })
 
   // The latest callback, so that a new one from the screen above does not restart the step under way.
   const stormed = useRef(onStorm)
@@ -166,6 +189,7 @@ export function TitleScene({ intro, still, onStorm, at, lightning = true, cast =
     reached(phase, 'strike') ? 'is-dark' : '',
     reached(phase, 'named') ? 'is-named' : '',
     phase === 'storm' ? 'is-storm' : '',
+    colour === 'transfer' ? 'is-transfer' : '',
     still ? 'dn-title-scene--still' : '',
   ]
   return (
@@ -185,14 +209,20 @@ export function TitleScene({ intro, still, onStorm, at, lightning = true, cast =
         <div className="dn-title-scene__shaft dn-title-scene__near" style={shaftStyle}>
           <div className="dn-title-scene__light" style={lightStyle} />
         </div>
-        {/* A ghost is `near` too, and comes right after the light: over it, under the rocks in front. */}
-        <Ghosts cast={dead} pixel={pixel} top={top} still={still} />
+        {/* A ghost is `near` too, and comes right after the light: over it, under the rocks in front. So is a character the light
+            carries, which goes down behind the rocks in front into the pit. A new one may come down while one sent back goes up. */}
+        <Ghosts cast={dead} pixel={pixel} top={top} still={still} paused={colour === 'transfer'} />
+        <AnimatePresence>
+          {transfer && (
+            <TransferFigure key={transfer.serial} transfer={transfer} pixel={pixel} top={top} still={reduced} onLanded={onLanded} onSwallowed={onSwallowed} />
+          )}
+        </AnimatePresence>
         {strike && <Bolt key={strike.id} points={strike.bolt} />}
         <div className="dn-title-scene__art dn-title-scene__near" style={picture(TITLE_DEN.front)} />
         <div className="dn-title-scene__night dn-title-scene__night--masked dn-title-scene__near" style={mask(TITLE_DEN.front)} />
         <div className="dn-title-scene__art dn-title-scene__glow dn-title-scene__near" style={picture(TITLE_DEN.frontGlow)} />
         <div className="dn-title-scene__rain dn-title-scene__rain--near" />
-        <Wanderers cast={walking} visible={fit.visible} pixel={pixel} still={still} />
+        <Wanderers cast={walking} visible={fit.visible} pixel={pixel} still={still} startled={turned.startled} />
       </div>
       {/* One name, whichever page gives it: called back while it goes, it is the same one, and comes back from where it is. */}
       <AnimatePresence initial={false}>

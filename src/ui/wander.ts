@@ -27,6 +27,8 @@ export const WANDER = {
   ghostGap: [6000, 10000],
   /** How soon the first ghost rises once the scene is there, in milliseconds. */
   ghostFirst: 2000,
+  /** How long they stand facing the den, a "!" over them, when its light turns blue (decision 337), in milliseconds. */
+  startle: 1000,
 } as const
 
 export interface Spot {
@@ -316,6 +318,15 @@ export function standing(index: number, count: number, ground: Ground): Spot {
   for (const stop of ground.stops) if (!nearest || far(place, stop) < far(place, nearest)) nearest = stop
   // With nowhere to stop: in the middle of the screen's last row, before the den.
   return nearest ?? { x: Math.round((ground.pass.left + ground.pass.right) / 2), y: ground.pass.bottom }
+}
+
+/**
+ * Which way a walker standing at `at` looks to face the den (decision 337):
+ * to its right when the den's middle is to its right, and away from whoever
+ * looks, seen from behind, when it stands in front of the den.
+ */
+export function facingDen(at: Spot): { right: boolean; away: boolean } {
+  return { right: DEN.x > at.x, away: at.y > DEN.y }
 }
 
 // --- Whose turn ------------------------------------------------------------------------------------------------------

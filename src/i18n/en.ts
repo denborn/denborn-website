@@ -716,6 +716,9 @@ export const en = {
     qr: 'Its QR code',
     qrHint: 'The QR code of its sheet, on a screen or on paper.',
     scan: 'SCAN A QR CODE',
+    /** The one word on each of the two keys, as on creation's (decision 354): they are read out as `chooseFile` and `scan`. */
+    fileKey: 'FILE',
+    qrKey: 'QR',
     aim: 'Point the camera at the QR code.',
     looking: 'Looking for a QR code…',
     stop: 'STOP',
@@ -749,6 +752,10 @@ export const en = {
     incoming: 'Coming in',
     replace: 'REPLACE',
     keep: 'KEEP THE ONE HERE',
+    /** Said while the one read comes down the den's light (decision 334). */
+    coming: (name: string) => `${name} is coming in…`,
+    /** The heads of the two copies' figures on the small sheet (decision 335): short, for its narrow columns. */
+    columns: { here: 'Here', coming: 'Coming' },
   },
   saving: {
     full: 'There is no room left on this device to keep it.',

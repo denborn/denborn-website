@@ -27,6 +27,7 @@ Kept in the repository, cut from sheets the owner supplied (each by the owner's 
 | `/battle-bases.png` | HGSS "Battle Bases" sheet, ripped by Tsuka | Eighteen ovals, each in a cell 128 × 40, one above the other (`BATTLE_BASES`). |
 | `/battle-touch.png` | BW "Battle HUD" sheet, ripped by Ploaj | The two halves of the touch screen's ball, each 256 wide, one above the other, with nothing where the sheet has the ball's ground (`BATTLE_TOUCH` says which rows are which). Cut by `scripts/assets/cut-battle-hud.ts`. |
 | `/battle-hud.png` | same | The three tiles, the two HP plates and the three battery marks, their words painted over (`BATTLE_HUD` says where each is). Cut by `scripts/assets/cut-battle-hud.ts`. |
+| `/transfer-rings.png` | BW "Poke Transfer" sheet, ripped by redblueyellow | The cyan ring's six frames side by side, each 32 × 16, the sheet's flat blue made see-through (`TRANSFER_RINGS`). Cut by `scripts/assets/cut-transfer-rings.ts`. |
 
 Every address is built by `src/data/sprites.ts` from the data pack (`species.sprite`, `species.femaleSprite`, `item.icon`). Do not interpolate a name yourself: forms, genders and missing sprites are exactly where guessing fails.
 

@@ -144,6 +144,16 @@ export const BATTLE_HUD = {
   ],
 } as const
 
+/**
+ * The cyan rings of Black and White's Poké Transfer (decision 338), that a
+ * character comes into the den in and is taken into it in on the import
+ * screen: six frames side by side, each `width` by `height` pixels, from a
+ * small ring to the widest, then thinner and thinner until it is gone. Cut
+ * from the sheet the owner supplied by `scripts/assets/cut-transfer-rings.ts`;
+ * `open` is the frame the ring stays on while it carries the character.
+ */
+export const TRANSFER_RINGS = { url: '/transfer-rings.png', width: 32, height: 16, frames: 6, open: 2 } as const
+
 /** The picture of a fight's background (decisions 246 and 268), among those the build fetched. */
 export function battleBackdropUrl(backdrop: BattleBackdrop): string {
   return `${ROOT}/${BACKDROP_FOLDER}/${backdrop.file}`

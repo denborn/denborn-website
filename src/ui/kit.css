@@ -419,6 +419,8 @@
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
+  /* It pans and zooms from where it was drawn from its top left corner, which the component places (decision 334). */
+  transform-origin: 0 0;
 }
 
 /* --- Panel: the dithered dark box of Black 2, or the light one of White 2 --- */
@@ -2673,7 +2675,9 @@
   inset: 0;
   background-repeat: repeat-x;
   transform: translateY(var(--dn-title-rise-run));
-  transition: transform var(--dn-title-rise) steps(var(--dn-title-light-rows));
+  transition:
+    transform var(--dn-title-rise) steps(var(--dn-title-light-rows)),
+    filter var(--dn-transfer-turn) steps(4);
   animation: dn-title-light var(--dn-title-light-loop) steps(8) infinite;
 }
 
@@ -2691,7 +2695,9 @@
    than paints over, so that the plain's grass still shows through. */
 .dn-title-scene__glow {
   opacity: 0;
-  transition: opacity var(--dn-title-rise) linear;
+  transition:
+    opacity var(--dn-title-rise) linear,
+    filter var(--dn-transfer-turn) steps(4);
 }
 
 .dn-title-scene__glow--ground {
@@ -2700,6 +2706,13 @@
 
 .is-lit .dn-title-scene__glow {
   opacity: 1;
+}
+
+/* On the import screen the den's light is blue (decision 334): the light, and the colour it gives the rocks and the ground, turn
+   in four steps of colour, as a game changes a palette, and back the same way. */
+.is-transfer .dn-title-scene__light,
+.is-transfer .dn-title-scene__glow {
+  filter: var(--dn-transfer-tint);
 }
 
 /* A bolt shows at full strength, then goes; the flash over the whole scene, the title included, lights it red. */
@@ -2803,10 +2816,18 @@
   opacity: 1;
 }
 
-/* Still (the Options' switch, or reduced motion): the rain hangs and the light holds its first frame. */
+/* Still (the Options' switch, or reduced motion): the rain hangs and the light holds its first frame; it turns blue and back at once. */
 .dn-title-scene--still .dn-title-scene__light,
 .dn-title-scene--still .dn-title-scene__rain {
   animation: none;
+}
+
+.dn-title-scene--still .dn-title-scene__light {
+  transition: transform var(--dn-title-rise) steps(var(--dn-title-light-rows));
+}
+
+.dn-title-scene--still .dn-title-scene__glow {
+  transition: opacity var(--dn-title-rise) linear;
 }
 
 /* --- The characters on the plain (Denborn's own; decisions 225 to 229) --------------- */
@@ -2913,6 +2934,89 @@
 /* Still: it stands in the light, over the rocks at the back, where the component puts it. */
 .dn-ghost--still .dn-ghost__rise {
   animation: none;
+}
+
+/* The "!" over a character startled by the den turning blue (decision 337): a balloon on the scene's pixels over its name, which
+   pops up three pixels too low, a pixel too high, then in its place, each held, as the games' marks do. Its name stays bright, and
+   so does it. Denborn's own drawing. */
+.dn-denizen__startle {
+  position: absolute;
+  left: calc(-4 * var(--dn-title-px));
+  width: calc(9 * var(--dn-title-px));
+  height: calc(11 * var(--dn-title-px));
+  animation: dn-denizen-startle var(--dn-quick) steps(1) both;
+}
+
+.dn-denizen__startle-face {
+  fill: var(--dn-text);
+}
+
+.dn-denizen__startle-ink {
+  fill: var(--dn-ink);
+}
+
+@keyframes dn-denizen-startle {
+  0% {
+    transform: translateY(calc(3 * var(--dn-title-px)));
+  }
+  34% {
+    transform: translateY(calc(-1 * var(--dn-title-px)));
+  }
+  67%,
+  100% {
+    transform: none;
+  }
+}
+
+/* A character carried by the den's light on the import screen (decisions 334, 338 and 355): a box with no size at its feet on the
+   den, holding the sheet its coming and going are drawn on (as data: transfer-picture.ts), from the top of the screen down past its
+   feet, on its own pixels, and the character itself, which shows once it stands on the den. */
+.dn-transfer__data {
+  position: absolute;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.dn-transfer__move {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.dn-transfer:not(.dn-transfer--here) .dn-transfer__move {
+  visibility: hidden;
+}
+
+/* It lands on the den with a hop, as a walker hops (decision 355). */
+.dn-transfer--here:not(.dn-transfer--plain) .dn-transfer__move {
+  animation: dn-denizen-hop var(--dn-title-hop) steps(1);
+}
+
+/* Waiting on the den, it is still data: a cyan rim a pixel wide round it, and now and then a glitch that throws it aside and back. */
+.dn-transfer--here .dn-denizen__sprite {
+  filter: drop-shadow(var(--dn-transfer-dot) 0 0 var(--dn-transfer-rim)) drop-shadow(calc(-1 * var(--dn-transfer-dot)) 0 0 var(--dn-transfer-rim))
+    drop-shadow(0 var(--dn-transfer-dot) 0 var(--dn-transfer-rim)) drop-shadow(0 calc(-1 * var(--dn-transfer-dot)) 0 var(--dn-transfer-rim));
+}
+
+.dn-transfer--here:not(.dn-transfer--plain) .dn-denizen__sprite {
+  animation: dn-transfer-glitch var(--dn-transfer-glitch) steps(1) infinite;
+}
+
+@keyframes dn-transfer-glitch {
+  0%,
+  88% {
+    translate: 0 0;
+  }
+  89% {
+    translate: calc(2 * var(--dn-transfer-dot)) 0;
+  }
+  91% {
+    translate: calc(-1 * var(--dn-transfer-dot)) 0;
+  }
+  93%,
+  100% {
+    translate: 0 0;
+  }
 }
 
 /* TOUCH TO START (decision 205): the whole black bottom screen is one button. Its words are there from the start, for whoever reads
@@ -3181,6 +3285,85 @@
 
 .dn-carousel__side > * {
   min-width: 0;
+}
+
+/* --- The import screen: the other side of the list of characters (decision 334) ---------------------------------- */
+/* Over the den's inside, as the list: its file and its QR code on creation's keys side by side (decision 354), its link or code
+   under them, a line for what is said, and the foot of two. With the camera, its picture takes the place of all but the line and the
+   foot. */
+.dn-import {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  /* Pieces on their way in or out are cut off beside the screen, never scrolled to (screen-motion.ts). */
+  overflow-x: clip;
+}
+
+/* The keys are as large as creation's: 102 by 34 DS pixels (.dn-dex-campaign-keys), side by side in the middle. */
+.dn-import__keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, calc(102 * var(--dn-u)));
+  grid-auto-rows: max(calc(34 * var(--dn-u)), var(--dn-target));
+  justify-content: center;
+  gap: calc(8 * var(--dn-u));
+  padding: calc(10 * var(--dn-u)) calc(6 * var(--dn-u)) 0;
+}
+
+.dn-import__link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(6 * var(--dn-u));
+  margin: 0;
+  padding: calc(6 * var(--dn-u)) calc(6 * var(--dn-u)) 0;
+}
+
+.dn-import > .dn-note,
+.dn-import__found > .dn-note {
+  margin: calc(4 * var(--dn-u)) calc(6 * var(--dn-u)) 0;
+  font-size: calc(8 * var(--dn-t));
+  line-height: calc(9 * var(--dn-u));
+}
+
+.dn-import > .dn-foot {
+  background: none;
+}
+
+.dn-import--scan {
+  grid-template-rows: minmax(0, 1fr) auto auto;
+}
+
+.dn-import__camera {
+  position: relative;
+  min-height: 0;
+  margin: calc(6 * var(--dn-u)) calc(6 * var(--dn-u)) 0;
+  overflow: hidden;
+  border: calc(1 * var(--dn-u)) solid var(--dn-ink);
+}
+
+/* The frame to aim into, as tall as most of the picture. */
+.dn-camera__frame--import {
+  width: auto;
+  height: 80%;
+}
+
+/* What was read takes the strip's place under the two sides: the line that says what it is, in a box as tall as the list's strip
+   (its icons' height, its padding, its line, here unseen), so that the one shown stands where the list shows one and the den's
+   inside does not move between the two screens. */
+.dn-import__found > .dn-note {
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  box-sizing: content-box;
+  min-height: max(calc(24 * var(--dn-u)), var(--dn-target-min));
+  padding: calc(1 * var(--dn-u));
+  border: calc(1 * var(--dn-u)) solid transparent;
+}
+
+/* A character new here, or here as it is: the small sheet takes the whole side, no SHEET under it. */
+.dn-import__side--alone {
+  grid-template-rows: minmax(0, 1fr);
 }
 
 /* The one shown, standing on its ground as on the games' battle bases: it comes, acts and leaves inside its stage. */
@@ -3566,6 +3749,32 @@
   padding: calc(4 * var(--dn-u)) calc(5 * var(--dn-u));
   font-size: calc(9 * var(--dn-t));
   line-height: calc(11 * var(--dn-u));
+}
+
+/* Two copies of one character side by side (decision 335): each figure on a row, the copy kept here, then the one coming in. */
+.dn-summary__compare {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: calc(8 * var(--dn-t));
+  line-height: calc(10 * var(--dn-u));
+}
+
+.dn-summary__compare th,
+.dn-summary__compare td {
+  padding: 0 calc(3 * var(--dn-u));
+  font-weight: normal;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.dn-summary__compare th[scope='row'] {
+  padding-left: calc(5 * var(--dn-u));
+  text-align: left;
+}
+
+.dn-summary__compare thead th {
+  padding-bottom: calc(1 * var(--dn-u));
+  border-bottom: calc(1 * var(--dn-u)) solid var(--dn-text-dark);
 }
 
 /* Dead: said in words on a dark plate, beside its name, as on its sheet. */

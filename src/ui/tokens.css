@@ -128,6 +128,16 @@
   --dn-den-inside-3: #553c42;
   --dn-den-inside-4: #745557;
   --dn-den-inside-5: #946c6b;
+  /* The den's light on the import screen (decision 334): its pink (#ee5cb4, about 324°) turned to the cyan of the Poké Transfer
+     rings (#40d8f8, measured on the sheet, about 194°), on the light and on what it lights. Denborn's own. */
+  --dn-transfer-tint: hue-rotate(-130deg);
+  /* A character coming in as data (decision 355): the rings' cyan (measured on the Poké Transfer sheet) for its lines and glow, a
+     deep blue for its body, so that it shows on the light, a light near white for what falls and flashes, and the rim round it
+     while it waits on the den. */
+  --dn-transfer-cyan: #40d8f8;
+  --dn-transfer-deep: #0c3a8c;
+  --dn-transfer-white: #e8fbff;
+  --dn-transfer-rim: rgb(64 216 248 / 0.6);
   --dn-title-rain: rgb(196 214 242 / 0.6);
   --dn-title-rain-far: rgb(160 180 220 / 0.35);
   --dn-title-bolt: #ff2d55; /* the red of the bolt's edges */
@@ -322,6 +332,18 @@
   --dn-title-rain-fall: 600ms; /* the near rain falling one tile; the far rain takes twice as long */
   --dn-title-ghost: 6000ms; /* a dead character's ghost, from the den's base to where it has broken up and gone (decision 228) */
   --dn-title-hop: 320ms; /* one hop of a character walking on the plain (decision 225): about three a second. Denborn's own. */
+  /* The import screen's den (decisions 334, 338 and 355), kept equal to TRANSFER in motion.ts. Denborn's own. */
+  --dn-transfer-turn: 320ms; /* the light turning blue, or back, in four steps of colour */
+  --dn-transfer-ring: 60ms; /* one frame of a Poké Transfer ring opening or thinning out */
+  --dn-transfer-drop: 300ms; /* two rings falling from the top of the light onto the den */
+  --dn-transfer-stream: 900ms; /* a character's squares raining down and stacking from its feet up: the download bar */
+  --dn-transfer-compile: 240ms; /* whole, in cyan lines, glitching */
+  --dn-transfer-scan: 300ms; /* a white line going down it, giving it its colours */
+  --dn-transfer-flash: 80ms; /* all white for a moment */
+  --dn-transfer-burst: 160ms; /* glitching hard before it goes, into the den or back up */
+  --dn-transfer-sink: 600ms; /* its squares sucked into the pit */
+  --dn-transfer-up: 500ms; /* its squares streaming back up and out of the screen */
+  --dn-transfer-glitch: 3200ms; /* how often one waiting on the den glitches aside and back: once in this long */
   --dn-strip-hop: 400ms; /* the shown one's icon in a strip to pick from, up and down (decision 241), as in the games' party menu. Denborn's own. */
   --dn-nudge: 1300ms; /* a carousel's arrow nudging the way it points, out and back (decisions 243 and 244: slower). Denborn's own. */
   --dn-fight-nudge: 600ms; /* the arrowheads beside FIGHT, out and back (decision 252). Denborn's own. */

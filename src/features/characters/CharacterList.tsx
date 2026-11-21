@@ -1,18 +1,17 @@
 import { useState } from 'react'
-import type { DataPack, SpeciesData } from '../../data/types'
-import { type Language, useLanguage, useMessages } from '../../i18n'
+import type { DataPack } from '../../data/types'
+import { useLanguage, useMessages } from '../../i18n'
 import type { Messages } from '../../i18n/en'
 import type { CharacterDocument } from '../../shared/schema/character'
 import type { Stored } from '../../storage/library'
-import { DenInside, DualScreen, OptionButton, PickStrip, type PickStripItem, Screen, Showcase, type ShowcaseMember } from '../../ui'
+import { DenInside, DualScreen, OptionButton, PickStrip, type PickStripItem, Screen, Showcase } from '../../ui'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
-import { battleBaseRow } from '../../data/sprites'
-import { directionOf, groundTypeOf, passageOf, stepTo } from '../../ui/showcase'
-import type { CastMember } from '../../ui/wanderers'
+import { directionOf, stepTo } from '../../ui/showcase'
 import { DEN, DenScreen } from '../home/DenScreen'
 import { useTitleAnimation } from '../options/title-animation'
-import { typeName } from '../sheet/shown'
-import { type CardFace, CharacterCard } from './CharacterCard'
+import { CharacterCard } from './CharacterCard'
+import { castOf } from './cast'
+import { tell, unreadable } from './told'
 
 export interface CharacterListProps {
   pack: DataPack
@@ -30,9 +29,6 @@ export interface CharacterListProps {
   /** Opens the sheet of one of them, by the id it is kept under. */
   onOpen: (id: string) => void
 }
-
-/** A Pokémon that cannot be told, for an entry that cannot be read: MissingNo. stands in its place (decision 181). */
-const UNTOLD: Pick<SpeciesData, 'id' | 'sprite' | 'femaleSprite'> = { id: 'missingno', sprite: null, femaleSprite: false }
 
 /**
  * The characters kept on this device: on the top screen they are on the plain
@@ -52,12 +48,7 @@ export function CharacterList({ pack, entries, kept, shown, onShow, onBack, onNe
   const reduced = usePrefersReducedMotion()
   const switchedOff = useTitleAnimation() === 'off'
   const still = reduced || switchedOff
-  const cast = entries.flatMap((entry): CastMember[] => {
-    if (!entry.read.ok) return []
-    const character = entry.read.value
-    const species = pack.species[character.species]
-    return species ? [{ id: entry.id, name: character.nickname, species, female: character.gender === 'F', dead: character.condition.state === 'dead' }] : []
-  })
+  const cast = castOf(entries, pack)
 
   const found = entries.findIndex((entry) => entry.id === shown)
   const index = found < 0 ? 0 : found
@@ -131,35 +122,6 @@ export function CharacterList({ pack, entries, kept, shown, onShow, onBack, onNe
       </Screen>
     </DualScreen>
   )
-}
-
-/** What is shown of a kept entry: its Pokémon and its card. One that cannot be read is MissingNo., its card saying why. */
-function tell(entry: Stored<CharacterDocument>, pack: DataPack, language: Language, messages: Messages): { member: ShowcaseMember; face: CardFace } {
-  const text = messages.characters
-  const species = entry.read.ok ? pack.species[entry.read.value.species] : undefined
-  if (!entry.read.ok || !species) {
-    const said = unreadable(entry, text)
-    return { member: { id: entry.id, name: said, species: UNTOLD, female: false, dead: false, passage: 'hop', base: battleBaseRow(undefined) }, face: { kind: 'said', text: said } }
-  }
-  const character = entry.read.value
-  const dead = character.condition.state === 'dead'
-  return {
-    member: { id: entry.id, name: character.nickname, species, female: character.gender === 'F', dead, passage: passageOf(dead, species.types), base: battleBaseRow(groundTypeOf(dead, species.types)) },
-    face: {
-      kind: 'character',
-      level: character.level,
-      name: character.nickname,
-      species: species.name[language],
-      types: species.types.map((type) => ({ type, text: typeName(pack, type, language) })),
-      campaign: character.campaign.name,
-      dead: dead ? messages.sheet.dead : undefined,
-    },
-  }
-}
-
-/** What an entry that cannot be read is called, or one whose species this device does not know. */
-function unreadable(entry: Stored<CharacterDocument>, text: Messages['characters']): string {
-  return !entry.read.ok && entry.read.reason === 'newer-version' ? text.unreadableNewer : text.unreadable
 }
 
 /** A kept entry in the strip: its species' icon, the "?" for one that cannot be told, under its name. */

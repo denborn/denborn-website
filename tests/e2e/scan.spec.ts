@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { SCANNED_NICKNAME } from './camera.ts'
+import { strip } from './characters.ts'
 import { code } from './creating.ts'
 
 test('a QR code held to the camera is read by the reader the app carries, and its character can be added', async ({ page, baseURL }) => {
@@ -21,8 +22,9 @@ test('a QR code held to the camera is read by the reader the app carries, and it
   await page.goto('/characters/import')
   await page.getByRole('button', { name: 'SCAN A QR CODE' }).click()
   await expect(page.getByText(`${SCANNED_NICKNAME} can be added to this device.`)).toBeVisible()
-  await page.getByRole('button', { name: 'ADD IT' }).click()
-  await expect(page.getByRole('heading', { name: SCANNED_NICKNAME })).toBeVisible()
+  await page.getByRole('button', { name: 'IMPORT' }).click()
+  await expect(page.getByRole('heading', { name: 'Characters' })).toBeVisible()
+  await expect(strip(page).getByRole('button', { name: SCANNED_NICKNAME, exact: true })).toHaveAttribute('aria-pressed', 'true')
 
   // The reader's engine was loaded, and it came with the app, not from a CDN.
   expect(engines).toEqual([site])

@@ -3,8 +3,27 @@ import type { ReactNode } from 'react'
 import { ScrollingText, TypeLabel } from '../../ui'
 import { DURATION, EASE, SCREEN } from '../../ui/motion'
 
-/** What the card tells: a character, or a sentence where there is none to tell of (none kept, one that cannot be read). */
+/** One figure of a character, as each of its two copies has it, written out: none for a copy that cannot be read. */
+export interface ComparedFigure {
+  label: string
+  here: string
+  coming: string
+}
+
+/**
+ * What the card tells: a character; the two copies of one, the one kept here
+ * and the one coming in (decision 335); or a sentence where there is none to
+ * tell of (none kept, one that cannot be read).
+ */
 export type CardFace =
+  | {
+      kind: 'compare'
+      name: string
+      dead?: string | undefined
+      /** The two columns' heads: the copy kept here, then the one coming in. */
+      columns: readonly [here: string, coming: string]
+      figures: readonly ComparedFigure[]
+    }
   | {
       kind: 'character'
       level: number
@@ -51,57 +70,91 @@ const LINES: Variants = {
  * game's text box: its name on a band, as on a summary screen, then its
  * level and its species, its types each half the width, and its campaign
  * across the whole width, going by inside its plate when it is too long for
- * it (decision 254). Another character shown, the
+ * it (decision 254). Two copies of one character have their name, then a
+ * table of their figures side by side (decision 335). Another character shown, the
  * lines go out by one side and the next one's come in from the other, line
  * after line, as a screen's pieces do. With reduced motion they change at
  * once. What it says is read out when it changes.
  */
 export function CharacterCard({ id, face, direction, levelLabel, still }: CharacterCardProps) {
-  const lines: readonly { line: string; shows: ReactNode }[] =
-    face.kind === 'said'
-      ? [{ line: 'said', shows: <p className="dn-summary__said">{face.text}</p> }]
-      : [
-          {
-            line: 'name',
-            shows: (
-              <p className="dn-summary__head dn-text-shadow">
-                <span className="dn-summary__name">{face.name}</span>
-                {face.dead && <span className="dn-status dn-summary__dead">{face.dead}</span>}
-              </p>
-            ),
-          },
-          {
-            line: 'level',
-            shows: (
-              <p className="dn-summary__line dn-summary__line--apart">
-                <span>
-                  {levelLabel} {face.level}
-                </span>
-                <span>{face.species}</span>
-              </p>
-            ),
-          },
-          {
-            line: 'types',
-            shows: (
-              <p className="dn-summary__types">
-                {face.types.map(({ type, text }) => (
-                  <TypeLabel key={type} type={type} text={text} />
-                ))}
-              </p>
-            ),
-          },
-          {
-            line: 'campaign',
-            shows: (
-              <p className="dn-summary__line">
-                <span className="dn-summary__campaign">
-                  <ScrollingText text={face.campaign} still={still} />
-                </span>
-              </p>
-            ),
-          },
-        ]
+  if (face.kind === 'said') return <Card id={id} direction={direction} lines={[{ line: 'said', shows: <p className="dn-summary__said">{face.text}</p> }]} />
+  const head = {
+    line: 'name',
+    shows: (
+      <p className="dn-summary__head dn-text-shadow">
+        <span className="dn-summary__name">{face.name}</span>
+        {face.dead && <span className="dn-status dn-summary__dead">{face.dead}</span>}
+      </p>
+    ),
+  }
+  if (face.kind === 'compare') {
+    const [here, coming] = face.columns
+    const figures = (
+      <table className="dn-summary__compare">
+        <thead>
+          <tr>
+            <td />
+            <th scope="col">{here}</th>
+            <th scope="col">{coming}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {face.figures.map((figure) => (
+            <tr key={figure.label}>
+              <th scope="row">{figure.label}</th>
+              <td>{figure.here}</td>
+              <td>{figure.coming}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+    return <Card id={id} direction={direction} lines={[head, { line: 'figures', shows: figures }]} />
+  }
+  return (
+    <Card
+      id={id}
+      direction={direction}
+      lines={[
+        head,
+        {
+          line: 'level',
+          shows: (
+            <p className="dn-summary__line dn-summary__line--apart">
+              <span>
+                {levelLabel} {face.level}
+              </span>
+              <span>{face.species}</span>
+            </p>
+          ),
+        },
+        {
+          line: 'types',
+          shows: (
+            <p className="dn-summary__types">
+              {face.types.map(({ type, text }) => (
+                <TypeLabel key={type} type={type} text={text} />
+              ))}
+            </p>
+          ),
+        },
+        {
+          line: 'campaign',
+          shows: (
+            <p className="dn-summary__line">
+              <span className="dn-summary__campaign">
+                <ScrollingText text={face.campaign} still={still} />
+              </span>
+            </p>
+          ),
+        },
+      ]}
+    />
+  )
+}
+
+/** The card's box, and its lines going and coming. */
+function Card({ id, direction, lines }: { id: string; direction: 1 | -1; lines: readonly { line: string; shows: ReactNode }[] }) {
   return (
     <div className="dn-panel dn-panel--light dn-summary" aria-live="polite">
       <MotionConfig reducedMotion="user">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TITLE_DEN, TITLE_PLAIN } from '../data/sprites'
 import { fitScene } from './scene-fit'
-import { type Build, type Ground, type Spot, WANDER, arrivals, ghostWait, groundOf, legOf, nextWalk, onStage, restTime, standing, walkerPixel, wayIn, wayOut, wayTo } from './wander'
+import { type Build, type Ground, type Spot, WANDER, arrivals, facingDen, ghostWait, groundOf, legOf, nextWalk, onStage, restTime, standing, walkerPixel, wayIn, wayOut, wayTo } from './wander'
 
 /** A repeatable stand-in for Math.random. */
 function seeded(seed: number): () => number {
@@ -235,5 +235,24 @@ describe("a walker's size", () => {
     expect(devicePixels).toBeCloseTo(Math.round(devicePixels), 9)
     expect(devicePixels).toBeGreaterThanOrEqual(1)
     expect(devicePixels).toBeLessThanOrEqual((scenePixel * phone.ratio) / 2)
+  })
+})
+
+describe('facing the den when its light turns blue', () => {
+  const columns = TITLE_DEN.footprint.map(({ x }) => x)
+  const rows = TITLE_DEN.footprint.map(({ y }) => y)
+  const left = Math.min(...columns) - 10
+  const right = Math.max(...columns) + 10
+  const behind = Math.min(...rows) - 5
+  const before = Math.max(...rows) + 5
+
+  it('looks to its right from the den’s left, and to its left from its right', () => {
+    expect(facingDen({ x: left, y: before }).right).toBe(true)
+    expect(facingDen({ x: right, y: before }).right).toBe(false)
+  })
+
+  it('turns its back to whoever looks from in front of the den, and faces them from behind it', () => {
+    expect(facingDen({ x: left, y: before }).away).toBe(true)
+    expect(facingDen({ x: right, y: behind }).away).toBe(false)
   })
 })

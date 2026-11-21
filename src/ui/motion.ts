@@ -41,6 +41,35 @@ export const TITLE = {
 } as const
 
 /**
+ * The import screen's den (decisions 334, 338 and 355), in seconds: its light
+ * turning blue, one frame of the Poké Transfer rings, and each part of a
+ * character's coming as data, of its going into the den, and of its going
+ * back up. Denborn's own.
+ */
+export const TRANSFER = {
+  /** The den's light and glows turning blue, or back, in a few steps of colour. */
+  turn: 0.32,
+  /** One frame of a ring opening or thinning out. */
+  ring: 0.06,
+  /** Two rings fall from the top of the light onto the den, faster and faster. */
+  drop: 0.3,
+  /** Its squares rain down the surging light and stack from its feet up: the download bar. */
+  stream: 0.9,
+  /** Whole, in cyan lines, it glitches. */
+  compile: 0.24,
+  /** A white line goes down it and gives it its colours. */
+  scan: 0.3,
+  /** All white for a moment, then itself. */
+  flash: 0.08,
+  /** Kept, or sent back: it glitches hard before it goes. */
+  burst: 0.16,
+  /** Its squares sucked into the pit. */
+  sink: 0.6,
+  /** Its squares streaming back up and out of the screen. */
+  up: 0.5,
+} as const
+
+/**
  * A screen's change (decision 218), in seconds: the gap between two pieces as
  * they come in, the shorter one as they go out, and the gap between two
  * stripes of a wipe. The moves themselves last `move` (coming) and `quick`

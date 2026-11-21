@@ -18,6 +18,31 @@ export interface GhostPicture {
   height: number
 }
 
+/**
+ * Paints a glow in `colour` on a sheet `width` by `height`, round what is drawn
+ * in `drawn` (the pixels of a sheet of the same size): every pixel outside it
+ * and within `reach` of it, fainter with the distance.
+ */
+export function paintGlow(onGlow: CanvasRenderingContext2D, drawn: Uint8ClampedArray, width: number, height: number, colour: string, reach: number): void {
+  const solid = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < width && y < height && (drawn[(y * width + x) * 4 + 3] ?? 0) > 0
+  onGlow.fillStyle = colour
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (solid(x, y)) continue
+      let nearest = Infinity
+      for (let down = -reach; down <= reach; down++) {
+        for (let across = -reach; across <= reach; across++) {
+          if (solid(x + across, y + down)) nearest = Math.min(nearest, Math.max(Math.abs(across), Math.abs(down)))
+        }
+      }
+      if (nearest > reach) continue
+      onGlow.globalAlpha = 1 - (nearest - 1) / reach
+      onGlow.fillRect(x, y, 1, 1)
+    }
+  }
+  onGlow.globalAlpha = 1
+}
+
 /** Reads a sprite's first frame and makes the ghost's picture of it, the glow in `colour`. Nothing if the browser will not draw. */
 function pictureOf(image: HTMLImageElement, colour: string): GhostPicture | undefined {
   const width = image.naturalWidth
@@ -34,24 +59,7 @@ function pictureOf(image: HTMLImageElement, colour: string): GhostPicture | unde
   const onGlow = glow.getContext('2d')
   if (!onBody || !onGlow || width === 0 || height === 0) return undefined
   onBody.drawImage(image, GLOW, GLOW)
-  const drawn = onBody.getImageData(0, 0, body.width, body.height).data
-  const solid = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < body.width && y < body.height && (drawn[(y * body.width + x) * 4 + 3] ?? 0) > 0
-  // The glow: every pixel outside the sprite and within `GLOW` of it, fainter with the distance.
-  onGlow.fillStyle = colour
-  for (let y = 0; y < glow.height; y++) {
-    for (let x = 0; x < glow.width; x++) {
-      if (solid(x, y)) continue
-      let nearest = Infinity
-      for (let down = -GLOW; down <= GLOW; down++) {
-        for (let across = -GLOW; across <= GLOW; across++) {
-          if (solid(x + across, y + down)) nearest = Math.min(nearest, Math.max(Math.abs(across), Math.abs(down)))
-        }
-      }
-      if (nearest > GLOW) continue
-      onGlow.globalAlpha = 1 - (nearest - 1) / GLOW
-      onGlow.fillRect(x, y, 1, 1)
-    }
-  }
+  paintGlow(onGlow, onBody.getImageData(0, 0, body.width, body.height).data, glow.width, glow.height, colour, GLOW)
   // The sprite takes some of the glow's colour, where it is drawn and nowhere else.
   onBody.globalCompositeOperation = 'source-atop'
   onBody.globalAlpha = GHOST_TINT

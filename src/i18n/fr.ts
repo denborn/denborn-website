@@ -684,6 +684,8 @@ export const fr: Messages = {
     qr: 'Son code QR',
     qrHint: 'Le code QR de sa fiche, sur un écran ou sur papier.',
     scan: 'SCANNER UN CODE QR',
+    fileKey: 'FICHIER',
+    qrKey: 'QR',
     aim: 'Visez le code QR avec l’appareil photo.',
     looking: 'Recherche d’un code QR…',
     stop: 'ARRÊTER',
@@ -717,6 +719,8 @@ export const fr: Messages = {
     incoming: 'Qui arrive',
     replace: 'REMPLACER',
     keep: 'GARDER CELLE D’ICI',
+    coming: (name) => `${name} arrive…`,
+    columns: { here: 'Ici', coming: 'Arrive' },
   },
   saving: {
     full: 'Il n’y a plus de place sur cet appareil pour le conserver.',

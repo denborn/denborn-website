@@ -1,4 +1,5 @@
 import { type Locator, type Page, expect, test } from '@playwright/test'
+import { settled } from './accessible.ts'
 import { keep } from './characters.ts'
 import { pikachu } from './creating.ts'
 import { openHome } from './home.ts'
@@ -70,4 +71,41 @@ test('a dead character does not walk: it rises in the den’s light, under its n
   // Both are listed below, the dead one too.
   await expect(page.getByRole('button', { name: /Volt/ })).toHaveCount(1)
   await expect(page.getByRole('button', { name: /Osselet/ })).toHaveCount(1)
+})
+
+test('the import screen keeps the den, turns its light blue, and startles the character on the plain a moment', async ({ page }) => {
+  await keep(page, pikachu('Volt', 'e2eCharacter0001'))
+  await page.goto('/characters')
+  await expect(page.getByRole('heading', { name: 'Characters' })).toBeVisible()
+  await expect.poll(() => shows(page, walker(page, 'Volt').locator('.dn-denizen__name'))).toBe(true)
+  await page.evaluate(`document.querySelector('[aria-label="Characters"]').setAttribute('data-seen', 'on the list')`)
+
+  await page.getByRole('button', { name: 'IMPORT' }).click()
+  // The very screen that was the list's, its light turned blue (decision 334).
+  const den = page.getByRole('region', { name: 'Import a character', exact: true }).first()
+  await expect(den).toHaveAttribute('data-seen', 'on the list')
+  await expect(den.locator('.dn-title-scene')).toHaveClass(/is-transfer/)
+  // The character stops, a "!" over it, then walks on (decision 337).
+  const startled = den.locator('.dn-wanderer', { hasText: 'Volt' }).locator('.dn-denizen__startle')
+  await expect(startled).toHaveCount(1)
+  await expect(startled).toHaveCount(0)
+
+  // Back on the list the light is the den's own again.
+  await page.getByRole('button', { name: 'BACK' }).click()
+  await expect(page.getByRole('heading', { name: 'Characters' })).toBeVisible()
+  await expect(plain(page).locator('.dn-title-scene')).not.toHaveClass(/is-transfer/)
+})
+
+test('with reduced motion the den turns blue at once and the character standing by it is not startled', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await keep(page, pikachu('Volt', 'e2eCharacter0001'))
+  await page.goto('/characters')
+  await expect.poll(() => shows(page, walker(page, 'Volt').locator('.dn-denizen__name'))).toBe(true)
+
+  await page.getByRole('button', { name: 'IMPORT' }).click()
+  const den = page.getByRole('region', { name: 'Import a character', exact: true }).first()
+  await expect(den.locator('.dn-title-scene')).toHaveClass(/is-transfer/)
+  await settled(page)
+  await expect(den.locator('.dn-denizen__startle')).toHaveCount(0)
+  await expect(den.locator('.dn-title-scene__light')).toHaveCSS('transition-duration', /^0s/)
 })

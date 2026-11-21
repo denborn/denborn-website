@@ -41,7 +41,7 @@ export const WITH_DEAD: readonly Sample[] = [
 ]
 
 /** The samples as the device would keep them, and, when asked, one saved by a newer version of the app among them. */
-function useEntries(samples: readonly Sample[], unreadable: boolean): Stored<CharacterDocument>[] {
+export function useEntries(samples: readonly Sample[], unreadable: boolean): Stored<CharacterDocument>[] {
   const pack = usePack()
   const base = sampleCharacter(pack, 5, 'Sample', 4, 0)
   const kept = samples.map(({ species, name, level, campaign, female = false, dead = false }, nth): Stored<CharacterDocument> => {

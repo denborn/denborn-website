@@ -1,6 +1,7 @@
 import { type Page, expect, test } from '@playwright/test'
 import { encodeCharacterCode, qrForm } from '../../src/shared/codec/codes.ts'
-import { openSheetOf } from './characters.ts'
+import { expectAccessible } from './accessible.ts'
+import { openSheetOf, strip } from './characters.ts'
 import { code, createPikachu, invitation, pikachu } from './creating.ts'
 
 /** The Pokédollars of the one character the browser keeps. */
@@ -29,18 +30,19 @@ test('a character saved as a file comes back in from that file', async ({ page }
 
   await page.getByRole('button', { name: 'IMPORT' }).click()
   await page.locator('input[type=file]').setInputFiles(file)
-  // Shown first, kept only when asked.
+  // Shown first, once it has come down the den's light, and kept only when asked.
   await expect(page.getByText('Volt can be added to this device.')).toBeVisible()
   expect(await moneyKept(page)).toBeUndefined()
-  await page.getByRole('button', { name: 'ADD IT' }).click()
+  await expectAccessible(page, 'import: a character read')
+  await page.getByRole('button', { name: 'IMPORT' }).click()
 
-  // The sheet took the import's place: its arrow goes back to the list the import was opened from.
-  await expect(page.getByRole('heading', { name: 'Volt' })).toBeVisible()
-  await page.getByRole('button', { name: 'Leave the sheet' }).click()
-  await expect(page.getByRole('button', { name: /Volt/ })).toBeVisible()
+  // Once it has sunk into the den, the list takes the import's place, with it the one shown (decision 334).
+  await expect(page.getByRole('heading', { name: 'Characters' })).toBeVisible()
+  await expect(strip(page).getByRole('button', { name: 'Volt', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  expect(await moneyKept(page)).toBeDefined()
 })
 
-test('a character already here is shown beside the one coming in, and replaced only when asked', async ({ page }) => {
+test('a character already here has both copies’ figures side by side, and is replaced only when asked', async ({ page }) => {
   const volt = pikachu('Volt', 'e2eCharacter0001')
   const voltCode = encodeCharacterCode(volt)
   const bringIn = async (): Promise<void> => {
@@ -59,18 +61,23 @@ test('a character already here is shown beside the one coming in, and replaced o
 
   await bringIn()
   await expect(page.getByText('The copy kept here is more recent.')).toBeVisible()
-  await page.getByRole('button', { name: 'KEEP THE ONE HERE' }).click()
+  await expect(page.getByRole('cell', { name: String(volt.money + 250) })).toBeVisible()
+  await expectAccessible(page, 'import: two copies of one character')
+  // SHEET opens the copy kept here, which stays as it is (decision 335).
+  await page.getByRole('button', { name: 'SHEET' }).click()
   await expect(page.getByRole('heading', { name: 'Volt' })).toBeVisible()
   expect(await moneyKept(page)).toBe(volt.money + 250)
 
   await bringIn()
   await page.getByRole('button', { name: 'REPLACE' }).click()
-  await expect(page.getByRole('heading', { name: 'Volt' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Characters' })).toBeVisible()
   expect(await moneyKept(page)).toBe(volt.money)
 
-  // Once the two are alike there is nothing left to choose.
+  // Once the two are alike there is nothing left to choose: SHEET takes IMPORT's place.
   await bringIn()
   await expect(page.getByText('Volt is already on this device, exactly as it is here.')).toBeVisible()
+  await page.getByRole('button', { name: 'SHEET' }).click()
+  await expect(page.getByRole('heading', { name: 'Volt' })).toBeVisible()
 })
 
 test('a character’s link opens the import screen, and needs its campaign’s rules on the device', async ({ page }) => {
