@@ -72,6 +72,8 @@ The art direction (milestone 3) was measured on four of them: Battle HUD, HP Bar
 
 Other references, consulted and not redistributed: the official Pokémon White and White 2 instruction manuals (Nintendo), and screenshots published by [Serebii.net](https://www.serebii.net/).
 
+The way a fight takes the top screen (`src/ui/trap.ts`; `DECISIONS.md` 362) is after "Trapped", one of the transitions of Guilherme Simões' [Shaders Case Study: Pokémon Battle Transitions, part 2](https://guilhermesimoes.github.io/blog/shaders-case-study-pokemon-battles-part-2), which the owner picked: slabs that close on the screen one after the other and wind in to its middle. Its idea and its rhythm are the article's (eleven steps in 1.5 s, at the moments read on the grey levels of its gradient). Its gradient picture is not in the app and none of its pixels is: the article's graphics are all rights reserved (its repository's `LICENSE.md`), so the slabs are Denborn's own shapes, cut by the app for a 4:3 screen. Its code samples are under the Unlicense; none is in the app, which shows and hides each slab without a shader.
+
 ## Fonts
 
 | Font | By | Licence |

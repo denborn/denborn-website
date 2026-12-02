@@ -26,9 +26,6 @@ export interface OptionsProps {
 /** The device's choices (the language, the speed of a fight's text, whether the title screen moves), and a check of everything the app relies on: its data, the battle engine, the offline cache, the relay. */
 export function Options({ offline, onCredits, onBack }: OptionsProps) {
   const t = useMessages()
-  const language = useLanguage()
-  const textSpeed = useTextSpeed()
-  const titleAnimation = useTitleAnimation()
   const [relay, setRelay] = useState<RelayCheck>({ state: 'idle' })
   const [engine, setEngine] = useState<EngineCheck>({ state: 'idle' })
   const [pack, setPack] = useState<PackState>({ state: 'loading' })
@@ -84,40 +81,7 @@ export function Options({ offline, onCredits, onBack }: OptionsProps) {
       <Screen kind="menu" label={t.options.title} scrolls>
         <StepHeader title={t.options.title} />
         <div className="dn-stack">
-          <div role="radiogroup" aria-label={t.language.label} className="dn-entry">
-            <span className="dn-label">{t.language.label}</span>
-            <div className="dn-row">
-              {LANGUAGES.map((code) => (
-                <OptionButton key={code} role="radio" aria-checked={language === code} onClick={() => setLanguage(code)}>
-                  {t.language[code]}
-                </OptionButton>
-              ))}
-            </div>
-          </div>
-
-          <div role="radiogroup" aria-label={t.options.textSpeed} className="dn-entry">
-            <span className="dn-label">{t.options.textSpeed}</span>
-            <p className="dn-note">{t.options.textSpeedHint}</p>
-            <div className="dn-row">
-              {TEXT_SPEEDS.map((speed) => (
-                <OptionButton key={speed} role="radio" aria-checked={textSpeed === speed} onClick={() => setTextSpeed(speed)}>
-                  {t.options.textSpeeds[speed]}
-                </OptionButton>
-              ))}
-            </div>
-          </div>
-
-          <div role="radiogroup" aria-label={t.options.titleAnimation} className="dn-entry">
-            <span className="dn-label">{t.options.titleAnimation}</span>
-            <p className="dn-note">{t.options.titleAnimationHint}</p>
-            <div className="dn-row">
-              {TITLE_ANIMATIONS.map((animation) => (
-                <OptionButton key={animation} role="radio" aria-checked={titleAnimation === animation} onClick={() => setTitleAnimation(animation)}>
-                  {t.options.titleAnimations[animation]}
-                </OptionButton>
-              ))}
-            </div>
-          </div>
+          <DeviceChoices />
 
           <section aria-labelledby="system-title" className="dn-entry">
             <h2 id="system-title" className="dn-label">
@@ -174,5 +138,55 @@ export function Options({ offline, onCredits, onBack }: OptionsProps) {
         </div>
       </Screen>
     </DualScreen>
+  )
+}
+
+/**
+ * The device's own choices: the language, the speed of a fight's text, and
+ * whether the title screen moves. The Options have them, and so has a session
+ * (decision 360), where nothing else of the Options is offered.
+ */
+export function DeviceChoices() {
+  const t = useMessages()
+  const language = useLanguage()
+  const textSpeed = useTextSpeed()
+  const titleAnimation = useTitleAnimation()
+  return (
+    <>
+      <div role="radiogroup" aria-label={t.language.label} className="dn-entry">
+        <span className="dn-label">{t.language.label}</span>
+        <div className="dn-row">
+          {LANGUAGES.map((code) => (
+            <OptionButton key={code} role="radio" aria-checked={language === code} onClick={() => setLanguage(code)}>
+              {t.language[code]}
+            </OptionButton>
+          ))}
+        </div>
+      </div>
+
+      <div role="radiogroup" aria-label={t.options.textSpeed} className="dn-entry">
+        <span className="dn-label">{t.options.textSpeed}</span>
+        <p className="dn-note">{t.options.textSpeedHint}</p>
+        <div className="dn-row">
+          {TEXT_SPEEDS.map((speed) => (
+            <OptionButton key={speed} role="radio" aria-checked={textSpeed === speed} onClick={() => setTextSpeed(speed)}>
+              {t.options.textSpeeds[speed]}
+            </OptionButton>
+          ))}
+        </div>
+      </div>
+
+      <div role="radiogroup" aria-label={t.options.titleAnimation} className="dn-entry">
+        <span className="dn-label">{t.options.titleAnimation}</span>
+        <p className="dn-note">{t.options.titleAnimationHint}</p>
+        <div className="dn-row">
+          {TITLE_ANIMATIONS.map((animation) => (
+            <OptionButton key={animation} role="radio" aria-checked={titleAnimation === animation} onClick={() => setTitleAnimation(animation)}>
+              {t.options.titleAnimations[animation]}
+            </OptionButton>
+          ))}
+        </div>
+      </div>
+    </>
   )
 }

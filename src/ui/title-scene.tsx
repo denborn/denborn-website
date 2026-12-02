@@ -1,19 +1,39 @@
 import { animate } from 'motion/mini'
 import { AnimatePresence, PresenceContext, usePresence } from 'motion/react'
-import { type CSSProperties, type ReactNode, type RefObject, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, type RefObject, createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { type ScenePlacement, TITLE_DEN, TITLE_PLAIN } from '../data/sprites'
 import { DS_WIDTH, useScreenMetrics } from './Screen'
+import { SHOW } from './evolution-fx'
+import { type Evolution, useEvolutionShow } from './evolution-show'
 import { DURATION } from './motion'
 import { drawOwnPixels } from './own-pixels'
 import { usePrefersReducedMotion } from './reduced-motion'
-import { fitScene } from './scene-fit'
+import { type SceneArea, fitScene } from './scene-fit'
+import type { Sky } from './sky'
 import { type BoltPoint, boltOnto, boltPath, nextStrike } from './storm'
 import { type TitlePhase, nextPhase, phaseLength, reached } from './title-intro'
 import { type Transfer, TransferFigure } from './transfer'
 import { type CastMember, Ghosts, Wanderers } from './wanderers'
 
-/** The den's light: its own pink, or the blue of the import screen (decision 334). */
-export type DenLight = 'den' | 'transfer'
+/** The den's light: its own pink, the blue of the import screen (decision 334), or the red of a session being joined (decision 357). */
+export type DenLight = 'den' | 'transfer' | 'call'
+
+/** What falls on the plain: the storm's rain, or nothing (a session's waiting room, decision 358). */
+export type DenWeather = 'rain' | 'clear'
+
+/** What a piece a page puts on the scene goes by: one pixel of the scene in CSS pixels, the part of the scene the screen shows, and whether nothing moves. */
+export interface TitleWorld {
+  pixel: number
+  visible: SceneArea
+  still: boolean
+}
+
+const TitleWorldContext = createContext<TitleWorld | undefined>(undefined)
+
+/** The scene a piece is put on (`ground`, `cover`); nothing outside one. */
+export function useTitleWorld(): TitleWorld | undefined {
+  return useContext(TitleWorldContext)
+}
 
 export interface TitleSceneProps {
   /** Plays the intro from the den in daylight. Without it, the storm is already there. */
@@ -40,6 +60,35 @@ export interface TitleSceneProps {
   onLanded?: (() => void) | undefined
   /** It has sunk into the den. */
   onSwallowed?: (() => void) | undefined
+  /** Rain, as the storm has it, or none: a session's waiting room is dry (decision 358). */
+  weather?: DenWeather
+  /**
+   * The light of the hour over the plain (decision 358): a veil, more or less
+   * of it, or none by day. Left out, it is the storm's own night.
+   */
+  sky?: Sky | undefined
+  /** How many walk on the plain at once: five unless said (decision 227); a session's whole party (decision 360). */
+  stage?: number | undefined
+  /**
+   * One of those on the plain evolves (decisions 366 and 375): everyone
+   * stops, the den's light goes out, the one evolving jumps into the den and
+   * up over it, the sky darkens as it changes, and it jumps back.
+   */
+  evolution?: Evolution | undefined
+  /** It has changed form; or it could not be played (nothing moves, or the one evolving is not on the plain), and this is said at once. */
+  onEvolved?: (() => void) | undefined
+  /**
+   * What a page lays on the ground round the den, under everyone and under
+   * the rocks: the halos of a session being joined (decision 357). Keyed, it
+   * comes and goes by itself (`usePresence`).
+   */
+  ground?: ReactNode
+  /**
+   * What covers the whole scene: the burst of a session being reached
+   * (decision 358). While it is given, and for the draw after, what changes
+   * under it changes at once: the cover hides it.
+   */
+  cover?: ReactNode
   /** The title, set a little above the middle of the screen. */
   children?: ReactNode
 }
@@ -76,8 +125,20 @@ interface Strike {
  *
  * On the import screen its light is blue (decision 334), and it carries the
  * character being brought in down to the den, or into it (decision 338).
+ *
+ * While a session is joined its light is red (decision 357); once the session
+ * is reached the rain stops and the plain is lit as the hour of the device
+ * says (decision 358). What a page adds for that (halos on the ground, a
+ * burst over everything) it gives as `ground` and `cover`: the scene only
+ * says where they go.
+ *
+ * When one of those on the plain evolves (decision 375), the den's light goes
+ * out and the sky darkens for as long as `evolution-fx.ts` says, and the
+ * light comes back once the one evolving has jumped off the den.
  */
-export function TitleScene({ intro, still, onStorm, at, lightning = true, cast = NOBODY, light: colour = 'den', transfer, onLanded, onSwallowed, children }: TitleSceneProps) {
+export function TitleScene(props: TitleSceneProps) {
+  const { intro, still, onStorm, at, lightning = true, cast = NOBODY, light: colour = 'den', transfer, onLanded, onSwallowed, children } = props
+  const { weather = 'rain', sky, stage, evolution, onEvolved, ground, cover } = props
   const reduced = usePrefersReducedMotion()
   const { unit, ratio } = useScreenMetrics()
   const fit = fitScene(TITLE_PLAIN, unit * DS_WIDTH, ratio, TITLE_DEN.middle.x)
@@ -184,34 +245,62 @@ export function TitleScene({ intro, still, onStorm, at, lightning = true, cast =
   } as CSSProperties
   const walking = cast.filter((member) => !member.dead)
   const dead = cast.filter((member) => member.dead)
+  // An evolution is played when something moves and the one evolving walks on the plain (decision 375).
+  const show = useEvolutionShow(evolution, !still && walking.some((member) => member.id === evolution?.id), onEvolved)
+  // Covered now, or at the last draw: what the page changes as it takes the cover away is changed before the cover recedes.
+  const covered = cover !== undefined && cover !== null && cover !== false
+  const [wasCovered, setWasCovered] = useState(covered)
+  if (covered && !wasCovered) setWasCovered(true)
+  useEffect(() => {
+    if (covered || !wasCovered) return
+    // Once what was changed under the cover has been painted.
+    const painted = requestAnimationFrame(() => setWasCovered(false))
+    return () => cancelAnimationFrame(painted)
+  }, [covered, wasCovered])
+  // The hour's light: the storm's own night unless a sky is given, which may have no veil at all.
+  const veiled = sky === undefined || sky.veil !== undefined
   const steps: string[] = [
     reached(phase, 'rising') ? 'is-lit' : '',
-    reached(phase, 'strike') ? 'is-dark' : '',
+    reached(phase, 'strike') && veiled ? 'is-dark' : '',
     reached(phase, 'named') ? 'is-named' : '',
-    phase === 'storm' ? 'is-storm' : '',
+    phase === 'storm' && weather === 'rain' ? 'is-storm' : '',
     colour === 'transfer' ? 'is-transfer' : '',
+    colour === 'call' ? 'is-call' : '',
+    show.scene.lightOut ? 'is-hushed' : '',
+    show.scene.eclipsed ? 'is-eclipsed' : '',
+    sky?.veil ? `dn-title-scene--${sky.veil}` : '',
+    covered || wasCovered ? 'dn-title-scene--covered' : '',
     still ? 'dn-title-scene--still' : '',
   ]
+  // The light goes out in the time everyone on the plain takes to stop for an evolution: one length, the evolution's own.
+  const sceneStyle = { '--dn-title-hush': `${SHOW.stun}ms`, ...(sky?.veil ? { '--dn-title-veil-strength': sky.strength } : {}) } as CSSProperties
+  const world: TitleWorld = { pixel, visible: fit.visible, still }
   return (
-    <div className={['dn-title-scene', ...steps].filter(Boolean).join(' ')}>
+    <div className={['dn-title-scene', ...steps].filter(Boolean).join(' ')} style={sceneStyle}>
       <div className="dn-title-scene__world" style={worldStyle} aria-hidden="true">
         {/* From the back to the front: the plain, the light on its ground and the far rain; the rocks behind the light;
-            the light and the bolts; the rocks in front; the near rain. Each layer of rocks has the night's veil over it,
-            then what the light changes on it, which the night does not dim. The rocks at the back are `far`, the light
+            the light and the bolts; the rocks in front; the near rain. Each layer of rocks has the night's veil over it, and
+            the darker one of an evolution (decision 375), then what the light changes on it, which the night does not dim. The rocks at the back are `far`, the light
             and what is in front of it `near`: who walks on the plain is drawn before or after each by its own row. */}
         <Plain onReady={setReady} />
         <div className="dn-title-scene__night" />
+        <div className="dn-title-scene__eclipse" />
         <div className="dn-title-scene__art dn-title-scene__glow dn-title-scene__glow--ground" style={picture(TITLE_DEN.spill)} />
+        {/* What a page lays on the ground: under the rain, the rocks and everyone. */}
+        <TitleWorldContext value={world}>
+          <AnimatePresence>{ground}</AnimatePresence>
+        </TitleWorldContext>
         <div className="dn-title-scene__rain dn-title-scene__rain--far" />
         <div className="dn-title-scene__art dn-title-scene__far" style={picture(TITLE_DEN.back)} />
         <div className="dn-title-scene__night dn-title-scene__night--masked dn-title-scene__far" style={mask(TITLE_DEN.back)} />
+        <div className="dn-title-scene__eclipse dn-title-scene__night--masked dn-title-scene__far" style={mask(TITLE_DEN.back)} />
         <div className="dn-title-scene__art dn-title-scene__glow dn-title-scene__far" style={picture(TITLE_DEN.backGlow)} />
         <div className="dn-title-scene__shaft dn-title-scene__near" style={shaftStyle}>
           <div className="dn-title-scene__light" style={lightStyle} />
         </div>
         {/* A ghost is `near` too, and comes right after the light: over it, under the rocks in front. So is a character the light
             carries, which goes down behind the rocks in front into the pit. A new one may come down while one sent back goes up. */}
-        <Ghosts cast={dead} pixel={pixel} top={top} still={still} paused={colour === 'transfer'} />
+        <Ghosts cast={dead} pixel={pixel} top={top} still={still} paused={colour === 'transfer' || show.playing} />
         <AnimatePresence>
           {transfer && (
             <TransferFigure key={transfer.serial} transfer={transfer} pixel={pixel} top={top} still={reduced} onLanded={onLanded} onSwallowed={onSwallowed} />
@@ -220,9 +309,21 @@ export function TitleScene({ intro, still, onStorm, at, lightning = true, cast =
         {strike && <Bolt key={strike.id} points={strike.bolt} />}
         <div className="dn-title-scene__art dn-title-scene__near" style={picture(TITLE_DEN.front)} />
         <div className="dn-title-scene__night dn-title-scene__night--masked dn-title-scene__near" style={mask(TITLE_DEN.front)} />
+        <div className="dn-title-scene__eclipse dn-title-scene__night--masked dn-title-scene__near" style={mask(TITLE_DEN.front)} />
         <div className="dn-title-scene__art dn-title-scene__glow dn-title-scene__near" style={picture(TITLE_DEN.frontGlow)} />
         <div className="dn-title-scene__rain dn-title-scene__rain--near" />
-        <Wanderers cast={walking} visible={fit.visible} pixel={pixel} still={still} startled={turned.startled} />
+        <Wanderers
+          cast={walking}
+          visible={fit.visible}
+          pixel={pixel}
+          still={still}
+          startled={turned.startled}
+          stage={stage}
+          show={show.playing ? evolution : undefined}
+          marked={show.scene.marked}
+        />
+        {/* What covers the scene is over everything in it; the name and the flash are the screen's, not the scene's. */}
+        <TitleWorldContext value={world}>{cover}</TitleWorldContext>
       </div>
       {/* One name, whichever page gives it: called back while it goes, it is the same one, and comes back from where it is. */}
       <AnimatePresence initial={false}>

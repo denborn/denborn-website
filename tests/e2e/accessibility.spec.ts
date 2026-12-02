@@ -3,7 +3,7 @@ import { expectAccessible } from './accessible.ts'
 import { openSheetOf } from './characters.ts'
 import { code, draftEncounter, expectStep, placeAttributes, setCampaign } from './creating.ts'
 import { openTools } from './fighting.ts'
-import { ask, table } from './hosting.ts'
+import { ask, inSession, openOption, table } from './hosting.ts'
 
 test('a player’s screens break no rule a machine can check: the home, the account, the options, the credits, creation step by step, the sheet', async ({ page }) => {
   await page.goto('/')
@@ -161,7 +161,7 @@ test('a session’s and a fight’s screens break no rule a machine can check, o
   await expectAccessible(player, 'join: waiting')
   await expectAccessible(gm, 'host: a request')
   await gm.getByRole('group', { name: 'Volt' }).getByRole('button', { name: 'LET IN' }).click()
-  await expect(player.getByText('Volt (you)')).toBeVisible()
+  await inSession(player)
   await expectAccessible(player, 'join: in the session')
   await gm.getByRole('button', { name: /^Volt/ }).click()
   await expectAccessible(gm, 'host: a member opened')
@@ -172,13 +172,22 @@ test('a session’s and a fight’s screens break no rule a machine can check, o
   await gm.getByRole('button', { name: 'BACK' }).click()
   await gm.getByRole('button', { name: /^Volt/ }).click()
   await gm.getByRole('button', { name: 'REST', exact: true }).click()
-  const yours = player.getByRole('group', { name: 'Your character' })
-  // Points are placed in the Pokédex (decision 327), whose way out is its arrow.
-  for (const [row, where, out] of [[/^PLACE POINTS/, 'points', 'Leave without placing'], [/^EVOLVE/, 'evolve', 'BACK'], [/^BAG/, 'bag', 'BACK'], [/^POKÉMON CENTER/, 'rest', 'BACK']] as const) {
-    await yours.getByRole('button', { name: row }).click()
+  // What the hub opens (decision 360). Points are placed in the Pokédex (decision 327), whose way out is its arrow.
+  for (const [word, where, out] of [['LEVEL UP', 'points', 'Leave without placing'], ['BAG', 'bag', 'Back to the session'], ['PARTY', 'party', 'Back to the session'], ['SHEET', 'sheet', 'Leave the sheet']] as const) {
+    await openOption(player, word)
     await expectAccessible(player, `progress: ${where}`)
     await player.getByRole('button', { name: out }).click()
+    await inSession(player)
   }
+  // The rest the game master opened dropped in as an event (decision 361).
+  await player.getByRole('button', { name: 'POKÉMON CENTER' }).click()
+  await expectAccessible(player, 'progress: rest')
+  await player.getByRole('button', { name: 'BACK' }).click()
+  await inSession(player)
+  // The question before leaving comes over the hub (decision 363).
+  await openOption(player, 'EXIT SESSION')
+  await expectAccessible(player, 'join: the question before leaving')
+  await player.getByRole('button', { name: 'NO', exact: true }).click()
 
   // The fight: the game master's seat and the player's, while choosing and once a round was played.
   await gm.getByRole('button', { name: /^The quarry/ }).click()

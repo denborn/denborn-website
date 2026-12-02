@@ -42,14 +42,17 @@ export interface ScreenProps {
    * `menu`: a menu background. `blank`: black, nothing on it.
    * `den`: inside the den (decision 244), whose backdrop `DenInside` draws, put first in the screen.
    * `dex`: a screen of the Pokédex (decision 287): its blue grid, sliding.
+   * `flood`: one colour, the red of the den's burst: the bottom screen while a session is reached (decision 374). The frame brings it by going to that colour, and takes it away by coming back from it.
    */
-  kind?: 'scene' | 'touch' | 'menu' | 'blank' | 'den' | 'dex'
+  kind?: 'scene' | 'touch' | 'menu' | 'blank' | 'den' | 'dex' | 'flood'
   /** What the screen is, for assistive technology. */
   label: string
   /** What it holds is a column from its top, scrolled inside the screen when it is longer: a menu, a form, a list (decision 216). */
   scrolls?: boolean
   /** On a `touch` screen, how the ball stands: `shut`, with FIGHT in its belt, or `open`, its halves apart over what the screen holds (decision 259). Shut when left out. */
   ball?: 'shut' | 'open'
+  /** On a `dex` screen, whether its grid slides, as the Pokédex's does (decision 287), or stands: a session's hub is on a grid that stands (decision 360). It slides when left out. */
+  grid?: 'slides' | 'stands'
   children?: ReactNode
 }
 
@@ -71,7 +74,7 @@ function BallHalf({ half }: { half: 'red' | 'white' }) {
  * at any size. Two of them, one over the other, are the DS (`DualScreen`). One
  * that `scrolls` is a DS screen still: only what it holds moves.
  */
-export function Screen({ kind = 'scene', label, scrolls = false, ball = 'shut', children }: ScreenProps) {
+export function Screen({ kind = 'scene', label, scrolls = false, ball = 'shut', grid = 'slides', children }: ScreenProps) {
   const ref = useRef<HTMLElement>(null)
   const [metrics, setMetrics] = useState<ScreenMetrics>({ unit: 2, ratio: 1 })
   // How far into its slide the Pokédex's grid is, by the clock: every screen of the Pokédex counts from the same moment, so the
@@ -96,7 +99,7 @@ export function Screen({ kind = 'scene', label, scrolls = false, ball = 'shut', 
   return (
     <section
       ref={ref}
-      className={`dn-root dn-screen dn-screen--${kind}${scrolls ? ' dn-screen--scrolls' : ''}`}
+      className={`dn-root dn-screen dn-screen--${kind}${scrolls ? ' dn-screen--scrolls' : ''}${kind === 'dex' && grid === 'stands' ? ' dn-screen--grid-stands' : ''}`}
       aria-label={label}
       style={slidFor === undefined ? undefined : ({ '--dn-dex-since': `${-slidFor}ms` } as CSSProperties)}
     >

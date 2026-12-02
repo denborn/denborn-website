@@ -5,15 +5,14 @@ import { useLanguage, useMessages } from '../../i18n'
 import type { Party, SheetChange } from '../../shared/protocol/session'
 import type { CampaignRules } from '../../shared/schema/rules'
 import { DualScreen, Screen, StepHeader } from '../../ui'
+import { SessionBag } from '../session/SessionBag'
 import { Portrait } from '../sheet/Portrait'
-import { BagView } from './BagView'
-import { EvolveView } from './EvolveView'
 import { PointsScreen } from './PointsScreen'
 import { RestView } from './RestView'
 import { refusalWords } from './refusal'
 
-export const PROGRESS_VIEWS = ['points', 'evolve', 'bag', 'rest'] as const
-/** What a player does for their character between two fights: place points, evolve, open the Bag, choose again during a rest. */
+export const PROGRESS_VIEWS = ['points', 'bag', 'rest'] as const
+/** What a player does for their character between two fights on a screen of its own: place points, open the Bag, choose again during a rest. Evolving is asked from the hub (decision 366). */
 export type ProgressView = (typeof PROGRESS_VIEWS)[number]
 
 export interface ProgressScreenProps {
@@ -84,7 +83,22 @@ export function ProgressScreen({ pack, party, view, rules, changed, unreachable,
 
   // Points are placed in the Pokédex, on the same screen as from the sheet: here each placement is asked of the game master's side.
   if (view === 'points') return <PointsScreen pack={pack} character={mine} notes={notes} busy={busy} onPlace={(placement) => ask({ do: 'points', ...placement }, text.points.done)} onBack={onBack} />
-  const title = text[view].title(mine.nickname)
+  // The Bag is the sheet's own, in the Pokédex, standing by itself (decision 364): what the last request became is said along its keys.
+  if (view === 'bag') {
+    const said =
+      unreachable !== undefined
+        ? { text: unreachable, problem: false }
+        : pending
+          ? { text: text.asking, problem: false }
+          : answer?.refused !== undefined
+            ? { text: refusalWords(text.refused, answer.refused), problem: true }
+            : asked && answer
+              ? { text: asked.said, problem: false }
+              : undefined
+    return <SessionBag pack={pack} characters={party.members.map((entry) => entry.character)} mine={mine} said={said} busy={busy} onAsk={ask} onBack={onBack} />
+  }
+  // What is left is the rest at a Pokémon Center.
+  const title = text.rest.title(mine.nickname)
   return (
     <DualScreen>
       <Screen kind="scene" label={mine.nickname}>
@@ -92,21 +106,17 @@ export function ProgressScreen({ pack, party, view, rules, changed, unreachable,
       </Screen>
       <Screen kind="menu" label={title} scrolls>
         <StepHeader title={title} />
-        {view === 'evolve' && <EvolveView pack={pack} character={mine} notes={notes} busy={busy} onEvolve={(to, said) => ask({ do: 'evolve', to }, said)} onBack={onBack} />}
-        {view === 'bag' && <BagView pack={pack} characters={party.members.map((entry) => entry.character)} mine={mine} notes={notes} busy={busy} onAsk={ask} onBack={onBack} />}
-        {view === 'rest' && (
-          <RestView
-            pack={pack}
-            character={mine}
-            resting={member.resting}
-            rules={rules}
-            notes={notes}
-            busy={busy}
-            done={answer !== undefined && answer.refused === undefined}
-            onChoose={(choice) => ask({ do: 'reselect', ability: choice.ability, moves: [...choice.moves] }, text.rest.done)}
-            onBack={onBack}
-          />
-        )}
+        <RestView
+          pack={pack}
+          character={mine}
+          resting={member.resting}
+          rules={rules}
+          notes={notes}
+          busy={busy}
+          done={answer !== undefined && answer.refused === undefined}
+          onChoose={(choice) => ask({ do: 'reselect', ability: choice.ability, moves: [...choice.moves] }, text.rest.done)}
+          onBack={onBack}
+        />
       </Screen>
     </DualScreen>
   )

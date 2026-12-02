@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { TITLE_DEN, TITLE_PLAIN } from '../data/sprites'
 import { fitScene } from './scene-fit'
-import { type Build, type Ground, type Spot, WANDER, arrivals, facingDen, ghostWait, groundOf, legOf, nextWalk, onStage, restTime, standing, walkerPixel, wayIn, wayOut, wayTo } from './wander'
+import { type Build, DEN_PIT, type Ground, type Spot, WANDER, arrivals, facingDen, ghostWait, groundOf, leavingDen, legOf, nextWalk, onStage, restTime, standing, towardsPit, walkerPixel, wayIn, wayOut, wayTo } from './wander'
+
+/** The most a page puts on the plain at once: a session's whole party (decision 360). */
+const LARGEST_STAGE = 6
 
 /** A repeatable stand-in for Math.random. */
 function seeded(seed: number): () => number {
@@ -100,8 +103,11 @@ describe.each(CASES)('walking round the den on $name', ({ visible, build }) => {
 
   it('stands in different places when nothing moves, while there is room', () => {
     if (build.half > 20) return
-    const spots = Array.from({ length: WANDER.stage }, (_, index) => standing(index, WANDER.stage, ground))
-    expect(new Set(spots.map(({ x, y }) => `${x} ${y}`)).size).toBe(WANDER.stage)
+    // Five on the list of characters (decision 227); a session's whole party (decision 360).
+    for (const count of [WANDER.stage, LARGEST_STAGE]) {
+      const spots = Array.from({ length: count }, (_, index) => standing(index, count, ground))
+      expect(new Set(spots.map(({ x, y }) => `${x} ${y}`)).size, `${count} of them`).toBe(count)
+    }
   })
 
   it('stops only where it shows whole, under the top of the screen, and never behind the light', () => {
@@ -141,7 +147,7 @@ describe.each(CASES)('walking round the den on $name', ({ visible, build }) => {
   })
 
   it('stands off the rocks, whole on the screen and clear of the light when nothing moves', () => {
-    for (let count = 1; count <= WANDER.stage; count++) {
+    for (let count = 1; count <= LARGEST_STAGE; count++) {
       for (let index = 0; index < count; index++) {
         const spot = standing(index, count, ground)
         expect(onRocks(spot), `${index} of ${count}`).toBe(false)
@@ -254,5 +260,35 @@ describe('facing the den when its light turns blue', () => {
   it('turns its back to whoever looks from in front of the den, and faces them from behind it', () => {
     expect(facingDen({ x: left, y: before }).away).toBe(true)
     expect(facingDen({ x: right, y: behind }).away).toBe(false)
+  })
+})
+
+describe('jumping into the den and out of it (decision 375)', () => {
+  const from: Spot = { x: 31, y: 147 }
+
+  it('goes from where it stood to the pit in a straight line, on whole pixels, and no further', () => {
+    expect(towardsPit(from, 0)).toEqual(from)
+    expect(towardsPit(from, 1)).toEqual(DEN_PIT)
+    expect(towardsPit(from, 1.4)).toEqual(DEN_PIT)
+    expect(towardsPit(from, -0.2)).toEqual(from)
+    let before = from
+    for (let along = 0; along <= 1; along += 0.05) {
+      const at = towardsPit(from, along)
+      expect(Number.isInteger(at.x) && Number.isInteger(at.y)).toBe(true)
+      // Never back toward where it stood.
+      expect(Math.abs(DEN_PIT.x - at.x)).toBeLessThanOrEqual(Math.abs(DEN_PIT.x - before.x))
+      expect(Math.abs(DEN_PIT.y - at.y)).toBeLessThanOrEqual(Math.abs(DEN_PIT.y - before.y))
+      before = at
+    }
+  })
+
+  it('stands in the pit between the rocks at the back and the rocks in front', () => {
+    expect(DEN_PIT.y).toBeGreaterThan(TITLE_DEN.middle.y)
+    expect(DEN_PIT.y).toBeLessThan(TITLE_DEN.frontFoot)
+  })
+
+  it('looks where it jumps back to: to its right when that is to the right, from behind when that is up the screen', () => {
+    expect(leavingDen({ x: DEN_PIT.x + 40, y: DEN_PIT.y + 20 })).toEqual({ right: true, away: false })
+    expect(leavingDen({ x: DEN_PIT.x - 40, y: DEN_PIT.y - 20 })).toEqual({ right: false, away: true })
   })
 })

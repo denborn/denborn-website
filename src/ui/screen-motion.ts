@@ -15,13 +15,31 @@
  * Into the Pokédex and out of it (decision 287), the Pokédex itself comes in
  * the stripes' place. Shut, it rises onto the bottom screen; its lid rises
  * onto the top one; then its two shutters part on both, and the Pokédex is
- * open. Going out, the shutters close and the Pokédex goes back down.
+ * open. Going out, the shutters close and the Pokédex goes back down. Where
+ * one screen alone becomes the Pokédex's or stops being it (a session's hub,
+ * decision 360), it does so without waiting for the other.
+ *
+ * A fight takes both screens another way (decision 362), as the games do on
+ * two screens: black slabs close on the top one, one after the other, winding
+ * in to its middle (`trap.ts`), while the bottom one goes to black with it;
+ * then both come back from black onto the fight. This one change of screen
+ * fades, by the owner's ruling: to one colour, then out of it.
+ *
+ * So does the bottom screen while a session is reached (decision 374): as the
+ * den bursts over the top one, the bottom one goes to the burst's red; it
+ * stays that red for as long as the session takes to reach; then what comes
+ * next comes back from it, as the burst draws back.
  *
  * Denborn's own timings; only `translate` moves, so that a piece's own
  * transform, if it has one, is left alone.
  */
 import { animate } from 'motion/mini'
+import { BURST } from './burst'
 import { DURATION, EASE, SCREEN } from './motion'
+import { TRAP } from './trap'
+
+/** A screen going to the flood's colour and coming back from it (decision 374), in seconds: as long as the burst over the den takes to cover it, and to draw back. */
+export const FLOOD = { close: BURST.surge / 1000, open: BURST.recede / 1000 } as const
 
 /** How a screen is left for the next. */
 export interface Passage {
@@ -31,6 +49,16 @@ export interface Passage {
   wipe: boolean
   /** The backdrop changes to the Pokédex's, or from it: the Pokédex opens, or shuts, in place of the stripes. */
   dex?: 'open' | 'shut'
+  /** The other screen does not change to the Pokédex's or from it with this one: it opens or shuts here without waiting for it. */
+  solo?: boolean
+  /** A fight takes the screen (decision 362): the slabs close on the top one while the bottom one goes to black, and both come back from black on the fight, in place of the stripes. */
+  trap?: boolean
+  /**
+   * A session is being reached (decision 374), in place of the stripes. `in`: the screen that goes is covered by the flood's
+   * colour, and the one that comes is that colour already. `out`: the flooded screen goes at once, and the one that comes
+   * comes back from the colour.
+   */
+  flood?: 'in' | 'out'
 }
 
 /** Which of the two screens a layer is on: the Pokédex comes onto the bottom one first. */
@@ -40,7 +68,57 @@ export type ScreenPlace = 'top' | 'bottom'
 export function reversed(passage: Passage): Passage {
   const back: Passage = { direction: passage.direction === 1 ? -1 : 1, wipe: passage.wipe }
   if (passage.dex) back.dex = passage.dex === 'open' ? 'shut' : 'open'
+  if (passage.solo) back.solo = true
+  if (passage.trap) back.trap = true
+  if (passage.flood) back.flood = passage.flood === 'in' ? 'out' : 'in'
   return back
+}
+
+/** What the two screens look like, as far as a change of screen can tell: each one's backdrop. */
+export interface Looks {
+  top: string
+  bottom: string
+}
+
+/** The Pokédex's backdrop (decision 287): a screen that changes to it or from it is not swept by the stripes. */
+const DEX_LOOK = 'dex'
+/** The backdrop of a fight's touch screen: where the bottom screen comes to it, a fight has taken the screens. */
+const FIGHT_LOOK = 'touch'
+/** The backdrop of a screen while a session is reached (decision 374): one colour, the burst's red. */
+const FLOOD_LOOK = 'flood'
+
+/**
+ * How one screen changes: its pieces fly where the backdrop stays, it goes to the flood's colour or comes back from it where a
+ * session is reached, the Pokédex opens or shuts where the backdrop is its own, and the stripes sweep for any other change of
+ * backdrop.
+ */
+function passageOf(direction: 1 | -1, from: string | undefined, to: string): Passage {
+  if (from === undefined || from === to) return { direction, wipe: false }
+  if (to === FLOOD_LOOK) return { direction, wipe: true, flood: 'in' }
+  if (from === FLOOD_LOOK) return { direction, wipe: true, flood: 'out' }
+  if (to === DEX_LOOK) return { direction, wipe: false, dex: 'open' }
+  if (from === DEX_LOOK) return { direction, wipe: false, dex: 'shut' }
+  return { direction, wipe: true }
+}
+
+/**
+ * How each of the two screens changes, from what they looked like to what
+ * they look like now. A fight that takes the screens (the bottom one comes to
+ * a fight's touch screen) takes both its own way. Otherwise each changes on
+ * its own, and one that opens or shuts as the Pokédex while the other does
+ * not is told so.
+ */
+export function passagesOf(direction: 1 | -1, from: Looks | undefined, to: Looks): { top: Passage; bottom: Passage } {
+  if (from && to.bottom === FIGHT_LOOK && from.bottom !== FIGHT_LOOK) {
+    // Both, whatever the top one showed: a top screen that carries on is not moved at all, and takes no notice.
+    const taken: Passage = { direction, wipe: true, trap: true }
+    return { top: taken, bottom: taken }
+  }
+  const top = passageOf(direction, from?.top, to.top)
+  const bottom = passageOf(direction, from?.bottom, to.bottom)
+  if (top.dex && top.dex !== bottom.dex) top.solo = true
+  if (bottom.dex && bottom.dex !== top.dex) bottom.solo = true
+  return { top, bottom }
 }
 
 /** A box on the page, as the browser measures it. */
@@ -98,6 +176,8 @@ const PIECES = [
   '.dn-dex-body > *',
   '.dn-dex-foot > *',
   '.dn-tray',
+  '.dn-hub > :not(.dn-topstrip)',
+  '.dn-popup',
   '.dn-roster__foot > *',
   '.dn-field__foot > *',
   '.dn-effects__back',
@@ -197,11 +277,12 @@ function shutters(parts: readonly HTMLElement[], parting: boolean, delay: number
  * rises once the Pokédex is up on the bottom one. Shutting: its shutters
  * close over it.
  */
-async function dexCovers(layer: HTMLElement, dex: 'open' | 'shut', place: ScreenPlace): Promise<void> {
+async function dexCovers(layer: HTMLElement, dex: 'open' | 'shut', place: ScreenPlace, solo: boolean): Promise<void> {
   const pokedex = dexOf(layer)
   if (!pokedex) return
   if (dex === 'open') {
-    const wait = place === 'top' ? DURATION.move : 0
+    // The lid waits for the Pokédex to be up on the bottom screen, when it rises there too.
+    const wait = place === 'top' && !solo ? DURATION.move : 0
     const length = place === 'top' ? DURATION.quick : DURATION.move
     await ended([animate(pokedex.box, { translate: [UNDER, SHUT] }, { duration: length, delay: wait, ease: EASE.out }).finished], wait + length)
     return
@@ -217,12 +298,13 @@ async function dexCovers(layer: HTMLElement, dex: 'open' | 'shut', place: Screen
  * goes back down. Then the Pokédex is put back out of sight, where its own
  * style keeps it.
  */
-async function dexUncovers(layer: HTMLElement, dex: 'open' | 'shut', place: ScreenPlace): Promise<void> {
+async function dexUncovers(layer: HTMLElement, dex: 'open' | 'shut', place: ScreenPlace, solo: boolean): Promise<void> {
   const pokedex = dexOf(layer)
   if (!pokedex) return
   pokedex.box.style.translate = SHUT
   if (dex === 'open') {
-    const wait = place === 'bottom' ? DURATION.quick : 0
+    // The bottom screen waits for the lid to be up on the top one, when a lid rises there.
+    const wait = place === 'bottom' && !solo ? DURATION.quick : 0
     await ended(shutters(pokedex.shutters, true, wait), wait + DURATION.quick)
   } else {
     const length = place === 'bottom' ? DURATION.move : DURATION.quick
@@ -230,6 +312,69 @@ async function dexUncovers(layer: HTMLElement, dex: 'open' | 'shut', place: Scre
   }
   pokedex.box.style.removeProperty('translate')
   for (const shutter of pokedex.shutters) shutter.style.removeProperty('translate')
+}
+
+/** The slabs over a layer, in the order they close. */
+function slabsOf(layer: HTMLElement): HTMLElement[] {
+  return [...layer.querySelectorAll<HTMLElement>('.dn-dual__slab')]
+}
+
+/** A screen goes to one colour, or comes back from it, at an even pace: by a cover that is the whole screen. */
+async function veil(whole: HTMLElement | undefined | null, going: boolean, seconds: number): Promise<void> {
+  if (!whole) return
+  // Before the first paint of a screen that comes: it is covered, not shown for a moment and then covered.
+  if (!going) whole.style.opacity = '1'
+  await ended([animate(whole, { opacity: going ? [0, 1] : [1, 0] }, { duration: seconds, ease: 'linear' }).finished], seconds)
+  // Back from the colour, the cover is out of sight again, where its own style keeps it. Gone to it, it stays until its screen is taken away.
+  if (going) whole.style.opacity = '1'
+  else whole.style.removeProperty('opacity')
+}
+
+/** A screen goes to black, or comes back from it: by the last slab, which is the whole screen. */
+function black(slabs: readonly HTMLElement[], going: boolean, seconds: number): Promise<void> {
+  return veil(slabs.at(-1), going, seconds)
+}
+
+/**
+ * A session being reached (decision 374). Into the flood: the screen that
+ * goes is covered by its colour; the one that comes is that colour already,
+ * and is simply there. Out of it: the flooded screen has nothing to take
+ * away but what came over it meanwhile, which flies out; the screen that
+ * comes comes back from the colour.
+ */
+function flood(layer: HTMLElement, way: 'in' | 'out', coming: boolean, direction: 1 | -1): Promise<void> {
+  const cover = layer.querySelector<HTMLElement>('.dn-dual__flood')
+  if (way === 'in') return coming ? Promise.resolve() : veil(cover, true, FLOOD.close)
+  return coming ? veil(cover, false, FLOOD.open) : fly(layer, direction === 1 ? -1 : 1, false)
+}
+
+/**
+ * A fight taking a screen (decision 362), as the games do it on two screens.
+ * Closing, on the top screen: each slab shows at its moment, at once, the
+ * outer ones first, until the last shuts the middle; a slab is there or it is
+ * not, put there by a timer with nothing in between. Closing, on the bottom
+ * screen: it goes to black with the top one, at an even pace over the same
+ * time. Opening on the fight: both come back from black.
+ */
+async function trap(layer: HTMLElement, closing: boolean, place: ScreenPlace): Promise<void> {
+  const slabs = slabsOf(layer)
+  if (!closing) return black(slabs, false, TRAP.open)
+  if (place === 'bottom') return black(slabs, true, TRAP.close)
+  const length = TRAP.close * 1000
+  await new Promise<void>((resolve) => {
+    let left = slabs.length
+    if (left === 0) resolve()
+    slabs.forEach((slab, index) => {
+      setTimeout(
+        () => {
+          slab.style.opacity = '1'
+          left -= 1
+          if (left === 0) resolve()
+        },
+        (TRAP.at[index] ?? 1) * length,
+      )
+    })
+  })
 }
 
 /** Marks a screen as moving for as long as `move` lasts: a test waits for it before it judges the screen. */
@@ -244,12 +389,16 @@ async function moving(layer: HTMLElement, move: Promise<void>): Promise<void> {
 
 /** A screen comes in. Call it before the screen is first painted. */
 export function arrive(layer: HTMLElement, passage: Passage, place: ScreenPlace): Promise<void> {
-  if (passage.dex) return moving(layer, dexUncovers(layer, passage.dex, place))
+  if (passage.trap) return moving(layer, trap(layer, false, place))
+  if (passage.flood) return moving(layer, flood(layer, passage.flood, true, passage.direction))
+  if (passage.dex) return moving(layer, dexUncovers(layer, passage.dex, place, passage.solo === true))
   return moving(layer, passage.wipe ? sweep(layer, false) : fly(layer, passage.direction, true))
 }
 
 /** A screen goes out. It resolves when nothing of it shows any more. */
 export function leave(layer: HTMLElement, passage: Passage, place: ScreenPlace): Promise<void> {
-  if (passage.dex) return moving(layer, dexCovers(layer, passage.dex, place))
+  if (passage.trap) return moving(layer, trap(layer, true, place))
+  if (passage.flood) return moving(layer, flood(layer, passage.flood, false, passage.direction))
+  if (passage.dex) return moving(layer, dexCovers(layer, passage.dex, place, passage.solo === true))
   return moving(layer, passage.wipe ? sweep(layer, true) : fly(layer, passage.direction === 1 ? -1 : 1, false))
 }

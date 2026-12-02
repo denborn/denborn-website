@@ -1,14 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { DataPack } from '../../data/types'
 import { sampleCharacter, sampleRules } from '../../domain/samples'
 import type { Party } from '../../shared/protocol/session'
 import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
 import type { CharacterDocument } from '../../shared/schema/character'
-import { Note, Phone, usePack } from '../../ui/stories/board'
+import { DualScreenFrame } from '../../ui'
+import { Device, Note, Phone, usePack } from '../../ui/stories/board'
 import { sampleFord, sampleQuarry } from '../encounters/samples'
 import { HostScreen } from './HostScreen'
-import { JoinScreen } from './JoinScreen'
+import { JoinSession } from './JoinSession'
+import { TeamScreen } from './TeamScreen'
 import type { GuestState, Out } from './guest'
 import { type HostSession, hostStep } from './host'
 import type { HostLine } from './run-host'
@@ -116,8 +118,16 @@ interface JoinArgs {
   out: keyof typeof OUTS
 }
 
-function Joining({ step, out }: JoinArgs) {
+function Joining({ step: asked, out }: JoinArgs) {
   const pack = usePack()
+  // A code entered on the board: the session is being reached, and answers after a while, as a relay does.
+  const [reach, setReach] = useState<{ at: 'reaching'; answersIn: number } | { at: 'choosing' }>()
+  useEffect(() => {
+    if (reach?.at !== 'reaching') return
+    const answer = window.setTimeout(() => setReach({ at: 'choosing' }), reach.answersIn)
+    return () => window.clearTimeout(answer)
+  }, [reach])
+  const step = reach?.at ?? asked
   const characters = heroes(pack).map((character) => ({ ...character, campaign: { ...CAMPAIGN, rulesVersion: 1 } }))
   const members = characters.slice(0, 4).map((character, index) => ({ character, present: index !== 2, resting: false }))
   const party: Party = { revision: 5, campaign: CAMPAIGN, you: characters[1]?.id ?? '', members }
@@ -151,9 +161,88 @@ function Joining({ step, out }: JoinArgs) {
     inLineDown: { at: 'in', party, linked: false, hostThere: true },
     out: { at: 'out', ...(OUTS[out] ?? { why: 'ended' }) },
   }
+  const nothing = (): void => undefined
   return (
     <Phone>
-      <JoinScreen key={`${step}-${out}`} pack={pack} state={states[step]} characters={characters.slice(0, 2)} onCode={() => undefined} onChoose={() => undefined} onCreate={() => undefined} onRewardsRead={() => undefined} onGrantedRead={() => undefined} onOpen={() => undefined} onLeave={() => undefined} onAgain={() => undefined} onBack={() => undefined} />
+      <div className="sb-tools">
+        <button type="button" onClick={() => setReach({ at: 'reaching', answersIn: 60 })}>
+          Enter a code: reached at once
+        </button>
+        <button type="button" onClick={() => setReach({ at: 'reaching', answersIn: 1500 })}>
+          Enter a code: reached in 1.5 s
+        </button>
+        <button type="button" onClick={() => setReach({ at: 'reaching', answersIn: 6000 })}>
+          Enter a code: reached in 6 s
+        </button>
+        <button type="button" onClick={() => setReach(undefined)}>
+          Back to the step set
+        </button>
+      </div>
+      <Device width={412} height={660}>
+        {/* The app's own frame, so that going from one step to the next moves as it does in the app. */}
+        <DualScreenFrame route="session" depth={1}>
+          <JoinSession
+            // A code entered is another visit: what the last one saw is not this one's.
+            key={reach === undefined ? 'set' : 'entered'}
+            pack={pack}
+            code={step === 'code' ? undefined : CODE}
+            state={states[step]}
+            characters={characters.slice(0, 2)}
+            brought={characters[1]}
+            latency={step === 'inLineDown' ? undefined : 48}
+            // The board has no camera: the key shows, and brings a picture with nothing in it.
+            camera={() => <div className="dn-camera" />}
+            onCode={nothing}
+            onChoose={nothing}
+            onCreate={nothing}
+            onCancel={nothing}
+            onLeave={nothing}
+            onRewardsRead={nothing}
+            onGrantedRead={nothing}
+            onOpen={nothing}
+            onChange={() => undefined}
+            onAgain={nothing}
+            onHome={nothing}
+          />
+        </DualScreenFrame>
+      </Device>
+    </Phone>
+  )
+}
+
+/** The party as a member reads it: everyone on a wheel, each with its sheet. */
+function Team() {
+  const pack = usePack()
+  const characters = heroes(pack).map((character) => ({ ...character, campaign: { ...CAMPAIGN, rulesVersion: 1 } }))
+  const members = characters.map((character, index) => ({
+    character: index === 3 ? { ...character, hp: 0, condition: { state: 'dead' as const } } : character,
+    present: index !== 2,
+    resting: false,
+  }))
+  const party: Party = { revision: 5, campaign: CAMPAIGN, you: characters[1]?.id ?? '', members }
+  const [opened, setOpened] = useState<string>()
+  const [looked, setLooked] = useState<string>()
+  /** One more each time the party is come back to: the screen is then a new one, as after a sheet. */
+  const [visit, setVisit] = useState(0)
+  return (
+    <Phone>
+      <div className="sb-tools">
+        <button type="button" onClick={() => setVisit(visit + 1)}>
+          Come back from a sheet
+        </button>
+      </div>
+      <Device width={412} height={660}>
+        <DualScreenFrame route="team" depth={2}>
+          <TeamScreen key={visit} pack={pack} party={party} looked={looked} onLook={setLooked} onOpen={setOpened} onBack={() => undefined} />
+        </DualScreenFrame>
+      </Device>
+      <Note>
+        ÉQUIPE, from the hub (decision 367): everyone in the session on a wheel, in the order of their names, the reader’s own with
+        its lamp lit; the Pokédex’s top screen shows the one the wheel rests on. Along the bottom, who the one in the middle is, whether
+        its player is here, and DEAD or DOWN when it is; SHEET opens its sheet (opened here: {opened ?? 'none'}). A teammate’s sheet has
+        no Share, and no Bag while it stands. Back from a sheet, the wheel is on the one it was left on (decision 370): turn it, then
+        press the button above.
+      </Note>
     </Phone>
   )
 }
@@ -197,15 +286,23 @@ export const Join: StoryObj<JoinArgs> = {
     <>
       <Joining {...args} />
       <Note>
-        A player’s side, from the home’s JOIN. Set <code>step</code> to walk it: the code (typed, or filled in from the link or
-        a scan), reaching the session, choosing among the characters made for the campaign being played (decision 119: one per device) or
-        making a new one there and then (decision 128),
-        waiting for the game master, then the party, with what is said when the game master is away or the connection drops (decision
-        122). Once in, “Your character” lists what the player can do for it between two fights (milestone 7): EVOLVE while its species has an
-        evolution to come, and the BAG, always; on “inResting”, also POKÉMON CENTER, while the game master’s rest is open, and PLACE POINTS, while
-        its levels brought points it has not placed. “inGranted” is what is said when the game master gave or took by hand (decision 170).
-        With <code>step</code> on “out”, set <code>out</code> to read each reason for not being in.
+        A player’s side, from the home’s JOIN (decisions 357 to 363). Set <code>step</code> to walk it. “code”: the den turned red,
+        halos round it, and under it the code’s six cells with BACK, JOIN and the kit’s QR key (decision 373). “reaching”: the den
+        bursts and stays covered for as long as the session takes to reach, while the bottom screen goes to the burst’s red and stays
+        that red (decision 374); after two seconds a popup says the session is being reached, with BACK. The buttons above enter a
+        code and have the session answer at once, in 1.5 s or in 6 s: the burst then draws back onto the waiting room, and the choice
+        comes back from the red with it: the den dry, lit by the hour of this device, and below the player’s characters made for the
+        campaign, dead or alive, as the list of characters shows them, with CHOOSE and CREATE (decision 128; “choosingNone” has
+        none). “asking” and “waiting”: the one chosen is on the plain, and WAITING
+        FOR APPROVAL comes over the choice, its dots coming one by one, with CANCEL. “in”: the party round the den and the hub below
+        (the strip with the player’s Pokédollars beside the time, decision 371; the options, EXIT SESSION last and red in their
+        strip, decision 372); “inResting”, “inRewarded” and “inGranted” drop an event into the opening over the options; “inHostAway” and “inLineDown” say so there. With <code>step</code> on “out”, set <code>out</code> to read each way of
+        being out: what is wrong with a code is said under its cells, the session closed has its own popup, every other way a popup
+        with BACK and TRY AGAIN.
       </Note>
     </>
   ),
 }
+
+/** Everyone in the session, and the way to each one's sheet. */
+export const TheParty: StoryObj = { name: 'The party', render: () => <Team /> }

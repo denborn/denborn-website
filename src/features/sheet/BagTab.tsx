@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import type { ItemData } from '../../data/types'
+import type { Language } from '../../i18n'
+import type { Messages } from '../../i18n/en'
 import { ItemIconImage, ScrollingBlock, ScrollingText } from '../../ui'
 import { DexIcon, DexLamp, Wheel, type WheelSize } from '../../ui/dex'
+import { type BagRow, bagRowsOf } from './bag-rows'
 import type { SheetView } from './shown'
 
 /** Every wheel of the Pokédex, to the pixel: the same drum in the same place, on the right (decisions 297 and 308). */
@@ -9,37 +11,26 @@ export const SHEET_WHEEL: WheelSize = { height: 142, row: 26 }
 /** From how many rows the wheel gets its rail, to go through a long Bag fast. */
 const RAIL_FROM = 9
 
-interface BagRow {
-  id: string
-  name: string
-  item: ItemData
-  /** The item held, which is out of the Bag; otherwise how many the Bag carries. */
-  held: boolean
-  quantity: number
-}
-
-/** The item held first, then the Bag's stacks in their order. Items the game data does not have are left out. */
-function rowsOf({ pack, character, language }: SheetView): BagRow[] {
-  const held = character.heldItem === undefined ? undefined : pack.items[character.heldItem]
-  const rows: BagRow[] = held ? [{ id: `held ${held.id}`, name: held.name[language], item: held, held: true, quantity: 1 }] : []
-  for (const stack of character.bag) {
-    const item = pack.items[stack.item]
-    if (item) rows.push({ id: stack.item, name: item.name[language], item, held: false, quantity: stack.quantity })
-  }
-  return rows
+export interface BagBodyProps {
+  rows: readonly BagRow[]
+  /** The row in the middle of the wheel; the first when it is not among them. */
+  looked: string | undefined
+  onLook: (id: string) => void
+  /** The Pokédollars of whose Bag it is. */
+  money: number
+  language: Language
+  messages: Messages
+  still: boolean
 }
 
 /**
- * The Bag (the sheet's first tab): what the Pokémon holds and what its Bag
- * carries on a wheel on the right, the item held first with its lamp lit;
- * on the left its Pokédollars, and what the item in the middle is and does.
- * It shows; items change only through a session.
+ * A Bag in the Pokédex (decisions 322 and 364): what the Pokémon holds and
+ * what its Bag carries on a wheel on the right, the item held first with its
+ * lamp lit; on the left its Pokédollars, and what the item in the middle is
+ * and does. The sheet's tab and a session's Bag are both this.
  */
-export function BagTab(props: SheetView & { still: boolean }) {
-  const { character, language, messages, still } = props
+export function BagBody({ rows, looked, onLook, money, language, messages, still }: BagBodyProps) {
   const text = messages.sheet
-  const rows = rowsOf(props)
-  const [looked, setLooked] = useState<string>()
   const at = rows.find((row) => row.id === looked) ?? rows[0]
   return (
     <>
@@ -48,7 +39,7 @@ export function BagTab(props: SheetView & { still: boolean }) {
           label={text.bagList}
           items={rows}
           centred={at?.id}
-          onCentre={setLooked}
+          onCentre={onLook}
           size={SHEET_WHEEL}
           rail={rows.length >= RAIL_FROM}
           empty={text.emptyBag}
@@ -67,7 +58,7 @@ export function BagTab(props: SheetView & { still: boolean }) {
         />
       </div>
       <div className="dn-sheet-panel">
-        <p className="dn-sheet-panel__money">{text.money(character.money)}</p>
+        <p className="dn-sheet-panel__money">{text.money(money)}</p>
         {at && (
           <div className="dn-sheet-item" aria-live="polite">
             <span className="dn-sheet-item__icon">
@@ -83,4 +74,13 @@ export function BagTab(props: SheetView & { still: boolean }) {
       </div>
     </>
   )
+}
+
+/**
+ * The Bag (one of the sheet's tabs): the character's own, to look at. It shows;
+ * items change only through a session.
+ */
+export function BagTab({ pack, character, language, messages, still }: SheetView & { still: boolean }) {
+  const [looked, setLooked] = useState<string>()
+  return <BagBody rows={bagRowsOf(character, pack, language)} looked={looked} onLook={setLooked} money={character.money} language={language} messages={messages} still={still} />
 }

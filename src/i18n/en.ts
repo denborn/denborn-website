@@ -521,6 +521,23 @@ export const en = {
       leaveYes: 'LEAVE',
       leaveNo: 'STAY',
       again: 'TRY AGAIN',
+      /** The code's own screen (decision 357): its six cells, and the camera. */
+      cell: (place: number) => `Symbol ${place} of 6`,
+      qrKey: 'QR',
+      scan: 'SCAN THE QR CODE',
+      aim: 'Aim at the game master’s QR code.',
+      notAJoinCode: 'This QR code is not a session’s. Scan the one on the game master’s screen.',
+      /** Choosing who comes in (decision 359), and the wait for the game master. */
+      chooseKey: 'CHOOSE',
+      createKey: 'CREATE',
+      waitingForApproval: 'WAITING FOR APPROVAL',
+      cancel: 'CANCEL',
+      /** Leaving, and being put out (decision 363). */
+      quitQuestion: 'ARE YOU SURE YOU WANT TO QUIT?',
+      yes: 'YES',
+      no: 'NO',
+      closed: 'THE GAME MASTER CLOSED THE SESSION.',
+      ok: 'OK',
       out: {
         refused: {
           version: 'The game master’s app is of another version than yours. Update both, then join again.',
@@ -539,6 +556,35 @@ export const en = {
         update: 'The relay is of another version than this app. Update the app.',
       },
     },
+    /** A session's hub (decisions 360 and 361): what a player can open, and what the game master set off. */
+    hub: {
+      title: 'What you can do',
+      previous: 'The option before',
+      next: 'The next option',
+      all: 'All the options',
+      events: 'What the game master set off',
+      options: { bag: 'BAG', points: 'LEVEL UP', evolve: 'EVOLVE', sheet: 'SHEET', team: 'PARTY', exit: 'EXIT SESSION', options: 'OPTIONS' },
+      event: { rest: 'POKÉMON CENTER', rewards: 'REWARDS', notice: 'NOTICE' },
+      /** Said on the den once a character has evolved (decision 366). */
+      evolved: (name: string) => `${name} has evolved!`,
+      /** The way back to the hub from a screen it opened. */
+      back: 'Back to the session',
+      /** The party (decision 367): everyone in the session, and the way to each one's sheet. */
+      team: {
+        title: 'The party',
+        list: 'Everyone in the session',
+        who: (name: string, species: string, level: number) => `${name}: ${species}, level ${level}`,
+        down: 'DOWN',
+      },
+      /** The Bag (decision 364): whose it is, and what is said of one the reader cannot use. */
+      bag: {
+        owners: 'Whose Bag',
+        yours: 'Your Bag',
+        onWhom: 'On whom',
+        whichMove: 'Which move',
+        howMany: 'How many',
+      },
+    },
   },
   /** Taking in a character from its file, its link or its QR code. */
   /** A character's progress during a session (milestone 7): what its player does between two fights, and what the game master gives. */
@@ -554,7 +600,6 @@ export const en = {
       evolveReady: (species: string) => `Ready to evolve into ${species}.`,
       evolveNotYet: 'Not yet: see what is missing.',
       bag: 'BAG',
-      bagHint: (kinds: number, money: number) => `${kinds === 0 ? 'Empty' : kinds === 1 ? '1 kind of item' : `${kinds} kinds of item`} · ${money} Pokédollars`,
     },
     /** What the game master gave the player's character or took from it, by hand (decisions 5 and 170). */
     granted: {

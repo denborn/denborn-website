@@ -3,12 +3,14 @@ import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState }
 import { TITLE_DEN } from '../data/sprites'
 import type { SpeciesData } from '../data/types'
 import { useScreenMetrics } from './Screen'
+import { EVOLUTION, type EvolutionFrame, type ShowFrame, showAt } from './evolution-fx'
+import type { Evolution } from './evolution-show'
 import { GHOST, chanceOf, driftOf, ghostPixel, goneAt } from './ghost'
 import { GLOW, drawGhost, ghostSheetOf, useGhostPicture } from './ghost-picture'
 import { TITLE } from './motion'
 import type { SceneArea } from './scene-fit'
 import { PokemonSprite } from './sprites'
-import { type Arrival, type Build, type Leg, type Spot, WANDER, arrivals, facingDen, ghostWait, groundOf, legOf, nextWalk, onStage, restTime, standing, walkerPixel, wayIn, wayOut } from './wander'
+import { type Arrival, type Build, type Leg, type Spot, WANDER, arrivals, facingDen, ghostWait, groundOf, leavingDen, legOf, nextWalk, onStage, restTime, standing, towardsPit, walkerPixel, wayIn, wayOut } from './wander'
 
 /** One of the characters shown on the plain. */
 export interface CastMember {
@@ -54,6 +56,8 @@ interface DenizenProps {
   hops: boolean
   /** The den's light has just turned blue: a "!" is over it (decision 337). */
   startled?: boolean
+  /** It is evolving (decisions 366 and 375): the form it had, and what is drawn of it at this moment, in the place of its sprite. */
+  evolving?: { from: Pick<SpeciesData, 'id' | 'sprite' | 'femaleSprite'>; frame: EvolutionFrame } | undefined
 }
 
 /**
@@ -64,17 +68,21 @@ interface DenizenProps {
  * there from the start, one hidden, so that turning round never waits for a
  * picture. The sprite is set on whole device pixels, so that it stays sharp.
  * Startled, a "!" pops over its name, as over a trainer who spots the player
- * in the games.
+ * in the games. Evolving, its sprite gives way to what the evolution draws:
+ * one of its two forms, as a white shape or in its colours, at its size or
+ * larger, on the same feet and looking the same way.
  */
-export function Denizen({ member, spritePixel, measure, onMeasure, frozen, right, away, hops, startled = false }: DenizenProps) {
+export function Denizen({ member, spritePixel, measure, onMeasure, frozen, right, away, hops, startled = false, evolving }: DenizenProps) {
   const { unit, ratio } = useScreenMetrics()
   const name = useRef<HTMLSpanElement>(null)
   // Seen from behind only once that sprite is there.
   const view: View = away && measure?.back ? 'back' : 'front'
   const height = (measure?.[view]?.height ?? 0) * spritePixel
+  // While it changes form it is a shape larger than itself, which would stand over its name: the name is left out until it is itself again.
+  const changing = evolving !== undefined && (evolving.frame.white || evolving.frame.size !== 1)
   return (
     <span className={`dn-denizen${hops ? ' dn-denizen--hops' : ''}`} style={measure?.front ? undefined : { visibility: 'hidden' }}>
-      <span ref={name} className="dn-denizen__name dn-text-outline" style={{ bottom: height }}>
+      <span ref={name} className="dn-denizen__name dn-text-outline" style={{ bottom: height, visibility: changing ? 'hidden' : undefined }}>
         {member.name}
       </span>
       {startled && <StartleMark bottom={height + (measure?.name.height ?? 0) * unit} />}
@@ -83,7 +91,7 @@ export function Denizen({ member, spritePixel, measure, onMeasure, frozen, right
         const half = Math.floor((width * ratio) / 2) / ratio
         const mirrored = each === 'front' ? right : !right
         return (
-          <span key={each} className="dn-denizen__sprite" style={{ left: -half, display: each === view ? undefined : 'none' }}>
+          <span key={each} className="dn-denizen__sprite" style={{ left: -half, display: each === view ? undefined : 'none', visibility: evolving ? 'hidden' : undefined }}>
             <span className={`dn-denizen__look${mirrored ? ' dn-denizen__look--mirrored' : ''}`}>
               <PokemonSprite
                 species={member.species}
@@ -102,6 +110,21 @@ export function Denizen({ member, spritePixel, measure, onMeasure, frozen, right
           </span>
         )
       })}
+      {evolving && (
+        <span className={`dn-denizen__evolving${evolving.frame.white ? ' dn-denizen__evolving--white' : ''}`} style={{ scale: String(evolving.frame.size) }}>
+          <span className={`dn-denizen__look${(away ? !right : right) ? ' dn-denizen__look--mirrored' : ''}`}>
+            <PokemonSprite
+              species={evolving.frame.shows === 'old' ? evolving.from : member.species}
+              name={member.name}
+              female={member.female}
+              back={away}
+              scale={spritePixel / unit}
+              frozen
+              decorative
+            />
+          </span>
+        </span>
+      )}
     </span>
   )
 }
@@ -157,6 +180,12 @@ interface WandererProps {
   still: boolean
   /** How many times the den has startled those on the plain: each new one stops it and turns it to the den for a moment (decision 337). */
   startled: number
+  /** An evolution is played on the den (decision 375), by its number: it stops where it is for as long as that lasts. */
+  show?: number | undefined
+  /** It is the one evolving: the form it had. */
+  evolvesFrom?: Evolution['from'] | undefined
+  /** The one evolving is in the air over the den: it looks at it, a "!" over it. */
+  marked?: boolean
 }
 
 /**
@@ -170,9 +199,25 @@ interface WandererProps {
  * the outer box, its rows on the inner one. When nothing moves it stands in
  * its place. Startled by the den once it is on the plain, it stops where it
  * is drawn, turns to face the den, a "!" over it, then roams again.
+ *
+ * While an evolution is played (decision 375) it stops where it is drawn and
+ * faces the den until it is over. The one evolving is then moved by the
+ * evolution itself (`evolution-fx.ts`), a frame at a time: into the den, up
+ * into the air over it, and back to where it stood.
  */
-function Wanderer({ member, arrival, place, count, visible, pixel, still, startled }: WandererProps) {
+function Wanderer({ member, arrival, place, count, visible, pixel, still, startled, show, evolvesFrom, marked = false }: WandererProps) {
   const { unit, ratio } = useScreenMetrics()
+  // The one evolving, a frame at a time: as the evolution's first moment has it until its clock has ticked, and nothing once it is
+  // over. Its clock starts with the scene's own, at the same draw.
+  const evolves = evolvesFrom !== undefined
+  const [ticked, setTicked] = useState<{ show: number; frame: ShowFrame | undefined }>()
+  useEffect(() => {
+    if (show === undefined || !evolves || still) return
+    const began = performance.now()
+    const frames = window.setInterval(() => setTicked({ show, frame: showAt(performance.now() - began) }), EVOLUTION.frame)
+    return () => window.clearInterval(frames)
+  }, [show, evolves, still])
+  const frame = show !== undefined && evolves && !still ? (ticked?.show === show ? ticked.frame : showAt(0)) : undefined
   const [here, gone] = usePresence()
   const [measure, setMeasure] = useState<Measure>()
   const [pose, setPose] = useState<Pose>()
@@ -205,6 +250,9 @@ function Wanderer({ member, arrival, place, count, visible, pixel, still, startl
   const wake = useRef<(() => void) | undefined>(undefined)
   /** Stops it where it is drawn and turns it to the den for a moment. */
   const startle = useRef<(() => void) | undefined>(undefined)
+  /** Stops it where it is drawn, turned to the den, until it is let go: `whereverItIs`, even still out of sight on its way in. */
+  const hold = useRef<((whereverItIs: boolean) => void) | undefined>(undefined)
+  const letGo = useRef<(() => void) | undefined>(undefined)
   // Its two boxes, the columns' and the rows': where it is drawn in the middle of a walk is read from them.
   const columnsBox = useRef<HTMLDivElement>(null)
   const rowsBox = useRef<HTMLDivElement>(null)
@@ -264,9 +312,12 @@ function Wanderer({ member, arrival, place, count, visible, pixel, still, startl
         roam()
       }
     }
-    startle.current = () => {
+    /** Held where it is for an evolution: nothing else stops or moves it until it is let go. */
+    let held = false
+    /** Stops it where it is drawn, facing the den, whatever it was doing. It says whether it did. */
+    const stop = (whereverItIs: boolean, mark: boolean): boolean => {
       const { here: out, ground: where, pixel: scale } = latest.current
-      if (!out || !at || !where) return
+      if (!out || !at || !where) return false
       // Where it is drawn now, on its way between two spots or resting on one: each box's move is read where it has got to.
       const columns = columnsBox.current
       const rows = rowsBox.current
@@ -274,16 +325,30 @@ function Wanderer({ member, arrival, place, count, visible, pixel, still, startl
       // Still out of sight on its way in, it comes in all the same; once on the plain it stops, wherever it was going.
       const { pass } = where
       const onPlain = drawn.x >= pass.left && drawn.x <= pass.right && drawn.y >= pass.top && drawn.y <= pass.bottom
-      if (!entered && !onPlain) return
+      if (!whereverItIs && !entered && !onPlain) return false
       timers.forEach((timer) => window.clearTimeout(timer))
       timers.clear()
       wake.current = undefined
       at = drawn
-      setPose({ at: drawn, leg: undefined, ...facingDen(drawn), walking: false, startled: true })
+      setPose({ at: drawn, leg: undefined, ...facingDen(drawn), walking: false, startled: mark })
+      return true
+    }
+    startle.current = () => {
+      if (held || !stop(false, true)) return
       later(() => {
         setPose((before) => before && { ...before, startled: false })
         roam()
       }, WANDER.startle)
+    }
+    hold.current = (whereverItIs) => {
+      if (!held) held = stop(whereverItIs, false)
+    }
+    letGo.current = () => {
+      if (!held) return
+      held = false
+      // It turns to face whoever looks, and roams again from where it stands.
+      setPose((before) => before && { ...before, away: false })
+      roam()
     }
     if (at) roam()
     else {
@@ -302,8 +367,17 @@ function Wanderer({ member, arrival, place, count, visible, pixel, still, startl
       timers.forEach((timer) => window.clearTimeout(timer))
       wake.current = undefined
       startle.current = undefined
+      hold.current = undefined
+      letGo.current = undefined
     }
   }, [still, ready])
+
+  // An evolution is played (decision 375): it stops where it is for as long as that lasts, the one evolving wherever it is.
+  useEffect(() => {
+    if (show === undefined || still || !ready) return
+    hold.current?.(evolves)
+    return () => letGo.current?.()
+  }, [show, still, ready, evolves])
 
   // The den has startled those on the plain once more. Nothing moves: it stands as it stood.
   const seen = useRef(startled)
@@ -322,20 +396,26 @@ function Wanderer({ member, arrival, place, count, visible, pixel, still, startl
     else wake.current?.()
   }, [here, gone, still, placed])
 
-  const leg = pose?.leg
+  // The one evolving is where its evolution has it: on its way between where it stood and the den's pit, as high over the ground
+  // as its jump or its stay in the air has it, put there a frame at a time. It looks at the den as it jumps in, at whoever looks
+  // while it is on the den or over it, and where it goes as it jumps back.
+  const leg = frame ? undefined : pose?.leg
   const moves = leg !== undefined && leg.seconds > 0
-  const columns: CSSProperties = pose
+  const stood = pose?.at
+  const at = stood && frame ? towardsPit(stood, frame.along) : stood
+  const lift = frame?.lift ?? 0
+  const looks = !stood || !frame ? pose : frame.phase === 'stun' || frame.phase === 'leapIn' ? facingDen(stood) : frame.phase === 'leapOut' ? leavingDen(stood) : { right: pose.right, away: false }
+  // Among the layers by the row its feet stand on, or would if it were on the ground.
+  const columns: CSSProperties = at
     ? {
-        zIndex: pose.at.y,
-        transform: `translateX(${pose.at.x * pixel}px)`,
+        zIndex: at.y,
+        transform: `translateX(${at.x * pixel}px)`,
         transition: moves ? `transform ${leg.seconds}s steps(${Math.max(1, leg.columns)}), z-index ${leg.seconds}s steps(${Math.max(1, leg.rows)})` : 'none',
       }
     : { visibility: 'hidden' }
-  const rows: CSSProperties = pose
-    ? { transform: `translateY(${pose.at.y * pixel}px)`, transition: moves ? `transform ${leg.seconds}s steps(${Math.max(1, leg.rows)})` : 'none' }
-    : {}
+  const rows: CSSProperties = at ? { transform: `translateY(${(at.y - lift) * pixel}px)`, transition: moves ? `transform ${leg.seconds}s steps(${Math.max(1, leg.rows)})` : 'none' } : {}
   return (
-    <div ref={columnsBox} className="dn-wanderer" style={columns}>
+    <div ref={columnsBox} className={`dn-wanderer${frame ? ' dn-wanderer--evolving' : ''}`} style={columns}>
       <div ref={rowsBox} className="dn-wanderer__rows" style={rows}>
         <Denizen
           member={member}
@@ -343,10 +423,11 @@ function Wanderer({ member, arrival, place, count, visible, pixel, still, startl
           measure={measure}
           onMeasure={measured}
           frozen={still}
-          right={pose?.right ?? false}
-          away={pose?.away ?? false}
-          hops={pose?.walking ?? false}
-          startled={pose?.startled ?? false}
+          right={looks?.right ?? false}
+          away={looks?.away ?? false}
+          hops={!frame && (pose?.walking ?? false)}
+          startled={(pose?.startled ?? false) || (marked && show !== undefined && !evolves && !still)}
+          evolving={evolvesFrom && frame?.figure ? { from: evolvesFrom, frame: frame.figure } : undefined}
         />
       </div>
     </div>
@@ -366,6 +447,12 @@ export interface WanderersProps {
   still: boolean
   /** How many times the den has startled them: each new one stops them, turned to it, for a moment (decision 337). */
   startled?: number
+  /** How many walk at once: five unless said (decision 227). */
+  stage?: number | undefined
+  /** One of them evolves, and its evolution is being played (decision 375): the others stop and look. */
+  show?: Evolution | undefined
+  /** The one evolving is in the air over the den: a "!" is over the others. */
+  marked?: boolean
 }
 
 /**
@@ -375,15 +462,15 @@ export interface WanderersProps {
  * among its layers by the row its feet stand on. One that is no longer in the
  * cast walks out before it is taken away.
  */
-export function Wanderers({ cast, visible, pixel, still, startled = 0 }: WanderersProps) {
+export function Wanderers({ cast, visible, pixel, still, startled = 0, stage = WANDER.stage, show, marked = false }: WanderersProps) {
   const [turn, setTurn] = useState(0)
-  const waiting = cast.length > WANDER.stage
+  const waiting = cast.length > stage
   useEffect(() => {
     if (still || !waiting) return
     const timer = window.setInterval(() => setTurn((before) => before + 1), WANDER.turn)
     return () => window.clearInterval(timer)
   }, [still, waiting])
-  const out = onStage(cast.length, turn).flatMap((index) => cast[index] ?? [])
+  const out = onStage(cast.length, turn, stage).flatMap((index) => cast[index] ?? [])
 
   // How each came in is settled when it joins those out, and kept for as long as it is out.
   const names = out.map((member) => member.id)
@@ -406,6 +493,9 @@ export function Wanderers({ cast, visible, pixel, still, startled = 0 }: Wandere
           pixel={pixel}
           still={still}
           startled={startled}
+          show={show?.serial}
+          evolvesFrom={show?.id === member.id ? show.from : undefined}
+          marked={marked}
         />
       ))}
     </AnimatePresence>

@@ -1,5 +1,7 @@
 /** What the browser tests of a session share: a game master hosting on one phone, a player with a character on another. */
 import { type Page, devices, expect } from '@playwright/test'
+import { settled } from './accessible.ts'
+import { strip } from './characters.ts'
 import { createPikachu, setCampaign } from './creating.ts'
 import { openHome } from './home.ts'
 
@@ -32,7 +34,62 @@ export async function ask(player: Page, code: string, name = 'Volt'): Promise<vo
   await player.getByRole('button', { name: 'JOIN', exact: true }).click()
   await player.getByRole('textbox', { name: 'Join code' }).fill(code)
   await player.getByRole('button', { name: 'JOIN', exact: true }).click()
-  // Only the characters made for the campaign being played are offered.
-  await expect(player.getByText('Choose a character of Dawn Patrol')).toBeVisible()
-  await player.getByRole('button', { name: new RegExp(`^${name}`) }).click()
+  // Only the characters made for the campaign being played are offered (decision 359).
+  await expect(player.getByRole('heading', { name: 'Choose a character of Dawn Patrol' })).toBeVisible()
+  await choose(player, name)
+}
+
+/** In the waiting room: shows the character of that name, picked in the strip, and asks to come in with it. */
+export async function choose(player: Page, name = 'Volt'): Promise<void> {
+  const pick = strip(player).getByRole('button', { name, exact: true })
+  await pick.click()
+  await expect(pick).toHaveAttribute('aria-pressed', 'true')
+  await player.getByRole('button', { name: 'CHOOSE', exact: true }).click()
+}
+
+/** The player's request is in front of the game master: the popup that waits is over the choice. */
+export async function waiting(player: Page): Promise<void> {
+  await expect(player.getByRole('dialog')).toContainText('WAITING FOR APPROVAL')
+}
+
+/** How long a page that reloads is given to be back in its session: the app starts again, then reaches the session again. */
+export const AFTER_RELOAD = 20_000
+
+/** The player is in the session: its hub is there. After a reload, give it `AFTER_RELOAD`. */
+export async function inSession(player: Page, timeout?: number): Promise<void> {
+  await expect(player.getByRole('heading', { name: 'In the session of Dawn Patrol' })).toBeVisible(timeout === undefined ? undefined : { timeout })
+  await expect(player.getByRole('group', { name: 'What you can do' })).toBeVisible()
+}
+
+/** Opens one of the hub's options by its word: picked in the strip, then pressed where it is shown. */
+export async function openOption(player: Page, word: string): Promise<void> {
+  const pick = player.getByRole('list', { name: 'All the options' }).getByRole('button', { name: word, exact: true })
+  await pick.click()
+  await expect(pick).toHaveAttribute('aria-pressed', 'true')
+  await player.getByRole('group', { name: 'What you can do' }).getByRole('button', { name: new RegExp(`^${word}`) }).click()
+}
+
+/** Shows one of the hub's options, picked in the strip, without opening it: what it would open now is said under it. */
+export async function showOption(player: Page, word: string): Promise<void> {
+  const pick = player.getByRole('list', { name: 'All the options' }).getByRole('button', { name: word, exact: true })
+  await pick.click()
+  await expect(pick).toHaveAttribute('aria-pressed', 'true')
+}
+
+/** Opens what an event of the hub says (decision 361), and expects it to say `sentence`; then OK. */
+export async function readEvent(player: Page, word: string, sentence: string): Promise<void> {
+  await player.getByRole('button', { name: word, exact: true }).click()
+  await expect(player.getByRole('dialog')).toContainText(sentence)
+  await player.getByRole('dialog').getByRole('button', { name: 'OK', exact: true }).click()
+  await expect(player.getByRole('button', { name: word, exact: true })).toBeHidden()
+}
+
+/** In a Bag of the Pokédex: brings an item to the middle of its wheel by a press on its row, once the screen is at rest. */
+export async function lookAtItem(player: Page, name: string): Promise<void> {
+  const bag = player.getByRole('listbox', { name: 'What it holds and what its Bag carries' })
+  const row = bag.getByRole('option', { name: new RegExp(`^${name}`) })
+  await settled(player)
+  // The rows are under the clear surface that scrolls: the press lands on that surface, which works out the row under it.
+  await row.click({ force: true })
+  await expect(row).toHaveAttribute('aria-selected', 'true')
 }

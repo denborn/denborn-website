@@ -179,6 +179,35 @@
   translate: 101% 0;
 }
 
+/* The slabs of a fight that takes the top screen (decision 362): eleven black shapes, each cut by the component to all of the
+   screen past its cut, unseen until its moment. They lie one over the other, all the backdrop's black, so that no line of the
+   screen shows between two; the last is the whole screen, and is what the bottom screen goes black by, and what both screens
+   come back from black by. */
+.dn-dual__trap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.dn-dual__slab {
+  position: absolute;
+  inset: 0;
+  background: var(--dn-backdrop);
+  opacity: 0;
+}
+
+/* The flood of a session being reached (decision 374): the whole screen in the burst's red, unseen until the screen goes to it,
+   or comes back from it. */
+.dn-dual__flood {
+  position: absolute;
+  inset: 0;
+  background: var(--dn-reach-flood);
+  opacity: 0;
+  pointer-events: none;
+}
+
 /*
  * The Pokédex, shut, over a screen (decision 287): out of sight under the screen until one changes to the Pokédex's
  * backdrop or from it. It is two shutters side by side, red as the Pokédex is, which part to open it. On the bottom
@@ -400,10 +429,20 @@
   }
 }
 
+/* A session's hub is on the Pokédex's grid, standing still (decision 360): the owner had it not move there. */
+.dn-screen--grid-stands::before {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dn-screen--dex::before {
     animation: none;
   }
+}
+
+/* While a session is reached (decision 374): the bottom screen is the burst's red and nothing else, until what was asked for is there. */
+.dn-screen--flood .dn-screen__stage {
+  background-color: var(--dn-reach-flood);
 }
 
 /* Inside the den (decision 244): black under the cave that `DenInside` draws, for the moment before it is there. */
@@ -2660,8 +2699,43 @@
   -webkit-mask-size: 100% 100%;
 }
 
-.is-dark .dn-title-scene__night {
+/* The dark of an evolution (decision 375): a deeper veil over the plain and over each layer of stones, as the night's are laid,
+   whatever the hour. It comes and goes in four steps, as a game changes a palette. */
+.dn-title-scene__eclipse {
+  inset: 0;
+  background: var(--dn-title-eclipse);
+  opacity: 0;
+  transition: opacity var(--dn-transfer-turn) steps(4);
+}
+
+.dn-title-scene__eclipse.dn-title-scene__night--masked {
+  inset: auto;
+}
+
+.is-eclipsed .dn-title-scene__eclipse {
   opacity: 1;
+}
+
+.is-dark .dn-title-scene__night {
+  opacity: var(--dn-title-veil-strength, 1);
+}
+
+/* The light of the hour (decision 358), where a page says the sky: the night is the storm's own veil, more or less of it; dawn
+   and dusk are the veils a fight's background takes at those hours (decision 275), which darken and tint as theirs do. By day
+   there is none. Those who walk on the plain are dimmed by the night alone, as a fight's Pokémon are under no veil. */
+.dn-title-scene--dawn .dn-title-scene__night {
+  background: var(--dn-sky-dawn);
+  mix-blend-mode: multiply;
+}
+
+.dn-title-scene--dusk .dn-title-scene__night {
+  background: var(--dn-sky-dusk);
+  mix-blend-mode: multiply;
+}
+
+.dn-title-scene--dawn.is-dark .dn-wanderer .dn-denizen__sprite,
+.dn-title-scene--dusk.is-dark .dn-wanderer .dn-denizen__sprite {
+  filter: none;
 }
 
 /* The light rises out of the pit: the whole of it, its fade in squares leading, climbs from behind the rocks in front, one row of
@@ -2708,11 +2782,57 @@
   opacity: 1;
 }
 
+/* For an evolution the den's light goes out (decision 375): it sinks back into the pit a row at a time, in the time those on the
+   plain take to stop, and what it lit goes dark with it in four steps. When the evolution is over it rises again as in the intro. */
+.is-hushed .dn-title-scene__light {
+  transform: translateY(var(--dn-title-rise-run));
+  transition-duration: var(--dn-title-hush), var(--dn-transfer-turn);
+}
+
+.is-hushed .dn-title-scene__glow {
+  opacity: 0;
+  transition: opacity var(--dn-title-hush) steps(4);
+}
+
 /* On the import screen the den's light is blue (decision 334): the light, and the colour it gives the rocks and the ground, turn
    in four steps of colour, as a game changes a palette, and back the same way. */
 .is-transfer .dn-title-scene__light,
 .is-transfer .dn-title-scene__glow {
   filter: var(--dn-transfer-tint);
+}
+
+/* While a session is joined the den's light is red (decision 357): it turns as it turns blue, in four steps of colour. */
+.is-call .dn-title-scene__light,
+.is-call .dn-title-scene__glow {
+  filter: var(--dn-call-tint);
+}
+
+/* The halos round the den while a session is joined (decision 357), and the burst that covers the scene while the session is
+   reached (decision 358): each drawn by its component on a sheet of the scene's own pixels. The halos lie on the ground, under
+   the rain, the rocks and everyone; the burst is over everything the scene holds. */
+.dn-title-scene__halo,
+.dn-title-scene__burst {
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.dn-title-scene__halo {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.dn-title-scene__burst {
+  z-index: calc(var(--dn-title-over) + 1);
+}
+
+/* Under the burst (decision 358), what the page changes is changed at once: the night, the rain and the light's colour are as
+   they will be before the burst recedes, with nothing seen turning. */
+.dn-title-scene--covered .dn-title-scene__night,
+.dn-title-scene--covered .dn-title-scene__rain,
+.dn-title-scene--covered .dn-title-scene__light,
+.dn-title-scene--covered .dn-title-scene__glow {
+  transition: none;
 }
 
 /* A bolt shows at full strength, then goes; the flash over the whole scene, the title included, lights it red. */
@@ -2868,6 +2988,20 @@
   transform: scaleX(-1);
 }
 
+/* Evolving (decision 366): in the place of its sprite, on the same feet, one of its two forms, grown from its feet up; as a white
+   shape while it changes, as the games draw an evolution. Each size is held: the component gives it in steps. */
+.dn-denizen__evolving {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+}
+
+.dn-denizen__evolving--white {
+  filter: brightness(0) invert(1);
+}
+
 /* It hops as it walks, as a Pokémon's icon does in the games' menus: up two pixels of the scene and down again, each pixel held. */
 .dn-denizen--hops .dn-denizen__sprite {
   animation: dn-denizen-hop var(--dn-title-hop) steps(1) infinite;
@@ -2898,6 +3032,15 @@
 /* The night dims it as it dims the rocks (decision 229); its name stays bright. */
 .is-dark .dn-wanderer .dn-denizen__sprite {
   filter: var(--dn-title-night-sprite);
+}
+
+/* So does the dark of an evolution (decision 375), at any hour, but for the one evolving, which stays bright over the den. */
+.dn-title-scene.is-eclipsed .dn-wanderer:not(.dn-wanderer--evolving) .dn-denizen__sprite {
+  filter: var(--dn-title-night-sprite);
+}
+
+.dn-title-scene.is-dark .dn-wanderer--evolving .dn-denizen__sprite {
+  filter: none;
 }
 
 /* A dead character in the den's light (decision 228): a ghost. A box with no size at its feet, under the light's foot where the
@@ -3480,15 +3623,16 @@
  * The carousel's arrows (decision 243): the games' white arrow drawn in pixels, a staircase on each slanted edge, its lower half in
  * the selection colour, inside a line of ink; now and then it nudges the way it points. The strip's "more" arrows are the same,
  * smaller. Each shape is cut from pixel rows: 9 by 17 for the ink and 7 by 13 for the face; 7 by 13 and 5 by 9 for the small one.
+ * The shapes are every screen's: a session's hub has the same arrows round its options and at the ends of its strip (decision 360).
  */
-.dn-carousel {
+.dn-root {
   --dn-pixel-arrow-9: polygon(0 0, 11.11% 0%, 11.11% 5.882%, 22.22% 5.882%, 22.22% 11.76%, 33.33% 11.76%, 33.33% 17.65%, 44.44% 17.65%, 44.44% 23.53%, 55.56% 23.53%, 55.56% 29.41%, 66.67% 29.41%, 66.67% 35.29%, 77.78% 35.29%, 77.78% 41.18%, 88.89% 41.18%, 88.89% 47.06%, 100% 47.06%, 100% 52.94%, 88.89% 52.94%, 88.89% 58.82%, 77.78% 58.82%, 77.78% 64.71%, 66.67% 64.71%, 66.67% 70.59%, 55.56% 70.59%, 55.56% 76.47%, 44.44% 76.47%, 44.44% 82.35%, 33.33% 82.35%, 33.33% 88.24%, 22.22% 88.24%, 22.22% 94.12%, 11.11% 94.12%, 11.11% 100%, 0 100%);
   --dn-pixel-arrow-7: polygon(0 0, 14.29% 0%, 14.29% 7.692%, 28.57% 7.692%, 28.57% 15.38%, 42.86% 15.38%, 42.86% 23.08%, 57.14% 23.08%, 57.14% 30.77%, 71.43% 30.77%, 71.43% 38.46%, 85.71% 38.46%, 85.71% 46.15%, 100% 46.15%, 100% 53.85%, 85.71% 53.85%, 85.71% 61.54%, 71.43% 61.54%, 71.43% 69.23%, 57.14% 69.23%, 57.14% 76.92%, 42.86% 76.92%, 42.86% 84.62%, 28.57% 84.62%, 28.57% 92.31%, 14.29% 92.31%, 14.29% 100%, 0 100%);
   --dn-pixel-arrow-5: polygon(0 0, 20% 0%, 20% 11.11%, 40% 11.11%, 40% 22.22%, 60% 22.22%, 60% 33.33%, 80% 33.33%, 80% 44.44%, 100% 44.44%, 100% 55.56%, 80% 55.56%, 80% 66.67%, 60% 66.67%, 60% 77.78%, 40% 77.78%, 40% 88.89%, 20% 88.89%, 20% 100%, 0 100%);
 }
 
-.dn-showcase > .dn-arrow::before,
-.dn-showcase > .dn-arrow::after,
+:is(.dn-showcase, .dn-options) > .dn-arrow::before,
+:is(.dn-showcase, .dn-options) > .dn-arrow::after,
 .dn-strip-frame__more::before,
 .dn-strip-frame__more::after {
   content: '';
@@ -3498,7 +3642,7 @@
   animation: dn-arrow-nudge var(--dn-nudge) steps(1) infinite;
 }
 
-.dn-showcase > .dn-arrow::before {
+:is(.dn-showcase, .dn-options) > .dn-arrow::before {
   width: calc(9 * var(--dn-u));
   height: calc(17 * var(--dn-u));
   margin: calc(-8.5 * var(--dn-u)) 0 0 calc(-4.5 * var(--dn-u));
@@ -3506,7 +3650,7 @@
   background: var(--dn-ink);
 }
 
-.dn-showcase > .dn-arrow::after {
+:is(.dn-showcase, .dn-options) > .dn-arrow::after {
   width: calc(7 * var(--dn-u));
   height: calc(13 * var(--dn-u));
   margin: calc(-6.5 * var(--dn-u)) 0 0 calc(-3.5 * var(--dn-u));
@@ -3536,8 +3680,8 @@
   --dn-arrow-way: -1;
 }
 
-.dn-showcase > .dn-arrow--previous::before,
-.dn-showcase > .dn-arrow--previous::after,
+:is(.dn-showcase, .dn-options) > .dn-arrow--previous::before,
+:is(.dn-showcase, .dn-options) > .dn-arrow--previous::after,
 .dn-strip-frame__more--before::before,
 .dn-strip-frame__more--before::after {
   scale: -1 1;
@@ -3545,6 +3689,8 @@
 
 .dn-showcase--still > .dn-arrow::before,
 .dn-showcase--still > .dn-arrow::after,
+.dn-options--still > .dn-arrow::before,
+.dn-options--still > .dn-arrow::after,
 .dn-strip-frame--still .dn-strip-frame__more::before,
 .dn-strip-frame--still .dn-strip-frame__more::after {
   animation: none;
@@ -3611,12 +3757,32 @@
   box-shadow: none;
 }
 
-.dn-strip__item[aria-pressed='true'] > .dn-icon {
+.dn-strip__item[aria-pressed='true'] > .dn-icon,
+.dn-strip__item[aria-pressed='true'] > .dn-strip__picture {
   animation: dn-strip-hop var(--dn-strip-hop) steps(1) infinite;
 }
 
-.dn-strip-frame--still .dn-strip__item > .dn-icon {
+.dn-strip-frame--still .dn-strip__item > .dn-icon,
+.dn-strip-frame--still .dn-strip__item > .dn-strip__picture {
   animation: none;
+}
+
+/* One set apart from the others, in red: the way out of a session's hub (decision 372). Shown, it keeps the frame of the one shown. */
+.dn-strip__item--red {
+  background: var(--dn-menu-red);
+  border-color: var(--dn-menu-red-line);
+}
+
+.dn-strip__item--red[aria-pressed='true'] {
+  background: var(--dn-menu-red-light);
+  border-color: var(--dn-select);
+}
+
+/* A picture that is no Pokémon's icon (an option of a session's hub, decision 360): in the middle of its box. */
+.dn-strip__picture {
+  display: grid;
+  place-items: center;
+  align-self: center;
 }
 
 @keyframes dn-strip-hop {
@@ -3864,6 +4030,116 @@
   background: var(--dn-option-secondary);
   border: calc(1 * var(--dn-u)) solid var(--dn-option-secondary-line);
   border-radius: calc(6 * var(--dn-u));
+}
+
+/* --- A popup over a screen (Denborn's own, after the games' question boxes; decisions 359, 363 and 366) ---------------- */
+/* It takes the whole screen: a shade over what was there, and a box in the middle. It is put after what it covers. */
+.dn-popup {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: calc(12 * var(--dn-u));
+}
+
+/* The shade: the backdrop's black, two thirds of it, so that what was there still shows, darker. */
+.dn-popup__shade {
+  position: absolute;
+  inset: 0;
+  background: var(--dn-popup-shade);
+}
+
+/* The box: a dark panel in a white rim inside a line of ink, with a hard shadow, as the kit's panels have. */
+.dn-popup__box {
+  position: relative;
+  display: grid;
+  gap: calc(6 * var(--dn-u));
+  justify-items: center;
+  width: auto;
+  max-width: 100%;
+  min-width: calc(140 * var(--dn-u));
+  margin: 0;
+  padding: calc(10 * var(--dn-u)) calc(10 * var(--dn-u)) calc(8 * var(--dn-u));
+  color: var(--dn-text);
+  text-align: center;
+  border: calc(2 * var(--dn-u)) solid var(--dn-text);
+  outline: calc(1 * var(--dn-u)) solid var(--dn-ink);
+  box-shadow: calc(3 * var(--dn-u)) calc(3 * var(--dn-u)) 0 var(--dn-ink);
+  background-color: var(--dn-panel);
+  background-image: conic-gradient(var(--dn-panel-2) 25%, var(--dn-panel) 0 50%, var(--dn-panel-2) 0 75%, var(--dn-panel) 0);
+  background-size: calc(2 * var(--dn-u)) calc(2 * var(--dn-u));
+  background-size: round(up, calc(2 * var(--dn-u)), 2px) round(up, calc(2 * var(--dn-u)), 2px);
+}
+
+/* Given the focus as a whole, when it came unasked: its ring is its own rim, already white. */
+.dn-root .dn-popup__box:focus-visible {
+  outline: calc(1 * var(--dn-u)) solid var(--dn-ink);
+  box-shadow: calc(3 * var(--dn-u)) calc(3 * var(--dn-u)) 0 var(--dn-ink);
+}
+
+.dn-popup__title {
+  margin: 0;
+  font-size: calc(12 * var(--dn-t));
+  line-height: calc(15 * var(--dn-u));
+  text-transform: uppercase;
+}
+
+.dn-popup__text {
+  font-size: calc(9 * var(--dn-t));
+  line-height: calc(12 * var(--dn-u));
+  color: var(--dn-text);
+}
+
+.dn-popup__text > p {
+  margin: 0;
+}
+
+.dn-popup__keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(6 * var(--dn-u));
+  margin-top: calc(2 * var(--dn-u));
+}
+
+/* Three dots after a word that waits: none, one, two, three, and again, each shown at once. They keep their room. */
+.dn-waiting-dots > span {
+  opacity: 0;
+  animation: var(--dn-waiting) steps(1) infinite both;
+}
+
+.dn-waiting-dots > span:nth-child(1) {
+  animation-name: dn-waiting-dot-1;
+}
+
+.dn-waiting-dots > span:nth-child(2) {
+  animation-name: dn-waiting-dot-2;
+}
+
+.dn-waiting-dots > span:nth-child(3) {
+  animation-name: dn-waiting-dot-3;
+}
+
+@keyframes dn-waiting-dot-1 {
+  25%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes dn-waiting-dot-2 {
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes dn-waiting-dot-3 {
+  75%,
+  100% {
+    opacity: 1;
+  }
 }
 
 /* --- Motion preferences ---------------------------------------------------------- */
@@ -4261,15 +4537,25 @@ button.dn-roster__row:active:not(:disabled) {
   pointer-events: none;
 }
 
-.dn-topstrip__clock {
-  margin-right: auto;
+/* The time, and the Pokédollars beside it where there are some, keep to the left; the ping and the battery to the right. */
+.dn-topstrip__ping {
+  margin-left: auto;
 }
 
+.dn-topstrip__money,
 .dn-topstrip__ping,
 .dn-topstrip__battery {
   display: inline-flex;
   align-items: center;
   gap: calc(2 * var(--dn-u));
+}
+
+/* The Pokédollar's sign (decision 371): a P with two bars across its stem, five DS pixels by nine, in the text's own colour. */
+.dn-pokedollar {
+  flex: none;
+  width: calc(5 * var(--dn-u));
+  height: calc(9 * var(--dn-u));
+  fill: currentColor;
 }
 
 /*

@@ -32,6 +32,12 @@ export interface RecapScreenProps {
   messages: Messages
   /** The screen has just come: the Pokémon comes up onto its plate once the Pokédex has opened, as it does when chosen. */
   arrive?: boolean
+  /**
+   * Whose it is, where the screen goes from one character to another (a
+   * session's party, decision 367): another one's HP is put there, not drained
+   * or filled from the last one's.
+   */
+  who?: string | undefined
 }
 
 /** How long the Pokémon of a screen that has just come waits before it comes up: the Pokédex's shutters part first. */
@@ -43,7 +49,7 @@ const ARRIVAL_DELAY = DURATION.quick * 2
  * is chosen comes with a move of its own, since the screen itself stays from
  * step to step and is given none by the frame.
  */
-export function RecapScreen({ pack, recap, language, messages, arrive = false }: RecapScreenProps) {
+export function RecapScreen({ pack, recap, language, messages, arrive = false, who }: RecapScreenProps) {
   const text = messages.creation
   const still = usePrefersReducedMotion()
   const unknown = text.dex.unknown
@@ -97,7 +103,7 @@ export function RecapScreen({ pack, recap, language, messages, arrive = false }:
             {/* A character made: its HP and condition on a band along the plate's foot, the Pokémon standing on it. */}
             {vitals && (
               <span className="dn-recap__vitals">
-                <VitalsLine vitals={vitals} messages={messages} />
+                <VitalsLine key={who} vitals={vitals} messages={messages} />
               </span>
             )}
           </div>

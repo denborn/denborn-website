@@ -36,15 +36,13 @@ import {
   TileButton,
   TopStrip,
   TypeLabel,
-  pingLevel,
   spriteScale,
-  useBattery,
-  useClock,
 } from '../../ui'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
 import { TEXT_PACE, useTextSpeed } from '../options/text-speed'
 import { FighterSheet, statusOf } from './FighterSheet'
 import { ToolsView } from './ToolsView'
+import { useDeviceStrip } from './device-strip'
 import { effectsOf, groundOf } from './effects'
 import type { Choice, FightCommand, TableView } from './fight'
 import { type Fighter, clockText, fightersOf, reaches } from './fighters'
@@ -152,8 +150,7 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
   const gm = seat.role === 'gm' ? seat : undefined
   const left = useCountdown(fight.timer)
   const battleText = useBattleText()
-  const clock = useClock(language)
-  const battery = useBattery()
+  const device = useDeviceStrip(latency)
   const reduced = usePrefersReducedMotion()
   /** The text speed the player chose in the options, as in the games (decision 155). */
   const pace = TEXT_PACE[useTextSpeed()]
@@ -406,14 +403,7 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
   }
   const namesOf = (bar: readonly OrderEntry[]): string => bar.map((entry) => `${entry.rank ?? entry.letter} ${entry.name}`).join(', ')
 
-  const level = pingLevel(latency)
-  const strip = (
-    <TopStrip
-      clock={clock}
-      ping={{ level, text: latency === undefined ? battle.strip.noPing : battle.strip.ping(latency), label: latency === undefined || level === 'none' ? battle.strip.pingLabel.none : battle.strip.pingLabel[level](latency) }}
-      battery={battery && { ...battery, text: battle.strip.battery(battery.percent), label: battle.strip.batteryLabel(battery.percent, battery.charging) }}
-    />
-  )
+  const strip = <TopStrip {...device} />
 
   // --- The touch screen -----------------------------------------------------
   const partyLine = fighters.filter((fighter) => fighter.side === 'players')

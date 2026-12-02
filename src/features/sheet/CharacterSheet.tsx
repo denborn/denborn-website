@@ -18,8 +18,8 @@ import { SpeciesTab } from './SpeciesTab'
 import { type SheetView, characterLink } from './shown'
 import './sheet.css'
 
-/** The sheet's tabs, in their order along the bar. */
-export const SHEET_TABS = ['bag', 'profile', 'moves', 'species', 'share'] as const
+/** The sheet's tabs, in their order along the bar: its profile first, which it opens on, and its Bag before the last (decision 369). */
+export const SHEET_TABS = ['profile', 'moves', 'species', 'bag', 'share'] as const
 export type SheetTab = (typeof SHEET_TABS)[number]
 
 export interface CharacterSheetProps {
@@ -33,31 +33,37 @@ export interface CharacterSheetProps {
   notice?: string | undefined
   /** Leaves the sheet, to the screen it was opened from. */
   onBack: () => void
-  onSaveFile: () => void
-  onPrint: () => void
-  /** Asks to remove it from this device: the answer is confirmed on a screen of its own. */
-  onRemove: () => void
-  /** Opens the screen where the points its levels brought are placed. */
-  onPlacePoints: () => void
-  /** The tab it opens on: the Bag unless said. */
+  /** The ways to take it elsewhere: left out, with the Share tab, for a sheet that is not the reader's own (decision 367). */
+  onSaveFile?: (() => void) | undefined
+  onPrint?: (() => void) | undefined
+  /** Asks to remove it from this device: the answer is confirmed on a screen of its own. Left out in a session, where it is being played. */
+  onRemove?: (() => void) | undefined
+  /** Opens the screen where the points its levels brought are placed. Left out for a sheet that is not the reader's own. */
+  onPlacePoints?: (() => void) | undefined
+  /** The tabs it has, in the bar's order: all of them unless said. A teammate's has no Share, and no Bag while it stands (decision 367). */
+  tabs?: readonly SheetTab[]
+  /** The tab it opens on: its profile unless said (decision 365). */
   opening?: SheetTab
 }
 
 /**
  * A character's sheet, in the Pokédex of its creation: the same top screen,
  * filled, with the Pokémon coming up onto its plate as the sheet opens, and
- * its HP and condition on a band at the plate's foot; below, its tabs: the Bag, its profile, its moves,
- * its types and evolution, and the ways to take it elsewhere, whose QR code
- * then takes the top screen. A tab is no step: the arrow at the bar's start
- * leaves the sheet. It shows; it changes nothing.
+ * its HP and condition on a band at the plate's foot; below, its tabs: its profile, its moves,
+ * its types and evolution, the Bag, and the ways to take it elsewhere, whose QR code
+ * then takes the top screen. It opens on its profile, the first of them (decisions 365 and 369). A tab is
+ * no step: the arrow at the bar's start leaves the sheet. It shows; it
+ * changes nothing.
  */
 export function CharacterSheet(props: CharacterSheetProps) {
-  const { pack, character, numbers, origin, notice, onBack, onSaveFile, onPrint, onRemove, onPlacePoints, opening = 'bag' } = props
+  const { pack, character, numbers, origin, notice, onBack, onSaveFile, onPrint, onRemove, onPlacePoints, tabs = SHEET_TABS, opening = 'profile' } = props
   const language = useLanguage()
   const messages = useMessages()
   const text = messages.sheet
   const still = usePrefersReducedMotion()
-  const [tab, setTab] = useState<SheetTab>(opening)
+  const [chosen, setTab] = useState<SheetTab>(opening)
+  // A tab that is no longer there (a Bag that closed as its owner got back on its feet) gives way to the first one that is.
+  const tab = tabs.includes(chosen) ? chosen : (tabs[0] ?? 'profile')
   const own = useId()
   const tabId = (id: SheetTab): string => `${own}-tab-${id}`
   const panel = `${own}-panel`
@@ -66,7 +72,7 @@ export function CharacterSheet(props: CharacterSheetProps) {
   const steps = (
     <StepBar
       label={text.tabsLabel}
-      steps={SHEET_TABS.map((id) => ({ id, name: text.tabs[id], icon: <ItemIconImage icon={itemSheetIcon(SHEET_ICONS[id])} scale={0.75} />, done: false, open: true }))}
+      steps={tabs.map((id) => ({ id, name: text.tabs[id], icon: <ItemIconImage icon={itemSheetIcon(SHEET_ICONS[id])} scale={0.75} />, done: false, open: true }))}
       current={tab}
       onStep={setTab}
       back={{ label: text.leave, onBack }}
@@ -82,7 +88,7 @@ export function CharacterSheet(props: CharacterSheetProps) {
       <p className={`dn-dex-foot__said${notice ? ' dn-dex-foot__said--problem' : ''}`} role={notice ? 'status' : undefined}>
         {said}
       </p>
-      {tab === 'profile' && pointsWait && (
+      {tab === 'profile' && pointsWait && onPlacePoints && (
         <DexKey shape="go" onClick={onPlacePoints}>
           {messages.progress.points.place}
         </DexKey>
@@ -92,7 +98,7 @@ export function CharacterSheet(props: CharacterSheetProps) {
 
   return (
     // The tabs' order gives the way their screens move: to the right goes on, to the left comes back.
-    <DualScreen depth={SHEET_TABS.indexOf(tab)}>
+    <DualScreen depth={tabs.indexOf(tab)}>
       {tab === 'share' ? (
         <Screen key="code" kind="dex" label={character.nickname}>
           <div className="dn-lineup dn-lineup--code">
@@ -111,7 +117,7 @@ export function CharacterSheet(props: CharacterSheetProps) {
           {tab === 'profile' && <ProfileTab {...shown} still={still} />}
           {tab === 'moves' && <MovesTab {...shown} still={still} />}
           {tab === 'species' && <SpeciesTab {...shown} />}
-          {tab === 'share' && <ShareTab text={text} onSaveFile={onSaveFile} onPrint={onPrint} onRemove={onRemove} />}
+          {tab === 'share' && onSaveFile && onPrint && <ShareTab text={text} onSaveFile={onSaveFile} onPrint={onPrint} onRemove={onRemove} />}
         </DexPage>
       </Screen>
     </DualScreen>

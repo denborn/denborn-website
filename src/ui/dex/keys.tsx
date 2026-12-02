@@ -29,6 +29,31 @@ export function DexKey({ shape = 'key', tone, on, large = false, children, ...re
   )
 }
 
+export interface QrKeyProps {
+  /** Its word, from the dictionaries: QR. */
+  children: ReactNode
+  /** What it does, said whole for whoever does not see it: SCAN A QR CODE. */
+  label: string
+  disabled?: boolean | undefined
+  /** Brings the camera. */
+  onClick: () => void
+}
+
+/**
+ * The key that brings the camera to read a QR code: the Pokédex's large grey
+ * key, its upper half a checker as a QR code is (decisions 289 and 354). It
+ * is the one key for that, on every screen that reads a QR code (decision
+ * 373): creation's campaign, the import, a session's code. No screen draws
+ * another.
+ */
+export function QrKey({ children, label, disabled, onClick }: QrKeyProps) {
+  return (
+    <DexKey tone="grey" large aria-label={label} disabled={disabled} onClick={onClick}>
+      {children}
+    </DexKey>
+  )
+}
+
 /** An icon between the games' two brackets. `lit` turns them red: on a row of its own, out of a lit bar. */
 export function DexIcon({ lit = false, children }: { lit?: boolean; children: ReactNode }) {
   return (

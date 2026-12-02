@@ -1,22 +1,24 @@
 import { expect, test } from '@playwright/test'
+import { settled } from './accessible.ts'
 import { openSheetOf } from './characters.ts'
 import { draftEncounter } from './creating.ts'
 import { openTools, said } from './fighting.ts'
 import { openHome } from './home.ts'
-import { ask, newPlayer, table } from './hosting.ts'
+import { AFTER_RELOAD, ask, inSession, lookAtItem, newPlayer, openOption, readEvent, showOption, table } from './hosting.ts'
 
 test('between two fights a character places points, receives what the game master gives, evolves, rests and changes what it holds', async ({ page: gm }) => {
   const { player, code } = await table(gm)
   await ask(player, code)
   await gm.getByRole('group', { name: 'Volt' }).getByRole('button', { name: 'LET IN' }).click()
-  await expect(player.getByText('Volt (you)')).toBeVisible()
-  const yours = player.getByRole('group', { name: 'Your character' })
-  // No rest was started, so the Pokémon Center is not offered.
-  await expect(yours.getByRole('button', { name: /^POKÉMON CENTER/ })).toBeHidden()
+  await inSession(player)
+  const options = player.getByRole('list', { name: 'All the options' })
+  // No rest was started, so no event offers the Pokémon Center (decision 361).
+  await expect(player.getByRole('button', { name: 'POKÉMON CENTER' })).toBeHidden()
 
   // Points: a level-5 character made without placing any has all of them left. Two go to Speed, for good.
-  await expect(yours.getByRole('button', { name: /^PLACE POINTS/ })).toContainText('To place: 15 TV · 4 roleplay')
-  await yours.getByRole('button', { name: /^PLACE POINTS/ }).click()
+  await showOption(player, 'LEVEL UP')
+  await expect(player.getByText('To place: 15 TV · 4 roleplay')).toBeVisible()
+  await openOption(player, 'LEVEL UP')
   // The Pokédex's points screen, the one the sheet opens too (decision 327): a tab for each kind of point left, roleplay first.
   await expect(player.getByRole('heading', { name: 'Volt: points · Roleplay attributes' })).toBeVisible()
   await player.getByRole('tab', { name: 'Training Value' }).click()
@@ -33,7 +35,8 @@ test('between two fights a character places points, receives what the game maste
   // What is placed is now the lowest Speed goes.
   await expect(tv.getByRole('button', { name: 'Lower Speed' })).toBeDisabled()
   await player.getByRole('button', { name: 'Leave without placing' }).click()
-  await expect(yours.getByRole('button', { name: /^PLACE POINTS/ })).toContainText('To place: 13 TV · 4 roleplay')
+  await showOption(player, 'LEVEL UP')
+  await expect(player.getByText('To place: 13 TV · 4 roleplay')).toBeVisible()
 
   // The game master gives EXP, a Thunder Stone and Leftovers by hand; the player is told, and the level follows.
   await gm.getByRole('button', { name: /^Volt/ }).click()
@@ -49,61 +52,66 @@ test('between two fights a character places points, receives what the game maste
   await gm.getByRole('button', { name: 'CONFIRM' }).click()
   await expect(gm.getByText('Volt’s sheet is changed. Its player is told.')).toBeVisible()
   await expect(gm.getByText('Pikachu · Lv. 7 · here')).toBeVisible()
-  await expect(player.getByText('The game master gave Volt: 300 EXP, Thunder Stone ×1, Leftovers ×1. Volt is now level 7!')).toBeVisible()
-  await player.getByRole('button', { name: 'OK', exact: true }).click()
-  await expect(player.getByText('The game master gave Volt')).toBeHidden()
+  await readEvent(player, 'NOTICE', 'The game master gave Volt: 300 EXP, Thunder Stone ×1, Leftovers ×1. Volt is now level 7!')
 
-  // Evolution: the stone is in its Bag now, so Raichu is ready; evolving uses the stone up.
-  await expect(yours.getByRole('button', { name: /^EVOLVE/ })).toContainText('Ready to evolve into Raichu.')
-  await yours.getByRole('button', { name: /^EVOLVE/ }).click()
-  await player.getByRole('button', { name: /^Raichu/ }).click()
-  await expect(player.getByRole('alert')).toHaveText('Evolve Volt into Raichu?')
-  await expect(player.getByText('Used up: Thunder Stone ×1.')).toBeVisible()
-  await player.getByRole('button', { name: 'EVOLVE', exact: true }).click()
-  await expect(player.getByText('Congratulations! Volt evolved into Raichu!')).toBeVisible()
-  await expect(player.getByText('Raichu has no evolution to come.')).toBeVisible()
+  // Evolution: the stone is in its Bag now, so EVOLVE is among the options; it is asked about in a popup, with what it uses up.
+  await showOption(player, 'EVOLVE')
+  await expect(player.getByText('Ready to evolve into Raichu.')).toBeVisible()
+  await openOption(player, 'EVOLVE')
+  const evolving = player.getByRole('dialog')
+  await expect(evolving).toContainText('Evolve Volt into Raichu?')
+  await expect(evolving).toContainText('Used up: Thunder Stone ×1.')
+  await evolving.getByRole('button', { name: 'YES', exact: true }).click()
+  // It is played on the den, then said there (decision 366); nothing is left to evolve into, so the option goes.
+  await expect(player.getByText('Volt has evolved!')).toBeVisible({ timeout: 15_000 })
   await expect(gm.getByText('Raichu · Lv. 7 · here')).toBeVisible()
-  await player.getByRole('button', { name: 'BACK' }).click()
-  await expect(yours.getByRole('button', { name: /^EVOLVE/ })).toBeHidden()
+  await expect(options.getByRole('button', { name: 'EVOLVE', exact: true })).toBeHidden()
 
-  // The Bag: Leftovers can be held, and put away again; a Potion has nobody to heal, so it cannot be used on Volt.
-  await yours.getByRole('button', { name: /^BAG/ }).click()
-  await expect(player.getByRole('button', { name: /^Thunder Stone/ })).toBeHidden()
-  await player.getByRole('button', { name: /^Leftovers/ }).click()
+  // The Bag, in the Pokédex (decision 364): the stone is gone; Leftovers can be held, then put away; a Potion would do nothing for a Pokémon at full HP.
+  await openOption(player, 'BAG')
+  await expect(player.getByRole('heading', { name: 'Volt: Bag' })).toBeVisible()
+  const bag = player.getByRole('listbox', { name: 'What it holds and what its Bag carries' })
+  await expect(bag.getByRole('option', { name: /^Thunder Stone/ })).toHaveCount(0)
+  await lookAtItem(player, 'Leftovers')
   await player.getByRole('button', { name: 'HOLD', exact: true }).click()
   await expect(player.getByText('Volt now holds: Leftovers.')).toBeVisible()
-  await expect(player.getByRole('button', { name: /^Leftovers/ })).toBeHidden()
-  await player.getByRole('button', { name: /^Potion/ }).click()
+  await lookAtItem(player, 'Potion')
   await player.getByRole('button', { name: 'USE', exact: true }).click()
-  await expect(player.getByText('Potion: on whom?')).toBeVisible()
-  await expect(player.getByRole('button', { name: /^Volt \(you\)/ })).toBeDisabled()
-  await player.getByRole('button', { name: 'BACK' }).click()
+  const whom = player.getByRole('dialog')
+  await expect(whom).toContainText('Potion: on whom?')
+  await expect(whom.getByRole('button', { name: /^Volt \(you\)/ })).toBeDisabled()
+  await whom.getByRole('button', { name: 'Close' }).click()
+  // What it holds is the first row of the wheel, its lamp lit.
+  await lookAtItem(player, 'Leftovers')
   await player.getByRole('button', { name: 'PUT AWAY' }).click()
   await expect(player.getByText('Volt now holds nothing.')).toBeVisible()
-  await expect(player.getByRole('button', { name: /^Leftovers/ })).toBeVisible()
-  await player.getByRole('button', { name: 'BACK' }).click()
+  await player.getByRole('button', { name: 'Back to the session' }).click()
+  await inSession(player)
 
   // A rest: the game master starts it, and Volt's player chooses its Ability again, once.
   await gm.getByRole('button', { name: /^Volt/ }).click()
   await gm.getByRole('button', { name: 'REST', exact: true }).click()
   await expect(gm.getByText(/^Volt rested at the Pokémon Center/)).toBeVisible()
   await expect(gm.getByText('Raichu · Lv. 7 · here · resting')).toBeVisible()
-  await yours.getByRole('button', { name: /^POKÉMON CENTER/ }).click()
+  await player.getByRole('button', { name: 'POKÉMON CENTER' }).click()
   await expect(player.getByRole('heading', { name: 'Volt: Pokémon Center' })).toBeVisible()
   await player.getByRole('button', { name: /^Lightning Rod/ }).click()
   await player.getByRole('button', { name: 'CONFIRM' }).click()
   await expect(player.getByText('Its Ability and its moves are set. The rest is over.')).toBeVisible()
   await expect(gm.getByText('Raichu · Lv. 7 · here · resting')).toBeHidden()
   await player.getByRole('button', { name: 'BACK' }).click()
-  await expect(yours.getByRole('button', { name: /^POKÉMON CENTER/ })).toBeHidden()
+  await inSession(player)
+  await expect(player.getByRole('button', { name: 'POKÉMON CENTER' })).toBeHidden()
 
   // Everything asked was the game master's side's to grant, and the device keeps the copy it gave back: a reload shows the same sheet.
   await player.reload()
-  await expect(yours.getByRole('button', { name: /^PLACE POINTS/ })).toBeVisible()
+  await inSession(player, AFTER_RELOAD)
+  await expect(options.getByRole('button', { name: 'LEVEL UP', exact: true })).toBeVisible()
   await openHome(player)
   await player.getByRole('button', { name: /CHARACTERS/ }).click()
   await openSheetOf(player, 'Volt')
-  await expect(player.getByText('Lightning Rod', { exact: true })).toBeVisible()
+  // The sheet opens on its profile (decision 365), which names the Ability as the top screen does.
+  await expect(player.getByRole('tabpanel').getByText('Lightning Rod', { exact: true })).toBeVisible()
   await player.getByRole('tab', { name: 'Matchups and evolution' }).click()
   await expect(player.getByText('Raichu has no evolution to come.')).toBeVisible()
 })
@@ -126,8 +134,23 @@ test('a Pokémon downed in a fight stays down after it, its Bag opens to its tea
   for (const [player, name] of [[volt, 'Volt'], [bolt, 'Bolt']] as const) {
     await ask(player, code, name)
     await gm.getByRole('group', { name }).getByRole('button', { name: 'LET IN' }).click()
-    await expect(player.getByText(`${name} (you)`)).toBeVisible()
+    await inSession(player)
   }
+
+  // The party (decision 370): back from a teammate's sheet, its wheel is on the one it was left on, not on the reader's own.
+  await openOption(volt, 'PARTY')
+  const everyone = volt.getByRole('listbox', { name: 'Everyone in the session' })
+  await expect(everyone.getByRole('option', { name: /^Volt/ })).toHaveAttribute('aria-selected', 'true')
+  await settled(volt)
+  // The rows are under the clear surface that scrolls: the press lands on that surface, which works out the row under it.
+  await everyone.getByRole('option', { name: /^Bolt/ }).click({ force: true })
+  await expect(everyone.getByRole('option', { name: /^Bolt/ })).toHaveAttribute('aria-selected', 'true')
+  await volt.getByRole('button', { name: 'SHEET', exact: true }).click()
+  await expect(volt.getByRole('heading', { name: 'Bolt · Profile' })).toBeVisible()
+  await volt.getByRole('button', { name: 'Leave the sheet' }).click()
+  await expect(everyone.getByRole('option', { name: /^Bolt/ })).toHaveAttribute('aria-selected', 'true')
+  await volt.getByRole('button', { name: 'Back to the session' }).click()
+  await inSession(volt)
 
   // The fight: both players lock, the enemy strikes Volt, and Volt goes down.
   await gm.getByRole('button', { name: /^The ambush/ }).click()
@@ -144,18 +167,20 @@ test('a Pokémon downed in a fight stays down after it, its Bag opens to its tea
   // The encounter ends with nothing awarded: everyone is left as the fight left them (decision 136).
   await gm.getByRole('button', { name: 'END THE ENCOUNTER' }).click()
   await gm.getByRole('button', { name: 'AWARD AND END' }).click()
-  for (const player of [volt, bolt]) await player.getByRole('button', { name: 'OK', exact: true }).click()
+  for (const player of [volt, bolt]) await readEvent(player, 'REWARDS', 'The ambush is over.')
 
-  // Volt, down, can do nothing with its own Bag; Bolt finds it open, and takes its Potion.
-  await volt.getByRole('group', { name: 'Your character' }).getByRole('button', { name: /^BAG/ }).click()
+  // Volt, down, can do nothing with its own Bag; Bolt finds it open beside its own, and takes its Potion.
+  await openOption(volt, 'BAG')
   await expect(volt.getByText('Volt is down: it cannot use items, take them, or change what it holds.')).toBeVisible()
-  await bolt.getByRole('group', { name: 'Your character' }).getByRole('button', { name: /^BAG/ }).click()
-  const voltsBag = bolt.getByRole('group', { name: 'Volt’s Bag' })
-  await voltsBag.getByRole('button', { name: /^Potion/ }).click()
+  await openOption(bolt, 'BAG')
+  const voltsBag = bolt.getByRole('tab', { name: 'Volt’s Bag' })
+  await voltsBag.click()
+  await lookAtItem(bolt, 'Potion')
   await bolt.getByRole('button', { name: 'TAKE', exact: true }).click()
   await expect(bolt.getByText('Bolt took Potion ×1 from Volt’s Bag.')).toBeVisible()
-  await expect(bolt.getByRole('button', { name: /^Potion ×2/ })).toBeVisible()
-  await expect(voltsBag.getByText('The bag is empty.')).toBeVisible()
+  await expect(bolt.getByText('The bag is empty.')).toBeVisible()
+  await bolt.getByRole('tab', { name: 'Your Bag' }).click()
+  await expect(bolt.getByRole('option', { name: /^Potion ×2/ })).toBeVisible()
 
   // The game master gives Bolt a Revive; Bolt uses it on Volt, the only one it would do something for.
   await gm.getByRole('button', { name: /^Bolt/ }).click()
@@ -163,14 +188,14 @@ test('a Pokémon downed in a fight stays down after it, its Bag opens to its tea
   await gm.getByRole('searchbox', { name: 'Add an item' }).fill('revive')
   await gm.getByRole('button', { name: /^Revive/ }).first().click()
   await gm.getByRole('button', { name: 'CONFIRM' }).click()
-  await bolt.getByRole('button', { name: 'BACK' }).click()
-  await expect(bolt.getByText('The game master gave Bolt: Revive ×1.')).toBeVisible()
-  await bolt.getByRole('button', { name: 'OK', exact: true }).click()
-  await bolt.getByRole('group', { name: 'Your character' }).getByRole('button', { name: /^BAG/ }).click()
-  await bolt.getByRole('button', { name: /^Revive/ }).click()
+  await bolt.getByRole('button', { name: 'Back to the session' }).click()
+  await readEvent(bolt, 'NOTICE', 'The game master gave Bolt: Revive ×1.')
+  await openOption(bolt, 'BAG')
+  await lookAtItem(bolt, 'Revive')
   await bolt.getByRole('button', { name: 'USE', exact: true }).click()
-  await expect(bolt.getByRole('button', { name: /^Bolt \(you\)/ })).toBeDisabled()
-  await bolt.getByRole('button', { name: /^Volt/ }).click()
+  const whom = bolt.getByRole('dialog')
+  await expect(whom.getByRole('button', { name: /^Bolt \(you\)/ })).toBeDisabled()
+  await whom.getByRole('button', { name: /^Volt/ }).click()
   await expect(bolt.getByText('Bolt used the Revive on Volt.')).toBeVisible()
   // Volt is back on its feet: its Bag closes to Bolt, and is its own again.
   await expect(voltsBag).toBeHidden()

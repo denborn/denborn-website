@@ -5,7 +5,7 @@ import type { Messages } from '../../i18n/en'
 import type { CharacterDocument } from '../../shared/schema/character'
 import type { WriteResult } from '../../storage/library'
 import { DenInside, DualScreen, OptionButton, Screen, Showcase, TextField } from '../../ui'
-import { DexKey } from '../../ui/dex'
+import { DexKey, QrKey } from '../../ui/dex'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
 import type { Transfer } from '../../ui/transfer'
 import type { CastMember } from '../../ui/wanderers'
@@ -13,6 +13,7 @@ import { type CardFace, CharacterCard } from '../characters/CharacterCard'
 import { type Told, tellCharacter } from '../characters/told'
 import { DEN, DenScreen } from '../home/DenScreen'
 import { useTitleAnimation } from '../options/title-animation'
+import { ScanView } from '../scan/ScanView'
 import type { CameraProblem, CameraProps } from '../scan/camera'
 import type { Incoming, IncomingCharacter, IncomingProblem } from './incoming'
 
@@ -143,34 +144,24 @@ export function ImportCharacter({ pack, arrivedWith, cast, readFile, readCode, t
         </Screen>
       ) : view === 'scan' ? (
         <Screen key="scan" kind="den" label={text.title}>
-          <DenInside />
-          <div className="dn-import dn-import--scan">
-            <h2 className="dn-visually-hidden" tabIndex={-1} data-page-heading>
-              {text.title}
-            </h2>
-            <div className="dn-import__camera">
-              {camera && (
-                <div className="dn-camera">
-                  {camera({
-                    // Once a code was read the camera may go on seeing it: only the first reading counts.
-                    onText: (scanned) => setStep((now) => (now.at === 'scan' ? afterReading(readCode(scanned), 'qr', 'scan', ++serial.current) : now)),
-                    onProblem: (reason) => setStep((now) => (now.at === 'scan' ? { at: 'ask', problem: { way: 'qr', reason } } : now)),
-                  })}
-                  <span className="dn-camera__frame dn-camera__frame--import" />
-                </div>
-              )}
-            </div>
-            <p className="dn-note" role="status">
-              {coming ?? text.aim}
-            </p>
-            {!coming && <p className="dn-visually-hidden">{text.looking}</p>}
-            <div className="dn-foot dn-foot--even">
-              <OptionButton onClick={back}>{text.stop}</OptionButton>
-              <OptionButton primary disabled>
-                {text.entry}
-              </OptionButton>
-            </div>
-          </div>
+          <ScanView
+            title={text.title}
+            camera={camera?.({
+              // Once a code was read the camera may go on seeing it: only the first reading counts.
+              onText: (scanned) => setStep((now) => (now.at === 'scan' ? afterReading(readCode(scanned), 'qr', 'scan', ++serial.current) : now)),
+              onProblem: (reason) => setStep((now) => (now.at === 'scan' ? { at: 'ask', problem: { way: 'qr', reason } } : now)),
+            })}
+            said={coming ?? text.aim}
+            looking={coming ? undefined : text.looking}
+            foot={
+              <>
+                <OptionButton onClick={back}>{text.stop}</OptionButton>
+                <OptionButton primary disabled>
+                  {text.entry}
+                </OptionButton>
+              </>
+            }
+          />
         </Screen>
       ) : (
         <Screen key="ways" kind="den" label={text.title}>
@@ -238,15 +229,15 @@ function WaysIn({ text, back, problem, coming, canScan, link, onLinkChange, onFi
         <h2 className="dn-visually-hidden" tabIndex={-1} data-page-heading>
           {text.title}
         </h2>
-        {/* Creation's own keys (decision 289): its file blue as LINK is, its QR code grey as QR is (decision 354). */}
+        {/* Creation's own keys (decision 289): its file blue as LINK is, its QR code on the kit's QR key (decisions 354 and 373). */}
         <div className="dn-import__keys">
           <DexKey tone="blue" large aria-label={text.chooseFile} disabled={held} onClick={() => picker.current?.click()}>
             {text.fileKey}
           </DexKey>
           {canScan && (
-            <DexKey tone="grey" large aria-label={text.scan} disabled={held} onClick={onScan}>
+            <QrKey label={text.scan} disabled={held} onClick={onScan}>
               {text.qrKey}
-            </DexKey>
+            </QrKey>
           )}
         </div>
         {/* The browser's own file window does the choosing; the button above opens it. */}

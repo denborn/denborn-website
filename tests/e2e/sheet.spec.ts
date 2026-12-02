@@ -9,10 +9,12 @@ test('a kept character opens as its sheet, which gives its file and its QR code'
   await createPikachu(page, 'Volt')
   await openSheetOf(page, 'Volt')
 
-  // It opens on its Bag; each tab is a screen of its own, which says whose sheet it is.
-  await expect(page.getByRole('heading', { name: 'Volt · Bag' })).toBeVisible()
-  await page.getByRole('tab', { name: 'Profile' }).click()
+  // It opens on its profile (decision 365), the first of its tabs (decision 369); each tab is a screen of its own, which says whose sheet it is.
+  await expect(page.getByRole('heading', { name: 'Volt · Profile' })).toBeVisible()
+  await expect(page.getByRole('tab').first()).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('tabpanel')).toContainText('Night Shift')
+  await page.getByRole('tab', { name: 'Bag' }).click()
+  await expect(page.getByRole('heading', { name: 'Volt · Bag' })).toBeVisible()
   await page.getByRole('tab', { name: 'Moves' }).click()
   await expect(page.getByRole('tabpanel')).toContainText('Thunder Shock')
   await expect(page.getByRole('tabpanel')).toContainText('Priority 0')
@@ -26,7 +28,7 @@ test('a kept character opens as its sheet, which gives its file and its QR code'
 
   // The sheet has its own address: it opens again from it, from what the device keeps. Its arrow goes back where it was opened from.
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Volt · Bag' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Volt · Profile' })).toBeVisible()
   await page.getByRole('button', { name: 'Leave the sheet' }).click()
   await expect(page.getByRole('heading', { name: 'Characters' })).toBeVisible()
 })
@@ -115,8 +117,7 @@ test('points left to place are placed from the sheet, on this device, for good',
   await createPikachu(page, 'Volt')
   await openSheetOf(page, 'Volt')
 
-  // Made without placing its TV: the profile says what waits, and PLACE opens the Pokédex's points screen (decision 327).
-  await page.getByRole('tab', { name: 'Profile' }).click()
+  // Made without placing its TV: the profile, which the sheet opens on, says what waits, and PLACE opens the Pokédex's points screen (decision 327).
   await expect(page.getByRole('tabpanel')).toContainText('4 roleplay points, 15 TV')
   await page.getByRole('button', { name: 'PLACE', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Volt: points · Roleplay attributes' })).toBeVisible()
@@ -128,8 +129,7 @@ test('points left to place are placed from the sheet, on this device, for good',
   await question.getByRole('button', { name: 'PLACE', exact: true }).click()
 
   // Back on the sheet, one TV fewer waits; the device keeps it, its Speed raised by one IV.
-  await expect(page.getByRole('heading', { name: 'Volt · Bag' })).toBeVisible()
-  await page.getByRole('tab', { name: 'Profile' }).click()
+  await expect(page.getByRole('heading', { name: 'Volt · Profile' })).toBeVisible()
   await expect(page.getByRole('tabpanel')).toContainText('4 roleplay points, 14 TV')
   const speed = await page.evaluate(() => {
     const key = Object.keys(localStorage).find((name) => name.startsWith('denborn/character/'))

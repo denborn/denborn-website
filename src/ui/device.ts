@@ -116,3 +116,13 @@ export function clockTime(minute: number, language: string): ClockTime {
 export function useClock(language: string): ClockTime {
   return clockTime(useSyncExternalStore(eachMinute, thisMinute), language)
 }
+
+/** The hour of the day at `minute`, a count of minutes since 1970, in the device's own time zone: 0 to 23. */
+export function hourAt(minute: number): number {
+  return new Date(minute * MINUTE_MS).getHours()
+}
+
+/** The device's hour of the day, kept up to date: what lights the den of a session's waiting room (decision 358). */
+export function useHour(): number {
+  return hourAt(useSyncExternalStore(eachMinute, thisMinute))
+}

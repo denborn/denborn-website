@@ -67,10 +67,10 @@ function Sheet({ condition, width }: Args) {
       </Device>
       <Note>
         A character’s sheet in the Pokédex of its creation: the same top screen, filled, with its HP and its condition on a band at the foot
-        of the Pokémon’s plate; below, five tabs: the Bag (a wheel of what it holds and carries, its Pokédollars, what the item in the
-        middle does), its profile (its Ability, its campaign, its EXP, the points still to place), its moves (on a wheel, each with its
-        priority and whom it reaches beside it), its types against the others and its evolution, and the ways to take it elsewhere, whose
-        QR code takes the top screen. A tab is no step: the
+        of the Pokémon’s plate; below, five tabs (decision 369): its profile, which it opens on (its Ability, its campaign, its EXP, the
+        points still to place), its moves (on a wheel, each with its priority and whom it reaches beside it), its types against the
+        others and its evolution, the Bag (a wheel of what it holds and carries, its Pokédollars, what the item in the middle does),
+        and the ways to take it elsewhere, whose QR code takes the top screen. A tab is no step: the
         arrow at the start of the bar leaves the sheet, to where it was opened from. It only shows. The controls below set its condition and
         the window.
       </Note>
@@ -152,7 +152,7 @@ function Placing({ condition, width }: Args) {
               onBack={() => setPlacing(false)}
             />
           ) : (
-            <CharacterSheet pack={sample.pack} character={grown} numbers={numbers} origin={ORIGIN} {...NO_WAY} opening="profile" onPlacePoints={() => setPlacing(true)} />
+            <CharacterSheet pack={sample.pack} character={grown} numbers={numbers} origin={ORIGIN} {...NO_WAY} onPlacePoints={() => setPlacing(true)} />
           )}
         </DualScreenFrame>
       </Device>

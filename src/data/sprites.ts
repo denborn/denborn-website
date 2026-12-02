@@ -376,6 +376,35 @@ export const SHEET_ICONS = {
   share: 95,
 } as const satisfies Record<string, number>
 
+/**
+ * The icons of the options of a session's hub (decision 360), cells of the
+ * same sheet: what the same thing has on the sheet's tabs and creation's
+ * steps (the Oran Berry for the Bag, the Macho Brace for the points a level
+ * brings, the Thunder Stone for evolving, the Red Card for the sheet, a Poké
+ * Ball for the party), then the Eject Button to leave the session and the
+ * Up-Grade for the options.
+ */
+export const HUB_ICONS = {
+  bag: STEP_ICONS.items,
+  points: STEP_ICONS.training,
+  evolve: SHEET_ICONS.species,
+  sheet: STEP_ICONS.identity,
+  team: STEP_ICONS.species,
+  exit: 118,
+  options: 523,
+} as const satisfies Record<string, number>
+
+/**
+ * The icons of a session's events (decision 361), cells of the same sheet:
+ * the Big Nugget for what an encounter gave, the Mail for what the game
+ * master gave or took by hand. A rest at the Pokémon Center has the Potion,
+ * which is no cell of this sheet: the data pack names its picture.
+ */
+export const EVENT_ICONS = {
+  rewards: 27,
+  notice: STEP_ICONS.campaign,
+} as const satisfies Record<string, number>
+
 /** A cell of Showdown's item sheet, for an icon that is no item of the data pack. */
 export function itemSheetIcon(index: number): ItemIcon {
   return { from: 'showdown', index }

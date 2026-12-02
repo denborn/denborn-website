@@ -10,10 +10,17 @@ import type { CastMember } from '../../ui/wanderers'
  * the dead to rise in the den's light.
  */
 export function castOf(entries: readonly Stored<CharacterDocument>[], pack: DataPack): CastMember[] {
-  return entries.flatMap((entry): CastMember[] => {
-    if (!entry.read.ok) return []
-    const character = entry.read.value
+  return entries.flatMap((entry): CastMember[] => (entry.read.ok ? castOfCharacters([entry.read.value], pack, entry.id) : []))
+}
+
+/**
+ * Characters as they are on the den's plain, for a screen that has them
+ * whole: a session's party round the den (decision 360), each under the id
+ * its character has unless one is said.
+ */
+export function castOfCharacters(characters: readonly CharacterDocument[], pack: DataPack, id?: string): CastMember[] {
+  return characters.flatMap((character): CastMember[] => {
     const species = pack.species[character.species]
-    return species ? [{ id: entry.id, name: character.nickname, species, female: character.gender === 'F', dead: character.condition.state === 'dead' }] : []
+    return species ? [{ id: id ?? character.id, name: character.nickname, species, female: character.gender === 'F', dead: character.condition.state === 'dead' }] : []
   })
 }

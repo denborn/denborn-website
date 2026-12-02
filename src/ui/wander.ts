@@ -294,12 +294,30 @@ export function legOf(from: Spot, to: Spot, pace: number): Leg {
 
 const columnsOf = TITLE_DEN.footprint.map(({ x }) => x)
 const rowsOf = TITLE_DEN.footprint.map(({ y }) => y)
-/** The middle of the rocks' ground, and half its width and height. */
-const DEN = {
+/** The middle of the rocks' ground, and half its width and height: what stands or turns round the den goes by it. */
+export const DEN_GROUND = {
   x: (Math.min(...columnsOf) + Math.max(...columnsOf)) / 2,
   y: (Math.min(...rowsOf) + Math.max(...rowsOf)) / 2,
   halfWide: (Math.max(...columnsOf) - Math.min(...columnsOf)) / 2,
   halfTall: (Math.max(...rowsOf) - Math.min(...rowsOf)) / 2,
+}
+
+/** Inside the den: the middle of its pit, on the row its light stands on. Behind the rocks in front, before those at the back. */
+export const DEN_PIT: Spot = { x: TITLE_DEN.middle.x, y: TITLE_DEN.light.foot }
+
+/**
+ * Where one that jumps into the den is (decision 375), `along` of the way
+ * from where it stood to the den's pit: on the straight line between the
+ * two, on whole pixels of the scene. 0 is where it stood, 1 the pit.
+ */
+export function towardsPit(from: Spot, along: number): Spot {
+  const share = Math.min(1, Math.max(0, along))
+  return { x: Math.round(from.x + (DEN_PIT.x - from.x) * share), y: Math.round(from.y + (DEN_PIT.y - from.y) * share) }
+}
+
+/** Which way one that jumps out of the den to `to` looks: to its right when it goes right, and seen from behind when it goes up the screen. */
+export function leavingDen(to: Spot): { right: boolean; away: boolean } {
+  return { right: to.x > DEN_PIT.x, away: to.y < DEN_PIT.y }
 }
 
 /**
@@ -312,8 +330,8 @@ export function standing(index: number, count: number, ground: Ground): Spot {
   const onLeft = index % 2 === 0
   const onItsSide = Math.ceil((count - (onLeft ? 0 : 1)) / 2)
   const turn = ((STAND.from - (Math.floor(index / 2) / Math.max(2, onItsSide)) * STAND.arc) * Math.PI) / 180
-  const aside = (DEN.halfWide + ground.half + STAND.off.x) * Math.cos(turn)
-  const place = { x: DEN.x + (onLeft ? aside : -aside), y: DEN.y + (DEN.halfTall + STAND.off.y) * Math.sin(turn) }
+  const aside = (DEN_GROUND.halfWide + ground.half + STAND.off.x) * Math.cos(turn)
+  const place = { x: DEN_GROUND.x + (onLeft ? aside : -aside), y: DEN_GROUND.y + (DEN_GROUND.halfTall + STAND.off.y) * Math.sin(turn) }
   let nearest: Spot | undefined
   for (const stop of ground.stops) if (!nearest || far(place, stop) < far(place, nearest)) nearest = stop
   // With nowhere to stop: in the middle of the screen's last row, before the den.
@@ -326,7 +344,7 @@ export function standing(index: number, count: number, ground: Ground): Spot {
  * looks, seen from behind, when it stands in front of the den.
  */
 export function facingDen(at: Spot): { right: boolean; away: boolean } {
-  return { right: DEN.x > at.x, away: at.y > DEN.y }
+  return { right: DEN_GROUND.x > at.x, away: at.y > DEN_GROUND.y }
 }
 
 // --- Whose turn ------------------------------------------------------------------------------------------------------

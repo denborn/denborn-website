@@ -2262,3 +2262,118 @@ button.dn-dex-bar:disabled {
   column-gap: calc(8 * var(--dn-u));
   margin-top: calc(2 * var(--dn-u));
 }
+
+/* --- The options of a session's hub, one shown large at a time (Denborn's own; decision 360) ---------------------------- */
+/* Between the list's two arrows: the option's picture on the Pokédex's slab, its name on a lit bar, and under it what it would
+   open now. The whole of it is one key. */
+.dn-options {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto calc(12 * var(--dn-u));
+  align-items: center;
+  gap: calc(3 * var(--dn-u)) calc(2 * var(--dn-u));
+  min-height: 0;
+  padding: 0 calc(4 * var(--dn-u));
+}
+
+.dn-options__key {
+  grid-column: 2;
+  display: grid;
+  grid-template-rows: calc(54 * var(--dn-u)) calc(21 * var(--dn-u));
+  gap: calc(3 * var(--dn-u));
+  justify-items: center;
+  min-width: 0;
+  color: var(--dn-text);
+  /* A drag across it turns the carousel: the screen itself does not slide. */
+  touch-action: none;
+  transition:
+    translate var(--dn-press) var(--dn-ease-out),
+    filter var(--dn-press) var(--dn-ease-out);
+}
+
+.dn-options__key:active {
+  translate: 0 calc(1 * var(--dn-u));
+  filter: brightness(1.2);
+}
+
+/* The slab cuts off a picture that is coming or going by its side. */
+.dn-options__slab {
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* The one there and the one leaving share the slab's middle. */
+.dn-options__picture {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+}
+
+/* It bobs as the strip's shown icon hops, slower: up two DS pixels and back, each held. */
+.dn-options__bob {
+  display: grid;
+  animation: dn-options-bob var(--dn-nudge) steps(1) infinite;
+}
+
+.dn-options--still .dn-options__bob {
+  animation: none;
+}
+
+@keyframes dn-options-bob {
+  50% {
+    translate: 0 calc(-2 * var(--dn-u));
+  }
+}
+
+.dn-options__name {
+  width: 100%;
+  height: 100%;
+  justify-content: center;
+  font-size: calc(12 * var(--dn-t));
+  text-transform: uppercase;
+}
+
+/* What it would open now, across the screen under the arrows too: on the grid itself, so outlined as a name on a scene is. */
+.dn-options__hint {
+  grid-column: 1 / -1;
+  justify-self: center;
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(9 * var(--dn-t));
+  line-height: calc(12 * var(--dn-u));
+}
+
+/* --- An event of a session: a large key that drops in over the hub's options (Denborn's own; decisions 360 and 361) ---- */
+.dn-event {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: calc(124 * var(--dn-u));
+  height: calc(30 * var(--dn-u));
+}
+
+.dn-event .dn-dex-key--large {
+  gap: calc(4 * var(--dn-u));
+  padding: 0 calc(11 * var(--dn-u));
+  font-size: calc(10 * var(--dn-t));
+}
+
+.dn-event__picture {
+  flex: none;
+  display: grid;
+}
+
+/* Two words stand one over the other when the key is too narrow for them side by side. */
+.dn-event__word {
+  min-width: 0;
+  white-space: normal;
+  line-height: calc(10 * var(--dn-u));
+  text-align: center;
+}

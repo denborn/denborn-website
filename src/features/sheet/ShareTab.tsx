@@ -5,7 +5,8 @@ export interface ShareTabProps {
   text: Messages['sheet']
   onSaveFile: () => void
   onPrint: () => void
-  onRemove: () => void
+  /** Left out where the character cannot be removed from here: in a session, where it is being played. */
+  onRemove?: (() => void) | undefined
 }
 
 /**
@@ -30,13 +31,15 @@ export function ShareTab({ text, onSaveFile, onPrint, onRemove }: ShareTabProps)
         </DexKey>
         <p>{text.printHint}</p>
       </div>
-      <div className="dn-sheet-share__row">
-        {/* Red, the colour of what cannot be undone. */}
-        <DexKey large tone="red" onClick={onRemove}>
-          {text.remove}
-        </DexKey>
-        <p>{text.removeHint}</p>
-      </div>
+      {onRemove && (
+        <div className="dn-sheet-share__row">
+          {/* Red, the colour of what cannot be undone. */}
+          <DexKey large tone="red" onClick={onRemove}>
+            {text.remove}
+          </DexKey>
+          <p>{text.removeHint}</p>
+        </div>
+      )}
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { openSheetOf } from './characters.ts'
-import { ask, table } from './hosting.ts'
+import { ask, inSession, table } from './hosting.ts'
 
 test('a character keeps the day it was made and its time in sessions, shown on its profile as the games show play time (decision 328)', async ({ page: gm }) => {
   const { player, code } = await table(gm)
@@ -18,7 +18,7 @@ test('a character keeps the day it was made and its time in sessions, shown on i
   await player.clock.setFixedTime(joined)
   await ask(player, code)
   await gm.getByRole('group', { name: 'Volt' }).getByRole('button', { name: 'LET IN' }).click()
-  await expect(player.getByText('Volt (you)')).toBeVisible()
+  await inSession(player)
 
   // Three hours and twenty minutes later, screen on or off, the player leaves the session's page: the time is written down.
   await player.clock.setFixedTime(new Date(joined.getTime() + (3 * 60 + 20) * 60_000))

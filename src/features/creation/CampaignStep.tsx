@@ -2,7 +2,7 @@ import { type ReactNode, type SyntheticEvent, useState } from 'react'
 import type { Messages } from '../../i18n/en'
 import type { Invitation } from '../../shared/codec/codes'
 import { ScrollingText, TextField } from '../../ui'
-import { DexKey, DexLamp, DexPage, Tray, Wheel, type WheelSize } from '../../ui/dex'
+import { DexKey, DexLamp, DexPage, QrKey, Tray, Wheel, type WheelSize } from '../../ui/dex'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
 import type { CameraProblem, CameraProps } from '../scan/camera'
 import type { StepChrome } from './Creation'
@@ -141,9 +141,9 @@ export function CampaignStep({ messages, chrome, invitations, chosen, unknown, a
           <DexKey tone="blue" large onClick={() => setOver({ tray: 'link' })}>
             {text.link}
           </DexKey>
-          <DexKey tone="grey" large aria-label={text.scan} onClick={() => setOver({ tray: 'scan' })}>
+          <QrKey label={text.scan} onClick={() => setOver({ tray: 'scan' })}>
             {text.qr}
-          </DexKey>
+          </QrKey>
         </div>
       </DexPage>
 

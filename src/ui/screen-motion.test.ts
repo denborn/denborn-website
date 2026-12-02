@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { awayOf, showsIn } from './screen-motion'
+import { awayOf, passagesOf, reversed, showsIn } from './screen-motion'
 
 /** A screen 400 wide and 300 high, 50 from the left of the page and 100 from its top. */
 const screen = { left: 50, right: 450, top: 100, bottom: 400 }
@@ -45,5 +45,73 @@ describe('which pieces move', () => {
     expect(showsIn({ left: 60, right: 440, top: 400, bottom: 440 }, screen)).toBe(false)
     expect(showsIn({ left: 60, right: 440, top: 40, bottom: 100 }, screen)).toBe(false)
     expect(showsIn({ left: 60, right: 60, top: 200, bottom: 240 }, screen)).toBe(false)
+  })
+})
+
+describe('how the two screens change', () => {
+  it('moves nothing by a backdrop on the screens a visit opens on', () => {
+    expect(passagesOf(1, undefined, { top: 'den', bottom: 'black' })).toEqual({ top: { direction: 1, wipe: false }, bottom: { direction: 1, wipe: false } })
+  })
+
+  it('flies the pieces where the backdrop stays and sweeps the stripes where it changes, each screen on its own', () => {
+    const { top, bottom } = passagesOf(-1, { top: 'den', bottom: 'black' }, { top: 'den', bottom: 'den' })
+    expect(top).toEqual({ direction: -1, wipe: false })
+    expect(bottom).toEqual({ direction: -1, wipe: true })
+  })
+
+  it('opens the Pokédex on both screens together, each waiting for the other', () => {
+    const { top, bottom } = passagesOf(1, { top: 'den', bottom: 'den' }, { top: 'dex', bottom: 'dex' })
+    expect(top).toEqual({ direction: 1, wipe: false, dex: 'open' })
+    expect(bottom).toEqual({ direction: 1, wipe: false, dex: 'open' })
+  })
+
+  it('opens or shuts the Pokédex on one screen alone without waiting for the other (a session’s hub)', () => {
+    // Into the hub: the bottom screen alone becomes the Pokédex's.
+    const hub = passagesOf(1, { top: 'den', bottom: 'den' }, { top: 'den', bottom: 'dex' })
+    expect(hub.bottom).toEqual({ direction: 1, wipe: false, dex: 'open', solo: true })
+    expect(hub.top.dex).toBeUndefined()
+    // From the hub to a sheet: the top screen alone.
+    const sheet = passagesOf(1, { top: 'den', bottom: 'dex' }, { top: 'dex', bottom: 'dex' })
+    expect(sheet.top).toEqual({ direction: 1, wipe: false, dex: 'open', solo: true })
+    expect(sheet.bottom).toEqual({ direction: 1, wipe: false })
+    // And back.
+    expect(passagesOf(-1, { top: 'dex', bottom: 'dex' }, { top: 'den', bottom: 'dex' }).top).toEqual({ direction: -1, wipe: false, dex: 'shut', solo: true })
+  })
+
+  it('has a fight take both screens by its slabs, whatever they showed (decision 362)', () => {
+    for (const from of [
+      { top: 'den', bottom: 'dex' },
+      { top: 'dex', bottom: 'dex' },
+      { top: 'den', bottom: 'black' },
+    ]) {
+      const { top, bottom } = passagesOf(1, from, { top: 'scene', bottom: 'touch' })
+      expect(top).toEqual({ direction: 1, wipe: true, trap: true })
+      expect(bottom).toEqual({ direction: 1, wipe: true, trap: true })
+    }
+  })
+
+  it('takes nothing by the slabs inside a fight, nor out of one', () => {
+    const inside = passagesOf(1, { top: 'scene', bottom: 'touch' }, { top: 'scene', bottom: 'touch' })
+    expect(inside.top.trap ?? inside.bottom.trap).toBeUndefined()
+    const out = passagesOf(-1, { top: 'scene', bottom: 'touch' }, { top: 'den', bottom: 'dex' })
+    expect(out.top).toEqual({ direction: -1, wipe: true })
+    expect(out.bottom).toEqual({ direction: -1, wipe: false, dex: 'open', solo: true })
+  })
+
+  it('goes back the way it came when a screen is called back before it is out', () => {
+    expect(reversed({ direction: 1, wipe: false, dex: 'open', solo: true })).toEqual({ direction: -1, wipe: false, dex: 'shut', solo: true })
+    expect(reversed({ direction: 1, wipe: true, trap: true })).toEqual({ direction: -1, wipe: true, trap: true })
+    expect(reversed({ direction: 1, wipe: true, flood: 'in' })).toEqual({ direction: -1, wipe: true, flood: 'out' })
+  })
+
+  it('floods the bottom screen while a session is reached, and brings what comes next back from the flood (decision 374)', () => {
+    // The code's screen goes to the colour; the top one, the den, carries on.
+    const reaching = passagesOf(1, { top: 'den', bottom: 'den' }, { top: 'den', bottom: 'flood' })
+    expect(reaching.bottom).toEqual({ direction: 1, wipe: true, flood: 'in' })
+    expect(reaching.top).toEqual({ direction: 1, wipe: false })
+    // Whatever comes next comes back from it: the waiting room, the code again, or the hub of a session come back to.
+    for (const next of ['den', 'dex', 'black']) expect(passagesOf(1, { top: 'den', bottom: 'flood' }, { top: 'den', bottom: next }).bottom).toEqual({ direction: 1, wipe: true, flood: 'out' })
+    // A fight that starts meanwhile takes the screens its own way.
+    expect(passagesOf(1, { top: 'den', bottom: 'flood' }, { top: 'scene', bottom: 'touch' }).bottom.trap).toBe(true)
   })
 })

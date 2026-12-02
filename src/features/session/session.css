@@ -1,0 +1,173 @@
+/*
+ * Denborn DA — the join screen and a session (decisions 357 to 367): layouts of their bottom screens, in DS pixels, in the
+ * tokens' colours. The pieces they are made of are the kit's and the Pokédex's.
+ */
+
+/* --- A session's hub (decision 360), on the Pokédex's grid: the strip, the opening for events, the options, their strip --- */
+/* 256 by 192: 10 for the strip across the top, which is laid over it; the events up to the first quarter of the screen (48);
+   the options between; the strip of their icons along the bottom. */
+.dn-hub {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: calc(34 * var(--dn-u)) minmax(0, 1fr) auto;
+  gap: calc(4 * var(--dn-u));
+  padding: calc(13 * var(--dn-u)) calc(4 * var(--dn-u)) calc(4 * var(--dn-u));
+}
+
+/* The opening: the events side by side in its middle, each a large key; with none, a line that says where things stand. */
+.dn-hub__events {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(6 * var(--dn-u));
+  min-width: 0;
+}
+
+.dn-hub__said {
+  margin: 0;
+  max-width: 100%;
+  text-align: center;
+  font-size: calc(9 * var(--dn-t));
+  line-height: calc(12 * var(--dn-u));
+  color: var(--dn-text);
+}
+
+/* The strip of options is as wide as its icons, in the screen's middle: they are few. */
+.dn-hub > .dn-strip-frame {
+  justify-self: center;
+  max-width: 100%;
+}
+
+/* Seven options at most: their boxes a little narrower than the list's, so that all of them show at once. */
+.dn-hub .dn-strip__item {
+  width: calc(31 * var(--dn-u));
+}
+
+/* --- The code of a session to join (decision 357), inside the den ------------------------------------------------------- */
+/* The cells in the middle of what the foot leaves, a line under them, then the foot. */
+.dn-joincode {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  margin: 0;
+  /* Pieces on their way in or out are cut off beside the screen, never scrolled to (screen-motion.ts). */
+  overflow-x: clip;
+}
+
+.dn-joincode__field {
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  gap: calc(6 * var(--dn-u));
+  justify-items: center;
+}
+
+.dn-joincode__label {
+  font-size: calc(10 * var(--dn-t));
+  line-height: calc(12 * var(--dn-u));
+  color: var(--dn-text);
+}
+
+/* Six cells, 224 of the screen's 256 across: wide enough to read a code out from, one symbol a cell. */
+.dn-joincode__cells {
+  display: flex;
+  gap: calc(4 * var(--dn-u));
+}
+
+.dn-joincode__cell {
+  display: grid;
+  place-items: center;
+  width: calc(34 * var(--dn-u));
+  height: calc(44 * var(--dn-u));
+  font-size: calc(30 * var(--dn-t));
+  line-height: 1;
+  color: var(--dn-text);
+  border: calc(2 * var(--dn-u)) solid var(--dn-text-muted);
+  outline: calc(1 * var(--dn-u)) solid var(--dn-ink);
+  box-shadow: calc(2 * var(--dn-u)) calc(2 * var(--dn-u)) 0 var(--dn-ink);
+  background-color: var(--dn-panel);
+  background-image: conic-gradient(var(--dn-panel-2) 25%, var(--dn-panel) 0 50%, var(--dn-panel-2) 0 75%, var(--dn-panel) 0);
+  background-size: calc(2 * var(--dn-u)) calc(2 * var(--dn-u));
+  background-size: round(up, calc(2 * var(--dn-u)), 2px) round(up, calc(2 * var(--dn-u)), 2px);
+}
+
+/* The field itself lies over the cells, unseen: it takes the typing, the pasting and the focus, and the cells show what it holds. */
+.dn-joincode__input {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(44 * var(--dn-u));
+  width: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: calc(16 * var(--dn-t));
+}
+
+/* While the field has the focus, the cell the next symbol goes into is rimmed in the selection's colour, and the whole row has the kit's ring. */
+.dn-joincode__field:focus-within .dn-joincode__cell--next {
+  border-color: var(--dn-select);
+}
+
+.dn-joincode__field:focus-within .dn-joincode__cells {
+  outline: calc(2 * var(--dn-u)) solid var(--dn-focus-ring);
+  outline-offset: calc(4 * var(--dn-u));
+}
+
+.dn-joincode__said {
+  margin: 0;
+  padding: 0 calc(8 * var(--dn-u)) calc(6 * var(--dn-u));
+  min-height: calc(30 * var(--dn-u));
+  text-align: center;
+}
+
+/* --- The waiting room (decision 359): the choice of who comes in, which a popup may cover ------------------------------ */
+.dn-room {
+  position: absolute;
+  inset: 0;
+}
+
+/* --- The party (decision 367): its wheel takes the whole of the Pokédex's body, in its middle ------------------------- */
+.dn-team-wheel {
+  position: absolute;
+  inset: 0 calc(28 * var(--dn-u));
+}
+
+/* --- A session's Bag (decision 364): what is asked over it ------------------------------------------------------------ */
+/* Whom an item is used on, or which move it is for: the party, or the moves, as rows down the tray. */
+.dn-bag-list {
+  display: grid;
+  gap: calc(2 * var(--dn-u));
+  padding: calc(6 * var(--dn-u)) calc(8 * var(--dn-u));
+}
+
+/* How many are taken: one number box in the tray's middle. */
+.dn-bag-count {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+
+/* --- What is said on the den for a moment (decision 366): the games' message band, along the screen's bottom edge ------ */
+.dn-den-said {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  margin: 0;
+  padding: calc(8 * var(--dn-u)) calc(10 * var(--dn-u)) calc(6 * var(--dn-u));
+  font-size: calc(12 * var(--dn-t));
+  line-height: calc(16 * var(--dn-u));
+  text-align: center;
+  color: var(--dn-text);
+  text-shadow:
+    calc(1 * var(--dn-u)) calc(1 * var(--dn-u)) 0 var(--dn-ink),
+    calc(1 * var(--dn-u)) 0 0 var(--dn-ink),
+    0 calc(1 * var(--dn-u)) 0 var(--dn-ink);
+  background: linear-gradient(
+    var(--dn-message-line) 0 calc(1 * var(--dn-u)),
+    var(--dn-message-line-2) calc(1 * var(--dn-u)) calc(2 * var(--dn-u)),
+    var(--dn-message-band) calc(2 * var(--dn-u)) 100%
+  );
+}

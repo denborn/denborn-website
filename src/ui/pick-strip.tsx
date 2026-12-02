@@ -1,4 +1,4 @@
-import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from 'react'
+import { type MouseEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { useDsUnit } from './Screen'
 import { usePrefersReducedMotion } from './reduced-motion'
 import { SHOWCASE } from './showcase'
@@ -11,10 +11,14 @@ const ICON_SCALE = 0.75
 export interface PickStripItem {
   /** What tells it from the others. */
   id: string
-  /** Its species' National Pokédex number, for its icon; 0 for the icon of a Pokémon that cannot be told. */
-  num: number
+  /** Its species' National Pokédex number, for its icon; 0 for the icon of a Pokémon that cannot be told. Not read when it has a picture of its own. */
+  num?: number
+  /** Its own picture, in the place of a Pokémon's icon: an option of a session's hub (decision 360). */
+  picture?: ReactNode
   /** Its name: what its button is called. */
   name: string
+  /** Set apart from the others by its colour: the way out of a session's hub is red (decision 372). Its name says what it is. */
+  tone?: 'red' | undefined
 }
 
 export interface PickStripProps {
@@ -29,7 +33,8 @@ export interface PickStripProps {
 }
 
 /**
- * A row of Pokémon icons to pick one from directly (decision 241), for those
+ * A row of icons to pick one from directly (decision 241), a Pokémon's each
+ * or a picture of its own, for those
  * with too many to go through one by one: it slides under a finger, or under
  * the mouse held down, and a press on one picks it. The one shown is framed
  * and its icon hops, as in the games' party menu; when another is shown by
@@ -122,8 +127,8 @@ export function PickStrip({ label, items, chosen, onPick, still }: PickStripProp
       >
         {items.map((item) => (
           <li key={item.id}>
-            <button type="button" className="dn-strip__item" aria-pressed={item.id === chosen} onClick={() => onPick(item.id)}>
-              <PokemonIconAt num={item.num} scale={ICON_SCALE} />
+            <button type="button" className={`dn-strip__item${item.tone ? ` dn-strip__item--${item.tone}` : ''}`} aria-pressed={item.id === chosen} onClick={() => onPick(item.id)}>
+              {item.picture === undefined ? <PokemonIconAt num={item.num ?? 0} scale={ICON_SCALE} /> : <span className="dn-strip__picture">{item.picture}</span>}
               <span className="dn-visually-hidden">{item.name}</span>
             </button>
           </li>

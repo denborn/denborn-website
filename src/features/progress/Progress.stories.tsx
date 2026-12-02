@@ -159,23 +159,6 @@ export const Points: StoryObj<PlayerArgs> = {
   ),
 }
 
-/** Evolution, asked for by the character's player. */
-export const Evolve: StoryObj<PlayerArgs> = {
-  args: { view: 'evolve', who: 'braise', resting: false, hostAway: false },
-  argTypes: playerArgTypes,
-  render: (args) => (
-    <>
-      <Player key={`${args.who}-${args.hostAway}`} {...args} />
-      <Note>
-        EVOLVE (decisions 7, 168 and 169). Each evolution of the species, with how it happens. One that can happen now is chosen, then confirmed
-        with what it changes: the Ability it will have (it keeps its place, as in the games) and the item used up. Once evolved, the top screen
-        shows the new Pokémon and the games’ “Congratulations!” is said. Set <code>who</code>: Braise evolves by level and is ready; Volt has its
-        Thunder Stone; Ombre lacks the Linking Cord; Mousse lacks the level.
-      </Note>
-    </>
-  ),
-}
-
 /** The Bag outside a fight, with a fallen teammate's Bag under it. */
 export const Bag: StoryObj<PlayerArgs> = {
   args: { view: 'bag', who: 'volt', resting: false, hostAway: false },
@@ -184,12 +167,13 @@ export const Bag: StoryObj<PlayerArgs> = {
     <>
       <Player key={`${args.who}-${args.hostAway}`} {...args} />
       <Note>
-        BAG, outside a fight (decisions 3, 6, 12, 171, 172 and 175). What the character holds, with PUT AWAY; its money; its items. A tap on an item
-        opens what can be done with it: USE when it does something outside a fight, HOLD when it can be held. USE asks on whom: every member of
-        the party is listed, and those the item would do nothing for cannot be chosen. A PP item for one move, and a PP Up, then ask which move.
-        Under the player’s own items, the Bag of each teammate who is downed or dead: USE works the same, and TAKE moves items into the
-        player’s own Bag. Mousse is down here and carries the Revive: use it on Mousse and its Bag closes. Set <code>who</code> to Mousse to see
-        what a downed character’s own player is shown.
+        The BAG during a session, outside a fight (decisions 6, 12, 175, 179 and 364): the sheet’s own Bag, in the Pokédex, standing by
+        itself. The bar across the top goes from the player’s Bag to that of each teammate who is downed or dead, each under its
+        Pokémon’s icon; the top screen shows whose Bag it is. Along the bottom, what the item in the middle of the wheel offers: USE and
+        HOLD, or PUT AWAY for the item held, in one’s own Bag; USE and TAKE in a fallen teammate’s. Who an item is used on (those it
+        would do nothing for cannot be chosen), which move a PP item is for, and how many are taken, are asked in a tray over the
+        screen. What the last request became is said along the keys. Set <code>hostAway</code> to see what is said while the game
+        master’s side cannot be asked.
       </Note>
     </>
   ),

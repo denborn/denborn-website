@@ -11,6 +11,7 @@ import { joinCodeIn } from '../shared/protocol/room-code'
 import { DualScreen, DualScreenFrame } from '../ui/DualScreen'
 import { Screen } from '../ui/Screen'
 import { OptionButton } from '../ui/controls'
+import { addressDepth } from './address-depth'
 import { incomingKind } from './incoming-link'
 import { useLibrary } from './library-store'
 import { OfflineContext } from './offline'
@@ -152,7 +153,7 @@ function OfflineProvider({ children }: { children: ReactNode }) {
 function Shell() {
   const location = useLocation()
   // Which way the screens move when the address changes: back for a move back through the visit's history, or to an address less far in.
-  const depth = location.pathname.split('/').filter(Boolean).length
+  const depth = addressDepth(location.pathname, location.search)
   const returning = useNavigationType() === NavigationType.Pop
   // While the address still carries a link's code, the page it names is not open yet: the loading screen shows, never the page under
   // the code. React then keeps that screen, not the home, until the page's code has come (the router moves in a transition).

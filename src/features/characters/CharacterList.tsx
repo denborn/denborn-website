@@ -1,15 +1,13 @@
-import { useState } from 'react'
 import type { DataPack } from '../../data/types'
 import { useLanguage, useMessages } from '../../i18n'
 import type { Messages } from '../../i18n/en'
 import type { CharacterDocument } from '../../shared/schema/character'
 import type { Stored } from '../../storage/library'
-import { DenInside, DualScreen, OptionButton, PickStrip, type PickStripItem, Screen, Showcase } from '../../ui'
+import { DualScreen, OptionButton, type PickStripItem, Screen } from '../../ui'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
-import { directionOf, stepTo } from '../../ui/showcase'
 import { DEN, DenScreen } from '../home/DenScreen'
 import { useTitleAnimation } from '../options/title-animation'
-import { CharacterCard } from './CharacterCard'
+import { DenCarousel } from './DenCarousel'
 import { castOf } from './cast'
 import { tell, unreadable } from './told'
 
@@ -50,75 +48,43 @@ export function CharacterList({ pack, entries, kept, shown, onShow, onBack, onNe
   const still = reduced || switchedOff
   const cast = castOf(entries, pack)
 
-  const found = entries.findIndex((entry) => entry.id === shown)
-  const index = found < 0 ? 0 : found
-  const current = entries[index]
-  // The side the one shown came in from: the right when going on, the left when going back.
-  const [direction, setDirection] = useState<1 | -1>(1)
-  // Where the one shown stands: the den's backdrop puts its own spot under it (decision 257).
-  const [ground, setGround] = useState<HTMLElement | null>(null)
-  const show = (to: number): void => {
-    const next = entries[to]
-    if (!next || to === index) return
-    setDirection(directionOf(index, to))
-    onShow(next.id)
-  }
-  const step = (by: 1 | -1): void => {
-    const next = entries[stepTo(index, by, entries.length)]
-    if (!next || next.id === current?.id) return
-    setDirection(by)
-    onShow(next.id)
-  }
-
-  const told = current ? tell(current, pack, language, messages) : undefined
   return (
     <DualScreen>
       <DenScreen key={DEN} label={text.title} cast={cast} />
       <Screen kind="den" label={text.title}>
-        <DenInside under={told ? ground : null} />
-        <div className="dn-carousel">
-          <h2 className="dn-visually-hidden" tabIndex={-1} data-page-heading>
-            {text.title}
-          </h2>
-          {!kept && (
-            <p className="dn-note dn-note--error" role="alert">
-              {text.notKept}
-            </p>
-          )}
-          <div className="dn-carousel__sides">
-            <div className="dn-carousel__side">
-              <CharacterCard id={current?.id ?? ''} face={told?.face ?? { kind: 'said', text: text.empty }} direction={direction} levelLabel={text.level} still={still} />
-              {current && (
-                <OptionButton secondary onClick={() => onOpen(current.id)}>
-                  {text.sheet}
-                </OptionButton>
-              )}
-            </div>
-            {told && (
-              <Showcase
-                shown={told.member}
-                direction={direction}
-                still={still}
-                labels={entries.length > 1 ? { previous: text.previous, next: text.next } : undefined}
-                onPrevious={() => step(-1)}
-                onNext={() => step(1)}
-                onGround={setGround}
-              />
-            )}
-          </div>
-          {told && (
-            <PickStrip label={text.strip} items={entries.map((entry) => itemOf(entry, pack, text))} chosen={current?.id} onPick={(id) => show(entries.findIndex((entry) => entry.id === id))} still={still} />
-          )}
-          <div className="dn-foot dn-foot--even">
-            <OptionButton onClick={onBack}>{messages.nav.back}</OptionButton>
-            <OptionButton primary onClick={onNew}>
-              {text.new}
+        <DenCarousel
+          title={text.title}
+          entries={entries.map((entry) => ({ id: entry.id, told: tell(entry, pack, language, messages), strip: itemOf(entry, pack, text) }))}
+          shown={shown}
+          onShow={onShow}
+          empty={text.empty}
+          levelLabel={text.level}
+          labels={{ previous: text.previous, next: text.next, strip: text.strip }}
+          still={still}
+          notice={
+            !kept && (
+              <p className="dn-note dn-note--error" role="alert">
+                {text.notKept}
+              </p>
+            )
+          }
+          under={(id) => (
+            <OptionButton secondary onClick={() => onOpen(id)}>
+              {text.sheet}
             </OptionButton>
-            <OptionButton secondary onClick={onImport}>
-              {messages.import.entry}
-            </OptionButton>
-          </div>
-        </div>
+          )}
+          foot={
+            <>
+              <OptionButton onClick={onBack}>{messages.nav.back}</OptionButton>
+              <OptionButton primary onClick={onNew}>
+                {text.new}
+              </OptionButton>
+              <OptionButton secondary onClick={onImport}>
+                {messages.import.entry}
+              </OptionButton>
+            </>
+          }
+        />
       </Screen>
     </DualScreen>
   )

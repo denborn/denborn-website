@@ -114,12 +114,16 @@
   --dn-scene-ground-2: #3f8f5a;
   --dn-scene-shadow: rgb(16 16 16 / 0.28); /* the shadow a Pokémon casts */
 
+  /* The shade a popup lays over what was on its screen (decision 359): the backdrop's black, two thirds of it. Denborn's own. */
+  --dn-popup-shade: rgb(8 8 16 / 0.66);
+
   /* --- Title screen (Denborn's own: decisions 203 to 207, and 211) --------- */
   /* The veil over the plain and the stones once the storm has come; the light keeps its own colours. */
   --dn-title-night: rgb(10 12 36 / 0.62);
   /* The same night on a character that walks on the plain (decision 229), as a filter, since a veil cannot be cut to a sprite that
      moves: it keeps 0.38 of the colour under it, as the veil does, and adds the mean of what the veil adds. Denborn's own. */
   --dn-title-night-sprite: contrast(0.8) brightness(0.47);
+  --dn-title-eclipse: rgb(6 6 20 / 0.7); /* the dark over the plain while a character evolves on the den (decision 375): deeper than the night, and laid over it. Denborn's own. */
   /* The inside of the den (decision 253): the den's own rocks at night, from the black of its hole to its lit side, as drawn by
      scripts/assets/draw-den.ts (pitHole, pitDark, edge, sideDark, side) under a black maroon. The cave's shades are mapped onto them. */
   --dn-den-inside-0: #100910;
@@ -131,6 +135,11 @@
   /* The den's light on the import screen (decision 334): its pink (#ee5cb4, about 324°) turned to the cyan of the Poké Transfer
      rings (#40d8f8, measured on the sheet, about 194°), on the light and on what it lights. Denborn's own. */
   --dn-transfer-tint: hue-rotate(-130deg);
+  /* The den's light while a session is joined (decision 357): its pink (about 324°) turned to the red of the title's lightning
+     (#ff2d55, about 349°) and deepened, on the light and on what it lights. Its halos and the burst that follows (decision 358)
+     are drawn in the title's own reds (--dn-title-bolt, --dn-title-lightning, --dn-title-shadow). Denborn's own. */
+  --dn-call-tint: hue-rotate(32deg) saturate(2.2) brightness(0.92);
+  --dn-reach-flood: var(--dn-title-shadow); /* the bottom screen while the session is reached: the deepest red of the burst over the den (decision 374). Denborn's own. */
   /* A character coming in as data (decision 355): the rings' cyan (measured on the Poké Transfer sheet) for its lines and glow, a
      deep blue for its body, so that it shows on the light, a light near white for what falls and flashes, and the rim round it
      while it waits on the den. */
@@ -320,6 +329,7 @@
   --dn-quick: 160ms; /* a selection moving, a badge appearing */
   --dn-move: 280ms; /* a panel sliding in */
   --dn-slow: 480ms; /* a screen wipe */
+  --dn-waiting: 1600ms; /* three dots after a word that waits, one more every 400 ms, then none (decision 359). Denborn's own. */
   --dn-emblem-loop: 1250ms; /* the app's emblem: the ball rocks in eleven steps of 50 ms, then rests 700 ms. Denborn's own. */
   /* The title screen (decision 205), kept equal to TITLE in motion.ts. */
   --dn-title-day: 800ms; /* the den in daylight, before its light rises: short, as the owner asked (decision 211) */
