@@ -10,7 +10,7 @@ import type { Invitation } from '../../shared/codec/codes'
 import { joinCodeIn } from '../../shared/protocol/room-code'
 import type { Party, SheetChange } from '../../shared/protocol/session'
 import type { CharacterDocument } from '../../shared/schema/character'
-import { DualScreen, OptionButton, Popup, Screen, StepHeader, WaitingDots } from '../../ui'
+import { DenInside, DualScreen, OptionButton, Popup, Screen, StepHeader, WaitingDots } from '../../ui'
 import { useBurst } from '../../ui/burst-cover'
 import { useHour } from '../../ui/device'
 import { SHOW_LENGTH } from '../../ui/evolution-fx'
@@ -99,8 +99,9 @@ type CodeView = 'cells' | 'scan'
  * is asked; bursting while the session is reached; then dry and lit by the
  * hour, with whoever comes in on its plain. The bottom screen is the code;
  * the burst's red and nothing else while the session is reached (decision
- * 374); then the choice of who comes in, then the hub. It shows and asks;
- * what is shown at each moment is `join-view.ts`.
+ * 374); then the choice of who comes in, then the hub, all three inside the
+ * den (decision 377). It shows and asks; what is shown at each moment is
+ * `join-view.ts`.
  */
 export function JoinSession(props: JoinSessionProps) {
   const { pack, code: given, state, characters, brought, latency, camera, leaving } = props
@@ -388,7 +389,10 @@ export function JoinSession(props: JoinSessionProps) {
     const refused = inState?.changed && inState.changed.id === askedId ? inState.changed.refused : undefined
     const covered = asked || reading !== undefined || picking || confirming
     bottom = (
-      <Screen key="hub" kind="dex" grid="stands" label={title}>
+      // The session's own screen is inside the den, as the code and the choice were: the Pokédex is for a character's pages. After
+      // the choice it comes under the den's light (decision 377).
+      <Screen key="hub" kind="den" arrival="light" label={title}>
+        <DenInside />
         <SessionHub
           title={title}
           // The player's Pokédollars are always there, beside the time (decision 371).

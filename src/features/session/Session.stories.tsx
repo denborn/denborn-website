@@ -121,11 +121,17 @@ interface JoinArgs {
 function Joining({ step: asked, out }: JoinArgs) {
   const pack = usePack()
   // A code entered on the board: the session is being reached, and answers after a while, as a relay does.
-  const [reach, setReach] = useState<{ at: 'reaching'; answersIn: number } | { at: 'choosing' }>()
+  // A request made on the board: it waits for the game master, who lets the player in after a while.
+  const [reach, setReach] = useState<{ at: 'reaching'; answersIn: number } | { at: 'choosing' } | { at: 'waiting' } | { at: 'in' }>()
   useEffect(() => {
-    if (reach?.at !== 'reaching') return
-    const answer = window.setTimeout(() => setReach({ at: 'choosing' }), reach.answersIn)
-    return () => window.clearTimeout(answer)
+    if (reach?.at === 'reaching') {
+      const answer = window.setTimeout(() => setReach({ at: 'choosing' }), reach.answersIn)
+      return () => window.clearTimeout(answer)
+    }
+    if (reach?.at === 'waiting') {
+      const letIn = window.setTimeout(() => setReach({ at: 'in' }), 1500)
+      return () => window.clearTimeout(letIn)
+    }
   }, [reach])
   const step = reach?.at ?? asked
   const characters = heroes(pack).map((character) => ({ ...character, campaign: { ...CAMPAIGN, rulesVersion: 1 } }))
@@ -174,6 +180,9 @@ function Joining({ step: asked, out }: JoinArgs) {
         <button type="button" onClick={() => setReach({ at: 'reaching', answersIn: 6000 })}>
           Enter a code: reached in 6 s
         </button>
+        <button type="button" onClick={() => setReach({ at: 'waiting' })}>
+          Ask, and be let in after 1.5 s
+        </button>
         <button type="button" onClick={() => setReach(undefined)}>
           Back to the step set
         </button>
@@ -182,8 +191,8 @@ function Joining({ step: asked, out }: JoinArgs) {
         {/* The app's own frame, so that going from one step to the next moves as it does in the app. */}
         <DualScreenFrame route="session" depth={1}>
           <JoinSession
-            // A code entered is another visit: what the last one saw is not this one's.
-            key={reach === undefined ? 'set' : 'entered'}
+            // A code entered is another visit: what the last one saw is not this one's. A request and its answer are one visit.
+            key={reach === undefined ? 'set' : reach.at === 'waiting' || reach.at === 'in' ? 'asked' : 'entered'}
             pack={pack}
             code={step === 'code' ? undefined : CODE}
             state={states[step]}
@@ -294,7 +303,9 @@ export const Join: StoryObj<JoinArgs> = {
         comes back from the red with it: the den dry, lit by the hour of this device, and below the player’s characters made for the
         campaign, dead or alive, as the list of characters shows them, with CHOOSE and CREATE (decision 128; “choosingNone” has
         none). “asking” and “waiting”: the one chosen is on the plain, and WAITING
-        FOR APPROVAL comes over the choice, its dots coming one by one, with CANCEL. “in”: the party round the den and the hub below
+        FOR APPROVAL comes over the choice, its dots coming one by one, with CANCEL. “Ask, and be let in” plays what follows
+        (decision 377): the box shrinks away, the den’s light pours down the bottom screen in squares, and breaks up onto the hub,
+        which is inside the den as the code and the choice were, and no screen of the Pokédex. “in”: the party round the den and the hub below
         (the strip with the player’s Pokédollars beside the time, decision 371; the options, EXIT SESSION last and red in their
         strip, decision 372); “inResting”, “inRewarded” and “inGranted” drop an event into the opening over the options; “inHostAway” and “inLineDown” say so there. With <code>step</code> on “out”, set <code>out</code> to read each way of
         being out: what is wrong with a code is said under its cells, the session closed has its own popup, every other way a popup

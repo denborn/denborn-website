@@ -208,6 +208,17 @@
   pointer-events: none;
 }
 
+/* The den's light over a bottom screen (decision 377), when a player is let into a session: a sheet of squares the frame draws on,
+   as large as the screen, each of its pixels a hard square. Clear, and so unseen, but while the light pours and breaks up. */
+.dn-dual__pour {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
 /*
  * The Pokédex, shut, over a screen (decision 287): out of sight under the screen until one changes to the Pokédex's
  * backdrop or from it. It is two shutters side by side, red as the Pokédex is, which part to open it. On the bottom
@@ -427,11 +438,6 @@
   to {
     translate: var(--dn-dex-square) var(--dn-dex-square);
   }
-}
-
-/* A session's hub is on the Pokédex's grid, standing still (decision 360): the owner had it not move there. */
-.dn-screen--grid-stands::before {
-  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

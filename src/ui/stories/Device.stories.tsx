@@ -7,6 +7,7 @@ import { Home } from '../../features/home/Home'
 import { LoadingScreen } from '../../features/home/LoadingScreen'
 import { DualScreen, DualScreenFrame } from '../DualScreen'
 import { Screen } from '../Screen'
+import { DenInside } from '../den-inside'
 import { skyAt } from '../sky'
 import { Device, Note, Phone, Section } from './board'
 
@@ -75,29 +76,34 @@ function Changes() {
   )
 }
 
-/** Where the board's player is: a session's hub, a sheet opened from it, a fight on its commands, or a list inside that fight. */
-type Place = 'hub' | 'sheet' | 'fight' | 'list'
+/** Where the board's player is: choosing who comes in, on a session's hub, on a sheet opened from it, in a fight on its commands, or on a list inside that fight. */
+type Place = 'room' | 'hub' | 'sheet' | 'fight' | 'list'
 
 /** The screens of a session as far as the frame can tell them apart: their backdrops, with nothing on them. */
 function Taken() {
-  const [at, setAt] = useState<Place>('hub')
+  const [at, setAt] = useState<Place>('room')
   return (
     <Phone>
       <Note>
-        Two changes of screen a session brings. A fight takes both screens at once (decision 362), as the games do on two screens.
+        The changes of screen a session brings. A player let in (decision 377): from the choice to the hub the backdrop stays, the
+        den’s inside, and the den’s light pours down the bottom screen in squares of 8 pixels, a ragged front in the light’s own
+        four pinks, 0.32 s; over the hub it holds 0.08 s, then breaks up from the bottom up, each square lifting half a square before
+        it goes, 0.4 s. From the hub to a sheet the Pokédex opens on both screens together, and shuts on both coming back: the hub is
+        no screen of the Pokédex. A fight takes both screens at once (decision 362), as the games do on two screens.
         The top one plays “Trapped”, one of the transitions of Guilherme Simões’ “Shaders Case Study: Pokémon Battle Transitions”,
         which the owner picked: eleven black slabs close on it one after the other, each cut by a line that turns round the middle
         and passes nearer it, the four large ones first and then faster and faster, in 1.5 s as in the article. The bottom one plays
         nothing of it: it goes to black in 0.2 s as the slabs start, and stays black. Then both come back from black onto the fight,
         in 0.2 s. The rhythm is the article’s (its gradient’s eleven levels); the shapes are Denborn’s own, cut for a 4:3 screen. It
         is played once, as the fight starts (decision 376): inside the fight, from its commands to a list and back, the bottom screen
-        changes by the stripes as it always did, with no fade. And the Pokédex opens on one screen alone without waiting for the
-        other (decision 360): the hub’s bottom screen is the Pokédex’s while the den stays above it, and a sheet opened from the hub
-        brings the Pokédex’s lid onto the top screen alone. With reduced motion a screen is replaced at once.
+        changes by the stripes as it always did, with no fade. With reduced motion a screen is replaced at once.
       </Note>
       <div className="sb-tools">
+        <button type="button" onClick={() => setAt('room')}>
+          The choice
+        </button>
         <button type="button" onClick={() => setAt('hub')}>
-          The hub
+          {at === 'room' ? 'Let in: the hub' : 'The hub'}
         </button>
         <button type="button" onClick={() => setAt('sheet')}>
           A sheet
@@ -110,11 +116,19 @@ function Taken() {
         </button>
       </div>
       <Device width={412} height={839}>
-        <DualScreenFrame route={at === 'list' ? 'fight' : at} depth={at === 'hub' ? 0 : 1}>
-          {at === 'hub' && (
-            <DualScreen>
+        <DualScreenFrame route={at === 'list' ? 'fight' : at === 'room' ? 'hub' : at} depth={at === 'hub' || at === 'room' ? 0 : 1}>
+          {(at === 'room' || at === 'hub') && (
+            <DualScreen depth={at === 'hub' ? 1 : 0}>
               <DenScreen key={DEN} label="The den" animated weather="clear" sky={skyAt(12)} />
-              <Screen key="hub" kind="dex" grid="stands" label="The hub" />
+              {at === 'room' ? (
+                <Screen key="room" kind="den" label="The choice">
+                  <DenInside />
+                </Screen>
+              ) : (
+                <Screen key="hub" kind="den" arrival="light" label="The hub">
+                  <DenInside />
+                </Screen>
+              )}
             </DualScreen>
           )}
           {at === 'sheet' && (
@@ -140,4 +154,4 @@ export default meta
 
 export const InEveryWindow: StoryObj = { render: () => <Windows /> }
 export const Changing: StoryObj = { render: () => <Changes /> }
-export const TakenByAFight: StoryObj = { name: 'A fight takes the screens; the Pokédex on one screen', render: () => <Taken /> }
+export const TakenByAFight: StoryObj = { name: 'A session’s screens: let in, the Pokédex, a fight', render: () => <Taken /> }

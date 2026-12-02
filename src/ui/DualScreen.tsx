@@ -1,6 +1,7 @@
 import { AnimatePresence, usePresence, usePresenceData } from 'motion/react'
 import { type ReactElement, type ReactNode, createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { usePrefersReducedMotion } from './reduced-motion'
+import { POUR_SHEET } from './pour-cover'
 import { type Passage, type ScreenPlace, arrive, leave, passagesOf, reversed } from './screen-motion'
 import { TRAP_SLABS } from './trap'
 
@@ -92,6 +93,8 @@ interface Place {
   bottom: string
   topLook: string
   bottomLook: string
+  /** How the bottom screen asked to come where its backdrop stays. */
+  bottomArrival: 'light' | undefined
   /** They were a fight's screens. */
   fight: boolean
   route: string
@@ -116,6 +119,12 @@ function lookOf(screen: ReactElement): string {
   return kind ?? screen.key ?? 'scene'
 }
 
+/** How a screen asks to come when its backdrop stays: under the den's light (decision 377), or as any other, piece by piece. */
+function arrivalOf(screen: ReactElement): 'light' | undefined {
+  const props: unknown = screen.props
+  return typeof props === 'object' && props !== null && 'arrival' in props && props.arrival === 'light' ? 'light' : undefined
+}
+
 const NO_MOVE: Passage = { direction: 1, wipe: false }
 
 /** For this long after a press or a key, in milliseconds, the focus follows a screen that changes. */
@@ -132,8 +141,9 @@ const OFFERED = 'button:not(:disabled), a[href], [tabindex="0"]'
  * not goes out and the next comes in, by the moves of `screen-motion.ts`: the
  * pieces fly where the backdrop stays, the stripes sweep where it changes, the
  * Pokédex opens or shuts where the backdrop is its own, a fight takes both
- * by its slabs as it starts (decisions 362 and 376), and a session being
- * reached floods the bottom one (decision 374).
+ * by its slabs as it starts (decisions 362 and 376), a session being
+ * reached floods the bottom one (decision 374), and the den's light pours
+ * down it when a player is let in (decision 377).
  * What goes out can no longer be pressed or read; what comes in can be
  * pressed as soon as it is there. With reduced motion a screen is replaced at
  * once.
@@ -160,6 +170,7 @@ export function DualScreenFrame({ route = '', depth = 0, returning = false, chil
       bottom: nameOf(shown.bottom, shown.page),
       topLook: lookOf(shown.top),
       bottomLook: lookOf(shown.bottom),
+      bottomArrival: arrivalOf(shown.bottom),
       fight: shown.fight,
       route,
       depth,
@@ -176,7 +187,7 @@ export function DualScreenFrame({ route = '', depth = 0, returning = false, chil
         ...passagesOf(
           direction,
           from && { top: from.topLook, bottom: from.bottomLook, fight: from.fight },
-          { top: now.topLook, bottom: now.bottomLook, fight: now.fight },
+          { top: now.topLook, bottom: now.bottomLook, fight: now.fight, ...(now.bottomArrival ? { arrival: now.bottomArrival } : {}) },
         ),
       })
     } else if (from.fight !== now.fight) {
@@ -280,7 +291,7 @@ interface LayerProps {
   children: ReactElement
 }
 
-/** One screen in its box, with what covers it when the backdrop changes: the stripes that sweep over it, the Pokédex that rises over it, the slabs of a fight that takes it, and the flood of a session being reached. */
+/** One screen in its box, with what covers it as it changes: the stripes that sweep over it, the Pokédex that rises over it, the slabs of a fight that takes it, the flood of a session being reached, and the den's light of a player let in. */
 function Layer({ place, passage, still, put, onArrive, children }: LayerProps) {
   const layer = useRef<HTMLDivElement>(null)
   const [here, gone] = usePresence()
@@ -337,6 +348,8 @@ function Layer({ place, passage, still, put, onArrive, children }: LayerProps) {
         ))}
       </div>
       <div className="dn-dual__flood" aria-hidden="true" />
+      {/* The den's light pours down a bottom screen only: it comes from the den above (decision 377). */}
+      {place === 'bottom' && <canvas className="dn-dual__pour" width={POUR_SHEET.width} height={POUR_SHEET.height} aria-hidden="true" />}
     </div>
   )
 }

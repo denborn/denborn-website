@@ -3,7 +3,7 @@
  * tokens' colours. The pieces they are made of are the kit's and the Pokédex's.
  */
 
-/* --- A session's hub (decision 360), on the Pokédex's grid: the strip, the opening for events, the options, their strip --- */
+/* --- A session's hub (decisions 360 and 377), inside the den: the strip, the opening for events, the options, their strip --- */
 /* 256 by 192: 10 for the strip across the top, which is laid over it; the events up to the first quarter of the screen (48);
    the options between; the strip of their icons along the bottom. */
 .dn-hub {

@@ -61,8 +61,8 @@ export interface SessionHubProps {
 const EVENTS_SHOWN = 2
 
 /**
- * A session's hub (decision 360), on the Pokédex's grid: across the top, the
- * strip of a fight's touch screen; under it, in the first quarter of the
+ * A session's hub (decision 360), inside the den (decision 377): across the
+ * top, the strip of a fight's touch screen; under it, in the first quarter of the
  * screen, a wide opening where what the game master sets off drops in as
  * large keys (decision 361); then the options, one shown large at a time
  * between two arrows; and along the bottom a strip of their icons, to pick

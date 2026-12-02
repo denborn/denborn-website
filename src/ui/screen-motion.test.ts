@@ -65,17 +65,33 @@ describe('how the two screens change', () => {
     expect(bottom).toEqual({ direction: 1, wipe: false, dex: 'open' })
   })
 
-  it('opens or shuts the Pokédex on one screen alone without waiting for the other (a session’s hub)', () => {
-    // Into the hub: the bottom screen alone becomes the Pokédex's.
-    const hub = passagesOf(1, { top: 'den', bottom: 'den' }, { top: 'den', bottom: 'dex' })
-    expect(hub.bottom).toEqual({ direction: 1, wipe: false, dex: 'open', solo: true })
-    expect(hub.top.dex).toBeUndefined()
-    // From the hub to a sheet: the top screen alone.
-    const sheet = passagesOf(1, { top: 'den', bottom: 'dex' }, { top: 'dex', bottom: 'dex' })
-    expect(sheet.top).toEqual({ direction: 1, wipe: false, dex: 'open', solo: true })
-    expect(sheet.bottom).toEqual({ direction: 1, wipe: false })
-    // And back.
-    expect(passagesOf(-1, { top: 'dex', bottom: 'dex' }, { top: 'den', bottom: 'dex' }).top).toEqual({ direction: -1, wipe: false, dex: 'shut', solo: true })
+  it('brings a session’s own screen under the den’s light where its backdrop stays: after the choice (decision 377)', () => {
+    const hub = { top: 'den', bottom: 'den', arrival: 'light' as const }
+    const { top, bottom } = passagesOf(1, { top: 'den', bottom: 'den' }, hub)
+    expect(bottom).toEqual({ direction: 1, wipe: false, pour: true })
+    // The den above carries on.
+    expect(top).toEqual({ direction: 1, wipe: false })
+  })
+
+  it('brings it as any other screen from another backdrop: no light back from the Pokédex, the options, a session reached again, or on the screens a visit opens on', () => {
+    const hub = { top: 'den', bottom: 'den', arrival: 'light' as const }
+    // Back from a sheet: the Pokédex shuts on both screens.
+    const fromSheet = passagesOf(-1, { top: 'dex', bottom: 'dex' }, hub)
+    expect(fromSheet.top).toEqual({ direction: -1, wipe: false, dex: 'shut' })
+    expect(fromSheet.bottom).toEqual({ direction: -1, wipe: false, dex: 'shut' })
+    // Back from the options: the stripes.
+    expect(passagesOf(-1, { top: 'den', bottom: 'black' }, hub).bottom).toEqual({ direction: -1, wipe: true })
+    // A session come back to after a reload: out of the flood.
+    expect(passagesOf(1, { top: 'den', bottom: 'flood' }, hub).bottom).toEqual({ direction: 1, wipe: true, flood: 'out' })
+    expect(passagesOf(1, undefined, hub).bottom).toEqual({ direction: 1, wipe: false })
+  })
+
+  it('pours no light on a screen that leaves it: the choice comes back piece by piece, and a fight still takes both screens', () => {
+    const hub = { top: 'den', bottom: 'den', arrival: 'light' as const }
+    expect(passagesOf(-1, hub, { top: 'den', bottom: 'den' }).bottom).toEqual({ direction: -1, wipe: false })
+    const fight = passagesOf(1, hub, { top: 'scene', bottom: 'black', fight: true })
+    expect(fight.top).toEqual({ direction: 1, wipe: true, trap: true })
+    expect(fight.bottom).toEqual({ direction: 1, wipe: true, trap: true })
   })
 
   it('has a fight take both screens by its slabs as it starts, whatever they showed and whatever it opens on (decision 362)', () => {
@@ -109,13 +125,14 @@ describe('how the two screens change', () => {
   it('takes nothing by the slabs out of a fight, nor for a touch screen that is no fight’s', () => {
     const out = passagesOf(-1, { top: 'scene', bottom: 'touch', fight: true }, { top: 'den', bottom: 'dex' })
     expect(out.top).toEqual({ direction: -1, wipe: true })
-    expect(out.bottom).toEqual({ direction: -1, wipe: false, dex: 'open', solo: true })
+    expect(out.bottom).toEqual({ direction: -1, wipe: false, dex: 'open' })
     const board = passagesOf(1, { top: 'den', bottom: 'black' }, { top: 'scene', bottom: 'touch' })
     expect(board.top.trap ?? board.bottom.trap).toBeUndefined()
   })
 
   it('goes back the way it came when a screen is called back before it is out', () => {
-    expect(reversed({ direction: 1, wipe: false, dex: 'open', solo: true })).toEqual({ direction: -1, wipe: false, dex: 'shut', solo: true })
+    expect(reversed({ direction: 1, wipe: false, dex: 'open' })).toEqual({ direction: -1, wipe: false, dex: 'shut' })
+    expect(reversed({ direction: 1, wipe: false, pour: true })).toEqual({ direction: -1, wipe: false, pour: true })
     expect(reversed({ direction: 1, wipe: true, trap: true })).toEqual({ direction: -1, wipe: true, trap: true })
     expect(reversed({ direction: 1, wipe: true, flood: 'in' })).toEqual({ direction: -1, wipe: true, flood: 'out' })
   })

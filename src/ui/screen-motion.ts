@@ -15,9 +15,7 @@
  * Into the Pokédex and out of it (decision 287), the Pokédex itself comes in
  * the stripes' place. Shut, it rises onto the bottom screen; its lid rises
  * onto the top one; then its two shutters part on both, and the Pokédex is
- * open. Going out, the shutters close and the Pokédex goes back down. Where
- * one screen alone becomes the Pokédex's or stops being it (a session's hub,
- * decision 360), it does so without waiting for the other.
+ * open. Going out, the shutters close and the Pokédex goes back down.
  *
  * A fight takes both screens another way (decision 362), as the games do on
  * two screens: black slabs close on the top one, one after the other, winding
@@ -32,12 +30,18 @@
  * stays that red for as long as the session takes to reach; then what comes
  * next comes back from it, as the burst draws back.
  *
+ * A player let into a session (decision 377): the den's light pours down the
+ * bottom screen in squares over the choice, and breaks up over the session's
+ * own screen (`pour.ts`). The backdrop stays, the den's inside; the light
+ * comes in the pieces' place.
+ *
  * Denborn's own timings; only `translate` moves, so that a piece's own
  * transform, if it has one, is left alone.
  */
 import { animate } from 'motion/mini'
 import { BURST } from './burst'
 import { DURATION, EASE, SCREEN } from './motion'
+import { pourOver } from './pour-cover'
 import { TRAP } from './trap'
 
 /** A screen going to the flood's colour and coming back from it (decision 374), in seconds: as long as the burst over the den takes to cover it, and to draw back. */
@@ -51,8 +55,6 @@ export interface Passage {
   wipe: boolean
   /** The backdrop changes to the Pokédex's, or from it: the Pokédex opens, or shuts, in place of the stripes. */
   dex?: 'open' | 'shut'
-  /** The other screen does not change to the Pokédex's or from it with this one: it opens or shuts here without waiting for it. */
-  solo?: boolean
   /** A fight takes the screen (decision 362): the slabs close on the top one while the bottom one goes to black, and both come back from black on the fight, in place of the stripes. */
   trap?: boolean
   /**
@@ -61,6 +63,8 @@ export interface Passage {
    * comes back from the colour.
    */
   flood?: 'in' | 'out'
+  /** A player is let into a session (decision 377): the den's light pours over the screen that goes and breaks up over the one that comes, in place of the pieces. */
+  pour?: boolean
 }
 
 /** Which of the two screens a layer is on: the Pokédex comes onto the bottom one first. */
@@ -70,9 +74,9 @@ export type ScreenPlace = 'top' | 'bottom'
 export function reversed(passage: Passage): Passage {
   const back: Passage = { direction: passage.direction === 1 ? -1 : 1, wipe: passage.wipe }
   if (passage.dex) back.dex = passage.dex === 'open' ? 'shut' : 'open'
-  if (passage.solo) back.solo = true
   if (passage.trap) back.trap = true
   if (passage.flood) back.flood = passage.flood === 'in' ? 'out' : 'in'
+  if (passage.pour) back.pour = true
   return back
 }
 
@@ -82,6 +86,8 @@ export interface Looks {
   bottom: string
   /** They are a fight's (decision 362): its own two screens, or a page opened over a fight under way. */
   fight?: boolean
+  /** How the bottom screen asks to come when its backdrop stays: under the den's light (decision 377). */
+  arrival?: 'light'
 }
 
 /** The Pokédex's backdrop (decision 287): a screen that changes to it or from it is not swept by the stripes. */
@@ -109,8 +115,10 @@ function passageOf(direction: 1 | -1, from: string | undefined, to: string): Pas
  * the screens come to a fight from what was no fight, whatever either showed
  * and whatever the fight's bottom screen opens on. Inside a fight, from its
  * commands to a list and back, or to a page opened over it, nothing is taken
- * again (decision 376). Otherwise each screen changes on its own, and one
- * that opens or shuts as the Pokédex while the other does not is told so.
+ * again (decision 376). Otherwise each screen changes on its own. A bottom
+ * screen that asks to come under the den's light does so where its backdrop
+ * stays (a session's own screen after the choice, decision 377); from any
+ * other backdrop it comes as that change of backdrop has it.
  */
 export function passagesOf(direction: 1 | -1, from: Looks | undefined, to: Looks): { top: Passage; bottom: Passage } {
   if (from && to.fight === true && from.fight !== true) {
@@ -118,10 +126,8 @@ export function passagesOf(direction: 1 | -1, from: Looks | undefined, to: Looks
     return { top: taken, bottom: taken }
   }
   const top = passageOf(direction, from?.top, to.top)
-  const bottom = passageOf(direction, from?.bottom, to.bottom)
-  if (top.dex && top.dex !== bottom.dex) top.solo = true
-  if (bottom.dex && bottom.dex !== top.dex) bottom.solo = true
-  return { top, bottom }
+  if (from && to.arrival === 'light' && from.bottom === to.bottom) return { top, bottom: { direction, wipe: false, pour: true } }
+  return { top, bottom: passageOf(direction, from?.bottom, to.bottom) }
 }
 
 /** A box on the page, as the browser measures it. */
@@ -280,12 +286,12 @@ function shutters(parts: readonly HTMLElement[], parting: boolean, delay: number
  * rises once the Pokédex is up on the bottom one. Shutting: its shutters
  * close over it.
  */
-async function dexCovers(layer: HTMLElement, dex: 'open' | 'shut', place: ScreenPlace, solo: boolean): Promise<void> {
+async function dexCovers(layer: HTMLElement, dex: 'open' | 'shut', place: ScreenPlace): Promise<void> {
   const pokedex = dexOf(layer)
   if (!pokedex) return
   if (dex === 'open') {
-    // The lid waits for the Pokédex to be up on the bottom screen, when it rises there too.
-    const wait = place === 'top' && !solo ? DURATION.move : 0
+    // The lid waits for the Pokédex to be up on the bottom screen.
+    const wait = place === 'top' ? DURATION.move : 0
     const length = place === 'top' ? DURATION.quick : DURATION.move
     await ended([animate(pokedex.box, { translate: [UNDER, SHUT] }, { duration: length, delay: wait, ease: EASE.out }).finished], wait + length)
     return
@@ -301,13 +307,13 @@ async function dexCovers(layer: HTMLElement, dex: 'open' | 'shut', place: Screen
  * goes back down. Then the Pokédex is put back out of sight, where its own
  * style keeps it.
  */
-async function dexUncovers(layer: HTMLElement, dex: 'open' | 'shut', place: ScreenPlace, solo: boolean): Promise<void> {
+async function dexUncovers(layer: HTMLElement, dex: 'open' | 'shut', place: ScreenPlace): Promise<void> {
   const pokedex = dexOf(layer)
   if (!pokedex) return
   pokedex.box.style.translate = SHUT
   if (dex === 'open') {
-    // The bottom screen waits for the lid to be up on the top one, when a lid rises there.
-    const wait = place === 'bottom' && !solo ? DURATION.quick : 0
+    // The bottom screen waits for the lid to be up on the top one.
+    const wait = place === 'bottom' ? DURATION.quick : 0
     await ended(shutters(pokedex.shutters, true, wait), wait + DURATION.quick)
   } else {
     const length = place === 'bottom' ? DURATION.move : DURATION.quick
@@ -385,6 +391,27 @@ async function trap(layer: HTMLElement, closing: boolean, place: ScreenPlace): P
   })
 }
 
+/**
+ * A player let into a session (decision 377). Over the screen that goes: what
+ * came over it, the box that waited for the game master's answer, shrinks
+ * into its middle as it does when it is answered; then the den's light pours
+ * down the screen and stays whole. Over the screen that comes: the light is
+ * whole before the first paint, then breaks up. What it looks like at each
+ * moment is `pour.ts`.
+ */
+async function pour(layer: HTMLElement, closing: boolean): Promise<void> {
+  const sheet = layer.querySelector<HTMLCanvasElement>('.dn-dual__pour')
+  if (!sheet) return
+  if (!closing) return pourOver(sheet, 'opening')
+  const box = layer.querySelector<HTMLElement>('.dn-popup__box')
+  if (box) {
+    await ended([animate(box, { scale: [1, 0] }, { duration: DURATION.quick, ease: EASE.in }).finished], DURATION.quick)
+    // Gone, it stays gone until its screen is taken away.
+    box.style.scale = '0'
+  }
+  await pourOver(sheet, 'closing')
+}
+
 /** Marks a screen as moving for as long as `move` lasts: a test waits for it before it judges the screen. */
 async function moving(layer: HTMLElement, move: Promise<void>): Promise<void> {
   layer.dataset.moving = ''
@@ -399,7 +426,8 @@ async function moving(layer: HTMLElement, move: Promise<void>): Promise<void> {
 export function arrive(layer: HTMLElement, passage: Passage, place: ScreenPlace): Promise<void> {
   if (passage.trap) return moving(layer, trap(layer, false, place))
   if (passage.flood) return moving(layer, flood(layer, passage.flood, true, passage.direction))
-  if (passage.dex) return moving(layer, dexUncovers(layer, passage.dex, place, passage.solo === true))
+  if (passage.pour) return moving(layer, pour(layer, false))
+  if (passage.dex) return moving(layer, dexUncovers(layer, passage.dex, place))
   return moving(layer, passage.wipe ? sweep(layer, false) : fly(layer, passage.direction, true))
 }
 
@@ -407,6 +435,7 @@ export function arrive(layer: HTMLElement, passage: Passage, place: ScreenPlace)
 export function leave(layer: HTMLElement, passage: Passage, place: ScreenPlace): Promise<void> {
   if (passage.trap) return moving(layer, trap(layer, true, place))
   if (passage.flood) return moving(layer, flood(layer, passage.flood, false, passage.direction))
-  if (passage.dex) return moving(layer, dexCovers(layer, passage.dex, place, passage.solo === true))
+  if (passage.pour) return moving(layer, pour(layer, true))
+  if (passage.dex) return moving(layer, dexCovers(layer, passage.dex, place))
   return moving(layer, passage.wipe ? sweep(layer, true) : fly(layer, passage.direction === 1 ? -1 : 1, false))
 }

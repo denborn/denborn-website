@@ -124,6 +124,12 @@
      moves: it keeps 0.38 of the colour under it, as the veil does, and adds the mean of what the veil adds. Denborn's own. */
   --dn-title-night-sprite: contrast(0.8) brightness(0.47);
   --dn-title-eclipse: rgb(6 6 20 / 0.7); /* the dark over the plain while a character evolves on the den (decision 375): deeper than the night, and laid over it. Denborn's own. */
+  /* The den's light, from its middle to its sides (decision 377): the four pinks of its drawing (scripts/assets/draw-den.ts,
+     light0 to light3), for what is drawn in it outside its picture: the light that pours down a session's bottom screen. */
+  --dn-den-light-0: #ffe4f4;
+  --dn-den-light-1: #ffbce3;
+  --dn-den-light-2: #ff8fd0;
+  --dn-den-light-3: #ee5cb4;
   /* The inside of the den (decision 253): the den's own rocks at night, from the black of its hole to its lit side, as drawn by
      scripts/assets/draw-den.ts (pitHole, pitDark, edge, sideDark, side) under a black maroon. The cave's shades are mapped onto them. */
   --dn-den-inside-0: #100910;
