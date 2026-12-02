@@ -21,9 +21,11 @@
  *
  * A fight takes both screens another way (decision 362), as the games do on
  * two screens: black slabs close on the top one, one after the other, winding
- * in to its middle (`trap.ts`), while the bottom one goes to black with it;
+ * in to its middle (`trap.ts`), while the bottom one goes to black, quickly;
  * then both come back from black onto the fight. This one change of screen
- * fades, by the owner's ruling: to one colour, then out of it.
+ * fades, by the owner's ruling: to one colour, then out of it. It is played
+ * once, as the fight starts: inside a fight its screens change as any other
+ * page's do (decision 376).
  *
  * So does the bottom screen while a session is reached (decision 374): as the
  * den bursts over the top one, the bottom one goes to the burst's red; it
@@ -74,16 +76,16 @@ export function reversed(passage: Passage): Passage {
   return back
 }
 
-/** What the two screens look like, as far as a change of screen can tell: each one's backdrop. */
+/** What the two screens look like, as far as a change of screen can tell: each one's backdrop, and whether a fight is on them. */
 export interface Looks {
   top: string
   bottom: string
+  /** They are a fight's (decision 362): its own two screens, or a page opened over a fight under way. */
+  fight?: boolean
 }
 
 /** The Pokédex's backdrop (decision 287): a screen that changes to it or from it is not swept by the stripes. */
 const DEX_LOOK = 'dex'
-/** The backdrop of a fight's touch screen: where the bottom screen comes to it, a fight has taken the screens. */
-const FIGHT_LOOK = 'touch'
 /** The backdrop of a screen while a session is reached (decision 374): one colour, the burst's red. */
 const FLOOD_LOOK = 'flood'
 
@@ -103,14 +105,15 @@ function passageOf(direction: 1 | -1, from: string | undefined, to: string): Pas
 
 /**
  * How each of the two screens changes, from what they looked like to what
- * they look like now. A fight that takes the screens (the bottom one comes to
- * a fight's touch screen) takes both its own way. Otherwise each changes on
- * its own, and one that opens or shuts as the Pokédex while the other does
- * not is told so.
+ * they look like now. A fight takes both its own way when it starts: when
+ * the screens come to a fight from what was no fight, whatever either showed
+ * and whatever the fight's bottom screen opens on. Inside a fight, from its
+ * commands to a list and back, or to a page opened over it, nothing is taken
+ * again (decision 376). Otherwise each screen changes on its own, and one
+ * that opens or shuts as the Pokédex while the other does not is told so.
  */
 export function passagesOf(direction: 1 | -1, from: Looks | undefined, to: Looks): { top: Passage; bottom: Passage } {
-  if (from && to.bottom === FIGHT_LOOK && from.bottom !== FIGHT_LOOK) {
-    // Both, whatever the top one showed: a top screen that carries on is not moved at all, and takes no notice.
+  if (from && to.fight === true && from.fight !== true) {
     const taken: Passage = { direction, wipe: true, trap: true }
     return { top: taken, bottom: taken }
   }
@@ -349,17 +352,22 @@ function flood(layer: HTMLElement, way: 'in' | 'out', coming: boolean, direction
 }
 
 /**
- * A fight taking a screen (decision 362), as the games do it on two screens.
- * Closing, on the top screen: each slab shows at its moment, at once, the
- * outer ones first, until the last shuts the middle; a slab is there or it is
- * not, put there by a timer with nothing in between. Closing, on the bottom
- * screen: it goes to black with the top one, at an even pace over the same
- * time. Opening on the fight: both come back from black.
+ * A fight taking a screen (decisions 362 and 376), as the games do it on two
+ * screens. Closing, on the top screen: each slab shows at its moment, at
+ * once, the outer ones first, until the last shuts the middle; a slab is
+ * there or it is not, put there by a timer with nothing in between. Closing,
+ * on the bottom screen: it goes to black as the slabs start, quickly, and
+ * stays black until they have closed, so that both screens open together.
+ * Opening on the fight: both come back from black, as quickly.
  */
 async function trap(layer: HTMLElement, closing: boolean, place: ScreenPlace): Promise<void> {
   const slabs = slabsOf(layer)
-  if (!closing) return black(slabs, false, TRAP.open)
-  if (place === 'bottom') return black(slabs, true, TRAP.close)
+  if (!closing) return black(slabs, false, TRAP.fade)
+  if (place === 'bottom') {
+    await black(slabs, true, TRAP.fade)
+    await new Promise((resolve) => setTimeout(resolve, Math.max(0, TRAP.close - TRAP.fade) * 1000))
+    return
+  }
   const length = TRAP.close * 1000
   await new Promise<void>((resolve) => {
     let left = slabs.length

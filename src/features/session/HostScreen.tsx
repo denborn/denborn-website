@@ -72,7 +72,8 @@ export function HostScreen({ pack, session, code, origin, line, notice, onEncoun
   }
 
   return (
-    <DualScreen>
+    // Shown over a fight under way, it is one of the fight's screens: back from it, the fight does not take the screens again (decision 376).
+    <DualScreen fight={fight !== undefined}>
       <Screen kind="scene" label={text.codeLabel(code)}>
         <div className="dn-join">
           <div className="dn-join__words">

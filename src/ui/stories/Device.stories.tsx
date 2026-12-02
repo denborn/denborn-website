@@ -75,8 +75,8 @@ function Changes() {
   )
 }
 
-/** Where the board's player is: a session's hub, a sheet opened from it, or a fight. */
-type Place = 'hub' | 'sheet' | 'fight'
+/** Where the board's player is: a session's hub, a sheet opened from it, a fight on its commands, or a list inside that fight. */
+type Place = 'hub' | 'sheet' | 'fight' | 'list'
 
 /** The screens of a session as far as the frame can tell them apart: their backdrops, with nothing on them. */
 function Taken() {
@@ -88,9 +88,10 @@ function Taken() {
         The top one plays “Trapped”, one of the transitions of Guilherme Simões’ “Shaders Case Study: Pokémon Battle Transitions”,
         which the owner picked: eleven black slabs close on it one after the other, each cut by a line that turns round the middle
         and passes nearer it, the four large ones first and then faster and faster, in 1.5 s as in the article. The bottom one plays
-        nothing of it: it goes to black with the top one, over the same 1.5 s. Then both come back from black onto the fight, in
-        0.48 s. The rhythm is the article’s (its gradient’s eleven levels); the shapes are Denborn’s own, cut for a 4:3 screen. It is
-        the one change of screen that fades, and the one that takes this long. And the Pokédex opens on one screen alone without waiting for the
+        nothing of it: it goes to black in 0.2 s as the slabs start, and stays black. Then both come back from black onto the fight,
+        in 0.2 s. The rhythm is the article’s (its gradient’s eleven levels); the shapes are Denborn’s own, cut for a 4:3 screen. It
+        is played once, as the fight starts (decision 376): inside the fight, from its commands to a list and back, the bottom screen
+        changes by the stripes as it always did, with no fade. And the Pokédex opens on one screen alone without waiting for the
         other (decision 360): the hub’s bottom screen is the Pokédex’s while the den stays above it, and a sheet opened from the hub
         brings the Pokédex’s lid onto the top screen alone. With reduced motion a screen is replaced at once.
       </Note>
@@ -104,9 +105,12 @@ function Taken() {
         <button type="button" onClick={() => setAt('fight')}>
           A fight starts
         </button>
+        <button type="button" disabled={at !== 'fight' && at !== 'list'} onClick={() => setAt(at === 'list' ? 'fight' : 'list')}>
+          {at === 'list' ? 'Inside the fight: back to the commands' : 'Inside the fight: a list'}
+        </button>
       </div>
       <Device width={412} height={839}>
-        <DualScreenFrame route={at} depth={at === 'hub' ? 0 : 1}>
+        <DualScreenFrame route={at === 'list' ? 'fight' : at} depth={at === 'hub' ? 0 : 1}>
           {at === 'hub' && (
             <DualScreen>
               <DenScreen key={DEN} label="The den" animated weather="clear" sky={skyAt(12)} />
@@ -119,10 +123,10 @@ function Taken() {
               <Screen key="sheet" kind="dex" label="A sheet" />
             </DualScreen>
           )}
-          {at === 'fight' && (
-            <DualScreen>
+          {(at === 'fight' || at === 'list') && (
+            <DualScreen depth={at === 'list' ? 1 : 0} fight>
               <Screen key="scene" kind="scene" label="A fight" />
-              <Screen key="touch" kind="touch" label="A fight" />
+              {at === 'list' ? <Screen key="list" kind="menu" label="A list of the fight" /> : <Screen key="touch" kind="touch" label="A fight" />}
             </DualScreen>
           )}
         </DualScreenFrame>

@@ -9,15 +9,15 @@
  * for a 4:3 screen. Pure.
  *
  * As in the games on two screens, the bottom one plays no such thing: it goes
- * to black with the top one, and both then come back from black onto the
- * fight (`screen-motion.ts`).
+ * to black as the slabs start, quickly, and stays black; both then come back
+ * from black onto the fight, as quickly (`screen-motion.ts`, decision 376).
  */
 
 export const TRAP = {
-  /** How long the slabs take to close on the top screen, and the bottom one to go to black, in seconds: the article's. */
+  /** How long the slabs take to close on the top screen, in seconds: the article's. The bottom screen is black by then. */
   close: 1.5,
-  /** How long both screens take to come back from black onto the fight, in seconds: Denborn's own, a screen wipe's. */
-  open: 0.48,
+  /** How long a fade to black or back from it lasts, in seconds: the bottom screen going to black as the slabs start, and both screens coming back from black onto the fight. Short, as the owner asked (decision 376). */
+  fade: 0.2,
   /**
    * When each slab closes, as a share of the whole, the first at once: the
    * eleven grey levels of the article's gradient (00, 20, 42, 6e, 8e, a5, b8,

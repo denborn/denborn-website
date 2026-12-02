@@ -78,24 +78,40 @@ describe('how the two screens change', () => {
     expect(passagesOf(-1, { top: 'dex', bottom: 'dex' }, { top: 'den', bottom: 'dex' }).top).toEqual({ direction: -1, wipe: false, dex: 'shut', solo: true })
   })
 
-  it('has a fight take both screens by its slabs, whatever they showed (decision 362)', () => {
+  it('has a fight take both screens by its slabs as it starts, whatever they showed and whatever it opens on (decision 362)', () => {
     for (const from of [
       { top: 'den', bottom: 'dex' },
       { top: 'dex', bottom: 'dex' },
       { top: 'den', bottom: 'black' },
+      { top: 'scene', bottom: 'black' },
     ]) {
-      const { top, bottom } = passagesOf(1, from, { top: 'scene', bottom: 'touch' })
-      expect(top).toEqual({ direction: 1, wipe: true, trap: true })
-      expect(bottom).toEqual({ direction: 1, wipe: true, trap: true })
+      // On its commands, or on a list for a player who has nothing to choose.
+      for (const opensOn of ['touch', 'black']) {
+        const { top, bottom } = passagesOf(1, from, { top: 'scene', bottom: opensOn, fight: true })
+        expect(top).toEqual({ direction: 1, wipe: true, trap: true })
+        expect(bottom).toEqual({ direction: 1, wipe: true, trap: true })
+      }
     }
   })
 
-  it('takes nothing by the slabs inside a fight, nor out of one', () => {
-    const inside = passagesOf(1, { top: 'scene', bottom: 'touch' }, { top: 'scene', bottom: 'touch' })
-    expect(inside.top.trap ?? inside.bottom.trap).toBeUndefined()
-    const out = passagesOf(-1, { top: 'scene', bottom: 'touch' }, { top: 'den', bottom: 'dex' })
+  it('takes nothing by the slabs inside a fight: its screens change as any others do (decision 376)', () => {
+    const commands = { top: 'scene', bottom: 'touch', fight: true }
+    const list = { top: 'scene', bottom: 'black', fight: true }
+    // From the commands to the moves, the pieces fly; to a list and back, the stripes sweep the bottom screen.
+    expect(passagesOf(1, commands, commands)).toEqual({ top: { direction: 1, wipe: false }, bottom: { direction: 1, wipe: false } })
+    expect(passagesOf(1, commands, list).bottom).toEqual({ direction: 1, wipe: true })
+    expect(passagesOf(-1, list, commands).bottom).toEqual({ direction: -1, wipe: true })
+    // Nor back from a page opened over the fight: its end, the session it is played in.
+    const { top, bottom } = passagesOf(-1, { top: 'scene', bottom: 'black', fight: true }, commands)
+    expect(top.trap ?? bottom.trap).toBeUndefined()
+  })
+
+  it('takes nothing by the slabs out of a fight, nor for a touch screen that is no fight’s', () => {
+    const out = passagesOf(-1, { top: 'scene', bottom: 'touch', fight: true }, { top: 'den', bottom: 'dex' })
     expect(out.top).toEqual({ direction: -1, wipe: true })
     expect(out.bottom).toEqual({ direction: -1, wipe: false, dex: 'open', solo: true })
+    const board = passagesOf(1, { top: 'den', bottom: 'black' }, { top: 'scene', bottom: 'touch' })
+    expect(board.top.trap ?? board.bottom.trap).toBeUndefined()
   })
 
   it('goes back the way it came when a screen is called back before it is out', () => {
@@ -112,6 +128,6 @@ describe('how the two screens change', () => {
     // Whatever comes next comes back from it: the waiting room, the code again, or the hub of a session come back to.
     for (const next of ['den', 'dex', 'black']) expect(passagesOf(1, { top: 'den', bottom: 'flood' }, { top: 'den', bottom: next }).bottom).toEqual({ direction: 1, wipe: true, flood: 'out' })
     // A fight that starts meanwhile takes the screens its own way.
-    expect(passagesOf(1, { top: 'den', bottom: 'flood' }, { top: 'scene', bottom: 'touch' }).bottom.trap).toBe(true)
+    expect(passagesOf(1, { top: 'den', bottom: 'flood' }, { top: 'scene', bottom: 'touch', fight: true }).bottom.trap).toBe(true)
   })
 })

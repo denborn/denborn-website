@@ -12,6 +12,14 @@ export interface DualScreenProps {
    */
   depth?: number
   /**
+   * These are a fight's screens: its own two, or a page opened over a fight
+   * under way (its end, the session it is played in). Coming to them from
+   * what was no fight, the fight takes both screens its own way (decision
+   * 362); from one of them to another, they change as any others do
+   * (decision 376).
+   */
+  fight?: boolean
+  /**
    * The two screens, each a `Screen`: the top one, then the bottom one. A
    * `key` names a screen. Where the next thing shown has the same key, on this
    * page or on another, the screen carries on as it is; where it has another,
@@ -26,6 +34,8 @@ interface Shown {
   /** Which page shows it: what a screen with no key of its own is told apart by. */
   page: string
   depth: number
+  /** They are a fight's screens. */
+  fight: boolean
   top: ReactElement
   bottom: ReactElement
 }
@@ -46,12 +56,12 @@ const FrameContext = createContext<Frame | undefined>(undefined)
  * the frame, which stays while pages come and go. Outside one, on the board,
  * it is the two screens as they are, as wide as it is given.
  */
-export function DualScreen({ depth = 0, children: [top, bottom] }: DualScreenProps) {
+export function DualScreen({ depth = 0, fight = false, children: [top, bottom] }: DualScreenProps) {
   const frame = useContext(FrameContext)
   const page = useId()
   // After each draw, with no list of what to watch: the frame shows what the page holds now.
   useLayoutEffect(() => {
-    frame?.show({ page, depth, top, bottom })
+    frame?.show({ page, depth, fight, top, bottom })
   })
   useLayoutEffect(() => () => frame?.leave(page), [frame, page])
 
@@ -82,6 +92,8 @@ interface Place {
   bottom: string
   topLook: string
   bottomLook: string
+  /** They were a fight's screens. */
+  fight: boolean
   route: string
   /** How far in the address was, then how far into its page the view was. */
   depth: number
@@ -120,8 +132,8 @@ const OFFERED = 'button:not(:disabled), a[href], [tabindex="0"]'
  * not goes out and the next comes in, by the moves of `screen-motion.ts`: the
  * pieces fly where the backdrop stays, the stripes sweep where it changes, the
  * Pokédex opens or shuts where the backdrop is its own, a fight takes both
- * by its slabs (decision 362), and a session being reached floods the bottom
- * one (decision 374).
+ * by its slabs as it starts (decisions 362 and 376), and a session being
+ * reached floods the bottom one (decision 374).
  * What goes out can no longer be pressed or read; what comes in can be
  * pressed as soon as it is there. With reduced motion a screen is replaced at
  * once.
@@ -148,6 +160,7 @@ export function DualScreenFrame({ route = '', depth = 0, returning = false, chil
       bottom: nameOf(shown.bottom, shown.page),
       topLook: lookOf(shown.top),
       bottomLook: lookOf(shown.bottom),
+      fight: shown.fight,
       route,
       depth,
       step: shown.depth,
@@ -160,8 +173,15 @@ export function DualScreenFrame({ route = '', depth = 0, returning = false, chil
         from: now,
         // The screens a visit opens on are put there: nothing was there for them to move in after.
         opening: from === undefined,
-        ...passagesOf(direction, from && { top: from.topLook, bottom: from.bottomLook }, { top: now.topLook, bottom: now.bottomLook }),
+        ...passagesOf(
+          direction,
+          from && { top: from.topLook, bottom: from.bottomLook, fight: from.fight },
+          { top: now.topLook, bottom: now.bottomLook, fight: now.fight },
+        ),
       })
+    } else if (from.fight !== now.fight) {
+      // The same screens, of a fight that started or ended meanwhile: the next change of screen goes by what they are now.
+      setWay({ ...way, from: { ...from, fight: now.fight } })
     }
   }
 

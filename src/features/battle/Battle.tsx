@@ -877,7 +877,8 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
   })()
 
   return (
-    <DualScreen depth={touch.name === 'home' ? 0 : 1}>
+    // A fight's own screens: it takes both as it starts (decision 362); from then on they change as any page's do (decision 376).
+    <DualScreen depth={touch.name === 'home' ? 0 : 1} fight>
       <Screen kind="scene" label={fight.encounter.name}>
         <SceneWorld backdrop={art.backdrop} url={art.url} hour={art.hour} shot={shot}>
           <SceneSpot side="far" id={scene.far?.species ? scene.far.id : undefined} scale={spriteScale('far', scene.far?.species?.sprite)}>

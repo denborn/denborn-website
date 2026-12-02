@@ -88,6 +88,9 @@ export async function readEvent(player: Page, word: string, sentence: string): P
 export async function lookAtItem(player: Page, name: string): Promise<void> {
   const bag = player.getByRole('listbox', { name: 'What it holds and what its Bag carries' })
   const row = bag.getByRole('option', { name: new RegExp(`^${name}`) })
+  // The Bag's screen first, then its rest: asked the other way round, a screen that has not started to change yet counts as at rest,
+  // and the row is then pressed while it flies in.
+  await expect(row).toBeVisible()
   await settled(player)
   // The rows are under the clear surface that scrolls: the press lands on that surface, which works out the row under it.
   await row.click({ force: true })
