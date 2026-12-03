@@ -1,6 +1,7 @@
 /**
- * Keeps at it until every battle sprite is kept for offline use (decision
- * 181). One try fetches what is missing (sprite-warmup.ts). A try that leaves
+ * Keeps at it until every battle sprite the device is to keep is kept for
+ * offline use (decisions 181 and 385). One try fetches what is missing
+ * (sprite-warmup.ts). A try that leaves
  * some missing is followed by others: at once when the network came back
  * meanwhile, otherwise after a wait that grows, a few times; then it waits
  * for the network to come back, or for the next visit.
@@ -17,7 +18,7 @@ export interface KeptSprites extends WarmupProgress {
 }
 
 export interface KeeperOptions {
-  /** The sprites there are to keep. Asked at each try: the game data may not be loaded yet at the first. */
+  /** The sprites there are to keep. Asked at each try: the game data may not be loaded yet at the first, and what the device plays changes. */
   urls: () => Promise<readonly string[]>
   store: SpriteStore
   /** Whether the device believes it has a network. Without one, no try is planned: its return starts the next. */
@@ -39,6 +40,8 @@ export interface KeeperOptions {
 export interface SpriteKeeper {
   /** The device says its network is back: what is missing is fetched now, and the waits start over. */
   networkBack: () => void
+  /** What there is to keep has changed: it is asked for again and what is missing fetched now, as when the network comes back. */
+  wantsChanged: () => void
   /** The page no longer wants them. */
   stop: () => void
 }
@@ -97,13 +100,16 @@ export function keepSprites(options: KeeperOptions): SpriteKeeper {
     }
   }
 
+  const startOver = (): void => {
+    state.callOff?.()
+    state.triesLeft = options.retryAfter.length
+    void attempt()
+  }
+
   void attempt()
   return {
-    networkBack: () => {
-      state.callOff?.()
-      state.triesLeft = options.retryAfter.length
-      void attempt()
-    },
+    networkBack: startOver,
+    wantsChanged: startOver,
     stop: () => {
       state.stopped = true
       state.callOff?.()

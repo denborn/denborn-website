@@ -19,17 +19,18 @@
  * after the sprite lock, and pinning a backdrop must not make every device
  * fetch the sprites again.
  */
+import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Dex } from '@pkmn/dex'
 import { BACKDROP_FOLDER, backdropFiles } from '../../src/data/battle-backdrops.ts'
 import { readBagTable } from '../data/lib/bag-table.ts'
 import { NotFoundError, ROOT, ensureFile, inBatches, readJson, writeJson } from '../data/lib/pinned.ts'
+import { playableFightForms, playableSpecies } from '../data/lib/roster.ts'
 
 const LOCK_PATH = join(ROOT, 'data-sources/sprites.lock.json')
 const BACKDROP_LOCK_PATH = join(ROOT, 'data-sources/backdrops.lock.json')
 const OUT = join(ROOT, 'public/sprites')
 const SHOWDOWN = 'https://play.pokemonshowdown.com/sprites'
-const LAST_SPECIES = 151
 /** The backdrops the app shows, served under public/sprites/fx/: a fight's backgrounds, among them the title's plain and the den's inside. */
 const BACKDROPS = backdropFiles()
 
@@ -39,6 +40,8 @@ export interface SpriteLock {
     credit: string
     /** SHA-256 by path under the base URL. */
     files: Record<string, string>
+    /** What the battle sprites weigh together, in bytes, as pinned: the size of fetching them all (decision 385). */
+    battleBytes?: number
   }
   pokeapi: {
     repository: string
@@ -61,10 +64,10 @@ const lock = await readJson<SpriteLock>(LOCK_PATH)
 const backdrops = await readJson<BackdropLock>(BACKDROP_LOCK_PATH)
 const pokeapiBase = `https://raw.githubusercontent.com/${lock.pokeapi.repository}/${lock.pokeapi.commit}`
 
-const speciesIds = Dex.species
-  .all()
-  .filter((entry) => entry.num >= 1 && entry.num <= LAST_SPECIES && !entry.forme)
-  .map((entry) => entry.id)
+const playable = playableSpecies()
+/** The names of the battle sprites' files: a species' is its id; a form's is its own (decision 383), never worked out from its id. */
+const speciesFiles = playable.map((entry) => entry.id)
+const formFiles = playableFightForms(playable).map((form) => form.spriteFile)
 
 /** Files that must exist. Type labels are not among them: the app draws its own, in both languages (decision 85). */
 const required = [
@@ -72,8 +75,8 @@ const required = [
   'itemicons-sheet.png',
   ...['Physical', 'Special', 'Status'].map((name) => `categories/${name}.png`),
 ]
-/** A species' front and back sprite in one of Showdown's sets. */
-const pair = (set: string, id: string, suffix = ''): [string, string] => [`${set}/${id}${suffix}.gif`, `${set}-back/${id}${suffix}.gif`]
+/** A Pokémon's front and back sprite in one of Showdown's sets, by the name of its files. */
+const pair = (set: string, file: string, suffix = ''): [string, string] => [`${set}/${file}${suffix}.gif`, `${set}-back/${file}${suffix}.gif`]
 
 const bagTable = await readBagTable()
 const pokeapiItems = [...Object.keys(bagTable.effects), ...Object.keys(bagTable.ppUps), ...bagTable.evolution]
@@ -101,22 +104,22 @@ async function fetchAll(base: string, paths: readonly string[], known: Record<st
 if (pin) {
   const needed = await fetchAll(SHOWDOWN, required, {}, '')
   if (needed.missing.length) throw new Error(`Showdown does not serve: ${needed.missing.join(', ')}`)
-  // Battle sprites: Gen 5 animated first; Showdown's "ani" set for a species that has none (spec, section 6).
+  // Battle sprites: Gen 5 animated first; Showdown's "ani" set for a Pokémon that has none (spec, section 6).
   const battleFiles: Record<string, string> = {}
   let withFemale = 0
   const fallbacks: string[] = []
-  await inBatches(speciesIds, 6, async (id) => {
+  await inBatches([...speciesFiles, ...formFiles], 6, async (file) => {
     let set = 'gen5ani'
-    let sprites = await fetchAll(SHOWDOWN, pair(set, id), {}, '')
+    let sprites = await fetchAll(SHOWDOWN, pair(set, file), {}, '')
     if (sprites.missing.length) {
       set = 'ani'
-      sprites = await fetchAll(SHOWDOWN, pair(set, id), {}, '')
-      if (sprites.missing.length) throw new Error(`Showdown has no battle sprite for ${id}`)
-      fallbacks.push(id)
+      sprites = await fetchAll(SHOWDOWN, pair(set, file), {}, '')
+      if (sprites.missing.length) throw new Error(`Showdown has no battle sprite for ${file}`)
+      fallbacks.push(file)
     }
     Object.assign(battleFiles, sprites.found)
     // A female sprite is only used when both its front and its back exist.
-    const female = await fetchAll(SHOWDOWN, pair(set, id, '-f'), {}, '')
+    const female = await fetchAll(SHOWDOWN, pair(set, file, '-f'), {}, '')
     if (!female.missing.length) {
       Object.assign(battleFiles, female.found)
       withFemale++
@@ -126,13 +129,17 @@ if (pin) {
   const icons = await fetchAll(pokeapiBase, pokeapiItems, {}, 'pokeapi')
   if (icons.missing.length) console.warn(`PokéAPI has no icon for: ${icons.missing.join(', ')}`)
   lock.showdown.files = { ...needed.found, ...battleFiles }
+  // What fetching every battle sprite costs a device: said beside the offer to do so.
+  const sizes = await Promise.all(Object.keys(battleFiles).map(async (path) => (await stat(join(OUT, path))).size))
+  lock.showdown.battleBytes = sizes.reduce((total, size) => total + size, 0)
   lock.pokeapi.files = icons.found
   await writeJson(LOCK_PATH, lock)
   console.log(
-    `Pinned ${Object.keys(lock.showdown.files).length} Showdown files (${withFemale} species with a female sprite) and ${Object.keys(lock.pokeapi.files).length} PokéAPI icons`,
+    `Pinned ${Object.keys(lock.showdown.files).length} Showdown files (${withFemale} Pokémon with a female sprite, ${(lock.showdown.battleBytes / 1_048_576).toFixed(1)} MB of battle sprites) and ${Object.keys(lock.pokeapi.files).length} PokéAPI icons`,
   )
 } else {
-  const absent = [...required, ...speciesIds.filter((id) => !pair('gen5ani', id).every((path) => path in lock.showdown.files) && !pair('ani', id).every((path) => path in lock.showdown.files)).map((id) => `a battle sprite for ${id}`)].filter((path) => path.startsWith('a battle') || !(path in lock.showdown.files))
+  const pinned = (file: string): boolean => ['gen5ani', 'ani'].some((set) => pair(set, file).every((path) => path in lock.showdown.files))
+  const absent = [...required.filter((path) => !(path in lock.showdown.files)), ...[...speciesFiles, ...formFiles].filter((file) => !pinned(file)).map((file) => `a battle sprite for ${file}`)]
   if (absent.length) throw new Error(`data-sources/sprites.lock.json lacks: ${absent.join(', ')}. Run with --pin after reviewing.`)
   await fetchAll(SHOWDOWN, Object.keys(lock.showdown.files), lock.showdown.files, '')
   await fetchAll(pokeapiBase, Object.keys(lock.pokeapi.files), lock.pokeapi.files, 'pokeapi')

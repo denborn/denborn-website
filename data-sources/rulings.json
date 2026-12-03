@@ -1,8 +1,35 @@
 {
   "itemDescriptions": {
+    "deepseascale": {
+      "en": "A scale that shines a faint pink. It lets Clamperl evolve into Gorebyss.",
+      "fr": "Une écaille à la lueur rosée. Elle permet à Coquiperl d’évoluer en Rosabyss."
+    },
+    "deepseatooth": {
+      "en": "A fang that gleams a sharp silver. It lets Clamperl evolve into Huntail.",
+      "fr": "Un croc à l’éclat argenté. Il permet à Coquiperl d’évoluer en Serpang."
+    },
     "linkingcord": {
       "en": "A string full of a mysterious energy. It lets a Pokémon that would evolve by trade evolve.",
       "fr": "Un fil chargé d’une énergie mystérieuse. Il permet à un Pokémon qui évolue par échange d’évoluer."
+    },
+    "soothebell": {
+      "en": "A bell with a comforting chime. It lets a Pokémon that would evolve by friendship evolve.",
+      "fr": "Un grelot au tintement apaisant. Il permet à un Pokémon qui évolue par amitié d’évoluer."
     }
+  },
+  "evolutions": {
+    "accelgor": {"decision": 382, "engine": "trade: with a Karrablast", "needs": [{"need": "item", "item": "linkingcord"}]},
+    "cascoon": {"decision": 382, "engine": "level 7", "needs": [{"need": "level", "level": 7}]},
+    "escavalier": {"decision": 382, "engine": "trade: with a Shelmet", "needs": [{"need": "item", "item": "linkingcord"}]},
+    "espeon": {"decision": 379, "engine": "levelFriendship: during the day", "needs": [{"need": "item", "item": "soothebell"}]},
+    "hitmonchan": {"decision": 382, "engine": "level 20: with an Atk stat < its Def stat", "needs": [{"need": "level", "level": 20}, {"need": "stats", "attack": "below"}]},
+    "hitmonlee": {"decision": 382, "engine": "level 20: with an Atk stat > its Def stat", "needs": [{"need": "level", "level": 20}, {"need": "stats", "attack": "above"}]},
+    "hitmontop": {"decision": 382, "engine": "level 20: with an Atk stat equal to its Def stat", "needs": [{"need": "level", "level": 20}, {"need": "stats", "attack": "equal"}]},
+    "mantine": {"decision": 382, "engine": "levelExtra: with a Remoraid in party", "needs": [{"need": "teammate", "species": "remoraid"}]},
+    "ninjask": {"decision": 382, "engine": "level 20", "needs": [{"need": "level", "level": 20}]},
+    "probopass": {"decision": 382, "engine": "levelExtra: near a special magnetic field", "needs": [{"need": "item", "item": "thunderstone"}]},
+    "shedinja": {"decision": 382, "engine": "level 20", "needs": [{"need": "level", "level": 20}]},
+    "silcoon": {"decision": 382, "engine": "level 7", "needs": [{"need": "level", "level": 7}]},
+    "umbreon": {"decision": 379, "engine": "levelFriendship: at night", "needs": [{"need": "item", "item": "soothebell"}]}
   }
 }

@@ -17,24 +17,28 @@ import type {
   AbilityData,
   DataPack,
   Evolution,
+  FormData,
   Gender,
   ItemData,
   MoveData,
   NatureData,
   SpeciesData,
+  SpriteSet,
   StatId,
   TypeData,
 } from '../../../src/data/types.ts'
+import { LAST_GENERATION, lastNumberOf } from '../../../src/data/generations.ts'
 import type { MoveAccess } from '../../../src/game-rules/eligibility.ts'
 import { isEligible } from '../../../src/game-rules/eligibility.ts'
 import { mergeStages } from '../../../src/game-rules/learnset.ts'
 import { ROLES, TYPE_NAMES } from '../../../src/game-rules/roles.ts'
 import { type BagTable, readBagTable } from './bag-table.ts'
+import { type EvolutionRecord, type EvolutionRuling, mapEvolutions } from './evolutions.ts'
 import { ROOT, readJson, sha256, stableJson } from './pinned.ts'
 import { type PokeapiLock, type Row, ensurePokeapi, readTable } from './pokeapi.ts'
+import { playableFightForms, playableSpecies } from './roster.ts'
 import { type Localized, loadTexts, toId } from './texts.ts'
 
-const LAST_SPECIES = 151
 const STATS: readonly StatId[] = ['hp', 'atk', 'def', 'spa', 'spd', 'spe']
 /** PokéAPI's item categories that hold Bag items (kickoff prompt: healing, PP recovery, revival, status cures, X items; decision 75: flutes). */
 const BAG_CATEGORIES = ['healing', 'pp-recovery', 'revival', 'status-cures', 'stat-boosts', 'flutes']
@@ -49,6 +53,8 @@ interface Rulings {
   frenchNames?: Partial<Record<'moves' | 'abilities' | 'items' | 'species' | 'natures' | 'types', Record<string, string>>>
   /** Descriptions for things neither source describes, by item id. */
   itemDescriptions?: Record<string, { en: string; fr: string }>
+  /** The evolutions the general rules do not cover, by the id of the Pokémon evolved into (decision 382). */
+  evolutions?: Record<string, EvolutionRuling>
 }
 
 /** The files the app shows, with their checksums (data-sources/sprites.lock.json). */
@@ -103,12 +109,35 @@ export async function buildDataPack(): Promise<BuildResult> {
   const pokemonRows = (await readTable(lock, 'pokemon')).filter((row) => row.is_default === '1')
   const baseExp = new Map(pokemonRows.map((row) => [row.species_id ?? '', Number(row.base_experience)]))
 
-  const playable = Dex.species
-    .all()
-    .filter((entry) => entry.num >= 1 && entry.num <= LAST_SPECIES && !entry.forme)
-    .sort((a, b) => a.num - b.num)
-  if (playable.length !== LAST_SPECIES) problems.push(`Expected ${LAST_SPECIES} base species, found ${playable.length}`)
+  const playable = playableSpecies()
+  // One species to a number, none missing: a species the engine lacks, or has twice, would shift everything that goes by number.
+  const lastNumber = lastNumberOf(LAST_GENERATION)
+  if (playable.length !== lastNumber) problems.push(`Expected ${lastNumber} base species, found ${playable.length}`)
   const playableIds = new Set(playable.map((entry) => entry.id))
+
+  // Evolutions into other playable Pokémon: one outside the game data is not an evolution here.
+  const evolutionRecords = playable.flatMap((entry) =>
+    (entry.evos ?? []).flatMap((name): EvolutionRecord[] => {
+      const target = Dex.species.get(name)
+      if (!playableIds.has(target.id)) return []
+      const record: EvolutionRecord = { from: entry.id, to: target.id, fromName: entry.name, toName: target.name }
+      if (target.evoType) record.evoType = target.evoType
+      if (target.evoLevel) record.evoLevel = target.evoLevel
+      if (target.evoItem) record.evoItem = target.evoItem
+      if (target.evoMove) record.evoMove = target.evoMove
+      if (target.evoCondition) record.evoCondition = target.evoCondition
+      if (entry.gender) record.fromGender = entry.gender
+      if (target.gender) record.toGender = target.gender
+      return [record]
+    }),
+  )
+  const mapped = mapEvolutions(evolutionRecords, rulings.evolutions ?? {})
+  problems.push(...mapped.problems)
+
+  /** Whether the sprite lock has a file of this name, seen from the front and from behind, in one of Showdown's sets. */
+  const pinned = (set: string, file: string): boolean => `${set}/${file}.gif` in sprites.showdown.files && `${set}-back/${file}.gif` in sprites.showdown.files
+  /** Gen 5 animated sprites first, Showdown's "ani" set for what has none there, nothing for what has neither. */
+  const spriteSetOf = (file: string): SpriteSet | null => (pinned('gen5ani', file) ? 'gen5ani' : pinned('ani', file) ? 'ani' : null)
 
   const species: Record<string, SpeciesData> = {}
   const usedMoves = new Set<string>()
@@ -136,22 +165,9 @@ export async function buildDataPack(): Promise<BuildResult> {
     for (const id of abilities) usedAbilities.add(id)
     const hidden = entry.abilities.H ? Dex.abilities.get(entry.abilities.H).id : undefined
 
-    const evolutions: Evolution[] = []
-    for (const name of entry.evos ?? []) {
-      const target = Dex.species.get(name)
-      if (!playableIds.has(target.id)) continue
-      if (!target.evoType) {
-        if (!target.evoLevel) problems.push(`${entry.name} evolves into ${target.name} at no stated level`)
-        evolutions.push({ to: target.id, method: 'level', level: target.evoLevel ?? 0 })
-      } else if (target.evoType === 'useItem' && target.evoItem) {
-        const item = toId(target.evoItem)
-        evolutionItems.add(item)
-        evolutions.push({ to: target.id, method: 'item', item })
-      } else if (target.evoType === 'trade' && !target.evoItem) {
-        evolutions.push({ to: target.id, method: 'trade', item: 'linkingcord' })
-      } else {
-        problems.push(`${entry.name} evolves into ${target.name} by "${target.evoType}", which no decision covers`)
-      }
+    const evolutions: Evolution[] = mapped.bySource.get(entry.id) ?? []
+    for (const evolution of evolutions) {
+      for (const need of evolution.needs) if (need.need === 'item') evolutionItems.add(need.item)
     }
 
     const genders: Gender[] = entry.gender ? [entry.gender] : ['M', 'F']
@@ -176,13 +192,11 @@ export async function buildDataPack(): Promise<BuildResult> {
       sprite: null,
       femaleSprite: false,
     }
-    // Gen 5 animated sprites first, Showdown's "ani" set when a species has none.
-    const pinned = (set: string, suffix = ''): boolean =>
-      `${set}/${entry.id}${suffix}.gif` in sprites.showdown.files && `${set}-back/${entry.id}${suffix}.gif` in sprites.showdown.files
-    data.sprite = pinned('gen5ani') ? 'gen5ani' : pinned('ani') ? 'ani' : null
-    if (data.sprite) data.femaleSprite = pinned(data.sprite, '-f')
+    data.sprite = spriteSetOf(entry.id)
+    if (data.sprite) data.femaleSprite = pinned(data.sprite, `${entry.id}-f`)
     else problems.push(`No battle sprite pinned for ${entry.name}`)
     if (hidden) data.hiddenAbility = hidden
+    if (entry.maxHP) data.maxHp = entry.maxHP
     if (!entry.gender) data.genderRatio = { M: entry.genderRatio.M, F: entry.genderRatio.F }
     species[entry.id] = data
 
@@ -194,6 +208,16 @@ export async function buildDataPack(): Promise<BuildResult> {
         }
       }
     }
+  }
+
+  // -------------------------------------------------------------------------
+  // The forms a fight brings (decision 383)
+  // -------------------------------------------------------------------------
+  const forms: Record<string, FormData> = {}
+  for (const { entry, of, spriteFile } of playableFightForms(playable)) {
+    const sprite = spriteSetOf(spriteFile)
+    if (!sprite) problems.push(`No battle sprite pinned for the form ${entry.name} (${spriteFile})`)
+    forms[entry.id] = { id: entry.id, of, num: entry.num, types: [...entry.types], baseStats: { ...entry.baseStats }, sprite, femaleSprite: sprite !== null && pinned(sprite, `${spriteFile}-f`), spriteFile }
   }
 
   // -------------------------------------------------------------------------
@@ -361,16 +385,16 @@ export async function buildDataPack(): Promise<BuildResult> {
     const item = pokeapiItem(identifier)
     if (item) item.ppUps = ppUps
   }
+  // The items only an evolution has a use for come from PokéAPI's tables: each must be one an evolution spends.
   for (const identifier of bagTable.evolution) {
     const item = pokeapiItem(identifier)
-    if (item) item.evolution = true
+    if (item && !evolutionItems.has(item.id)) problems.push(`data-sources/bag-effects.json lists "${identifier}" as an evolution's item, but no evolution spends it`)
   }
   for (const id of evolutionItems) {
     const item = items[id]
     if (item) item.evolution = true
     else problems.push(`An evolution spends the item "${id}", which is not in the pack`)
   }
-  if (!items.linkingcord) problems.push('Trade evolutions need the Linking Cord, which is not in the pack')
 
   // Every item of the Bag categories is either given an effect or left out for a stated reason.
   for (const row of itemRows) {
@@ -437,7 +461,12 @@ export async function buildDataPack(): Promise<BuildResult> {
     for (const ability of entry.abilities) if (!abilities[ability]) problems.push(`${entry.name.en}: unknown Ability ${ability}`)
     for (const evolution of entry.evolutions) {
       if (!species[evolution.to]) problems.push(`${entry.name.en}: unknown evolution ${evolution.to}`)
-      if (evolution.item && !items[evolution.item]) problems.push(`${entry.name.en}: unknown evolution item ${evolution.item}`)
+      for (const need of evolution.needs) {
+        if (need.need === 'item' && !items[need.item]) problems.push(`${entry.name.en}: unknown evolution item ${need.item}`)
+        // A move it can never have would be an evolution that never happens.
+        if (need.need === 'move' && !entry.learnset.some((known) => known.move === need.move)) problems.push(`${entry.name.en} evolves knowing the move "${need.move}", which it does not learn`)
+        if (need.need === 'teammate' && !species[need.species]) problems.push(`${entry.name.en} evolves beside "${need.species}", which is not in the pack`)
+      }
     }
   }
 
@@ -474,7 +503,7 @@ export async function buildDataPack(): Promise<BuildResult> {
     if (!(TYPE_NAMES as readonly string[]).includes(type.name.en)) problems.push(`The roles have no move for the type ${type.name.en}`)
   }
 
-  const content = { species, moves, abilities, items, natures, types, statNames }
+  const content = { species, forms, moves, abilities, items, natures, types, statNames }
   const pack: DataPack = {
     version: `${engineVersion}+pokeapi.${lock.commit.slice(0, 7)}+${sha256(new TextEncoder().encode(stableJson(content, 0))).slice(0, 8)}`,
     sources: { engine: engineVersion, pokeapi: lock.commit },

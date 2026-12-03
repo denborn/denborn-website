@@ -91,6 +91,7 @@ describe('a character code', () => {
     ['a full bag and money', { bag: [{ item: 'potion', quantity: 999 }, { item: 'rope', quantity: 1 }], money: 123_456 }],
     ['a name with accents and punctuation', { nickname: "Éclair-2 d'Été." }],
     ['its play record', { createdOn: '2026-11-20', sessionSeconds: 12_345 }],
+    ['the moves it sketched', { sketched: ['spark', 'megabolt'] }],
   ])('carries %s', (_, changes) => {
     const character = newcomer(changes)
     // Absent fields stay absent rather than become "undefined".
@@ -98,9 +99,15 @@ describe('a character code', () => {
   })
 
   it('of the first format, made before the play record, carries none', () => {
-    // The fields as the first format had them: the same, without the last two.
-    const second = unpack(encodeCharacterCode(newcomer({ createdOn: '2026-11-20', sessionSeconds: 60 })).replace(/^dnc\d+\./, ''), 100_000) as unknown[]
-    expect(decodeCharacterCode(`dnc1.${pack(second.slice(0, -2))}`)).toEqual({ ok: true, value: newcomer() })
+    // The fields as the first format had them: the same, without the three added since (the play record's two, then the moves sketched).
+    const latest = unpack(encodeCharacterCode(newcomer({ createdOn: '2026-11-20', sessionSeconds: 60 })).replace(/^dnc\d+\./, ''), 100_000) as unknown[]
+    expect(decodeCharacterCode(`dnc1.${pack(latest.slice(0, -3))}`)).toEqual({ ok: true, value: newcomer() })
+  })
+
+  it('of the second format, made before Sketch kept what it copies, carries nothing sketched', () => {
+    // The fields as the second format had them: the same, without the last.
+    const latest = unpack(encodeCharacterCode(newcomer({ createdOn: '2026-11-20', sessionSeconds: 60, sketched: ['spark'] })).replace(/^dnc\d+\./, ''), 100_000) as unknown[]
+    expect(decodeCharacterCode(`dnc2.${pack(latest.slice(0, -1))}`)).toEqual({ ok: true, value: newcomer({ createdOn: '2026-11-20', sessionSeconds: 60 }) })
   })
 
   it('names its rules without carrying them, unlike a file', () => {

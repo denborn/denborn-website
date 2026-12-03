@@ -24,6 +24,9 @@ export const statSpread = (max: number) =>
 
 export const itemStack = z.object({ item: dataId, quantity: whole(1, 999) })
 
+/** The most moves a Pokémon's Sketch is taken to have copied (decision 386): more than the games have moves. */
+export const SKETCHED_MAX = 1000
+
 export type ItemStack = z.infer<typeof itemStack>
 
 /** What reading a saved document gives: the document, or why it cannot be used. */

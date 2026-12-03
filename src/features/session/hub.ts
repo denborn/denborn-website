@@ -3,7 +3,7 @@
  * and which of the things the game master set off wait to be opened. Pure.
  */
 import type { DataPack } from '../../data/types.ts'
-import { evolutionOffers } from '../../domain/evolution.ts'
+import { type EvolutionContext, evolutionOffers } from '../../domain/evolution.ts'
 import { pointsLeft } from '../../domain/level-up.ts'
 import type { CharacterDocument } from '../../shared/schema/character.ts'
 
@@ -11,11 +11,11 @@ import type { CharacterDocument } from '../../shared/schema/character.ts'
 export const HUB_OPTIONS = ['bag', 'points', 'evolve', 'sheet', 'team', 'options', 'exit'] as const
 export type HubOptionId = (typeof HUB_OPTIONS)[number]
 
-/** The evolution a character can go through now: the first of its species' whose level is reached or whose item is in its Bag. */
-export function readyEvolutions(character: CharacterDocument, pack: DataPack): string[] {
+/** The evolutions a character can go through now: those of its species that lack nothing. `context` is the session's party, which one of them may ask about. */
+export function readyEvolutions(character: CharacterDocument, pack: DataPack, context?: EvolutionContext): string[] {
   if (character.condition.state === 'dead') return []
-  return evolutionOffers(character, pack)
-    .filter((offer) => !offer.missing)
+  return evolutionOffers(character, pack, context)
+    .filter((offer) => offer.missing.length === 0)
     .map((offer) => offer.to)
 }
 
@@ -25,13 +25,13 @@ export function readyEvolutions(character: CharacterDocument, pack: DataPack): s
  * evolution can happen now, and neither for a dead character, which places
  * nothing and does not evolve until it is brought back.
  */
-export function hubOptions(character: CharacterDocument, pack: DataPack): HubOptionId[] {
+export function hubOptions(character: CharacterDocument, pack: DataPack, context?: EvolutionContext): HubOptionId[] {
   const dead = character.condition.state === 'dead'
   const left = pointsLeft(character)
   const can: Record<HubOptionId, boolean> = {
     bag: true,
     points: !dead && (left.tv > 0 || left.attributes > 0),
-    evolve: readyEvolutions(character, pack).length > 0,
+    evolve: readyEvolutions(character, pack, context).length > 0,
     sheet: true,
     team: true,
     exit: true,

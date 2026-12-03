@@ -79,7 +79,7 @@ describe('an encounter', () => {
 
 describe('what an encounter is worth', () => {
   /** A mouse that evolves at level 16 into the golem, for the test. */
-  const evolving: DataPack = { ...testPack, species: { ...testPack.species, sparkmouse: { ...sparkmouse, evolutions: [{ to: 'stonegolem', method: 'level', level: 16 }] } } }
+  const evolving: DataPack = { ...testPack, species: { ...testPack.species, sparkmouse: { ...sparkmouse, evolutions: [{ to: 'stonegolem', needs: [{ need: 'level', level: 16 }] }] } } }
   const hero = (id: string, level: number) => newcomer({ id, level })
 
   it('gives each character its own EXP by its level, a fifth more once it could have evolved, and the same Pokédollars to all', () => {
@@ -94,7 +94,7 @@ describe('what an encounter is worth', () => {
   })
 
   it('counts a way of evolving that is not by level for nothing', () => {
-    const byItem: DataPack = { ...testPack, species: { ...testPack.species, sparkmouse: { ...sparkmouse, evolutions: [{ to: 'stonegolem', method: 'item', item: 'rope' }] } } }
+    const byItem: DataPack = { ...testPack, species: { ...testPack.species, sparkmouse: { ...sparkmouse, evolutions: [{ to: 'stonegolem', needs: [{ need: 'item', item: 'rope' }] }] } } }
     expect(rewardDefaults(fight(), [hero('hero-item-01', 50)], byItem).exp).toEqual(rewardDefaults(fight(), [hero('hero-item-01', 50)], testPack).exp)
   })
 })

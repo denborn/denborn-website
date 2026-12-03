@@ -35,8 +35,14 @@ import { intent, intentRefusal, playerFight } from './battle.ts'
  * under them, would not read on a device without them. *
  * 7: a character carries its play record (decision 328): a device without it
  * would drop the record from the copies it keeps.
+ *
+ * 8: a character carries the moves it sketched (decision 386), a Pokémon on
+ * the field whom it passes for (decision 384) and the form it has taken
+ * (decision 383), and an evolution may ask for more than a level or an item
+ * (decisions 379 to 382): a device without these would drop what it was sent
+ * and refuse what the other allows.
  */
-export const SESSION_VERSION = 7
+export const SESSION_VERSION = 8
 
 /**
  * What a member asks to change of a sheet outside a fight (milestone 7):

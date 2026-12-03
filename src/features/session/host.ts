@@ -312,7 +312,8 @@ function sheetChanged(session: HostSession, own: CharacterDocument, change: Shee
     case 'points':
       return one(withPointsPlaced(own, change, pack))
     case 'evolve':
-      return one(evolved(own, change.to, pack))
+      // The others of the party: an evolution may ask for one of them (decision 382).
+      return one(evolved(own, change.to, pack, { teammates: party.filter((member) => member.id !== own.id).map((member) => member.species) }))
     case 'reselect': {
       // Ability and moves are chosen again during a rest, and at no other time (spec, section 3).
       const rules = session.campaign.rulesHistory.find((version) => version.version === own.campaign.rulesVersion)

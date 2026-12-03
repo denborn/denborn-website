@@ -41,7 +41,7 @@ These are **checklists**. An item is ticked only with the date and the test or c
 
 ## Spike D — art and rights
 
-- [ ] Audit exactly which Gen 1 Gen5 animated front/back sprites exist; test deterministic `ani` fallback, gender/shiny and forms.
+- [ ] Audit exactly which Gen 1 Gen5 animated front/back sprites exist; test deterministic `ani` fallback, gender/shiny and forms. *(2026-12-02, for Generations 1 to 5: all 649 species and the six forms a fight brings have their Gen 5 animated sprite from the front and from behind, 97 with a female one: 1,504 files pinned in `data-sources/sprites.lock.json`, none on the `ani` fallback. Shiny and the other forms: not audited.)*
 - [ ] Audit Showdown itemicon / category sprite availability; inspect licensing/permissions of bundled artwork before publishing.
 - [ ] Confirm performance and visual readability on mobile and reduced-motion.
 

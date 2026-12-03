@@ -1,5 +1,5 @@
 import { battleBaseRow } from '../../data/sprites'
-import type { DataPack, SpeciesData } from '../../data/types'
+import type { DataPack, SpriteSource } from '../../data/types'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
 import type { CharacterDocument } from '../../shared/schema/character'
@@ -16,7 +16,7 @@ export interface Told {
 }
 
 /** A Pokémon that cannot be told, for an entry that cannot be read: MissingNo. stands in its place (decision 181). */
-const UNTOLD: Pick<SpeciesData, 'id' | 'sprite' | 'femaleSprite'> = { id: 'missingno', sprite: null, femaleSprite: false }
+const UNTOLD: SpriteSource = { id: 'missingno', sprite: null, femaleSprite: false }
 
 /**
  * What is shown of a character in the den's showcase (decisions 241 and 334):

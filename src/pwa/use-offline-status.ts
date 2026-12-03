@@ -1,14 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import { loadDataPack } from '../data/pack'
-import { battleSpriteUrls } from '../data/sprites'
 import { browserSpriteStore, dropOlderSprites } from './sprite-cache'
-import { type KeptSprites, keepSprites } from './sprite-keeper'
+import { type KeptSprites, type SpriteKeeper, keepSprites } from './sprite-keeper'
 
 /**
- * How far the app is from working offline (decision 181). `preparing`: the
- * app itself is being kept. `sprites`: the app works offline, and the battle
- * sprites are being fetched in the background. `ready`: everything is kept.
+ * How far the app is from working offline (decisions 181 and 385).
+ * `preparing`: the app itself is being kept. `sprites`: the app works
+ * offline, and the battle sprites the device is to keep are being fetched in
+ * the background. `ready`: all of them are kept.
  */
 export type OfflineStatus = 'unsupported' | 'preparing' | 'sprites' | 'ready'
 
@@ -36,18 +35,35 @@ const TOLD_EVERY = 8
 /** After a try that brought nothing in while the device says it has a network: the waits before the next ones. */
 const RETRY_AFTER_MS = [3_000, 10_000, 30_000, 120_000]
 
+/** The battle sprites the device is to keep (sprite-needs.ts). */
+export interface SpriteWants {
+  /** Their addresses, in the order they are fetched. */
+  urls: () => Promise<readonly string[]>
+  /** Another value whenever what `urls` would answer may have changed: the sprites are then asked for again. */
+  version: string | number
+}
+
 /**
  * Tracks whether the app has finished keeping itself for offline use, in its
  * two stages.
  *
  * The first is the service worker's: once one is active for this page,
  * everything in its precache has been stored. The second is the page's: it
- * then fetches the battle sprites into their own cache, and tries again when
- * the network comes back.
+ * then fetches the battle sprites the device is to keep into their own
+ * cache, tries again when the network comes back, and starts over when what
+ * the device is to keep changes.
  */
-export function useOfflineStatus(): OfflineState {
+export function useOfflineStatus(wants: SpriteWants): OfflineState {
   const [active, setActive] = useState(false)
   const [sprites, setSprites] = useState<KeptSprites>()
+  // Asked through a reference: the keeper outlives the render that made it.
+  const urls = useRef(wants.urls)
+  const keeper = useRef<SpriteKeeper | undefined>(undefined)
+  /** What the keeper was last told to keep, to tell a change of it from a change of anything else. */
+  const asked = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    urls.current = wants.urls
+  })
   const {
     needRefresh: [updateAvailable],
     updateServiceWorker,
@@ -66,8 +82,12 @@ export function useOfflineStatus(): OfflineState {
 
   useEffect(() => {
     if (!active || !store) return
-    const keeper = keepSprites({
-      urls: async () => battleSpriteUrls(Object.values((await loadDataPack()).species)),
+    const keeping = keepSprites({
+      urls: async () => {
+        const wanted = await urls.current()
+        asked.current = wanted.join('\n')
+        return wanted
+      },
       store,
       online: () => navigator.onLine,
       retryAfter: RETRY_AFTER_MS,
@@ -82,13 +102,31 @@ export function useOfflineStatus(): OfflineState {
       passes: PASSES,
       toldEvery: TOLD_EVERY,
     })
+    keeper.current = keeping
     // What a lost network left unfetched is fetched when it comes back.
-    window.addEventListener('online', keeper.networkBack)
+    window.addEventListener('online', keeping.networkBack)
     return () => {
-      keeper.stop()
-      window.removeEventListener('online', keeper.networkBack)
+      keeping.stop()
+      keeper.current = undefined
+      window.removeEventListener('online', keeping.networkBack)
     }
   }, [active])
+
+  // The device keeps something else, or chose otherwise: the keeper starts over only when the sprites to keep are no longer the same.
+  const { version } = wants
+  useEffect(() => {
+    let cancelled = false
+    void urls.current().then(
+      (wanted) => {
+        if (!cancelled && asked.current !== undefined && wanted.join('\n') !== asked.current) keeper.current?.wantsChanged()
+      },
+      // The game data could not be read: the keeper's own tries say so.
+      () => undefined,
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [version])
 
   // Between the first stage's end and the first count of sprites, a moment, it is still getting ready.
   const counted = store === undefined ? { done: 0, of: 0, stalled: false } : sprites

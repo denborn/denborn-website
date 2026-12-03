@@ -4,14 +4,14 @@ This repository is a Pokémon-only cooperative tabletop companion PWA, **not** a
 
 ## Source of truth / precedence
 1. Owner's latest explicit decision in the conversation or a subsequent signed-off change. Every decision is recorded with its date in `DECISIONS.md`, which also lists unconfirmed interpretations and the rulings still to ask before each milestone.
-2. `tasks/V0_SPEC.md` for the first playable version; `V1_SPEC.md` adds Gen 2–9 species, `V2_SPEC.md` adds boss balancing.
+2. `tasks/V0_SPEC.md` for the first playable version; `V1_SPEC.md` adds Gen 2–9 species (those of Gen 2–5 are in since decision 378), `V2_SPEC.md` adds boss balancing.
 3. `docs/RESEARCH_DECISIONS.md` distinguishes engineering recommendations, constraints and unverified integrations.
 4. `.claude/rules/` gives implementation practice. **Never promote a recommendation or TBD to a confirmed game rule.**
 
 ## Non-negotiables
 - Pokémon are the characters; there are **no trainers**.
 - D100 is **only for out-of-combat roleplay**, using six independent attributes; Pokémon battle math stays in the simulator.
-- Generation **9 combat rules** are the baseline even in V0; V0 is limited to the first 151 Pokémon species. V1 adds through Gen 9; V2 is for boss balancing.
+- Generation **9 combat rules** are the baseline even in V0. The playable species are those of **Generations 1 to 5** (National Pokédex 1 to 649), in their base forms (decision 378, 2026-12-02); the forms are to come and are not to be guessed. V1 adds Gen 6–9; V2 is for boss balancing.
 - Six equipped moves; Gen 5-inspired animated visuals and actual item icons, Showdown `ani` fallback for missing `gen5ani`; no generic-icon substitution for existing Pokémon assets. A battle sprite that is not there (not fetched yet, or missing) shows MissingNo. in its place (decisions 181 and 185).
 - **A video game, never a website** (decisions 218 and 219): motion, animations and transitions are always there and give the feel of a video game. The two screens stay while what they show changes; nothing feels like going from one page to another. A change of screen moves (pieces fly, stripes sweep): a plain fade is not a transition. Reduced motion is the one exception.
 - GM-controlled campaigns/encounters, live room and shareable *offline* character-creation link; GM authoritative in live battles.

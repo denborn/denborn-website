@@ -8,6 +8,8 @@
 
 **Expand the supported Pokémon roster from the original Gen 1 species to all Pokémon species introduced through Generation 9**, using **Generation 9 battle rules** and retaining the entire V0 gameplay and infrastructure design.
 
+> Since decision 378 in `DECISIONS.md` (2026-12-02) the species of Generations 2 to 5 are already playable, in their base forms. What is left of this goal is the species of Generations 6 to 9, and the forms, which the owner said are to come: "for now base only, but know that soon all forms are going to be usable".
+
 This is a **content and compatibility scale-up**, **not** authorization to invent a new combat system, leveling system, co-op skill tree, or GM workflow.
 
 ## 1. Confirmed V0 systems retained unchanged
@@ -75,7 +77,7 @@ This is a **content and compatibility scale-up**, **not** authorization to inven
 
 Carry forward **all** V0 TBDs, particularly Agony healing/removal semantics, Speed-exchange impact, targeting beyond Triple Battles, universal extra moves and forms. Additionally:
 
-- Which special/alternate forms are permitted under the Gen 1–9 species promise?
+- Which special/alternate forms are permitted under the Gen 1–9 species promise? *(2026-12-02, decision 378: none yet, all of them to come. Which, when and how each is taken is still to ask.)*
 - Which Gen 9 features, if any, are enabled that need special encounter mechanics (e.g., Terastallization)? Their mere existence in Gen 9 is not an explicit request to expose a new button.
 - Treatment of moves unavailable in current Gen 9 learnsets when a species historically learned them.
 

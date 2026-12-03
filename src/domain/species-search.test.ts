@@ -13,8 +13,8 @@ const made = (id: string, num: number, part: Partial<SpeciesData>): SpeciesData 
 const pack: DataPack = {
   ...testPack,
   species: {
-    pup: made('pup', 1, { types: ['Fire'], baseStats: stats(50), evolutions: [{ to: 'hound', method: 'level', level: 16 }] }),
-    hound: made('hound', 2, { types: ['Fire'], baseStats: stats(70), earlierStages: ['pup'], evolutions: [{ to: 'cerbère', method: 'item', item: 'stone' }] }),
+    pup: made('pup', 1, { types: ['Fire'], baseStats: stats(50), evolutions: [{ to: 'hound', needs: [{ need: 'level', level: 16 }] }] }),
+    hound: made('hound', 2, { types: ['Fire'], baseStats: stats(70), earlierStages: ['pup'], evolutions: [{ to: 'cerbère', needs: [{ need: 'item', item: 'stone' }] }] }),
     cerbère: made('cerbère', 3, { types: ['Fire', 'Dark'], baseStats: stats(90), earlierStages: ['hound', 'pup'] }),
     mouse: made('mouse', 4, { types: ['Electric'], baseStats: stats(55), earlierStages: ['babymouse'] }),
     titan: made('titan', 5, { types: ['Dark'], baseStats: stats(110), tags: ['Restricted Legendary'] }),

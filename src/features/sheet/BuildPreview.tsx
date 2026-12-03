@@ -39,7 +39,7 @@ export function BuildPreview({ pack, draft, level, view, language, text, levelTe
   const nature = draft.nature ? pack.natures[draft.nature] : undefined
   const ability = draft.ability ? pack.abilities[draft.ability] : undefined
   const name = draft.nickname.trim() || species.name[language]
-  const stats = computeStats({ baseStats: species.baseStats, ivs: draft.ivs, evs: draft.evs, level, nature: nature ?? {} })
+  const stats = computeStats({ baseStats: species.baseStats, fixedHp: species.maxHp, ivs: draft.ivs, evs: draft.evs, level, nature: nature ?? {} })
   // A bar's end: the largest of the six, so the bars compare the stats with one another.
   const statMax = Math.max(...STAT_IDS.map((stat) => stats[stat]))
   return (

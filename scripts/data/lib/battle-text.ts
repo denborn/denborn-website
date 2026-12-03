@@ -8,6 +8,7 @@
  * into a generated file that is never committed.
  */
 import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { CACHE, ROOT, ensureFile, readJson, writeJson } from './pinned.ts'
 
@@ -37,6 +38,12 @@ interface Mapping {
    * what each is to the engine's line; without, by their numbers.
    */
   messages: Record<string, string | { line: string; who: Who[] }>
+  /**
+   * The messages of their own that the game data's Abilities have in the engine's text and that are knowingly not said,
+   * each with why. Every such message is either among `messages` or here: an Ability that joins the game data cannot
+   * bring a message that silently goes unsaid.
+   */
+  unsaid: Record<string, string>
   /** What can be in effect during a fight, by the engine's id: the number of the lines that name it and say what it does. */
   states: Record<string, number>
 }
@@ -215,10 +222,50 @@ export function itemGrammarOf(table: Record<string, string>, heldItems: readonly
   return { itemGrammar, problems }
 }
 
-/** Reads the pinned lines and builds every mapped message. Lists what is missing or cannot be read. */
-export async function buildBattleText(lock: BattleTextLock, heldItems: readonly string[]): Promise<{ battleText: BattleText; problems: string[] }> {
+/** What the engine's text says of an effect: its name and descriptions, older generations' wordings, and its own battle messages by the kind of each. */
+type EngineTexts = Readonly<Record<string, Readonly<Record<string, unknown>>>>
+/** What the engine's text holds of an effect that is not a battle message. */
+const NOT_MESSAGES = new Set(['name', 'desc', 'shortDesc'])
+
+/**
+ * The battle messages of their own that the Abilities given have in the engine's text, by our name for each: the kind
+ * of message, then the Ability ("start.slowstart"). A wording kept for an older generation is no message of its own.
+ */
+export function ownMessagesOf(texts: EngineTexts, abilities: readonly string[]): string[] {
+  return abilities.flatMap((ability) =>
+    Object.entries(texts[ability] ?? {})
+      .filter(([kind, text]) => typeof text === 'string' && !NOT_MESSAGES.has(kind))
+      .map(([kind]) => `${kind}.${ability}`),
+  )
+}
+
+/** What is wrong between the Abilities' own messages, those that are said and those knowingly left unsaid: each is one or the other, with a reason for the other. */
+export function coverageProblems(own: readonly string[], said: ReadonlySet<string>, unsaid: Readonly<Record<string, string>>): string[] {
+  const problems: string[] = []
+  for (const key of own) {
+    if (said.has(key) && key in unsaid) problems.push(`Battle message "${key}" is both said and listed as unsaid in ${MAPPING}`)
+    else if (!said.has(key) && !(key in unsaid)) problems.push(`Battle message "${key}" is the engine's own for an Ability of the game data, and is neither said nor listed as unsaid in ${MAPPING}`)
+  }
+  const known = new Set(own)
+  for (const [key, reason] of Object.entries(unsaid)) {
+    if (!known.has(key)) problems.push(`${MAPPING} lists "${key}" as unsaid, which is no message of an Ability of the game data`)
+    else if (reason.trim() === '') problems.push(`${MAPPING} lists "${key}" as unsaid without saying why`)
+  }
+  return problems
+}
+
+/** The engine's own text of every Ability, read from its files as installed: its interface gives no way to them. */
+function engineAbilityTexts(): EngineTexts {
+  const texts = (createRequire(import.meta.url)(join(ROOT, 'node_modules/@pkmn/sim/build/cjs/data/text/abilities.js')) as { AbilitiesText?: EngineTexts }).AbilitiesText
+  if (!texts) throw new Error('The engine no longer keeps its Abilities\' text where the build reads it')
+  return texts
+}
+
+/** Reads the pinned lines and builds every mapped message. Lists what is missing or cannot be read, and the Abilities' messages nobody decided on. */
+export async function buildBattleText(lock: BattleTextLock, heldItems: readonly string[], abilities: readonly string[]): Promise<{ battleText: BattleText; problems: string[] }> {
   const mapping = await readJson<Mapping>(MAPPING)
   const { itemGrammar, problems } = itemGrammarOf((await readJson<ItemGrammar>(ITEM_GRAMMAR)).fr, heldItems)
+  problems.push(...coverageProblems(ownMessagesOf(engineAbilityTexts(), abilities), new Set(Object.keys(mapping.messages)), mapping.unsaid))
   const [ids, en, fr] = await Promise.all(Object.values(FILES).map(async (file) => (await readFile(cachePath(lock, file), 'utf8')).split('\n')))
   if (!ids || !en || !fr || ids.length !== en.length || ids.length !== fr.length) return { battleText: { source: lock.commit, messages: {}, states: {}, itemGrammar }, problems: ['The battle text files do not have the same number of lines'] }
   const lineOf = new Map(ids.map((id, index) => [id, index]))

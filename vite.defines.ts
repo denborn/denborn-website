@@ -1,0 +1,28 @@
+/**
+ * What the build writes into the app's code (declared in src/vite-env.d.ts):
+ * the app's and the engine's versions from package.json, and what the artwork's
+ * lock file says of the sprites. The app's Vite configuration and the board's
+ * both take them from here, so that a screen is the same on the board.
+ */
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+
+interface PackageJson {
+  version: string
+  dependencies: Record<string, string>
+}
+
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as PackageJson
+const spritesLock = readFileSync(new URL('./data-sources/sprites.lock.json', import.meta.url))
+
+/** The artwork's version: the lock file names every sprite with its checksum, so other artwork gives another value. */
+export const spritesVersion = createHash('sha256').update(spritesLock).digest('hex').slice(0, 12)
+/** What fetching every battle sprite costs a device (decision 385), as the lock recorded it when the artwork was pinned; 0 when it did not. */
+const spritesBytes = (JSON.parse(spritesLock.toString('utf8')) as { showdown: { battleBytes?: number } }).showdown.battleBytes ?? 0
+
+export const appDefines = {
+  __APP_VERSION__: JSON.stringify(pkg.version),
+  __ENGINE_VERSION__: JSON.stringify(pkg.dependencies['@pkmn/sim']),
+  __SPRITES_VERSION__: JSON.stringify(spritesVersion),
+  __SPRITES_BYTES__: JSON.stringify(spritesBytes),
+}

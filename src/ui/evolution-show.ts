@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import type { SpeciesData } from '../data/types'
+import type { SpriteSource } from '../data/types'
 import { EVOLUTION, SCENE_AT_REST, SHOW_CHANGED_AT, SHOW_LENGTH, type ShowScene, sceneAt } from './evolution-fx'
 
 /** One of those on the plain evolving (decision 366): who, the species it had, and a number that is new for each evolution. */
 export interface Evolution {
   id: string
-  from: Pick<SpeciesData, 'id' | 'sprite' | 'femaleSprite'>
+  from: SpriteSource
   serial: number
 }
 

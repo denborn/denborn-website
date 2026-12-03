@@ -1,6 +1,6 @@
 /**
  * A set of species as a row of bits, one per National Pokédex number
- * (DECISIONS.md 2.1): 151 species take 19 bytes instead of over a thousand
+ * (DECISIONS.md 2.1): 649 species take 82 bytes instead of several thousand
  * characters of names. Bit 0 is number 1. Numbers do not change from one
  * data pack to the next, so a mask means the same species everywhere.
  */

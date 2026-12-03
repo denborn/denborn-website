@@ -1,7 +1,7 @@
 import { MotionConfig, motion, useAnimate } from 'motion/react'
 import { type Ref, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import { battleSpriteUrl } from '../data/sprites'
-import type { SpeciesData } from '../data/types'
+import type { SpriteSource } from '../data/types'
 import { useDsUnit, usePixelScale } from './Screen'
 import { centreShift } from './footprint'
 import { DURATION, EASE, HOLD } from './motion'
@@ -29,7 +29,7 @@ export interface BattlerCue {
 }
 
 export interface BattlerProps {
-  species: Pick<SpeciesData, 'id' | 'sprite' | 'femaleSprite'>
+  species: SpriteSource
   name: string
   /** The player's side is seen from behind. */
   side: 'player' | 'foe'

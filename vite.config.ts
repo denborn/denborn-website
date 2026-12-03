@@ -1,25 +1,11 @@
-import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 import { cloudflare } from '@cloudflare/vite-plugin'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
-
-interface PackageJson {
-  version: string
-  dependencies: Record<string, string>
-}
-
-const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as PackageJson
-// The artwork's version: the lock file names every sprite with its checksum, so other artwork gives another value.
-const spritesVersion = createHash('sha256').update(readFileSync(new URL('./data-sources/sprites.lock.json', import.meta.url))).digest('hex').slice(0, 12)
+import { appDefines, spritesVersion } from './vite.defines.ts'
 
 export default defineConfig({
-  define: {
-    __APP_VERSION__: JSON.stringify(pkg.version),
-    __ENGINE_VERSION__: JSON.stringify(pkg.dependencies['@pkmn/sim']),
-    __SPRITES_VERSION__: JSON.stringify(spritesVersion),
-  },
+  define: appDefines,
   plugins: [
     react(),
     cloudflare(),
@@ -53,8 +39,9 @@ export default defineConfig({
         // battle engine. Workbox's defaults skip images and anything over 2 MiB, which would leave the engine out.
         // (The plugin adds the web manifest itself.)
         globPatterns: ['**/*.{js,css,html,wasm,json,svg,png,gif,woff2}'],
-        // The second stage: the battle sprites, some 350 files, are not part of the install. The page fetches them
-        // in the background into a cache of their own (src/pwa/sprite-cache.ts), and this route serves them from it.
+        // The second stage: the battle sprites are not part of the install. The page fetches those of what the device
+        // plays in the background, into a cache of their own (src/pwa/sprite-cache.ts, decision 385); this route serves
+        // them from it, and keeps there any other sprite the first time it is shown.
         globIgnores: ['**/node_modules/**/*', 'sprites/**/*.gif'],
         runtimeCaching: [{ urlPattern: /\/sprites\/.+\.gif$/, handler: 'CacheFirst', options: { cacheName: `denborn-sprites-${spritesVersion}` } }],
         maximumFileSizeToCacheInBytes: 24 * 1024 * 1024,

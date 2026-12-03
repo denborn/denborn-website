@@ -47,7 +47,7 @@ import { effectsOf, groundOf } from './effects'
 import type { Choice, FightCommand, TableView } from './fight'
 import { type Fighter, clockText, fightersOf, reaches } from './fighters'
 import { type OrderEntry, orderBars } from './order-bar'
-import { type Step, abilityShownAt, sentence, standingAfter } from './round-script'
+import { type Step, type Telling, abilityShownAt, sentence, standingAfter } from './round-script'
 import { type SceneAsk, sceneFocus, sceneFollowing } from './scene-focus'
 import { NEAR_LINE, type SeatAsk, extrasStep, nextToPlay } from './seat'
 import { useCountdown } from './use-countdown'
@@ -251,18 +251,21 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
   const myAsk = (kind: 'run' | 'switch') => fight.asks.find((entry) => entry.kind === kind && entry.from === actorId)
 
   const wording: Wording = { pack, language, messages, nameOf }
-  const telling = tellingOf(wording, battleText)
+  // A step's sentence calls each Pokémon by the name it went by when the step was told: the name of the one it then passed for (decision 384), or its own.
+  const ownName = (id: string): string => byId(id)?.behind?.name ?? nameOf(id)
+  const tellingAs = (masks: Step['masks'] = {}): Telling => tellingOf({ ...wording, nameOf: (id) => ownName(masks[id] ?? id) }, battleText)
+  const said = (step: Step): string | undefined => (step.said ? sentence(step.said, tellingAs(step.masks)) : undefined)
   /** The terrain and the weather, named on the plan, and everything in effect, behind MORE (decisions 89 and 92 to 94). */
   const inEffect = { ...effectWords(wording, battleText), ...(gm ? { scope: gmText.scope } : {}) }
   const ground = groundOf(fight.field, inEffect)
   // An effect's mark points to the line it touches, as the plan lies: the game master's plan has the enemies at the bottom.
   const effects = effectsOf(fight.field, fighters, inEffect).map((effect) => (gm && effect.scope !== 'field' ? { ...effect, scope: effect.scope === 'foes' ? ('party' as const) : ('foes' as const) } : effect))
   /** Everything said so far of the round being told, in order. */
-  const saidSoFar = shownSoFar.flatMap((earlier) => (earlier.said ? (sentence(earlier.said, telling) ?? []) : []))
+  const saidSoFar = shownSoFar.flatMap((earlier) => said(earlier) ?? [])
   // An Ability that acts is named by a band on its Pokémon's side, not in the message band (decision 165).
-  const spoken = shownSoFar.flatMap((earlier) => (earlier.said && earlier.said.key !== 'ability' ? (sentence(earlier.said, telling) ?? []) : []))
+  const spoken = shownSoFar.flatMap((earlier) => (earlier.said?.key !== 'ability' ? (said(earlier) ?? []) : []))
   const acting = playing ? abilityShownAt(script.steps, told) : undefined
-  const band = acting ? { text: sentence(acting, telling), side: byId(acting.pokemon?.[0])?.side === near ? ('player' as const) : ('foe' as const) } : undefined
+  const band = acting ? { text: sentence(acting, tellingAs(step?.masks)), side: byId(acting.pokemon?.[0])?.side === near ? ('player' as const) : ('foe' as const) } : undefined
 
   const message = ((): string => {
     if (notice) return notice
@@ -863,7 +866,7 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
               wording={wording}
               left={left}
               effects={effects}
-              played={script.steps.flatMap((told) => (told.said ? (sentence(told.said, telling) ?? []) : []))}
+              played={script.steps.flatMap((told) => said(told) ?? [])}
               onCommand={gm.onCommand}
               onPick={pick}
               onEnd={gm.onEnd}

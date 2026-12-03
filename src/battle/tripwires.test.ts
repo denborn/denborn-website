@@ -39,6 +39,8 @@ const WATCHED: Record<string, unknown> = {
   'Pokemon.adjacentFoes': pokemon.adjacentFoes,
   'Pokemon.getAtLoc': pokemon.getAtLoc,
   'Pokemon.getLocOf': pokemon.getLocOf,
+  // Its own, not the one every object has.
+  'Pokemon.toString': Object.getOwnPropertyDescriptor(Pokemon.prototype, 'toString')?.value as unknown,
   // Replaced in engine/agony.ts; the faint pipeline and the hit steps it relies on.
   'Battle.checkWin': battle.checkWin,
   'Battle.resolveFaints': battle.resolveFaints,
@@ -69,13 +71,25 @@ const WATCHED: Record<string, unknown> = {
   // Replaced in engine/mod.ts, or relied on as they are (decision 63).
   'Moves.allyswitch.onHit': moves.allyswitch?.onHit,
   'Moves.revivalblessing.onTryHit': moves.revivalblessing?.onTryHit,
+  'Moves.sketch.onHit': moves.sketch?.onHit,
   'Abilities.imposter.onSwitchIn': abilities.imposter?.onSwitchIn,
   'Conditions.futuremove.onEnd': conditions.futuremove?.onEnd,
+  // Illusion, which the adapter tells by the Pokémon's view (decision 384): when it sets a disguise, and when it ends it.
+  'Abilities.illusion.onBeforeSwitchIn': abilities.illusion?.onBeforeSwitchIn,
+  'Abilities.illusion.onDamagingHit': abilities.illusion?.onDamagingHit,
+  'Abilities.illusion.onEnd': abilities.illusion?.onEnd,
+  'Abilities.illusion.onFaint': abilities.illusion?.onFaint,
+  // Arceus's type follows its plate here, while its form never does: the reading DECISIONS.md 2.2 records.
+  'Conditions.arceus.onType': conditions.arceus?.onType,
 }
 
 // Fingerprints taken on @pkmn/sim 0.10.12. After an engine upgrade: read each changed function,
 // adjust the adapter where it matters, then paste the new values from the test's failure output.
 const EXPECTED: Record<string, string> = {
+  'Abilities.illusion.onBeforeSwitchIn': '41f92a2c4fc58d9b',
+  'Abilities.illusion.onDamagingHit': '08c52952b17be927',
+  'Abilities.illusion.onEnd': 'd52dc6046177bdda',
+  'Abilities.illusion.onFaint': 'ede7f3b2d49ea216',
   'Abilities.imposter.onSwitchIn': '0af17553f2579ca7',
   'Battle.calculatePP': 'f32485868c333ab1',
   'Battle.checkWin': 'b678c51d7c2dc7de',
@@ -94,9 +108,11 @@ const EXPECTED: Record<string, string> = {
   'BattleActions.trySpreadMoveHit': '2b85b854a198b9c9',
   'BattleActions.useMoveInner': 'c5653d69f80ebdd3',
   'BattleQueue.resolveAction': '16a70b9cf47d6b75',
+  'Conditions.arceus.onType': '30778ccd0dadfd8f',
   'Conditions.futuremove.onEnd': '5c11653baa30afb3',
   'Moves.allyswitch.onHit': '2c4ce27f390f1124',
   'Moves.revivalblessing.onTryHit': 'a0b2f1c4609c732b',
+  'Moves.sketch.onHit': 'cceee2e6ebb90d5d',
   'Pokemon.adjacentFoes': '233f5744f4510a8b',
   'Pokemon.clearVolatile': 'a3a6367407d181ea',
   'Pokemon.faint': '969b8ed8d05f9fd9',
@@ -107,6 +123,7 @@ const EXPECTED: Record<string, string> = {
   'Pokemon.getMoves': '98c25f97b2cd8876',
   'Pokemon.isAdjacent': '30724aec60d5a684',
   'Pokemon.setStatus': 'd279a28637c0ca7d',
+  'Pokemon.toString': 'd98009baabf29712',
   'Side.chooseMove': '06559096e1370f97',
   'Side.choosePass': '07e18a7e5d195c16',
   'Side.getChoiceIndex': 'bea2a4b69d8d2d44',

@@ -26,6 +26,8 @@ export interface CombatantState {
   bag: BagUse | null
   /** The pairs of party members its Ally Switch uses will swap this round, in the order the moves were entered. */
   allySwitch: [string, string][]
+  /** The moves its Sketch copied in this fight, in order, those it has since lost among them (decision 386). */
+  sketched: string[]
   /** Its Ability's and item's own state at the moment it went down, to pick up from on revival. */
   resume: ResumeState | null
 }
@@ -49,6 +51,7 @@ export function newCombatantState(id: string, agony: boolean): CombatantState {
     speedOwner: null,
     bag: null,
     allySwitch: [],
+    sketched: [],
     resume: null,
   }
 }

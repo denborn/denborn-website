@@ -62,6 +62,22 @@ export const Prepared: StoryObj = {
   ),
 }
 
+/** The Pokémon an enemy is: any of the game data. */
+export const EnemySpecies: StoryObj = {
+  name: 'An enemy’s Pokémon',
+  render: () => (
+    <>
+      <Editor prepared opened={{ at: 'enemy', id: 'enemy-onix-0001', field: 'species' }} />
+      <Note>
+        The Pokémon an enemy is (decision 141): any of the game data, whatever the campaign lets players create, in National Pokédex order,
+        found by name. With five generations in the game data (decision 378) the list is also narrowed by generation, with the very
+        control a campaign’s own list of Pokémon has: ANY, or one generation. To be approved: this list was approved with its name field
+        alone.
+      </Note>
+    </>
+  ),
+}
+
 /** The PP Ups of an enemy's moves. */
 export const EnemyPpUps: StoryObj = {
   render: () => (

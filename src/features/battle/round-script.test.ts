@@ -172,6 +172,63 @@ describe('a round as it is told', () => {
   })
 })
 
+describe('a Pokémon that passes for another (Illusion, decision 384)', () => {
+  const bear = player('bear', 'Snorlax', ['tackle'])
+  const foe = enemy('foe', 'Machamp', ['tackle'])
+  const disguiseOf = (all: ReturnType<DenbornBattle['combatants']>) => all.map((combatant) => combatant.disguisedAs)
+
+  it('is told under its disguise until a hit lands on it, then as itself', () => {
+    const battle = start([player('fox', 'Zoroark', ['tackle'], { ability: 'Illusion' }), bear], [foe])
+    // The fox is the faster: it moves under its disguise, then the foe's hit ends it.
+    const { before, script, after } = play(battle, { fox: move('tackle', 'foe'), foe: move('tackle', 'fox') })
+    const reveal = script.steps.findIndex((step) => step.change?.revealed)
+    expect(script.steps[0]).toMatchObject({ said: { key: 'move', pokemon: ['fox'] }, masks: { fox: 'bear' } })
+    expect(reveal).toBeGreaterThan(0)
+    expect(script.steps.slice(0, reveal).every((step) => step.masks?.fox === 'bear')).toBe(true)
+    expect(script.steps.slice(reveal).every((step) => step.masks === undefined)).toBe(true)
+    expect(disguiseOf(standingAfter(before, script.steps, reveal))).toEqual(['bear', undefined, undefined])
+    expect(disguiseOf(standingAfter(before, script.steps, script.steps.length))).toEqual(disguiseOf(after))
+    expect(script.unknown).toEqual([])
+  })
+
+  it('is itself as it goes down, of which the engine writes no line', () => {
+    const battle = start([player('fox', 'Zoroark', ['tackle'], { ability: 'Illusion', hp: 1, status: 'psn' }), bear], [foe])
+    const { before, script, after } = play(battle)
+    expect(script.steps.find((step) => step.change?.downed)).toMatchObject({ change: { id: 'fox', revealed: true } })
+    expect(disguiseOf(standingAfter(before, script.steps, script.steps.length))).toEqual(disguiseOf(after))
+    expect(disguiseOf(after)).toEqual([undefined, undefined, undefined])
+  })
+})
+
+describe('a form a fight brings (decision 383)', () => {
+  const foe = enemy('foe', 'Chansey', ['seismictoss'])
+  const speciesOf = (all: ReturnType<DenbornBattle['combatants']>, id: string) => all.find((combatant) => combatant.id === id)?.species
+
+  it('is taken at its step, shown by its Ability and said, and the round ends where the fight stands', () => {
+    const battle = start([player('vane', 'Castform', ['sunnyday'], { ability: 'Forecast' })], [foe])
+    const { before, script, after } = play(battle, { vane: move('sunnyday') })
+    const at = script.steps.findIndex((step) => step.change?.species !== undefined)
+    expect(script.steps[at]).toMatchObject({ said: { key: 'transform', pokemon: ['vane'] }, show: ['vane'], change: { id: 'vane', species: 'castformsunny' } })
+    expect(script.steps[at - 1]?.said).toMatchObject({ key: 'ability', ability: 'forecast', pokemon: ['vane'] })
+    expect(speciesOf(standingAfter(before, script.steps, at), 'vane')).toBe('castform')
+    expect(speciesOf(standingAfter(before, script.steps, script.steps.length), 'vane')).toBe(speciesOf(after, 'vane'))
+    expect(speciesOf(after, 'vane')).toBe('castformsunny')
+    expect(script.unknown).toEqual([])
+  })
+
+  it('is said in its Ability\'s own words where the games have them, as it comes and as it goes', () => {
+    const battle = start([player('ape', 'Darmanitan', ['tackle'], { ability: 'Zen Mode', hp: 60 }), player('friend', 'Chansey', ['softboiled'])], [foe])
+    // Under half its HP at the round's end, it takes the form; healed, it leaves it.
+    expect(play(battle).keys).toContain('transform.zenmode')
+    const healed = play(battle, { friend: bag('potion', 'ape', { heal: 'full' }) })
+    expect(healed.keys).toContain('transformEnd.zenmode')
+    expect(speciesOf(standingAfter(healed.before, healed.script.steps, healed.script.steps.length), 'ape')).toBe('darmanitan')
+    // With no sentence of its own, a change the engine does not ask to be said is not.
+    expect(keysOf(['|-formechange|ape|Darmanitan-Zen|'], {}, having('transform'))).toEqual([])
+    expect(keysOf(['|-formechange|vane|Castform-Rainy|[msg]|[from] ability: Forecast'], {}, having('transform'))).toEqual(['transform'])
+  })
+})
+
 describe('which message a line gets', () => {
   it('is the first one the games have a sentence for, from the effect\'s own to the one said of any', () => {
     const line = ['|-heal|a|50/100|[from] item: Leftovers']
@@ -210,6 +267,19 @@ describe('which message a line gets', () => {
 
   /** What lines written by hand say, in order. */
   const saidOf = (...args: Parameters<typeof scriptOf>) => scriptOf(...args).steps.flatMap((step) => (step.said ? [step.said] : []))
+
+  it('says a move sent back of the one who first used it, and Mummy of the one whose Ability it becomes', () => {
+    const bounced = scriptOf(['|move|mirror|Thunder Wave|caster|[from] ability: Magic Bounce'], {}, having('move.magicbounce', 'ability'))
+    expect(bounced.steps.map((step) => step.said)).toEqual([
+      { key: 'ability', pokemon: ['mirror'], ability: 'magicbounce' },
+      { key: 'move.magicbounce', pokemon: ['mirror'], move: 'thunderwave', target: 'caster' },
+    ])
+    // The engine's own line, as a hit that makes contact with the Ability's holder writes it.
+    const battle = start([player('tomb', 'Cofagrigus', ['tackle'], { ability: 'Mummy' })], [enemy('foe', 'Machamp', ['knockoff'], { ability: 'Guts' })])
+    const { said } = play(battle, { foe: move('knockoff', 'tomb') })
+    expect(said).toContainEqual(expect.objectContaining({ key: 'changeAbility.mummy', target: 'foe' }))
+    expect(said).toContainEqual({ key: 'ability', pokemon: ['tomb'], ability: 'mummy' })
+  })
 
   it('names what a line is about by its tags: tired, each turn, from an item, how many, which type', () => {
     expect(keysOf(['|-start|a|confusion|[fatigue]', '|-start|a|Uproar|[upkeep]', '|-start|a|Substitute|[already]'])).toEqual(['startFromFatigue.confusion', 'upkeep.uproar', 'alreadyStarted.substitute'])

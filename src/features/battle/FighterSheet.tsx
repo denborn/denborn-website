@@ -24,12 +24,14 @@ export const statusOf = (status: string): StatusId | undefined => (STATUSES.incl
  * A Pokémon's sheet during a fight, on the touch screen (decision 88): its
  * box with its HP in numbers, its types, its stats with the stages they
  * carry, its Ability, what it holds and its moves with their PP. Players see
- * all of it of an enemy too (decision 17).
+ * all of it of an enemy too (decision 17). A sheet tells the truth: of a
+ * Pokémon that passes for another, it shows the one behind (decision 384).
  */
 export function FighterSheet({ pack, fighter, language, messages, onBack, children }: FighterSheetProps) {
   const battle = messages.battle
   const text = battle.choosing
-  const { now, species } = fighter
+  const { now } = fighter
+  const { name, species, gender } = fighter.behind ?? fighter
   const item = now.item ? pack.items[now.item] : undefined
   const status = statusOf(now.status)
   return (
@@ -37,9 +39,9 @@ export function FighterSheet({ pack, fighter, language, messages, onBack, childr
       <div className="dn-card__head">
         <HudBox
           side="player"
-          name={fighter.name}
+          name={name}
           level={fighter.level}
-          gender={fighter.gender}
+          gender={gender}
           hp={now.hp}
           maxHp={now.maxHp}
           text={battle}

@@ -11,7 +11,7 @@ import { type AttributeProblem, checkAttributes } from '../game-rules/attributes
 import { expForLevel, levelForExp } from '../game-rules/exp.ts'
 import { type NicknameProblem, checkNickname, tidyNickname } from '../game-rules/nickname.ts'
 import { maxPp } from '../game-rules/pp.ts'
-import { computeStats } from '../game-rules/stats.ts'
+import { type StatSpread, computeStats } from '../game-rules/stats.ts'
 import type { CharacterDocument } from '../shared/schema/character.ts'
 import type { ItemStack } from '../shared/schema/common.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
@@ -44,12 +44,17 @@ export type CreationProblem =
   /** The held item and the bag together are not one of the item packs offered: the campaign's or a role's. */
   | { kind: 'not-an-item-pack' }
 
-/** The character's maximum HP, or nothing when its species or nature is unknown. */
-export function maxHpOf(character: CharacterDocument, pack: DataPack): number | undefined {
+/** The character's six stats as its sheet gives them, or nothing when its species or nature is unknown. */
+export function statsOf(character: CharacterDocument, pack: DataPack): StatSpread | undefined {
   const species = pack.species[character.species]
   const nature = character.nature === undefined ? {} : pack.natures[character.nature]
   if (!species || !nature) return undefined
-  return computeStats({ baseStats: species.baseStats, ivs: character.ivs, evs: character.evs, level: character.level, nature }).hp
+  return computeStats({ baseStats: species.baseStats, fixedHp: species.maxHp, ivs: character.ivs, evs: character.evs, level: character.level, nature })
+}
+
+/** The character's maximum HP, or nothing when its species or nature is unknown. */
+export function maxHpOf(character: CharacterDocument, pack: DataPack): number | undefined {
+  return statsOf(character, pack)?.hp
 }
 
 export function checkCharacter(character: CharacterDocument, rules: CampaignRules, pack: DataPack): CharacterProblem[] {

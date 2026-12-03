@@ -1,7 +1,7 @@
 import { AnimatePresence, usePresence } from 'motion/react'
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { TITLE_DEN } from '../data/sprites'
-import type { SpeciesData } from '../data/types'
+import type { SpriteSource } from '../data/types'
 import { useScreenMetrics } from './Screen'
 import { EVOLUTION, type EvolutionFrame, type ShowFrame, showAt } from './evolution-fx'
 import type { Evolution } from './evolution-show'
@@ -17,7 +17,7 @@ export interface CastMember {
   /** What tells it from the others: what its character is kept under. */
   id: string
   name: string
-  species: Pick<SpeciesData, 'id' | 'sprite' | 'femaleSprite'>
+  species: SpriteSource
   female: boolean
   /** A dead character does not walk: it rises in the den's light (decision 228). */
   dead: boolean
@@ -57,7 +57,7 @@ interface DenizenProps {
   /** The den's light has just turned blue: a "!" is over it (decision 337). */
   startled?: boolean
   /** It is evolving (decisions 366 and 375): the form it had, and what is drawn of it at this moment, in the place of its sprite. */
-  evolving?: { from: Pick<SpeciesData, 'id' | 'sprite' | 'femaleSprite'>; frame: EvolutionFrame } | undefined
+  evolving?: { from: SpriteSource; frame: EvolutionFrame } | undefined
 }
 
 /**

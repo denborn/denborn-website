@@ -1,9 +1,12 @@
 import { Component, type ComponentType, type ReactNode, Suspense, lazy, useEffect } from 'react'
 import { NavigationType, Navigate, Outlet, RouterProvider, createBrowserRouter, useLocation, useNavigate, useNavigationType } from 'react-router'
+import { loadDataPack } from '../data/pack'
 import { usePack } from '../data/use-pack'
 import { DEN, DenScreen } from '../features/home/DenScreen'
 import { LoadingScreen } from '../features/home/LoadingScreen'
+import { useSpritesKept } from '../features/options/sprites-kept'
 import { useMessages } from '../i18n'
+import { spritesToKeep } from '../pwa/sprite-needs'
 import { useOfflineStatus } from '../pwa/use-offline-status'
 import { decodeCreationCode } from '../shared/codec/codes'
 import { joinCodeIn } from '../shared/protocol/room-code'
@@ -16,6 +19,7 @@ import { incomingKind } from './incoming-link'
 import { useLibrary } from './library-store'
 import { OfflineContext } from './offline'
 import { AccountPage, CreditsPage, HomePage, OptionsPage } from './pages'
+import { holdingsOf } from './sprite-holdings'
 import { TitleGateContext, createTitleGate, opensOnTitle } from './title-gate'
 
 // Read as the app starts, before anything changes the address: a link's code is taken out of it on arrival.
@@ -147,7 +151,14 @@ function TitleEndsOffHome() {
  * of its own so that the count of sprites, which moves often, redraws the screens that show it and nothing else.
  */
 function OfflineProvider({ children }: { children: ReactNode }) {
-  return <OfflineContext value={useOfflineStatus()}>{children}</OfflineContext>
+  // The sprites to keep are those of what the device plays (decision 385): they change with what it keeps, and with its choice to keep them all.
+  const writes = useLibrary((state) => state.writes)
+  const kept = useSpritesKept()
+  const urls = async (): Promise<string[]> => {
+    const pack = await loadDataPack()
+    return spritesToKeep(pack, holdingsOf(useLibrary.getState()), kept === 'all')
+  }
+  return <OfflineContext value={useOfflineStatus({ urls, version: `${writes} ${kept}` })}>{children}</OfflineContext>
 }
 
 function Shell() {

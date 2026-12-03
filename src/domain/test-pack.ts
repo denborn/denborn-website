@@ -48,6 +48,7 @@ export const testPack: DataPack = {
       learnset: [{ move: 'tackle', level: 1 }],
     }),
   },
+  forms: {},
   moves: {
     tackle: move('tackle', 35),
     spark: move('spark', 20),

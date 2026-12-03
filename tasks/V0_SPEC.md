@@ -19,13 +19,13 @@
 ### Included — CONFIRMED
 
 - All app modes, campaign creation, GM encounter preparation, player character creation, join links/codes, QR character import, local/file saves, real-time battle synchronization, session reloading, and the combat loop below.
-- **Playable species limited to the original Generation 1 species**. **Combat rules are Generation 9**, not Generation 1; a Gen 1 Pokémon uses eligible moves, Abilities, type interactions, and battle behavior according to the chosen Gen 9 rules/data.
+- **Playable species limited to the original Generation 1 species**. **Combat rules are Generation 9**, not Generation 1; a Gen 1 Pokémon uses eligible moves, Abilities, type interactions, and battle behavior according to the chosen Gen 9 rules/data. *(Changed by the owner on 2026-12-02, decision 378 in `DECISIONS.md`: the playable species are those of Generations 1 to 5, National Pokédex 1 to 649, in their base forms. Combat rules stay Generation 9.)*
 - Gen 5-inspired interface, including Pokémon, item, type, and status art where available.
 - GM may manually add additional enemy/boss action opportunities. No boss balance algorithm or balancing guide in V0.
 
 ### Explicitly not assumed
 
-- Later-generation species are **not** playable in V0. Their regional forms and special transformations are **TBD**, not automatically included just because their base species debuted in Gen 1.
+- Later-generation species are **not** playable in V0. Their regional forms and special transformations are **TBD**, not automatically included just because their base species debuted in Gen 1. *(Since decision 378 (2026-12-02) the species of Generations 2 to 5 are playable; those of Generations 6 to 9 are not. Forms: "for now base only, but know that soon all forms are going to be usable"; the forms a fight itself brings are shown, decision 383.)*
 - No trainer characters, tactical grid, database, autonomous enemy AI, or automatic narrative/combat transition.
 - No invented combat stats, custom damage formulas, new Ability system, or custom co-op mechanics.
 
@@ -214,11 +214,11 @@ Use **Gen 9 Pokémon** as the battle calculation reference: combat stats, types,
 2. Decide Switch repeatability and whether its exchanged Speed affects speed-dependent attacks or initiative comparison only.
 3. Specify rule for targeting **more than three active allies/opponents**, and enemy slot count when it differs from the players' count.
 4. Define universal bonus moves, GM rulings format, starting item pack, shop configuration, experience split, and currency reward process.
-5. Define special/regional forms and non-level evolutions permitted in the Gen 1 *species* subset.
+5. Define special/regional forms and non-level evolutions permitted in the Gen 1 *species* subset. *(Non-level evolutions: decided for Generation 1 by decision 7, and for Generations 1 to 5 on 2026-12-02 by decisions 379 to 382. Forms: base only for now, decision 378.)*
 6. Confirm whether “level 0” is only a roleplay budget label; resolve cap/retroactive points and IV/EV respec.
 7. Define Struggle timeout targeting, timer-vs-enemy-lock semantics, QR oversize fallback and offline-creation link size/versioning.
 8. Decide whether/how the earlier unlockable/equippable **team ability** idea survives the later instruction to avoid new systems.
 
 ---
 
-**Scope guard:** Do not add species Gen 2–9 or bespoke boss balancing to V0. See `V1_SPEC.md` and `V2_SPEC.md`.
+**Scope guard:** Do not add species Gen 2–9 or bespoke boss balancing to V0. See `V1_SPEC.md` and `V2_SPEC.md`. *(The owner added the species of Generations 2 to 5 on 2026-12-02, decision 378. Those of Generations 6 to 9 stay out.)*

@@ -60,3 +60,28 @@ describe('a character awarded EXP and Pokédollars', () => {
     expect(awarded(hero, -50, -50, testPack)).toMatchObject({ exp: hero.exp, money: hero.money })
   })
 })
+
+describe('a character whose Sketch copied moves in the fight (decision 386)', () => {
+  const painter = newcomer({ moves: [{ id: 'tackle', ppUps: 2, pp: 30 }, { id: 'sketch', ppUps: 0, pp: 1 }] })
+
+  it('has the moves the fight left it with, a move it kept keeping its PP Ups and a copy coming with none', () => {
+    const after = afterFight(painter, left({ moves: [{ id: 'tackle', pp: 12 }, { id: 'sketch', pp: 0 }, { id: 'spark', pp: 20 }], sketched: ['spark'] }), [])
+    expect(after.moves).toEqual([{ id: 'tackle', ppUps: 2, pp: 12 }, { id: 'sketch', ppUps: 0, pp: 0 }, { id: 'spark', ppUps: 0, pp: 20 }])
+    expect(after.sketched).toEqual(['spark'])
+  })
+
+  it('keeps as its own a copy that a later one took the place of, and each copy once', () => {
+    const before = { ...painter, sketched: ['megabolt'] }
+    const after = afterFight(before, left({ moves: [{ id: 'sketch', pp: 0 }, { id: 'megabolt', pp: 5 }], sketched: ['spark', 'megabolt'] }), [])
+    expect(after.moves.map((slot) => slot.id)).toEqual(['sketch', 'megabolt'])
+    expect(after.sketched).toEqual(['megabolt', 'spark'])
+  })
+
+  it('that copied nothing keeps its moves and what it had copied before', () => {
+    const before = { ...painter, sketched: ['megabolt'] }
+    const after = afterFight(before, left({ moves: [{ id: 'tackle', pp: 3 }] }), [])
+    expect(after.moves).toEqual([{ id: 'tackle', ppUps: 2, pp: 3 }, { id: 'sketch', ppUps: 0, pp: 1 }])
+    expect(after.sketched).toEqual(['megabolt'])
+    expect(afterFight(painter, left(), [])).not.toHaveProperty('sketched')
+  })
+})

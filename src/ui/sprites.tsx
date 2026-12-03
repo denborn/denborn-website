@@ -11,12 +11,12 @@ import {
   menuPokemonCell,
   pokemonIconCell,
 } from '../data/sprites'
-import type { ItemIcon, SpeciesData } from '../data/types'
+import type { ItemIcon, SpriteSource } from '../data/types'
 import { useDsUnit, usePixelScale } from './Screen'
 import { usePrefersReducedMotion } from './reduced-motion'
 
 export interface PokemonSpriteProps extends BattleSpriteOptions {
-  species: Pick<SpeciesData, 'id' | 'sprite' | 'femaleSprite'>
+  species: SpriteSource
   /** The Pokémon's name, read out; shown only if no picture at all can be. */
   name: string
   /** Size in DS pixels per sprite pixel: 1 is as large as on the DS. */

@@ -391,7 +391,7 @@ function EnemyFieldScreen({ field, enemy, pack, rules, language, messages, onCha
 
   switch (field) {
     case 'species':
-      return <EnemySpecies pack={pack} rules={context.rules} draft={build} language={language} text={creation.species} onChoose={(species) => send({ choose: 'species', species })} />
+      return <EnemySpecies pack={pack} rules={context.rules} draft={build} language={language} text={creation.species} filterText={messages.campaigns.species} onChoose={(species) => send({ choose: 'species', species })} />
     case 'level':
       return (
         <>

@@ -65,8 +65,10 @@ export function statTotalRange(pack: DataPack): { min: number; max: number } {
 function passes(species: SpeciesData, filter: SpeciesFilter, pack: DataPack, language: keyof Localized, scope: LearnScope | undefined): boolean {
   if (!answers(species.name[language], filter.search)) return false
   if (filter.ability !== undefined && !species.abilities.includes(filter.ability)) return false
-  // With no scope to judge it against, a move anywhere in the learnset counts.
-  const bank = scope?.bank ? new Set(campaignMovesFor(scope.bank, species, pack)) : undefined
+  // With no scope to judge it against, a move anywhere in the learnset counts. The campaign's own moves are worked out
+  // only when a move is asked for: creation's wheel asks at each row it passes, and for every Pokémon of the game data
+  // they were nine tenths of the wait.
+  const bank = scope?.bank && filter.moves.length > 0 ? new Set(campaignMovesFor(scope.bank, species, pack)) : undefined
   const learns = (move: string): boolean => (scope ? canLearn(species, move, scope) || Boolean(bank?.has(move)) : species.learnset.some((entry) => entry.move === move))
   if (!filter.moves.every(learns)) return false
   // Stages the game data does not have as species (a later generation's baby, say) do not count: nobody can play them.
@@ -116,8 +118,8 @@ export function movesLearnable(pack: DataPack, rules: CampaignRules): string[] {
   return [...moves].filter((move) => move in pack.moves && !everyone.has(move))
 }
 
-/** The generations a campaign's species were brought in by: what a generation filter has to offer. Each once, in order. */
-export function generationsOffered(pack: DataPack, rules: CampaignRules): number[] {
+/** The generations a list of species were brought in by: what a generation filter over them has to offer. Each once, in order. */
+export function generationsOffered(pack: DataPack, rules: Pick<CampaignRules, 'species'>): number[] {
   const generations = new Set<number>()
   for (const id of rules.species) {
     const species = pack.species[id]

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { MISSING_SPRITE_URL, battleSpriteUrl } from '../data/sprites'
-import type { SpeciesData } from '../data/types'
+import type { SpriteSource } from '../data/types'
 import { useScreenMetrics } from './Screen'
 import { type Footprint, footprintOf, shadowOf } from './footprint'
 
@@ -42,7 +42,7 @@ function readSprite(url: string): Promise<Read> {
  * for the visit (MissingNo.'s when its own is not there): `undefined` while
  * it is being read, `null` when nothing of it can be.
  */
-export function useSpriteFeet(species: Pick<SpeciesData, 'id' | 'sprite' | 'femaleSprite'>, { back = false, female = false }: { back?: boolean; female?: boolean }): SpriteFeet | undefined {
+export function useSpriteFeet(species: SpriteSource, { back = false, female = false }: { back?: boolean; female?: boolean }): SpriteFeet | undefined {
   const url = battleSpriteUrl(species, { back, female }) ?? MISSING_SPRITE_URL
   const [, setRead] = useState(0)
   useEffect(() => {
@@ -60,7 +60,7 @@ export function useSpriteFeet(species: Pick<SpeciesData, 'id' | 'sprite' | 'fema
 }
 
 export interface SpriteShadowProps {
-  species: Pick<SpeciesData, 'id' | 'sprite' | 'femaleSprite'>
+  species: SpriteSource
   female?: boolean
   /** The sprite seen from behind: its feet are not where they are in front. */
   back?: boolean

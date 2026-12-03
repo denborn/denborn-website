@@ -91,6 +91,58 @@ export default meta
 
 export const InAPokedex: StoryObj<typeof meta> = { name: 'In a Pokédex' }
 
+/** Pokémon whose evolutions ask for more than a level, one for each way there is (decisions 379 to 382). */
+const EVOLVING = ['eevee', 'tyrogue', 'lickitung', 'mantyke', 'kirlia', 'nincada', 'clamperl', 'pichu'] as const
+
+interface EvolvingArgs {
+  pokemon: (typeof EVOLVING)[number]
+  gender: 'M' | 'F'
+  width: number
+}
+
+function Evolving({ pokemon, gender, width }: EvolvingArgs) {
+  const pack = usePack()
+  const species = pack.species[pokemon]
+  if (!species) return null
+  // At level 30, with its first two moves by level and what one of its evolutions spends in its Bag: one line reads as ready.
+  const moves = species.learnset.filter((entry) => entry.level !== undefined && entry.level <= 30).slice(0, 2)
+  const spent = species.evolutions.flatMap((evolution) => evolution.needs.flatMap((need) => (need.need === 'item' ? [need.item] : [])))[0]
+  const character: CharacterDocument = {
+    ...sampleCharacter(pack, 30, species.name.en, 0, 0),
+    species: species.id,
+    gender: species.genders.includes(gender) ? gender : (species.genders[0] ?? 'N'),
+    ability: species.abilities[0] ?? '',
+    moves: moves.map((entry) => ({ id: entry.move, ppUps: 0, pp: pack.moves[entry.move]?.pp ?? 1 })),
+    bag: spent ? [{ item: spent, quantity: 1 }] : [],
+    hp: 1,
+  }
+  delete character.status
+  const numbers = sheetNumbers(character, pack)
+  if (!numbers) return null
+  return (
+    <Phone>
+      <Device width={width} height={Math.round(width * 1.5) + 40}>
+        <DualScreenFrame route="sheet" depth={0}>
+          <CharacterSheet key={`${pokemon} ${gender}`} pack={pack} character={character} numbers={numbers} origin={ORIGIN} {...NO_WAY} opening="species" />
+        </DualScreenFrame>
+      </Device>
+      <Note>
+        What a Pokémon evolves into, on the sheet’s tab of its types (decisions 379 to 382): each evolution with what it asks for, and
+        “Ready.” once nothing is missing. A level; an item spent from its own Bag (a stone, the Linking Cord, the Soothe Bell for those the
+        games evolve by friendship, the item the games want held); a move among its own; for Tyrogue, its own Attack against its Defense;
+        for Mantyke, a Remoraid in the session’s party, which a sheet alone cannot know. A form only one gender takes is not listed for
+        the other: set the gender below on Kirlia. Eevee has the most lines there are. The words are new: to be approved.
+      </Note>
+    </Phone>
+  )
+}
+
+export const Evolutions: StoryObj<EvolvingArgs> = {
+  args: { pokemon: 'eevee', gender: 'M', width: 412 },
+  argTypes: { pokemon: { control: 'select', options: [...EVOLVING] }, gender: { control: 'inline-radio', options: ['M', 'F'] }, width: { control: 'inline-radio', options: [320, 412, 480] } },
+  render: (args) => <Evolving {...args} />,
+}
+
 /** The sheet and another page, in the app's own frame, to go between as the app does. */
 function Opening({ condition, width }: Args) {
   const sample = useSample(condition)

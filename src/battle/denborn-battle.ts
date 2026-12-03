@@ -13,6 +13,7 @@
 import { Battle, extractChannelMessages, toID } from '@pkmn/sim'
 import type { Pokemon, PokemonSet, Side } from '@pkmn/sim'
 import type { BagUse } from '../game-rules/bag-effects'
+import { MOVES_MAX } from '../game-rules/moves'
 import type { LineSide } from '../game-rules/reach'
 import {
   type ActionRequest,
@@ -46,7 +47,6 @@ export * from './contract'
 
 const SIDE_NAMES: Record<LineSide, string> = { players: 'players', enemies: 'enemies' }
 const MAX_LINE = 6
-const MAX_MOVES = 6
 
 /** Kinds of move for which the target is chosen when the action is locked. Engine: BattleActions.targetTypeChoices. */
 const CHOSEN_TARGET_KINDS: ReadonlySet<string> = new Set([
@@ -103,8 +103,8 @@ function validateSetup(setup: BattleSetup): void {
       if (!Number.isInteger(combatant.level) || combatant.level < 1 || combatant.level > 100) {
         fail('bad-level', `Level must be 1 to 100, not ${combatant.level}`, id)
       }
-      if (combatant.moves.length < 1 || combatant.moves.length > MAX_MOVES) {
-        fail('move-count', `A Pokémon needs 1 to ${MAX_MOVES} moves, not ${combatant.moves.length}`, id)
+      if (combatant.moves.length < 1 || combatant.moves.length > MOVES_MAX) {
+        fail('move-count', `A Pokémon needs 1 to ${MOVES_MAX} moves, not ${combatant.moves.length}`, id)
       }
       if (combatant.hp !== undefined && combatant.hp < 1) {
         fail('no-hp', 'A Pokémon at 0 HP sits the encounter out and cannot be placed on a line', id)
@@ -431,6 +431,7 @@ export class DenbornBattle {
       side: sideOf(pokemon),
       position: pokemon.position,
       species: pokemon.species.id,
+      ...(pokemon.illusion ? { disguisedAs: stateOf(pokemon.illusion).id } : {}),
       hp: pokemon.hp,
       maxHp: pokemon.maxhp,
       status: pokemon.status,
@@ -444,6 +445,7 @@ export class DenbornBattle {
       boosts,
       volatiles: Object.keys(pokemon.volatiles),
       moves: pokemon.baseMoveSlots.map((slot) => ({ id: slot.id, pp: slot.pp, maxPp: slot.maxpp })),
+      ...(state.sketched.length > 0 ? { sketched: [...state.sketched] } : {}),
     }
   }
 

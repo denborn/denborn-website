@@ -31,7 +31,7 @@ const { pack, problems, notes, lock } = await buildDataPack()
 const heldItems = Object.values(pack.items)
   .filter((item) => item.holdable)
   .map((item) => item.id)
-const { battleText, problems: textProblems } = await buildBattleText(await ensureBattleText(), heldItems)
+const { battleText, problems: textProblems } = await buildBattleText(await ensureBattleText(), heldItems, Object.keys(pack.abilities))
 problems.push(...textProblems)
 if (problems.length) {
   console.error(`The data pack cannot be built. ${problems.length} problem(s):`)
@@ -71,6 +71,33 @@ console.log(
 if (report) {
   const differences = await crossCheck(pack, lock)
   const bag = Object.values(pack.items).filter((item) => item.bag)
+  const speciesName = (id: string): string => pack.species[id]?.name.en ?? id
+  /** The one gender a form is for, when the Pokémon that takes it may be of another: the game data says it by the form's own genders. */
+  const onlyFor = (from: string, to: string): string | undefined => {
+    const [gender, ...others] = pack.species[to]?.genders ?? []
+    const locked = gender !== undefined && gender !== 'N' && others.length === 0 && (pack.species[from]?.genders ?? []).some((other) => other !== gender)
+    return locked ? (gender === 'F' ? 'females only' : 'males only') : undefined
+  }
+  // Evolutions that ask for more than a level, as the general rules and the owner's rulings make them (decisions 7 and 379 to 382).
+  const evolutions = Object.values(pack.species)
+    .sort((a, b) => a.num - b.num)
+    .flatMap((species) => species.evolutions.map((evolution) => ({ from: species.name.en, to: speciesName(evolution.to), needs: evolution.needs, only: onlyFor(species.id, evolution.to) })))
+    .filter((evolution) => evolution.only !== undefined || evolution.needs.some((need) => need.need !== 'level'))
+  const needWords = (need: (typeof evolutions)[number]['needs'][number]): string => {
+    switch (need.need) {
+      case 'level':
+        return `level ${need.level}`
+      case 'item':
+        return `spends ${pack.items[need.item]?.name.en ?? need.item}`
+      case 'move':
+        return `knows ${pack.moves[need.move]?.name.en ?? need.move}`
+      case 'stats':
+        return `Attack ${need.attack} Defense`
+      case 'teammate':
+        return `beside ${speciesName(need.species)}`
+    }
+  }
+  const forms = Object.values(pack.forms).sort((a, b) => a.num - b.num || (a.id < b.id ? -1 : 1))
   const lines = [
     '# Data pack report',
     '',
@@ -94,6 +121,16 @@ if (report) {
     ...bag
       .sort((a, b) => (a.id < b.id ? -1 : 1))
       .map((item) => `| ${item.name.en} | \`${JSON.stringify(item.bag)}\` |`),
+    '',
+    `## Evolutions that ask for more than a level (${evolutions.length})`,
+    '',
+    '| From | Into | What it asks for |',
+    '|---|---|---|',
+    ...evolutions.map((evolution) => `| ${evolution.from} | ${evolution.to} | ${[...evolution.needs.map(needWords), ...(evolution.only ? [evolution.only] : [])].join(', ')} |`),
+    '',
+    `## Forms a fight brings (${forms.length})`,
+    '',
+    ...(forms.length ? ['| Form | Of | Types | Sprites |', '|---|---|---|---|', ...forms.map((form) => `| \`${form.id}\` | ${speciesName(form.of)} | ${form.types.join(', ')} | \`${form.sprite}/${form.spriteFile}\` |`)] : ['None.']),
     '',
   ]
   await mkdir(join(ROOT, 'data-sources/reports'), { recursive: true })

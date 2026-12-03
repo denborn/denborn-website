@@ -18,7 +18,7 @@ test('a player’s screens break no rule a machine can check: the home, the acco
   await expectAccessible(page, 'account')
   await page.getByRole('button', { name: 'BACK' }).click()
   await page.getByRole('button', { name: /OPTIONS/ }).click()
-  // The Options say when the app and every sprite are kept: the screens that follow are judged with their sprites.
+  // The Options say when the app is kept, with the sprites of what the device plays: none yet.
   await expect(page.getByText('Ready', { exact: true })).toBeVisible({ timeout: 120_000 })
   await expectAccessible(page, 'options')
   await page.getByRole('button', { name: 'CREDITS' }).click()

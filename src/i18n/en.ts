@@ -19,6 +19,11 @@ export const en = {
     /** The app works offline; the battle sprites are still being fetched (decision 181). */
     offlineSprites: (done: number, of: number) => `Ready, sprites ${done} of ${of}`,
     offlineUnsupported: 'Not available in this browser',
+    /** Which battle sprites the device keeps for offline use (decision 385). The numbers are said once they are known. */
+    spritesKept: 'Sprites kept offline',
+    spritesKeptHint: (files: number, megabytes: number) =>
+      `Those of the Pokémon this device plays are fetched ahead. Any other comes the first time it is shown, and MissingNo. stands in for it offline.${files > 0 ? ` All of them: ${files} files${megabytes > 0 ? `, about ${megabytes} MB` : ''}.` : ''}`,
+    spritesKeptChoices: { played: 'WHAT I PLAY', all: 'EVERY SPRITE' },
     updateAvailable: 'A new version is ready.',
     updateNow: 'Update now',
     relay: 'Live relay',
@@ -264,6 +269,9 @@ export const en = {
     species: {
       search: 'Find a Pokémon',
       filters: 'FILTERS',
+      /** The generation a Pokémon was brought in by (decisions 300 and 378). */
+      generation: 'Generation',
+      generations: { any: 'ANY', of: (generation: number) => `GEN ${generation}` },
       stage: 'Stage of evolution',
       stages: { any: 'ANY', first: 'FIRST', final: 'FINAL' },
       legendary: 'Legendary and Mythical',
@@ -642,6 +650,10 @@ export const en = {
       none: (species: string) => `${species} has no evolution to come.`,
       byLevel: (level: number) => `From level ${level}`,
       byItem: (item: string) => `With: ${item}`,
+      /** The other things an evolution may ask for (decisions 381 and 382): a move among its own, its Attack against its Defense, a teammate. */
+      byMove: (move: string) => `Knows: ${move}`,
+      byStats: { above: 'Attack > Defense', below: 'Attack < Defense', equal: 'Attack = Defense' },
+      byTeammate: (species: string) => `In the party: ${species}`,
       ready: 'Ready.',
       needsLevel: (level: number) => `Not yet: level ${level} is needed.`,
       needsItem: (item: string) => `Not yet. Needed in its own Bag: ${item}.`,

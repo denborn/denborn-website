@@ -45,6 +45,11 @@ describe('a set of species as a row of bits', () => {
     expect(maskToNumbers(numbersToMask(numbers))).toEqual(numbers)
   })
 
+  it('is as long as its highest number asks: a byte for every eight numbers up to it', () => {
+    expect(fromBase64Url(numbersToMask([649]))?.length).toBe(82)
+    expect(fromBase64Url(numbersToMask([1]))?.length).toBe(1)
+  })
+
   it('takes 19 bytes for all of the first 151, whatever their order', () => {
     const all = Array.from({ length: 151 }, (_, index) => 151 - index)
     const bytes = fromBase64Url(numbersToMask(all))

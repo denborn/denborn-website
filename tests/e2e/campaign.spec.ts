@@ -1,5 +1,18 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { createPikachu, setCampaign } from './creating.ts'
+import type { DataPack } from '../../src/data/types.ts'
+import { NO_FILTER, speciesShown } from '../../src/domain/species-search.ts'
+import { createPikachu, saveNewCampaign, setCampaign } from './creating.ts'
+
+// How many Pokémon the game data has, and how many of them are Legendary or Mythical: counted from the data the build made, as the app counts them.
+const pack = JSON.parse(readFileSync(new URL('../../src/data/generated/pack.json', import.meta.url), 'utf8')) as DataPack
+const ALL = Object.keys(pack.species).length
+const LEGENDARY = speciesShown(pack, { ...NO_FILTER, legendary: 'only' }, 'en').length
+/** The Pokémon one generation brought in: how many, and the first of them by number. */
+const generation = (number: number) => {
+  const shown = speciesShown(pack, { ...NO_FILTER, generation: number }, 'en')
+  return { count: shown.length, first: shown[0]?.name.en ?? '' }
+}
 
 test('a campaign set by its game master gives a creation link that makes a character', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
@@ -33,29 +46,60 @@ test('a changed rule makes the next version once saved, and leaving before that 
   // Kept by the browser, not only shown.
   await page.getByRole('button', { name: 'BACK' }).click()
   await page.reload()
-  await expect(page.getByRole('button', { name: /Dawn Patrol/ })).toContainText('Rules version 2 · 151 Pokémon')
+  await expect(page.getByRole('button', { name: /Dawn Patrol/ })).toContainText(`Rules version 2 · ${ALL} Pokémon`)
 })
 
 test('filters, then one tap, make exactly the Pokémon shown the playable ones (decision 129)', async ({ page }) => {
   await page.goto('/campaigns/new')
   await page.getByRole('button', { name: /^Pokémon/ }).click()
-  await expect(page.getByRole('status')).toHaveText('151 of 151 playable · 151 shown')
+  await expect(page.getByRole('status')).toHaveText(`${ALL} of ${ALL} playable · ${ALL} shown`)
 
   // Setting filters changes what is shown, and nothing else.
   await page.getByRole('button', { name: 'FILTERS' }).click()
   await page.getByRole('group', { name: 'Legendary and Mythical' }).getByRole('button', { name: 'ONLY' }).click()
-  await expect(page.getByRole('status')).toHaveText('151 of 151 playable · 5 shown')
+  await expect(page.getByRole('status')).toHaveText(`${ALL} of ${ALL} playable · ${LEGENDARY} shown`)
 
   await page.getByRole('button', { name: 'KEEP ONLY THE SHOWN' }).click()
-  await expect(page.getByRole('status')).toHaveText('5 of 151 playable · 5 shown')
+  await expect(page.getByRole('status')).toHaveText(`${LEGENDARY} of ${ALL} playable · ${LEGENDARY} shown`)
   await expect(page.getByRole('button', { name: /^Mewtwo/ })).toHaveAttribute('aria-pressed', 'true')
 
   // With the filter gone, the others are shown again, and are not playable.
   await page.getByRole('group', { name: 'Legendary and Mythical' }).getByRole('button', { name: 'ANY' }).click()
-  await expect(page.getByRole('status')).toHaveText('5 of 151 playable · 151 shown')
+  await expect(page.getByRole('status')).toHaveText(`${LEGENDARY} of ${ALL} playable · ${ALL} shown`)
   await expect(page.getByRole('button', { name: /^Bulbasaur/ })).toHaveAttribute('aria-pressed', 'false')
   await page.getByRole('button', { name: 'DONE' }).click()
-  await expect(page.getByRole('button', { name: /^Pokémon/ })).toContainText('5 of 151')
+  await expect(page.getByRole('button', { name: /^Pokémon/ })).toContainText(`${LEGENDARY} of ${ALL}`)
+})
+
+test('the game master narrows a list of Pokémon to one generation: a campaign’s, then an enemy’s (decision 378)', async ({ page }) => {
+  const second = generation(2)
+  const first = generation(1)
+  await page.goto('/campaigns/new')
+  await page.getByRole('button', { name: /^Pokémon/ }).click()
+  await page.getByRole('button', { name: 'FILTERS' }).click()
+  await page.getByRole('group', { name: 'Generation' }).getByRole('button', { name: 'GEN 2' }).click()
+  await expect(page.getByRole('status')).toHaveText(`${ALL} of ${ALL} playable · ${second.count} shown`)
+  await expect(page.getByRole('button', { name: new RegExp(`^${second.first}`) })).toBeVisible()
+  await expect(page.getByRole('button', { name: new RegExp(`^${first.first}`) })).toHaveCount(0)
+  // The filter is what makes a campaign of some generations only: these, then those added.
+  await page.getByRole('button', { name: 'KEEP ONLY THE SHOWN' }).click()
+  await page.getByRole('group', { name: 'Generation' }).getByRole('button', { name: 'GEN 1' }).click()
+  await page.getByRole('button', { name: 'ADD THE SHOWN' }).click()
+  await expect(page.getByRole('status')).toHaveText(`${first.count + second.count} of ${ALL} playable · ${first.count} shown`)
+  await page.getByRole('button', { name: 'DONE' }).click()
+
+  // An enemy may be any Pokémon of the game data, whatever the campaign lets players create: its list is narrowed the same way.
+  await saveNewCampaign(page, 'Dawn Patrol')
+  await page.getByRole('button', { name: 'ENCOUNTERS' }).click()
+  await page.getByRole('button', { name: 'NEW', exact: true }).click()
+  await page.getByRole('button', { name: 'ADD AN ENEMY' }).click()
+  await page.getByRole('button', { name: /^Pokémon/ }).click()
+  const fifth = generation(5)
+  await page.getByRole('group', { name: 'Generation' }).getByRole('button', { name: 'GEN 5' }).click()
+  await expect(page.getByRole('button', { name: new RegExp(`^${fifth.first}`) })).toBeVisible()
+  await expect(page.getByRole('button', { name: new RegExp(`^${first.first}`) })).toHaveCount(0)
+  await page.getByRole('group', { name: 'Generation' }).getByRole('button', { name: 'ANY' }).click()
+  await expect(page.getByRole('button', { name: new RegExp(`^${first.first}`) })).toBeVisible()
 })
 
 test('a campaign leaves as a file, is removed once the question is answered, and comes back in from the file', async ({ page }) => {

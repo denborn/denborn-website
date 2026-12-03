@@ -5,7 +5,7 @@
  */
 import type { DataPack } from '../data/types.ts'
 import { MAX_LEVEL, expForLevel, levelForExp } from '../game-rules/exp.ts'
-import type { CharacterDocument } from '../shared/schema/character.ts'
+import type { CharacterDocument, MoveSlot } from '../shared/schema/character.ts'
 import type { ItemStack } from '../shared/schema/common.ts'
 import { maxHpOf } from './character-check.ts'
 
@@ -18,8 +18,10 @@ export interface FightLeft {
   dead: boolean
   /** Agony stacks left, for a downed Pokémon. */
   stacks: number
-  /** The PP left to each of its moves. */
+  /** The PP left to each of its moves; when its Sketch copied any, its moves themselves, in the order the fight left them. */
   moves: readonly { id: string; pp: number }[]
+  /** The moves its Sketch copied in the fight, in order, those it has since lost among them (decision 386). */
+  sketched?: readonly string[] | undefined
   /** True when the item it held was eaten or used up. */
   itemSpent: boolean
 }
@@ -28,11 +30,21 @@ const STATUSES = ['psn', 'tox', 'brn', 'par', 'slp', 'frz'] as const
 /** The most Pokédollars a sheet holds (the saved form's own limit). */
 export const MONEY_MAX = 999_999_999
 
+/** Its moves once the fight is over: each with the PP left to it, and, when its Sketch copied any, the list the fight ended with. */
+function movesAfter(character: CharacterDocument, left: FightLeft): MoveSlot[] {
+  const kept = (id: string): MoveSlot | undefined => character.moves.find((slot) => slot.id === id)
+  // A move it kept keeps its PP Ups; a copy comes with none.
+  if (left.sketched?.length && left.moves.length > 0) return left.moves.map((move) => ({ id: move.id, ppUps: kept(move.id)?.ppUps ?? 0, pp: move.pp }))
+  return character.moves.map((slot) => ({ ...slot, pp: left.moves.find((move) => move.id === slot.id)?.pp ?? slot.pp }))
+}
+
 /**
  * The character as the fight left it: its HP, PP and status stay as they
  * are; a downed character stays downed with its stacks, a dead one is dead;
  * an item eaten or used up is gone, while one knocked off, stolen or swapped
- * is back in its holder's hands; its bag is what the fight left of it.
+ * is back in its holder's hands; its bag is what the fight left of it. What
+ * its Sketch copied is its own from then on (decision 386): its moves are
+ * those the fight left it with, and each copy is one it may choose again.
  */
 export function afterFight(character: CharacterDocument, left: FightLeft, bag: readonly ItemStack[]): CharacterDocument {
   const status = STATUSES.find((known) => known === left.status)
@@ -42,13 +54,15 @@ export function afterFight(character: CharacterDocument, left: FightLeft, bag: r
     revision: character.revision + 1,
     hp: fallen ? 0 : left.hp,
     condition: left.dead ? { state: 'dead' } : left.downed ? { state: 'downed', stacks: Math.min(3, Math.max(1, left.stacks)) } : { state: 'standing' },
-    moves: character.moves.map((slot) => ({ ...slot, pp: left.moves.find((move) => move.id === slot.id)?.pp ?? slot.pp })),
+    moves: movesAfter(character, left),
     bag: bag.map((stack) => ({ ...stack })),
   }
   // Nothing sticks to a Pokémon at 0 HP: its status went when it fell.
   if (status && !fallen) next.status = status
   else delete next.status
   if (left.itemSpent) delete next.heldItem
+  const copied = left.sketched ?? []
+  if (copied.length > 0) next.sketched = [...new Set([...(character.sketched ?? []), ...copied])]
   return next
 }
 

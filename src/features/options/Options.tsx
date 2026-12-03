@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { loadDataPack } from '../../data/pack'
+import { battleSpriteUrls } from '../../data/sprites'
 import { LANGUAGES, setLanguage, useLanguage, useMessages } from '../../i18n'
 import { probeRelay } from '../../network/relay-probe'
 import type { OfflineState } from '../../pwa/use-offline-status'
@@ -9,11 +10,12 @@ import { Screen } from '../../ui/Screen'
 import { OptionButton } from '../../ui/controls'
 import { StepHeader } from '../../ui/forms'
 import { DEN, DenScreen } from '../home/DenScreen'
+import { SPRITES_KEPT, setSpritesKept, useSpritesKept } from './sprites-kept'
 import { TEXT_SPEEDS, setTextSpeed, useTextSpeed } from './text-speed'
 import { TITLE_ANIMATIONS, setTitleAnimation, useTitleAnimation } from './title-animation'
 
 type RelayCheck = { state: 'idle' } | { state: 'checking' } | { state: 'ok'; ms: number } | { state: 'failed' }
-type PackState = { state: 'loading' } | { state: 'ok'; version: string; species: number; moves: number } | { state: 'failed' }
+type PackState = { state: 'loading' } | { state: 'ok'; version: string; species: number; moves: number; sprites: number } | { state: 'failed' }
 type EngineCheck = { state: 'idle' } | { state: 'checking' } | { state: 'ok'; rounds: number; ms: number } | { state: 'failed' }
 
 export interface OptionsProps {
@@ -23,9 +25,13 @@ export interface OptionsProps {
   onBack: () => void
 }
 
+/** A megabyte, as the games and phones count them. */
+const MEGABYTE = 1_048_576
+
 /** The device's choices (the language, the speed of a fight's text, whether the title screen moves), and a check of everything the app relies on: its data, the battle engine, the offline cache, the relay. */
 export function Options({ offline, onCredits, onBack }: OptionsProps) {
   const t = useMessages()
+  const spritesKept = useSpritesKept()
   const [relay, setRelay] = useState<RelayCheck>({ state: 'idle' })
   const [engine, setEngine] = useState<EngineCheck>({ state: 'idle' })
   const [pack, setPack] = useState<PackState>({ state: 'loading' })
@@ -34,7 +40,8 @@ export function Options({ offline, onCredits, onBack }: OptionsProps) {
     let cancelled = false
     loadDataPack().then(
       (data) => {
-        if (!cancelled) setPack({ state: 'ok', version: data.version, species: Object.keys(data.species).length, moves: Object.keys(data.moves).length })
+        const sprites = battleSpriteUrls([...Object.values(data.species), ...Object.values(data.forms)]).length
+        if (!cancelled) setPack({ state: 'ok', version: data.version, species: Object.keys(data.species).length, moves: Object.keys(data.moves).length, sprites })
       },
       () => {
         if (!cancelled) setPack({ state: 'failed' })
@@ -111,6 +118,18 @@ export function Options({ offline, onCredits, onBack }: OptionsProps) {
                 <span role="status">{relayText}</span>
               </dd>
             </dl>
+            {/* Which sprites are kept for offline use (decision 385): those of what the device plays, or all of them, with what that costs. */}
+            <div role="radiogroup" aria-label={t.system.spritesKept} className="dn-entry">
+              <span className="dn-label">{t.system.spritesKept}</span>
+              <p className="dn-note">{t.system.spritesKeptHint(pack.state === 'ok' ? pack.sprites : 0, Math.round(__SPRITES_BYTES__ / MEGABYTE))}</p>
+              <div className="dn-row">
+                {SPRITES_KEPT.map((kept) => (
+                  <OptionButton key={kept} role="radio" aria-checked={spritesKept === kept} onClick={() => setSpritesKept(kept)}>
+                    {t.system.spritesKeptChoices[kept]}
+                  </OptionButton>
+                ))}
+              </div>
+            </div>
             <div className="dn-row">
               <OptionButton onClick={checkEngine} disabled={engine.state === 'checking'}>
                 {t.system.engineCheck}

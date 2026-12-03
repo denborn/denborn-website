@@ -7,6 +7,7 @@ import type { DataPack } from '../data/types.ts'
 import { expFor, moneyFor } from '../game-rules/rewards.ts'
 import type { CharacterDocument } from '../shared/schema/character.ts'
 import type { Encounter } from '../shared/schema/encounter.ts'
+import { type EvolutionOffer, evolutionOffers } from './evolution.ts'
 
 export interface RewardDefaults {
   /** EXP for each character, by its id: each its own amount (decision 130). */
@@ -15,10 +16,15 @@ export interface RewardDefaults {
   money: number
 }
 
-/** Whether a character's level has reached the one at which its species evolves by level, while it has not evolved (decision 131). */
+/**
+ * Whether a character's level has reached the one at which it evolves by
+ * level, while it has not evolved (decision 131). An evolution that spends an
+ * item, or asks for no level, counts for nothing: holding one back costs the
+ * character nothing it could have had by its level alone.
+ */
 function couldEvolve(character: CharacterDocument, pack: DataPack): boolean {
-  const evolutions = pack.species[character.species]?.evolutions ?? []
-  return evolutions.some((evolution) => evolution.method === 'level' && evolution.level !== undefined && character.level >= evolution.level)
+  const kinds = (offer: EvolutionOffer): string[] => offer.needs.map((need) => need.need)
+  return evolutionOffers(character, pack).some((offer) => offer.missing.length === 0 && kinds(offer).includes('level') && !kinds(offer).includes('item'))
 }
 
 /** The rewards of an encounter for the characters given: those the game master counts as having taken part. */

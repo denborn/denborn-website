@@ -52,8 +52,8 @@ export function sampleCharacter(pack: DataPack, level: number, nickname: string,
   }
 }
 
-/** Rules offering the first `speciesCount` species, `commonMoves` common moves and `packs` item packs of `itemsPerPack` items. */
-export function sampleRules(pack: DataPack, commonMoves: number, packs: number, itemsPerPack: number, speciesCount = 151): CampaignRules {
+/** Rules offering the first `speciesCount` species (every one, as a new campaign does, when not said), `commonMoves` common moves and `packs` item packs of `itemsPerPack` items. */
+export function sampleRules(pack: DataPack, commonMoves: number, packs: number, itemsPerPack: number, speciesCount = Number.POSITIVE_INFINITY): CampaignRules {
   const species = Object.values(pack.species)
     .sort((a, b) => a.num - b.num)
     .slice(0, speciesCount)

@@ -5,8 +5,7 @@
  * nothing is guessed from a name.
  */
 import { BACKDROP_FOLDER, type BattleBackdrop } from './battle-backdrops.ts'
-import type { ItemIcon, SpeciesData } from './types'
-
+import type { ItemIcon, SpriteSource } from './types'
 const ROOT = '/sprites'
 
 export interface BattleSpriteOptions {
@@ -30,13 +29,13 @@ export const MISSING_SPRITE_URL = '/missingno.gif'
  * the interface then shows MissingNo. in its place.
  */
 export function battleSpriteUrl(
-  species: Pick<SpeciesData, 'id' | 'sprite' | 'femaleSprite'>,
+  species: SpriteSource,
   options: BattleSpriteOptions = {},
 ): string | undefined {
   if (!species.sprite) return undefined
   const folder = options.back ? `${species.sprite}-back` : species.sprite
   const suffix = options.female && species.femaleSprite ? '-f' : ''
-  return `${ROOT}/${folder}/${species.id}${suffix}.gif`
+  return `${ROOT}/${folder}/${species.spriteFile ?? species.id}${suffix}.gif`
 }
 
 /**
@@ -263,7 +262,7 @@ export const TITLE_DEN = {
 }
 
 /** Every battle sprite of the species given: seen from the front and from behind, and the female ones where there are. */
-export function battleSpriteUrls(all: Iterable<Pick<SpeciesData, 'id' | 'sprite' | 'femaleSprite'>>): string[] {
+export function battleSpriteUrls(all: Iterable<SpriteSource>): string[] {
   const urls: string[] = []
   for (const species of all) {
     for (const female of species.femaleSprite ? [false, true] : [false]) {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MISSING_SPRITE_URL, TRANSFER_RINGS, battleSpriteUrl } from '../data/sprites'
-import type { SpeciesData } from '../data/types'
+import type { SpriteSource } from '../data/types'
 import { chanceOf } from './ghost'
 import { paintGlow } from './ghost-picture'
 import { DATA, asideOf, fallLeft, startOf, streakRow, wayOut } from './transfer-fx'
@@ -91,7 +91,7 @@ function pictureOf(image: HTMLImageElement, colours: DataColours): DataPicture |
  * there. Its sprite not there, MissingNo.'s stands in its place. `undefined`
  * while it is being made, `null` when none can be.
  */
-export function useDataPicture(species: Pick<SpeciesData, 'id' | 'sprite' | 'femaleSprite'>, female: boolean, coloursOf: () => DataColours | undefined): DataPicture | null | undefined {
+export function useDataPicture(species: SpriteSource, female: boolean, coloursOf: () => DataColours | undefined): DataPicture | null | undefined {
   const [made, setMade] = useState<{ of: string; picture: DataPicture | null }>()
   // The colours are read once the sprite is there; a new reader alone does not make the picture again.
   const reader = useRef(coloursOf)

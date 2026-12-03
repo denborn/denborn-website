@@ -40,7 +40,7 @@ export function sheetNumbers(character: CharacterDocument, pack: DataPack): Shee
   const start = expForLevel(level)
   const next = level < MAX_LEVEL ? expForLevel(level + 1) : undefined
   return {
-    stats: computeStats({ baseStats: species.baseStats, ivs: character.ivs, evs: character.evs, level, nature }),
+    stats: computeStats({ baseStats: species.baseStats, fixedHp: species.maxHp, ivs: character.ivs, evs: character.evs, level, nature }),
     tv: tvOf(character),
     attributes: attributeScores(character.attributes),
     maxPp: Object.fromEntries(

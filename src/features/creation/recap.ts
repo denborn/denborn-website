@@ -91,7 +91,7 @@ export function recapOf(flow: Flow, invitation: Invitation | undefined, pack: Da
         ? {
             base: species.baseStats,
             trained: trainedProfile(species.baseStats, tvOf(draft), nature ?? {}),
-            stats: computeStats({ baseStats: species.baseStats, ivs: draft.ivs, evs: draft.evs, level, nature: nature ?? {} }),
+            stats: computeStats({ baseStats: species.baseStats, fixedHp: species.maxHp, ivs: draft.ivs, evs: draft.evs, level, nature: nature ?? {} }),
           }
         : undefined,
   }

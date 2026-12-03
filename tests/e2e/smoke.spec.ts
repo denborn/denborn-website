@@ -1,37 +1,81 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { expect, test } from '@playwright/test'
+import { type Page, expect, test } from '@playwright/test'
+import { battleSpriteUrls } from '../../src/data/sprites.ts'
+import type { DataPack } from '../../src/data/types.ts'
+import { spritesToKeep } from '../../src/pwa/sprite-needs.ts'
+import { keep } from './characters.ts'
+import { pikachu } from './creating.ts'
 import { openHome } from './home.ts'
 
-// The first visit keeps the app for offline use in two stages (decision 181): the app, the game data and the battle
-// engine, then the sprites in the background. On a real network the second takes a while, so "Ready" is waited for patiently.
+// The game data the build made: what a device is to keep is worked out from it, as the app does.
+const pack = JSON.parse(readFileSync(new URL('../../src/data/generated/pack.json', import.meta.url), 'utf8')) as DataPack
+
+// The first visit keeps the app for offline use in two stages (decisions 181 and 385): the app, the game data and the
+// battle engine, then, in the background, the sprites of what the device plays. On a real network that takes a while, so
+// "Ready" is waited for patiently.
 const CACHED = { timeout: 120_000 }
 
-test('the app caches itself and reloads with no network', async ({ page, context }) => {
+/** How a request for a file ends in the page: its status, or 0 when nothing answers. */
+const statusOf = (page: Page, path: string): Promise<number> => page.evaluate(async (url) => fetch(url).then((response) => response.status, () => 0), path)
+/** How many sprites the page has kept for offline use. Written as the browser reads it: these tests are checked without a browser's own types. */
+const spritesKept = (page: Page): Promise<number> =>
+  page.evaluate<number>(`(async () => {
+    const name = (await caches.keys()).find((cache) => cache.startsWith('denborn-sprites-'))
+    return name === undefined ? 0 : (await (await caches.open(name)).keys()).length
+  })()`)
+
+test('the app caches itself and reloads with no network, and keeps every sprite once it is asked to', async ({ page, context }) => {
   await openHome(page)
   await expect(page.getByRole('heading', { name: 'Denborn', level: 1 })).toBeVisible()
 
-  // The Options say where it stands: "Ready" alone is only shown once the service worker has stored the app and the page every sprite.
+  // The Options say where it stands: "Ready" alone once the service worker has stored the app, and the page the sprites
+  // of what the device plays. A device that keeps nothing yet has none to fetch.
   await page.getByRole('button', { name: /OPTIONS/ }).click()
   await expect(page.getByText('Ready', { exact: true })).toBeVisible(CACHED)
+  expect(await spritesKept(page)).toBe(0)
+
+  // Asked to keep them all (decision 385), it fetches every sprite of the game data: as many as the Options say there are.
+  const all = Number(/All of them: (\d+) files/.exec((await page.getByText(/All of them: \d+ files/).textContent()) ?? '')?.[1])
+  expect(all).toBeGreaterThan(0)
+  await page.getByRole('radio', { name: 'EVERY SPRITE' }).click()
+  await expect.poll(() => spritesKept(page), CACHED).toBe(all)
+  await expect(page.getByText('Ready', { exact: true })).toBeVisible()
 
   await context.setOffline(true)
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Denborn', level: 1 })).toBeVisible()
-  // A page other than the first is served offline too, with the game data and a sprite.
+  // A page other than the first is served offline too, with the game data, its choice and a sprite.
   await page.goto('/options')
   await expect(page.getByText('Ready', { exact: true })).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'EVERY SPRITE' })).toBeChecked()
   await expect(page.getByText(/^\d+ Pokémon, \d+ moves \(/)).toBeVisible()
-  const sprite = await page.evaluate(async () => (await fetch('/sprites/gen5ani/pikachu.gif')).status)
-  expect(sprite).toBe(200)
+  expect(await statusOf(page, '/sprites/gen5ani/pikachu.gif')).toBe(200)
 })
 
-test('a first visit with no sprites to be had works offline with MissingNo. in their place, and fetches them once the network is back', async ({ page, context }) => {
-  // The sprites cannot be fetched: the first stage alone gets through.
+test('a device fetches ahead the sprites of what it plays, and no others', async ({ page, context }) => {
+  // A character is kept on the device: its sprites and those of what it may become are the ones to keep.
+  const volt = pikachu('Volt', 'e2eCharacter0001')
+  const wanted = spritesToKeep(pack, { characters: [volt], enemies: [] }, false)
+  expect(wanted.length).toBeGreaterThan(0)
+  await keep(page, volt)
+  await page.goto('/options')
+  await expect.poll(() => spritesKept(page), CACHED).toBe(wanted.length)
+  await expect(page.getByText('Ready', { exact: true })).toBeVisible(CACHED)
+
+  // Offline, on a page opened from what the device keeps, each of them is there; the sprite of a Pokémon it does not play is not.
+  await context.setOffline(true)
+  await page.goto('/options')
+  await expect(page.getByText('Ready', { exact: true })).toBeVisible()
+  for (const url of wanted) expect(await statusOf(page, url), url).toBe(200)
+  const another = battleSpriteUrls(Object.values(pack.species)).find((url) => !wanted.includes(url)) ?? ''
+  expect(await statusOf(page, another), another).toBe(0)
+})
+
+test('a sprite the device does not keep ahead is MissingNo. with no network, comes when it is shown with one, and is kept then', async ({ page, context }) => {
   await page.route('**/sprites/**/*.gif', (route) => route.abort())
   await openHome(page)
-  // The Options say where it stands: the app is kept, and not one sprite.
   await page.getByRole('button', { name: /OPTIONS/ }).click()
-  await expect(page.getByText(/^Ready, sprites 0 of \d+$/)).toBeVisible(CACHED)
+  await expect(page.getByText('Ready', { exact: true })).toBeVisible(CACHED)
   await page.getByRole('button', { name: 'BACK' }).click()
   // A new campaign shows three Pokémon on its top screen: they are MissingNo. for now.
   const newCampaign = page.getByRole('heading', { name: 'New campaign' })
@@ -46,16 +90,14 @@ test('a first visit with no sprites to be had works offline with MissingNo. in t
   await expect(newCampaign).toBeVisible()
   await expect(page.locator('img[src="/missingno.gif"]')).toHaveCount(3)
 
-  // The network comes back: what was missing is fetched without being asked, and the real sprites are kept.
+  // The network is back: shown again, the three come as themselves, and stay on the device from then on.
   await page.unroute('**/sprites/**/*.gif')
   await context.setOffline(false)
-  await page.getByRole('button', { name: 'BACK' }).click()
-  await expect(page.getByRole('heading', { name: 'Campaigns' })).toBeVisible()
-  await page.getByRole('button', { name: 'BACK' }).click()
-  await page.getByRole('button', { name: /OPTIONS/ }).click()
-  await expect(page.getByText('Ready', { exact: true })).toBeVisible(CACHED)
+  await page.reload()
+  await expect(page.locator('img[src="/sprites/gen5ani/bulbasaur.gif"]')).toBeVisible()
+  await expect(page.locator('img[src="/missingno.gif"]')).toHaveCount(0)
   await context.setOffline(true)
-  await page.goto('/campaigns/new')
+  await page.reload()
   await expect(page.locator('img[src="/sprites/gen5ani/bulbasaur.gif"]')).toBeVisible()
   await expect(page.locator('img[src="/missingno.gif"]')).toHaveCount(0)
 })

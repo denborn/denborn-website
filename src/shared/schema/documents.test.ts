@@ -52,6 +52,18 @@ describe('reading a saved document', () => {
     })
   })
 
+  describe('of the third version, before Sketch kept what it copies', () => {
+    it('reads a character as it was, with nothing sketched (decision 386)', () => {
+      expect(readCharacter({ ...newcomer({ createdOn: '2026-11-20' }), schemaVersion: 3 })).toEqual({ ok: true, value: newcomer({ createdOn: '2026-11-20' }) })
+    })
+  })
+
+  it('keeps the moves a character sketched, and refuses what is not a list of moves', () => {
+    const painter = newcomer({ sketched: ['spark', 'megabolt'] })
+    expect(readCharacter(JSON.parse(JSON.stringify(painter)))).toEqual({ ok: true, value: painter })
+    expect(readCharacter({ ...painter, sketched: ['Not A Move'] })).toMatchObject({ ok: false, reason: 'malformed' })
+  })
+
   it('keeps a character’s play record, and refuses one that is not a day or a count of seconds', () => {
     const played = newcomer({ createdOn: '2026-11-20', sessionSeconds: 12_000 })
     expect(readCharacter(JSON.parse(JSON.stringify(played)))).toEqual({ ok: true, value: played })

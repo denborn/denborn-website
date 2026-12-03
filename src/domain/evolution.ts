@@ -1,36 +1,69 @@
 /**
- * Evolution (spec section 3; decisions 7, 168 and 169): never forced, asked
- * for by the character's player. A level evolution is offered from its level;
- * a stone evolution spends the stone, a trade evolution the Linking Cord. The
- * campaign's list of playable Pokémon does not limit it (decision 168).
+ * Evolution (spec section 3; decisions 7, 168, 169 and 379 to 382): never
+ * forced, asked for by the character's player. An evolution is offered once
+ * everything it asks for is there: a level reached, an item in the
+ * character's own Bag (a stone, the Linking Cord, the Soothe Bell, what the
+ * games want held), a move among its own, its Attack against its Defense, a
+ * teammate. The item is spent. The campaign's list of playable Pokémon does
+ * not limit it (decision 168).
  */
-import type { DataPack, Evolution, SpeciesData } from '../data/types.ts'
+import type { DataPack, Evolution, EvolutionNeed, Gender, SpeciesData } from '../data/types.ts'
 import type { CharacterDocument } from '../shared/schema/character.ts'
+import type { ItemStack } from '../shared/schema/common.ts'
 import { countOf, withFewer } from './bag.ts'
 import { type Changed, revised } from './changed.ts'
-import { maxHpOf } from './character-check.ts'
+import { maxHpOf, statsOf } from './character-check.ts'
 
-/** An evolution the character's species has, and what it still lacks when it cannot happen now. */
+/** What an evolution may ask of others than the character itself. Outside a session there is nobody else. */
+export interface EvolutionContext {
+  /** The species of the other members of the session's party. */
+  teammates: readonly string[]
+}
+
+/** An evolution the character's species has, and what it still lacks. */
 export interface EvolutionOffer extends Evolution {
-  missing?: 'level' | 'item'
+  /** The needs not met yet; none when it can happen now. */
+  missing: EvolutionNeed[]
 }
 
-function missingFor(character: CharacterDocument, evolution: Evolution): EvolutionOffer['missing'] {
-  if (evolution.method === 'level') return character.level >= (evolution.level ?? 0) ? undefined : 'level'
-  // A stone, or the Linking Cord: one of it in the character's own Bag.
-  return evolution.item !== undefined && countOf(character.bag, evolution.item) > 0 ? undefined : 'item'
+function isMet(need: EvolutionNeed, character: CharacterDocument, pack: DataPack, context: EvolutionContext | undefined): boolean {
+  switch (need.need) {
+    case 'level':
+      return character.level >= need.level
+    case 'item':
+      // One of it in the character's own Bag: the one it holds does not count.
+      return countOf(character.bag, need.item) > 0
+    case 'move':
+      return character.moves.some((slot) => slot.id === need.move)
+    case 'stats': {
+      const stats = statsOf(character, pack)
+      if (!stats) return false
+      return need.attack === 'above' ? stats.atk > stats.def : need.attack === 'below' ? stats.atk < stats.def : stats.atk === stats.def
+    }
+    case 'teammate':
+      return context?.teammates.includes(need.species) ?? false
+  }
 }
 
-/** Every evolution of the character's species into a Pokémon the game data has. */
-export function evolutionOffers(character: CharacterDocument, pack: DataPack): EvolutionOffer[] {
+/**
+ * The gender a Pokémon has once evolved, as in the games: its own, or none
+ * when the new form has no gender. Nothing when the new form is never of its
+ * gender: that evolution is not one of its own.
+ */
+function genderAfterEvolving(gender: Gender, target: SpeciesData): Gender | undefined {
+  if (target.genders.includes(gender)) return gender
+  return target.genders.includes('N') ? 'N' : undefined
+}
+
+/** Every evolution of the character's species into a Pokémon the game data has, and that its gender can become. */
+export function evolutionOffers(character: CharacterDocument, pack: DataPack, context?: EvolutionContext): EvolutionOffer[] {
   const species = pack.species[character.species]
   if (!species) return []
-  return species.evolutions
-    .filter((evolution) => evolution.to in pack.species)
-    .map((evolution) => {
-      const missing = missingFor(character, evolution)
-      return missing ? { ...evolution, missing } : { ...evolution }
-    })
+  return species.evolutions.flatMap((evolution) => {
+    const target = pack.species[evolution.to]
+    if (!target || genderAfterEvolving(character.gender, target) === undefined) return []
+    return [{ ...evolution, missing: evolution.needs.filter((need) => !isMet(need, character, pack, context)) }]
+  })
 }
 
 /**
@@ -50,26 +83,38 @@ export type EvolutionProblem =
   /** A dead character does not evolve until it is brought back. */
   | 'dead'
   | 'no-such-evolution'
-  | 'level'
-  | 'item'
+  /** What the evolution asks for and the character lacks: the first of them. */
+  | EvolutionNeed['need']
+
+/** The Bag once every item the evolution asks for is spent; nothing when one of them is not in it. */
+function bagAfterEvolving(bag: readonly ItemStack[], needs: readonly EvolutionNeed[]): readonly ItemStack[] | undefined {
+  let left: readonly ItemStack[] | undefined = bag
+  for (const need of needs) {
+    if (need.need === 'item') left = left && withFewer(left, need.item, 1)
+  }
+  return left
+}
 
 /**
  * The character evolved into `to`: its species and its Ability change, its
  * stats follow, and its HP rises by what its maximum gained (a Pokémon at 0
- * HP stays there). The stone or the Linking Cord is spent. Its name, level,
- * moves and everything else stay: new moves are chosen at the next rest.
+ * HP stays there). Each item the evolution asks for is spent. Its name,
+ * level, moves and everything else stay: new moves are chosen at the next
+ * rest.
  */
-export function evolved(character: CharacterDocument, to: string, pack: DataPack): Changed<EvolutionProblem> {
+export function evolved(character: CharacterDocument, to: string, pack: DataPack, context?: EvolutionContext): Changed<EvolutionProblem> {
   if (character.condition.state === 'dead') return { ok: false, problem: 'dead' }
   const from = pack.species[character.species]
   const target = pack.species[to]
-  const offer = evolutionOffers(character, pack).find((evolution) => evolution.to === to)
-  if (!from || !target || !offer) return { ok: false, problem: 'no-such-evolution' }
-  if (offer.missing) return { ok: false, problem: offer.missing }
+  const offer = evolutionOffers(character, pack, context).find((evolution) => evolution.to === to)
+  const gender = target && genderAfterEvolving(character.gender, target)
+  if (!from || !target || !offer || gender === undefined) return { ok: false, problem: 'no-such-evolution' }
+  const [lacking] = offer.missing
+  if (lacking) return { ok: false, problem: lacking.need }
 
-  const bag = offer.method === 'level' || offer.item === undefined ? character.bag : withFewer(character.bag, offer.item, 1)
+  const bag = bagAfterEvolving(character.bag, offer.needs)
   if (!bag) return { ok: false, problem: 'item' }
-  const next = revised(character, { species: target.id, ability: abilityAfterEvolving(character.ability, from, target), bag: [...bag] })
+  const next = revised(character, { species: target.id, gender, ability: abilityAfterEvolving(character.ability, from, target), bag: [...bag] })
   const before = maxHpOf(character, pack)
   const after = maxHpOf(next, pack)
   if (character.hp === 0 || before === undefined || after === undefined) return { ok: true, character: next }

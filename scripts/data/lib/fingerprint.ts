@@ -5,7 +5,7 @@
 import type { DataPack } from '../../../src/data/types.ts'
 import { sha256, stableJson } from './pinned.ts'
 
-export const SECTIONS = ['species', 'moves', 'abilities', 'items', 'natures', 'types'] as const
+export const SECTIONS = ['species', 'forms', 'moves', 'abilities', 'items', 'natures', 'types'] as const
 
 export interface Fingerprint {
   version: string

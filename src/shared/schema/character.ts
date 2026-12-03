@@ -5,12 +5,15 @@
  * rules themselves, so that the file alone is enough to check it.
  */
 import { z } from 'zod'
-import { type ReadResult, dataId, documentId, itemStack, readDocument, statSpread, whole } from './common.ts'
+import { type ReadResult, SKETCHED_MAX, dataId, documentId, itemStack, readDocument, statSpread, whole } from './common.ts'
 import { campaignRules, rulesFromVersion1 } from './rules.ts'
 
 export const CHARACTER_KIND = 'denborn.character'
-/** 2 since the rules have roles and move groups (decisions 310 and 315); 3 since a character keeps its creation date and its time in sessions (decision 328). */
-export const CHARACTER_SCHEMA_VERSION = 3
+/**
+ * 2 since the rules have roles and move groups (decisions 310 and 315); 3 since a character keeps its creation date and its
+ * time in sessions (decision 328); 4 since it keeps the moves it sketched (decision 386).
+ */
+export const CHARACTER_SCHEMA_VERSION = 4
 
 export const attributePoints = z.object({
   strength: whole(0, 95),
@@ -63,6 +66,11 @@ export const characterDocument = z.object({
   ivs: statSpread(31),
   evs: statSpread(252),
   moves: z.array(moveSlot).min(1).max(6),
+  /**
+   * The moves its Sketch copied, in the order it copied them (decision 386): its own to choose again at a rest, with
+   * what its species learns. A character that never sketched has none.
+   */
+  sketched: z.array(dataId).max(SKETCHED_MAX).optional(),
 
   /** One item, taken out of the bag while it is held. */
   heldItem: dataId.optional(),

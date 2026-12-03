@@ -12,11 +12,13 @@ import type { IncomingCampaignResult } from './incoming-campaign'
 interface Args {
   /** A campaign already saved, or one being set for the first time. */
   saved: boolean
+  /** The rule the page opens on, when it opens on one. */
+  opened?: RuleId
 }
 
-function Editor({ saved }: Args) {
+function Editor({ saved, opened }: Args) {
   const pack = usePack()
-  const [rule, setRule] = useState<RuleId>()
+  const [rule, setRule] = useState<RuleId | undefined>(opened)
   const [campaign, setCampaign] = useState<CampaignDocument | undefined>(() =>
     saved
       ? { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, id: 'Hn4wB9cE2yU6sJ5d', revision: 2, dataPackVersion: pack.version, name: 'Les Égarés de Denborn', rulesHistory: [{ ...sampleRules(pack, 2, 2, 4), version: 1 }], characters: [], encounters: [] }
@@ -65,6 +67,24 @@ export const NewCampaign: Story = {
         is on (decision 310), so the game master’s own item packs may wait: with every role off and no pack, Item packs says TO ADD.
         SAVE THE RULES lights up once nothing is left to choose. Open Pokémon to try the filters of decision 112: set some, then KEEP ONLY
         THE SHOWN makes the Pokémon shown the playable ones in one tap (decision 129).
+      </Note>
+    </>
+  ),
+}
+
+/** The Pokémon players may create, with the filters that narrow the list. */
+export const PlayablePokemon: Story = {
+  name: 'Playable Pokémon',
+  args: { opened: 'species' },
+  render: (args) => (
+    <>
+      <Editor {...args} />
+      <Note>
+        The Pokémon players may create (decision 112): every Pokémon of the game data, ticked or not, in National Pokédex order. FILTERS
+        opens what narrows the list; with five generations in the game data (decision 378) the first of them is the generation a Pokémon
+        was brought in by: ANY, or one of them, in the manner of the other filters. A filter only changes what is shown: KEEP ONLY THE
+        SHOWN, ADD THE SHOWN and REMOVE THE SHOWN are what change the campaign (decision 129). For a campaign of the first two generations:
+        GEN 1, KEEP ONLY THE SHOWN, then GEN 2, ADD THE SHOWN.
       </Note>
     </>
   ),

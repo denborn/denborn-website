@@ -37,8 +37,10 @@ export interface Step {
   said?: Said
   /** The Pokémon this step is about, the one acting first: they come onto the scene. */
   show: string[]
-  /** What changes for a Pokémon at this step. */
-  change?: { id: string; hp?: number; status?: string; downed?: boolean; dead?: boolean; stacks?: number }
+  /** What changes for a Pokémon at this step. `species`: the form it takes, or goes back to (decision 383). `revealed`: it no longer passes for another (Illusion, decision 384). */
+  change?: { id: string; hp?: number; status?: string; downed?: boolean; dead?: boolean; stacks?: number; species?: string; revealed?: true }
+  /** Who passes for whom while this step is told (decision 384): by the id of each disguised Pokémon, the id of the one it looks like, by whose name its sentence calls it. */
+  masks?: Readonly<Record<string, string>>
   /** What the sprites do: the one acting lunges, the one hit recoils. */
   motion?: { attack?: string; hit?: string }
 }
@@ -52,7 +54,7 @@ export interface RoundScript {
 /** Kinds of line that say nothing and change nothing a player is shown: they are passed over. */
 const SILENT = new Set([
   '', 'turn', 'upkeep', 'start', 'split', 'debug', 'player', 'teamsize', 'gametype', 'gen', 'tier', 'rule', 'switch', 'drag', 'swap', 'win', 'tie', 'faint', 't:', 'done', 'request', 'error',
-  '-hint', '-message', '-anim', '-mustrecharge', '-swapsideconditions', '-formechange', 'detailschange', 'replace',
+  '-hint', '-message', '-anim', '-mustrecharge', '-swapsideconditions',
   '-zpower', '-zbroken', '-mega', '-primal', '-burst', '-terastallize', '-center', '-combine', '-candynamax',
 ])
 
@@ -73,6 +75,16 @@ const TAKES_AN_ITEM = new Set(['thief', 'covet', 'bestow', 'magician', 'pickpock
 /** What a Pokémon cannot be given twice: the failure says it already has it. */
 const ALREADY = new Set(['brn', 'frz', 'par', 'psn', 'slp', 'substitute', 'shedtail'])
 const WEATHER_MOVES = new Set(['sunnyday', 'raindance', 'sandstorm', 'hail', 'snowscape', 'chillyreception'])
+/**
+ * The forms whose coming and going the games say in an Ability's own words, as Pokémon Showdown's client reads them: by
+ * the form taken, the Ability, and whether the form is taken or left. The engine's line names no Ability for these.
+ */
+const FORM_WORDS: Record<string, { ability: string; message: 'transform' | 'transformEnd' }> = {
+  darmanitanzen: { ability: 'zenmode', message: 'transform' },
+  darmanitan: { ability: 'zenmode', message: 'transformEnd' },
+}
+/** The form a line gives a Pokémon: "Castform-Sunny", or the first of the details in "Darmanitan-Zen, L50, M". */
+const formOf = (field: string | undefined): string => idOf((field ?? '').split(',')[0])
 
 /** An engine name as an id: "move: Leech Seed" and "Leech Seed" both give "leechseed". */
 const idOf = (name: string | undefined): string => (name ?? '').replace(/^[a-z]+:\s*/i, '').toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -198,7 +210,8 @@ function messagesOf({ kind, args, tags }: Line, around: Around): Told | undefine
 
   switch (kind) {
     case 'move':
-      return { abilities: fromAbility, tries: tries('move', [from], { ...about, move: idOf(second) }) }
+      // The one a move is aimed at is named by the sentence of a move sent back: it is the one who first used it.
+      return { abilities: fromAbility, tries: tries('move', [from], { ...about, move: idOf(second), target: third || undefined }) }
 
     case 'cant': {
       const gaps = { ...about, move: third ? idOf(third) : undefined }
@@ -327,6 +340,8 @@ function messagesOf({ kind, args, tags }: Line, around: Around): Told | undefine
       const gaps = { ...about, target, source: of, move: tags.move ? idOf(tags.move) : undefined, number, item: tags.item ? idOf(tags.item) : itemOf(second) }
       // Two Pokémon that traded Abilities each show the one they now have.
       const traded = [...shown(tags.ability && `ability: ${tags.ability}`, pokemon), ...shown(tags.ability2 && `ability: ${tags.ability2}`, target)]
+      // Mummy's own sentence is of the Ability it gives: said of the one that touched it, whose Ability it now is.
+      if (id === 'mummy') return { abilities, tries: tries('changeAbility', [second], gaps, false) }
       const magnitude = id === 'magnitude' && number !== undefined ? [{ key: `activate.magnitude.${number}` }] : []
       return { abilities: [...abilities, ...traded], tries: [...magnitude, ...tries(id === 'forewarn' && pokemon === target ? 'activateNoTarget' : 'activate', [second], gaps, false)] }
     }
@@ -434,6 +449,13 @@ function messagesOf({ kind, args, tags }: Line, around: Around): Told | undefine
     case '-transform':
       return { abilities: shown(from, pokemon), tries: tries('transform', ['transform'], { ...about, target: second }, false) }
 
+    case '-formechange':
+    case 'detailschange': {
+      // Said in its Ability's own words where the games have them; otherwise that it transformed, when the engine asks for it to be said.
+      const own = FORM_WORDS[formOf(second)]
+      return { abilities: fromAbility, tries: [...(own ? [{ key: `${own.message}.${own.ability}`, ...about }] : []), ...(tags.msg ? [{ key: 'transform', ...about }] : [])] }
+    }
+
     default:
       return undefined
   }
@@ -459,6 +481,7 @@ function changeOf({ kind, args: [pokemon = '', second = ''] }: Line): Step['chan
     const hp = hpOf(second)
     return hp === undefined ? undefined : { id: pokemon, hp }
   }
+  if (kind === '-formechange' || kind === 'detailschange') return { id: pokemon, species: formOf(second) }
   if (kind === '-status' && STATUSES.has(second)) return { id: pokemon, status: second }
   if (kind === '-curestatus' && STATUSES.has(second)) return { id: pokemon, status: '' }
   return undefined
@@ -484,6 +507,14 @@ export function roundScript(played: Pick<Played, 'log' | 'events'> & Partial<Pic
   let eaten: { pokemon: string; item: string } | undefined
   /** The Ability shown last and the line that showed it: an Ability that does several things in a row shows itself once. */
   let lastShown: (Shown & { at: number }) | undefined
+  /** Who still passes for whom (Illusion): each step is told with the disguises that hold when it is. */
+  const masks = new Map((played.before ?? []).flatMap((combatant): [string, string][] => (combatant.disguisedAs ? [[combatant.id, combatant.disguisedAs]] : [])))
+  const tell = (step: Step): void => {
+    // A disguise does not outlast its Pokémon's fall, of which the engine writes no line of its own.
+    const fell = step.change && (step.change.downed === true || step.change.dead === true) && masks.delete(step.change.id)
+    const told = fell && step.change ? { ...step, change: { ...step.change, revealed: true as const } } : step
+    steps.push(masks.size > 0 ? { ...told, masks: Object.fromEntries(masks) } : told)
+  }
 
   played.log.forEach((text, at) => {
     const line = modern(lineOf(text))
@@ -494,7 +525,12 @@ export function roundScript(played: Pick<Played, 'log' | 'events'> & Partial<Pic
     const ate = eaten
     eaten = kind === '-enditem' && tags.eat ? { pokemon: who, item: idOf(second) } : undefined
     if (kind === 'denborn') {
-      steps.push(...ownSteps(args))
+      for (const step of ownSteps(args)) tell(step)
+      return
+    }
+    // The engine's word that a disguise is gone (Illusion): from this step on the Pokémon is shown as itself.
+    if (kind === 'replace') {
+      if (masks.delete(who)) tell({ show: [who], change: { id: who, revealed: true } })
       return
     }
     if (kind === 'move') targets = tags.spread?.split(',').length ?? 1
@@ -523,7 +559,7 @@ export function roundScript(played: Pick<Played, 'log' | 'events'> & Partial<Pic
       for (const { ability, holder } of told.abilities) {
         const again = lastShown?.ability === ability && lastShown.holder === holder && lastShown.at === at - 1
         const banner: Said = { key: 'ability', pokemon: [holder], ability }
-        if (!again && sayable(banner)) steps.push({ said: banner, show: [holder] })
+        if (!again && sayable(banner)) tell({ said: banner, show: [holder] })
         lastShown = { ability, holder, at }
       }
     }
@@ -534,7 +570,7 @@ export function roundScript(played: Pick<Played, 'log' | 'events'> & Partial<Pic
     if (!said && !change && !motion) return
     const target = kind === 'move' && third && third !== who ? [third] : []
     const subject = said?.pokemon?.[0] || said?.target || said?.source || who
-    steps.push({ ...(said ? { said } : {}), show: kind === 'move' ? [who, ...target] : subject ? [subject] : [], ...(change ? { change } : {}), ...(motion ? { motion } : {}) })
+    tell({ ...(said ? { said } : {}), show: kind === 'move' ? [who, ...target] : subject ? [subject] : [], ...(change ? { change } : {}), ...(motion ? { motion } : {}) })
   })
   return { steps, unknown: [...new Set(unknown)] }
 }
@@ -590,9 +626,10 @@ export function standingAfter(before: readonly Combatant[], steps: readonly Step
     const { change } = step
     const combatant = change ? now.get(change.id) : undefined
     if (!change || !combatant) continue
-    const changes: Partial<NonNullable<Step['change']>> = { ...change }
-    delete changes.id
-    now.set(change.id, { ...combatant, ...changes })
+    const { id, revealed, ...changes } = change
+    const next = { ...combatant, ...changes }
+    if (revealed) delete next.disguisedAs
+    now.set(id, next)
   }
   return before.map((combatant) => now.get(combatant.id) ?? combatant)
 }

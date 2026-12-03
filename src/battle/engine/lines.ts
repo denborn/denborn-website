@@ -55,6 +55,17 @@ function foesInReach(user: Pokemon, reachLimited: boolean): { standing: Pokemon[
 }
 
 export const pokemonOverrides = {
+  /**
+   * Engine: Pokemon.toString. Changed: always the Pokémon's own name. The
+   * engine writes a disguised Pokémon (Illusion) under the name of the one it
+   * looks like, who stands on the same line here: its lines of the log would
+   * be read as the other Pokémon's. The disguise is told by the Pokémon's
+   * view instead (decision 384).
+   */
+  toString(this: Pokemon): string {
+    return this.isActive ? this.getSlot() + this.fullname.slice(2) : this.fullname
+  },
+
   /** Used by Abilities and effects (Intimidate, Trace, Healer…): standing Pokémon only. */
   isAdjacent(this: Pokemon, other: Pokemon): boolean {
     if (this.fainted || other.fainted) return false

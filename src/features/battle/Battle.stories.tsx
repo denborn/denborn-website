@@ -31,14 +31,21 @@ interface LocalTable {
  * A fight of the board's own: three characters meet the quarry, with no network and nobody else at the table.
  * With `carrierDown`, Mousse carries the party's Revive and has already gone down when the board opens.
  */
-function openTable(pack: DataPack, timerSeconds: number, carrierDown = false): LocalTable {
+function openTable(pack: DataPack, timerSeconds: number, carrierDown = false, laterGenerations = false): LocalTable {
   const rules = sampleRules(pack, 2, 2, 4)
-  const heroes = [
-    // Moves that show the battlefield at work: a terrain, weathers, a screen, a seed.
-    sampleHero(pack, rules, 'hero-volt-00001', 'pikachu', 16, 'Volt', ['thunderbolt', 'electricterrain', 'raindance', 'lightscreen', 'agility', 'thunderwave']),
-    sampleHero(pack, rules, 'hero-braise-0001', 'charmeleon', 17, 'Braise', ['flamethrower', 'sunnyday', 'swordsdance', 'willowisp', 'smokescreen', 'dragonbreath']),
-    sampleHero(pack, rules, 'hero-mousse-0001', 'ivysaur', 16, 'Mousse', ['leechseed', 'razorleaf', 'sleeppowder', 'growth']),
-  ]
+  const heroes = laterGenerations
+    ? [
+        // What Generations 2 to 5 bring to a fight: a disguise (the first of the line passes for the last), a form the weather brings, and Sketch.
+        sampleHero(pack, rules, 'hero-ombre-00001', 'zoroark', 30, 'Ombre', ['furyswipes', 'honeclaws', 'taunt', 'scratch']),
+        sampleHero(pack, rules, 'hero-meteo-00001', 'castform', 30, 'Météo', ['sunnyday', 'raindance', 'weatherball', 'ember', 'watergun', 'powdersnow']),
+        sampleHero(pack, rules, 'hero-croquis-001', 'smeargle', 30, 'Croquis', ['sketch']),
+      ]
+    : [
+        // Moves that show the battlefield at work: a terrain, weathers, a screen, a seed.
+        sampleHero(pack, rules, 'hero-volt-00001', 'pikachu', 16, 'Volt', ['thunderbolt', 'electricterrain', 'raindance', 'lightscreen', 'agility', 'thunderwave']),
+        sampleHero(pack, rules, 'hero-braise-0001', 'charmeleon', 17, 'Braise', ['flamethrower', 'sunnyday', 'swordsdance', 'willowisp', 'smokescreen', 'dragonbreath']),
+        sampleHero(pack, rules, 'hero-mousse-0001', 'ivysaur', 16, 'Mousse', ['leechseed', 'razorleaf', 'sleeppowder', 'growth']),
+      ]
   const party = carrierDown ? heroes.map((hero) => (hero.nickname === 'Mousse' ? { ...hero, hp: 1, bag: [{ item: 'revive', quantity: 1 }, { item: 'potion', quantity: 2 }] } : hero)) : heroes
   const encounter = sampleQuarry(pack, rules)
   const launch = fightSetup(encounter, party, '11,22,33,44')
@@ -110,9 +117,9 @@ function anyChoice(table: LocalTable, id: string): Choice {
   return { do: 'wait' }
 }
 
-function Table({ timer, seat, carrierDown = false }: { timer: number; seat: 'players' | 'gm'; carrierDown?: boolean }) {
+function Table({ timer, seat, carrierDown = false, laterGenerations = false }: { timer: number; seat: 'players' | 'gm'; carrierDown?: boolean; laterGenerations?: boolean }) {
   const pack = usePack()
-  const [table, setTable] = useState(() => openTable(pack, timer, carrierDown))
+  const [table, setTable] = useState(() => openTable(pack, timer, carrierDown, laterGenerations))
   /** Whether the first player's device is away: the game master may then choose for them. */
   const [away, setAway] = useState(false)
   const absent = new Set(away ? [table.party[0]?.id ?? ''] : [])
@@ -175,7 +182,7 @@ function Table({ timer, seat, carrierDown = false }: { timer: number; seat: 'pla
   const again = (
     <OptionButton
       onClick={() => {
-        setTable(openTable(pack, timer, carrierDown))
+        setTable(openTable(pack, timer, carrierDown, laterGenerations))
       }}
     >
       START AGAIN
@@ -286,7 +293,7 @@ const meta = {
   title: 'Screens/Battle',
   component: Table,
   args: { timer: 0, seat: 'players' },
-  argTypes: { timer: { control: 'inline-radio', options: [0, 20, 60] }, seat: { table: { disable: true } }, carrierDown: { table: { disable: true } } },
+  argTypes: { timer: { control: 'inline-radio', options: [0, 20, 60] }, seat: { table: { disable: true } }, carrierDown: { table: { disable: true } }, laterGenerations: { table: { disable: true } } },
 } satisfies Meta<typeof Table>
 export default meta
 
@@ -304,6 +311,26 @@ export const AFallenTeammatesBag: StoryObj<typeof meta> = {
         lists two Bags: their own, then <strong>Mousse’s Bag</strong>, open to the party for as long as Mousse is downed or dead. An item
         picked there is used like their own (still the round’s action) and leaves Mousse’s Bag. A revival item can be aimed at a dead
         Pokémon too (decision 171): on the battlefield its tile lights up for a Revive and for nothing else.
+      </Note>
+    </>
+  ),
+}
+
+/** What the Pokémon of Generations 2 to 5 bring to a fight. */
+export const LaterGenerations: StoryObj<typeof meta> = {
+  name: 'A disguise, a form, Sketch',
+  args: { laterGenerations: true },
+  render: (args) => (
+    <>
+      <Table key={args.timer} {...args} />
+      <Note>
+        To be approved, with the real engine as above: on the left Ombre’s phone, on the right Météo’s; Croquis is the third. Ombre is a
+        Zoroark with Illusion (decision 384): first of its line, it passes for the last standing Pokémon of that line, Croquis the
+        Smeargle. Its plate, its picture and the fight’s sentences call it Croquis until a hit lands on it; then “Ombre’s illusion wore
+        off!” and it is itself. Its sheet behind INFO tells the truth all along. Météo is a Castform (decision 383): have it use Sunny
+        Day or Rain Dance, and it takes its form with that form’s own picture and type, for as long as the weather lasts. Croquis has
+        Sketch alone (decision 386): aimed at a Pokémon that has just used a move, it adds that move to its own and keeps Sketch; the
+        new move is there to use from the next round, and stays on its sheet after the fight.
       </Note>
     </>
   ),

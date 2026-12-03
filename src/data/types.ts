@@ -19,13 +19,23 @@ export interface Localized {
 
 export type Gender = 'M' | 'F' | 'N'
 
+/** One thing an evolution asks for (decisions 7 and 379 to 382). */
+export type EvolutionNeed =
+  /** The level from which the evolution is offered. */
+  | { need: 'level'; level: number }
+  /** One of the item in the character's own Bag, which the evolution spends: a stone, the Linking Cord, the Soothe Bell, what the games want held. */
+  | { need: 'item'; item: string }
+  /** A move the character has among its own. */
+  | { need: 'move'; move: string }
+  /** Its own Attack against its own Defense, as its sheet gives them. */
+  | { need: 'stats'; attack: 'above' | 'below' | 'equal' }
+  /** A species another member of the session's party is. */
+  | { need: 'teammate'; species: string }
+
 export interface Evolution {
   to: string
-  method: 'level' | 'item' | 'trade'
-  /** For `level`: the level from which the evolution is offered. */
-  level?: number
-  /** For `item`: the item spent. For `trade`: the Linking Cord (decision 7). */
-  item?: string
+  /** Everything it asks for: the character evolves once every need is met. */
+  needs: EvolutionNeed[]
 }
 
 export interface SpeciesData {
@@ -35,6 +45,8 @@ export interface SpeciesData {
   name: Localized
   types: string[]
   baseStats: Record<StatId, number>
+  /** Its HP, for a species that has the same HP at any level and with any points (Shedinja's 1). */
+  maxHp?: number
   /** Every Ability the species can have, Hidden Ability included. */
   abilities: string[]
   hiddenAbility?: string
@@ -63,6 +75,30 @@ export interface SpeciesData {
 }
 
 export type SpriteSet = 'gen5ani' | 'ani'
+
+/** What finds a Pokémon's battle sprites: the set they are in, and the name of their files there. */
+export interface SpriteSource {
+  id: string
+  sprite: SpriteSet | null
+  /** Whether that set has a separate female sprite. */
+  femaleSprite: boolean
+  /** The name of its sprites' files where it is not its id: a form's. Never worked out from the id. */
+  spriteFile?: string
+}
+
+/**
+ * A form a Pokémon takes inside a fight and nowhere else (decision 383): one
+ * its Ability or a move brings. A fight shows it, with its own picture, types
+ * and stats; nobody is created as one, and it goes by its species' name.
+ */
+export interface FormData extends SpriteSource {
+  /** The species it is a form of, whose National Pokédex number it has. */
+  of: string
+  num: number
+  types: string[]
+  baseStats: Record<StatId, number>
+  spriteFile: string
+}
 
 export interface MoveData {
   id: string
@@ -134,6 +170,8 @@ export interface DataPack {
     pokeapi: string
   }
   species: Record<string, SpeciesData>
+  /** The forms the species take inside a fight, by the form's own id. */
+  forms: Record<string, FormData>
   moves: Record<string, MoveData>
   abilities: Record<string, AbilityData>
   items: Record<string, ItemData>

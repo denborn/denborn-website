@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { itemGrammarOf, namedIn, sentenceOf, sharedSentence, unbroken } from './battle-text.ts'
+import { coverageProblems, itemGrammarOf, namedIn, ownMessagesOf, sentenceOf, sharedSentence, unbroken } from './battle-text.ts'
 
 // Made-up lines in the form of the games' text files: the tests are about how a line is read, not about what the games say.
 describe('a line of the games\' text, as a sentence with named gaps', () => {
@@ -91,5 +91,29 @@ describe('French punctuation', () => {
   it('stays on the line of the word before it', () => {
     expect(unbroken('Zap lance {move} ! Et après ?')).toBe('Zap lance {move}\u00a0! Et après\u00a0?')
     expect(unbroken('Rien à changer.')).toBe('Rien à changer.')
+  })
+})
+
+describe('the Abilities\' own messages', () => {
+  // A made-up table in the form of the engine's text: a name and descriptions, an older generation's wording, and messages.
+  const texts = {
+    slowpace: { name: 'Slow Pace', desc: 'Long.', shortDesc: 'Short.', gen4: { start: 'Older wording.' }, start: '{POKEMON} takes its time!', end: '#other' },
+    plain: { name: 'Plain', shortDesc: 'Does nothing that is said.' },
+  }
+
+  it('are what the engine\'s text has of each besides its name, its descriptions and older wordings', () => {
+    expect(ownMessagesOf(texts, ['slowpace', 'plain', 'unheardof'])).toEqual(['start.slowpace', 'end.slowpace'])
+  })
+
+  it('must each be said, or be listed as unsaid with why, and not both', () => {
+    const own = ['start.slowpace', 'end.slowpace']
+    expect(coverageProblems(own, new Set(['start.slowpace']), { 'end.slowpace': 'The games have no such line.' })).toEqual([])
+    expect(coverageProblems(own, new Set(['start.slowpace']), {})).toHaveLength(1)
+    expect(coverageProblems(own, new Set(own), { 'end.slowpace': 'Said after all.' })).toHaveLength(1)
+    expect(coverageProblems(own, new Set(own), {})).toEqual([])
+  })
+
+  it('make a problem of an unsaid entry that is no message of the game data\'s Abilities, or that gives no reason', () => {
+    expect(coverageProblems(['start.slowpace'], new Set(), { 'start.slowpace': '  ', 'start.gone': 'Its Ability left the game data.' })).toHaveLength(2)
   })
 })

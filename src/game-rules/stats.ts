@@ -22,13 +22,15 @@ export interface NatureEffect {
 
 export interface StatInput {
   baseStats: StatSpread
+  /** The HP of a species that has the same HP at any level and with any points (Shedinja's 1); nothing for the others. */
+  fixedHp: number | undefined
   ivs: StatSpread
   evs: StatSpread
   level: number
   nature?: NatureEffect
 }
 
-export function computeStats({ baseStats, ivs, evs, level, nature = {} }: StatInput): StatSpread {
+export function computeStats({ baseStats, fixedHp, ivs, evs, level, nature = {} }: StatInput): StatSpread {
   // The part every stat shares, before what makes HP different and before the nature.
   const core = (stat: StatId): number => Math.floor(((2 * baseStats[stat] + ivs[stat] + Math.floor(evs[stat] / 4)) * level) / 100)
   const other = (stat: StatId): number => {
@@ -39,7 +41,7 @@ export function computeStats({ baseStats, ivs, evs, level, nature = {} }: StatIn
     return value
   }
   return {
-    hp: core('hp') + level + 10,
+    hp: fixedHp ?? core('hp') + level + 10,
     atk: other('atk'),
     def: other('def'),
     spa: other('spa'),

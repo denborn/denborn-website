@@ -74,6 +74,39 @@ describe('the Pokémon of a fight as the screens draw them', () => {
     expect(transformed?.stats?.spe).toBe(plain?.stats?.spe)
   })
 
+  it('shows a Pokémon that passes for another as that one, at its own level, and keeps who is behind for its sheet (decision 384)', () => {
+    const party = [newcomer({ id: 'hero-a', nickname: 'Volt', gender: 'F', level: 20 })]
+    const enemies = [sheet('foe-1', { nickname: 'Old Rock' })]
+    const on2 = [on('hero-a', 'players', 0, { disguisedAs: 'foe-1' }), on('foe-1', 'enemies', 0, { species: 'stonegolem' })]
+    const [masked, rock] = fightersOf(fight(on2, enemies), party, testPack, 'en')
+    expect(masked).toMatchObject({ name: 'Old Rock', gender: 'N', level: 20, species: { id: 'stonegolem' }, behind: { name: 'Volt', gender: 'F', species: { id: 'sparkmouse' } } })
+    expect(rock?.behind).toBeUndefined()
+    // Its disguise gone, it is itself again.
+    const [itself] = fightersOf(fight([on('hero-a', 'players', 0), on('foe-1', 'enemies', 0)], enemies), party, testPack, 'en')
+    expect(itself).toMatchObject({ name: 'Volt', gender: 'F', species: { id: 'sparkmouse' } })
+    expect(itself?.behind).toBeUndefined()
+  })
+
+  it('shows a form a fight brought with its own picture, types and stats, until the Pokémon falls (decision 383)', () => {
+    const sunny = { id: 'sparkmousesunny', of: 'sparkmouse', num: 3, types: ['Fire'], baseStats: { hp: 35, atk: 55, def: 140, spa: 50, spd: 50, spe: 90 }, sprite: 'gen5ani' as const, femaleSprite: false, spriteFile: 'sparkmouse-sunny' }
+    const pack = { ...testPack, forms: { sparkmousesunny: sunny } }
+    const party = [newcomer({ id: 'hero-a', level: 20 })]
+    const [plain] = fightersOf(fight([on('hero-a', 'players', 0)]), party, pack, 'en')
+    const [formed] = fightersOf(fight([on('hero-a', 'players', 0, { species: 'sparkmousesunny' })]), party, pack, 'en')
+    expect(formed?.species).toMatchObject({ id: 'sparkmousesunny', spriteFile: 'sparkmouse-sunny', types: ['Fire'] })
+    expect(formed?.stats?.def).toBeGreaterThan(plain?.stats?.def ?? 0)
+    expect(formed?.stats?.spe).toBe(plain?.stats?.spe)
+    // Another Pokémon that turned into that form looks like it, and keeps the stats of its own sheet.
+    const [copy] = fightersOf(fight([on('foe-1', 'enemies', 0, { species: 'sparkmousesunny' })], [sheet('foe-1')]), [], pack, 'en')
+    const [rock] = fightersOf(fight([on('foe-1', 'enemies', 0, { species: 'stonegolem' })], [sheet('foe-1')]), [], pack, 'en')
+    expect(copy?.species?.id).toBe('sparkmousesunny')
+    expect(copy?.stats).toEqual(rock?.stats)
+    // Down, it is itself again: the engine takes its form away without a line.
+    const [fallen] = fightersOf(fight([on('hero-a', 'players', 0, { species: 'sparkmousesunny', hp: 0, downed: true, stacks: 3 })]), party, pack, 'en')
+    expect(fallen?.species?.id).toBe('sparkmouse')
+    expect(fallen?.stats).toEqual(plain?.stats)
+  })
+
   it('marks a Pokémon that carries stat changes, or an effect the games have a name for', () => {
     const carried = { b: [{ id: 'seeded' }], c: [{ id: 'bookkeeping' }] }
     const shown = fightersOf(fight([on('a', 'players', 0, { boosts: { atk: 2 } }), on('b', 'players', 1), on('c', 'players', 2)], [], carried), [], testPack, 'en', new Set(['seeded']))

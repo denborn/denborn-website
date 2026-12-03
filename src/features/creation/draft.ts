@@ -9,12 +9,12 @@
  * check. `checkCreation` has the last word on the finished character.
  */
 import type { DataPack, Gender } from '../../data/types.ts'
-import { campaignMovesFor } from '../../domain/campaign-moves.ts'
+import { movesOpenFor } from '../../domain/campaign-moves.ts'
 import { type CreationProblem, checkCreation, maxHpOf } from '../../domain/character-check.ts'
 import { type PackId, packOffered } from '../../domain/item-packs.ts'
 import { ATTRIBUTE_CAP, type AttributeId, type AttributePoints, CREATION_MIN, attributeTally, splitAttributes } from '../../game-rules/attributes.ts'
-import { eligibleMoves } from '../../game-rules/eligibility.ts'
 import { expForLevel } from '../../game-rules/exp.ts'
+import { MOVES_MAX } from '../../game-rules/moves.ts'
 import { type NicknameProblem, checkNickname, tidyNickname } from '../../game-rules/nickname.ts'
 import type { StatId, StatSpread } from '../../game-rules/stats.ts'
 import { ROLES, type RoleId, rolePreset } from '../../game-rules/roles.ts'
@@ -24,7 +24,7 @@ import { CHARACTER_SCHEMA_VERSION, type CharacterDocument } from '../../shared/s
 import type { ItemStack } from '../../shared/schema/common.ts'
 import type { CampaignRules } from '../../shared/schema/rules.ts'
 
-export const MOVES_MAX = 6
+export { MOVES_MAX }
 
 export interface CreationDraft {
   species?: string
@@ -92,7 +92,7 @@ export function attributeCeiling(attributes: AttributePoints, attribute: Attribu
 /** The moves the Pokémon may choose from, under the campaign's rules, at its starting level. */
 export function movesOffered(draft: CreationDraft, { pack, rules }: CreationContext): string[] {
   const species = draft.species ? pack.species[draft.species] : undefined
-  return species ? eligibleMoves(species.learnset, rules.startingLevel, rules.moveAccess, campaignMovesFor(rules, species, pack)).filter((move) => move in pack.moves) : []
+  return species ? movesOpenFor(species, rules.startingLevel, rules, pack).filter((move) => move in pack.moves) : []
 }
 
 /** What a role would put in place for the Pokémon chosen: its moves, those not in place yet, and whether they fit in the places free. */

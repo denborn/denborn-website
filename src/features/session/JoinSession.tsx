@@ -2,7 +2,7 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { EVENT_ICONS, HUB_ICONS, itemSheetIcon } from '../../data/sprites'
 import type { DataPack, ItemIcon } from '../../data/types'
-import { abilityAfterEvolving, evolutionOffers } from '../../domain/evolution'
+import { type EvolutionContext, abilityAfterEvolving, evolutionOffers } from '../../domain/evolution'
 import { pointsLeft } from '../../domain/level-up'
 import { PARTY_MAX } from '../../game-rules/party'
 import { useLanguage, useMessages } from '../../i18n'
@@ -356,9 +356,11 @@ export function JoinSession(props: JoinSessionProps) {
   } else {
     depth = 3
     const mine = own?.character
+    // Who else is in the party: an evolution may ask for one of them (decision 382).
+    const beside: EvolutionContext = { teammates: party && mine ? party.members.filter((member) => member.character.id !== mine.id).map((member) => member.character.species) : [] }
     // The way out is set apart from the others (decision 372).
     const options: HubOption[] = mine
-      ? hubOptions(mine, pack).map((id) => ({ id, name: hub.options[id], hint: hintOf(id, mine, pack, language, messages), icon: itemSheetIcon(HUB_ICONS[id]), tone: id === 'exit' ? 'red' : undefined }))
+      ? hubOptions(mine, pack, beside).map((id) => ({ id, name: hub.options[id], hint: hintOf(id, mine, pack, beside, language, messages), icon: itemSheetIcon(HUB_ICONS[id]), tone: id === 'exit' ? 'red' : undefined }))
       : []
     // A rest has the Potion, which the data pack names: it is no cell of Showdown's sheet.
     const icons: Record<HubEventId, ItemIcon> = {
@@ -378,12 +380,12 @@ export function JoinSession(props: JoinSessionProps) {
     const granted = inState?.granted
     const asked = quitting || leaving !== undefined
     // The evolutions that can happen now, and the one being asked about with what it changes (decisions 169 and 178).
-    const ready = mine ? readyEvolutions(mine, pack) : []
-    const offer = mine && evolving && evolving !== 'pick' && ready.includes(evolving.to) ? evolutionOffers(mine, pack).find((one) => one.to === evolving.to) : undefined
+    const ready = mine ? readyEvolutions(mine, pack, beside) : []
+    const offer = mine && evolving && evolving !== 'pick' && ready.includes(evolving.to) ? evolutionOffers(mine, pack, beside).find((one) => one.to === evolving.to) : undefined
     const before = mine ? pack.species[mine.species] : undefined
     const after = offer ? pack.species[offer.to] : undefined
     const abilityAfter = mine && before && after ? pack.abilities[abilityAfterEvolving(mine.ability, before, after)] : undefined
-    const spent = offer && offer.method !== 'level' && offer.item !== undefined ? (pack.items[offer.item]?.name[language] ?? offer.item) : undefined
+    const spent = (offer?.needs ?? []).flatMap((need) => (need.need === 'item' ? [pack.items[need.item]?.name[language] ?? need.item] : []))
     const picking = !asked && evolving === 'pick' && ready.length > 0
     const confirming = !asked && offer !== undefined && after !== undefined
     const refused = inState?.changed && inState.changed.id === askedId ? inState.changed.refused : undefined
@@ -525,7 +527,9 @@ export function JoinSession(props: JoinSessionProps) {
                 }
               >
                 {abilityAfter && <p>{messages.progress.evolve.ability(abilityAfter.name[language])}</p>}
-                {spent !== undefined && <p>{messages.progress.evolve.spends(spent)}</p>}
+                {spent.map((item) => (
+                  <p key={item}>{messages.progress.evolve.spends(item)}</p>
+                ))}
               </Popup>
             </>
           }
@@ -573,14 +577,14 @@ export function JoinSession(props: JoinSessionProps) {
 }
 
 /** What an option would open now, in a line under its name: the points that wait, what it would evolve into. */
-function hintOf(option: HubOptionId, character: CharacterDocument, pack: DataPack, language: 'en' | 'fr', messages: ReturnType<typeof useMessages>): string | undefined {
+function hintOf(option: HubOptionId, character: CharacterDocument, pack: DataPack, beside: EvolutionContext, language: 'en' | 'fr', messages: ReturnType<typeof useMessages>): string | undefined {
   const text = messages.progress.open
   if (option === 'points') {
     const left = pointsLeft(character)
     return text.pointsHint(Math.max(0, left.tv), Math.max(0, left.attributes))
   }
   if (option === 'evolve') {
-    const [to] = readyEvolutions(character, pack)
+    const [to] = readyEvolutions(character, pack, beside)
     return to === undefined ? undefined : text.evolveReady(pack.species[to]?.name[language] ?? to)
   }
   return undefined

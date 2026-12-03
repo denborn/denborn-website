@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MISSING_SPRITE_URL, battleSpriteUrl } from '../data/sprites'
-import type { SpeciesData } from '../data/types'
+import type { SpriteSource } from '../data/types'
 import { GHOST, chanceOf, driftOf, glowAt, swayAt, waveAt } from './ghost'
 
 /** How far round a ghost its glow reaches, in its own pixels. */
@@ -74,7 +74,7 @@ function pictureOf(image: HTMLImageElement, colour: string): GhostPicture | unde
  * there. Its sprite not there, MissingNo.'s ghost stands in its place.
  * `undefined` while it is being made, `null` when none can be.
  */
-export function useGhostPicture(species: Pick<SpeciesData, 'id' | 'sprite' | 'femaleSprite'>, female: boolean, colourOf: () => string | undefined): GhostPicture | null | undefined {
+export function useGhostPicture(species: SpriteSource, female: boolean, colourOf: () => string | undefined): GhostPicture | null | undefined {
   const [made, setMade] = useState<{ of: string; picture: GhostPicture | null }>()
   // The colour is read once the sprite is there; a new reader alone does not make the picture again.
   const reader = useRef(colourOf)

@@ -78,6 +78,12 @@ function comparable(lines: string[]): string[] {
     .map((line) => line.replace(/\b(p[12])[a-f]: /g, '$1: '))
 }
 
+/** A log's lines, and apart from them the line that says who won. */
+function withoutVerdict(lines: string[]): [played: string[], verdict: string[]] {
+  const isVerdict = (line: string): boolean => line.startsWith('|win|') || line === '|tie'
+  return [lines.filter((line) => !isVerdict(line)), lines.filter(isVerdict)]
+}
+
 function fromFirstTurn(lines: string[]): string[] {
   const start = lines.indexOf('|turn|1')
   return start < 0 ? lines : lines.slice(start)
@@ -188,6 +194,69 @@ describe('two against two is the engine\'s Doubles', () => {
         { name: 'E2', species: 'Tauros', ability: 'Anger Point', moves: ['bodyslam', 'earthquake', 'rockslide', 'pursuit', 'swagger', 'hyperbeam'] },
       ],
     ],
+    // Pokémon of Generations 2 to 5, with the Abilities they bring: weathers and what feeds on them, what turns moves and
+    // stat changes around, what counts turns, what changes a Pokémon's form, type or Ability. Illusion is not here: Denborn
+    // writes a disguised Pokémon under its own name on purpose (decision 384).
+    [
+      [
+        { name: 'P1', species: 'Politoed', ability: 'Drizzle', moves: ['surf', 'icebeam', 'hypnosis', 'encore', 'protect', 'weatherball'] },
+        { name: 'P2', species: 'Gastrodon', ability: 'Storm Drain', item: 'Leftovers', moves: ['earthpower', 'scald', 'recover', 'yawn', 'icebeam', 'mudbomb'] },
+      ],
+      [
+        { name: 'E1', species: 'Tyranitar', ability: 'Sand Stream', moves: ['rockslide', 'crunch', 'earthquake', 'dragondance', 'stealthrock', 'protect'] },
+        { name: 'E2', species: 'Ferrothorn', ability: 'Iron Barbs', moves: ['powerwhip', 'gyroball', 'leechseed', 'spikes', 'protect', 'curse'] },
+      ],
+    ],
+    [
+      [
+        { name: 'P1', species: 'Sableye', ability: 'Prankster', moves: ['willowisp', 'recover', 'taunt', 'foulplay', 'fakeout', 'knockoff'] },
+        { name: 'P2', species: 'Serperior', ability: 'Contrary', moves: ['leafstorm', 'glare', 'gigadrain', 'dragonpulse', 'substitute', 'taunt'] },
+      ],
+      [
+        { name: 'E1', species: 'Espeon', ability: 'Magic Bounce', moves: ['psychic', 'calmmind', 'shadowball', 'morningsun', 'reflect', 'dazzlinggleam'] },
+        { name: 'E2', species: 'Blaziken', ability: 'Speed Boost', moves: ['flareblitz', 'highjumpkick', 'protect', 'swordsdance', 'stoneedge', 'bravebird'] },
+      ],
+    ],
+    [
+      [
+        { name: 'P1', species: 'Castform', ability: 'Forecast', moves: ['sunnyday', 'raindance', 'snowscape', 'weatherball', 'thunderbolt', 'icebeam'] },
+        { name: 'P2', species: 'Cherrim', ability: 'Flower Gift', moves: ['sunnyday', 'solarbeam', 'energyball', 'growth', 'weatherball', 'protect'] },
+      ],
+      [
+        { name: 'E1', species: 'Slaking', ability: 'Truant', moves: ['gigaimpact', 'slackoff', 'earthquake', 'bodyslam', 'bulkup', 'nightslash'] },
+        { name: 'E2', species: 'Darmanitan', ability: 'Zen Mode', moves: ['flareblitz', 'psychic', 'bellydrum', 'rockslide', 'substitute', 'firepunch'] },
+      ],
+    ],
+    [
+      [
+        { name: 'P1', species: 'Regigigas', ability: 'Slow Start', moves: ['bodyslam', 'knockoff', 'thunderwave', 'protect', 'drainpunch', 'rockslide'] },
+        { name: 'P2', species: 'Cofagrigus', ability: 'Mummy', moves: ['shadowball', 'willowisp', 'hex', 'trickroom', 'protect', 'nastyplot'] },
+      ],
+      [
+        { name: 'E1', species: 'Meloetta', ability: 'Serene Grace', moves: ['relicsong', 'psychic', 'closecombat', 'calmmind', 'shadowball', 'uproar'] },
+        { name: 'E2', species: 'Shedinja', ability: 'Wonder Guard', moves: ['shadowsneak', 'xscissor', 'willowisp', 'protect', 'swordsdance', 'shadowclaw'] },
+      ],
+    ],
+    [
+      [
+        { name: 'P1', species: 'Gliscor', ability: 'Poison Heal', item: 'Toxic Orb', moves: ['earthquake', 'toxic', 'roost', 'knockoff', 'protect', 'swordsdance'] },
+        { name: 'P2', species: 'Abomasnow', ability: 'Snow Warning', moves: ['blizzard', 'woodhammer', 'iceshard', 'leechseed', 'protect', 'earthquake'] },
+      ],
+      [
+        { name: 'E1', species: 'Kecleon', ability: 'Color Change', moves: ['shadowsneak', 'suckerpunch', 'recover', 'knockoff', 'thunderwave', 'drainpunch'] },
+        { name: 'E2', species: 'Glalie', ability: 'Moody', moves: ['icebeam', 'earthquake', 'protect', 'substitute', 'spikes', 'crunch'] },
+      ],
+    ],
+    [
+      [
+        { name: 'P1', species: 'Weavile', ability: 'Pickpocket', moves: ['knockoff', 'iceshard', 'fakeout', 'lowkick', 'swordsdance', 'protect'] },
+        { name: 'P2', species: 'Wobbuffet', ability: 'Shadow Tag', item: 'Sitrus Berry', moves: ['counter', 'mirrorcoat', 'encore', 'safeguard', 'destinybond', 'charm'] },
+      ],
+      [
+        { name: 'E1', species: 'Azumarill', ability: 'Huge Power', item: 'Oran Berry', moves: ['aquajet', 'playrough', 'bellydrum', 'superpower', 'protect', 'waterfall'] },
+        { name: 'E2', species: 'Manectric', ability: 'Minus', moves: ['thunderbolt', 'flamethrower', 'thunderwave', 'snarl', 'protect', 'voltswitch'] },
+      ],
+    ],
   ]
 
   it('plays the same battle, line for line, to the end', () => {
@@ -205,15 +274,20 @@ describe('two against two is the engine\'s Doubles', () => {
           denbornLog.push(...playDenborn(denborn, plans))
         }
 
-        expect(comparable(denbornLog), `seed ${seed}`).toEqual(comparable(reference.log))
+        const [played, verdict] = withoutVerdict(comparable(denbornLog))
+        const [expected, expectedVerdict] = withoutVerdict(comparable(reference.log))
+        expect(played, `seed ${seed}`).toEqual(expected)
+        // Agony's rule 9: both sides falling at once is a tie, where the engine gives the fight to the side that fell last.
+        const bothFell = reference.sides.every((side) => side.pokemonLeft === 0)
+        expect(verdict, `seed ${seed}`).toEqual(bothFell ? ['|tie'] : expectedVerdict)
         expect(denborn.ended).toBe(reference.ended)
         turns += reference.turn
         if (reference.ended) finished++
       }
     }
     // Real fights, most of them fought to the end.
-    expect(turns).toBeGreaterThan(36 * 4)
-    expect(finished).toBeGreaterThan(18)
+    expect(turns).toBeGreaterThan(TEAMS.length * 12 * 4)
+    expect(finished).toBeGreaterThan(TEAMS.length * 6)
   })
 })
 

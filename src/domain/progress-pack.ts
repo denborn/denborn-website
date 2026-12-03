@@ -1,7 +1,8 @@
 /**
  * The made-up pack of this folder's tests, with what a character's progress
- * needs: a line that evolves three ways, Abilities in every place, and items
- * that each do one thing. Nothing here is a real Pokémon, move or item.
+ * needs: a line that evolves by a level and by an item, a Pokémon that evolves
+ * every other way, Abilities in every place, and items that each do one
+ * thing. Nothing here is a real Pokémon, move or item.
  */
 import type { DataPack, ItemData, SpeciesData } from '../data/types.ts'
 import type { BagEffect } from '../game-rules/bag-effects.ts'
@@ -27,23 +28,47 @@ function form(id: string, num: number, abilities: string[], hiddenAbility: strin
   return { ...made, evolutions, ...(hiddenAbility ? { hiddenAbility } : {}) }
 }
 
+/** A form the pup evolves into, of the genders the test asks for. */
+const pupForm = (id: string, num: number, genders: SpeciesData['genders'] = ['M', 'F']): SpeciesData => ({ ...form(id, num, ['zap'], undefined), genders })
+
 export const progressPack: DataPack = {
   ...testPack,
   species: {
     ...testPack.species,
     // First place "zap", hidden place "hiddenzap"; it evolves from level 20.
-    sparkmouse: { ...mouse, hiddenAbility: 'hiddenzap', evolutions: [{ to: 'sparkrat', method: 'level', level: 20 }] },
+    sparkmouse: { ...mouse, hiddenAbility: 'hiddenzap', evolutions: [{ to: 'sparkrat', needs: [{ need: 'level', level: 20 }] }] },
     // Two ordinary places and a hidden one; it evolves with a stone, with the cord, and into something the pack does not have.
     sparkrat: form('sparkrat', 4, ['zap', 'buzz', 'hiddenbuzz'], 'hiddenbuzz', [
-      { to: 'sparklord', method: 'item', item: 'stone' },
-      { to: 'sparkking', method: 'trade', item: 'cord' },
-      { to: 'nowhere', method: 'level', level: 1 },
+      { to: 'sparklord', needs: [{ need: 'item', item: 'stone' }] },
+      { to: 'sparkking', needs: [{ need: 'item', item: 'cord' }] },
+      { to: 'nowhere', needs: [{ need: 'level', level: 1 }] },
     ]),
     // One place only, and none hidden.
     sparklord: form('sparklord', 5, ['lordly'], undefined),
     sparkking: form('sparkking', 6, ['zap', 'hiddenking'], 'hiddenking'),
     // Two ordinary places, with other Abilities in them.
     sparkduke: form('sparkduke', 7, ['calm', 'storm'], undefined),
+    // As much Attack as Defense by its species, so that its own points and nature decide; it evolves by a move, by its
+    // Attack against its Defense from level 20, beside a golem, into a form only females take, and into one with no gender.
+    sparkpup: {
+      ...form('sparkpup', 8, ['zap'], undefined, [
+        { to: 'sparkdancer', needs: [{ need: 'move', move: 'spark' }] },
+        { to: 'sparkbrute', needs: [{ need: 'level', level: 20 }, { need: 'stats', attack: 'above' }] },
+        { to: 'sparkwall', needs: [{ need: 'level', level: 20 }, { need: 'stats', attack: 'below' }] },
+        { to: 'sparkpost', needs: [{ need: 'level', level: 20 }, { need: 'stats', attack: 'equal' }] },
+        { to: 'sparktwin', needs: [{ need: 'teammate', species: 'stonegolem' }] },
+        { to: 'sparkqueen', needs: [{ need: 'level', level: 30 }] },
+        { to: 'sparkshell', needs: [{ need: 'level', level: 30 }] },
+      ]),
+      baseStats: { hp: 40, atk: 60, def: 60, spa: 40, spd: 40, spe: 40 },
+    },
+    sparkdancer: pupForm('sparkdancer', 9),
+    sparkbrute: pupForm('sparkbrute', 10),
+    sparkwall: pupForm('sparkwall', 11),
+    sparkpost: pupForm('sparkpost', 13),
+    sparktwin: pupForm('sparktwin', 14),
+    sparkqueen: pupForm('sparkqueen', 15, ['F']),
+    sparkshell: pupForm('sparkshell', 16, ['N']),
   },
   items: {
     ...testPack.items,

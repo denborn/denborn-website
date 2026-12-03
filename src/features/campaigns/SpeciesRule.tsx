@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import type { DataPack } from '../../data/types'
-import { NO_FILTER, type SpeciesFilter, speciesShown, statTotalOf, statTotalRange } from '../../domain/species-search'
+import { NO_FILTER, type SpeciesFilter, generationsOffered, speciesShown, statTotalOf, statTotalRange } from '../../domain/species-search'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
 import { NumberField, OptionButton, PokemonIcon, Slot, TextField, TypeLabel } from '../../ui'
+import { GenerationFilter } from './GenerationFilter'
 import { only, ticked, unticked } from './rules-draft'
 
 export interface SpeciesRuleProps {
@@ -21,15 +22,17 @@ const TOTAL_SIDES = ['atMost', 'atLeast'] as const
 
 /**
  * The species players may create: each Pokémon is ticked or not. The filters
- * narrow what is shown (decision 112); KEEP ONLY THE SHOWN then makes the
- * Pokémon shown the playable ones in one tap (decision 129), and two smaller
- * buttons add the shown or take them out.
+ * narrow what is shown (decision 112), by generation among them (decision
+ * 378); KEEP ONLY THE SHOWN then makes the Pokémon shown the playable ones in
+ * one tap (decision 129), and two smaller buttons add the shown or take them
+ * out.
  */
 export function SpeciesRule({ pack, chosen, onChange, language, text }: SpeciesRuleProps) {
   const [filter, setFilter] = useState<SpeciesFilter>(NO_FILTER)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const range = useMemo(() => statTotalRange(pack), [pack])
   const types = useMemo(() => Object.values(pack.types).sort((a, b) => a.name[language].localeCompare(b.name[language], language)), [pack, language])
+  const generations = useMemo(() => generationsOffered(pack, { species: Object.keys(pack.species) }), [pack])
   const shown = speciesShown(pack, filter, language)
   const shownIds = shown.map((species) => species.id)
   const set = (changes: Partial<SpeciesFilter>): void => setFilter({ ...filter, ...changes })
@@ -44,6 +47,7 @@ export function SpeciesRule({ pack, chosen, onChange, language, text }: SpeciesR
       </div>
       {filtersOpen && (
         <>
+          <GenerationFilter generations={generations} value={filter.generation} onChange={(generation) => set({ generation })} text={text} />
           <div role="group" aria-label={text.stage} className="dn-entry">
             <span className="dn-label">{text.stage}</span>
             <div className="dn-row">

@@ -6,16 +6,16 @@
  * Ability and moves may be chosen again.
  */
 import type { DataPack } from '../data/types.ts'
-import { eligibleMoves } from '../game-rules/eligibility.ts'
+import { MOVES_MAX } from '../game-rules/moves.ts'
 import { maxPp } from '../game-rules/pp.ts'
 import type { CharacterDocument, MoveSlot } from '../shared/schema/character.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
-import { campaignMovesFor } from './campaign-moves.ts'
+import { movesOpenFor } from './campaign-moves.ts'
 import { type Changed, revised } from './changed.ts'
 import { maxHpOf } from './character-check.ts'
 import { repeated } from './repeated.ts'
 
-export const MOVES_MAX = 6
+export { MOVES_MAX }
 
 export type RestProblem =
   /** Only a revival item brings back the dead (decision 173). */
@@ -46,10 +46,10 @@ export interface Reselection {
 
 export type ReselectionProblem = 'dead' | 'ability' | 'moves'
 
-/** The moves a character may know at its level under its campaign's rules: what its player chooses from during a rest. */
+/** The moves a character may know at its level under its campaign's rules, those its Sketch copied among them: what its player chooses from during a rest. */
 export function movesOpenTo(character: CharacterDocument, rules: CampaignRules, pack: DataPack): string[] {
   const species = pack.species[character.species]
-  return species ? eligibleMoves(species.learnset, character.level, rules.moveAccess, campaignMovesFor(rules, species, pack)).filter((id) => id in pack.moves) : []
+  return species ? movesOpenFor(species, character.level, rules, pack, character.sketched).filter((id) => id in pack.moves) : []
 }
 
 /**

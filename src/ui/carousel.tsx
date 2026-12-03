@@ -1,7 +1,7 @@
 import { AnimatePresence, MotionConfig, motion, useAnimate } from 'motion/react'
 import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { BATTLE_BASES } from '../data/sprites'
-import type { SpeciesData } from '../data/types'
+import type { SpriteSource } from '../data/types'
 import { usePixelScale, useScreenMetrics } from './Screen'
 import { BattleBase } from './battle-base'
 import { ArrowButton } from './controls'
@@ -19,7 +19,7 @@ export interface ShowcaseMember {
   /** What tells it from the others. */
   id: string
   name: string
-  species: Pick<SpeciesData, 'id' | 'sprite' | 'femaleSprite'>
+  species: SpriteSource
   female: boolean
   /** A dead character is shown as a ghost: it sways in its glow and does nothing else. */
   dead: boolean

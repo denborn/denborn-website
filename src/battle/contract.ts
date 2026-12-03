@@ -97,6 +97,8 @@ export interface CombatantView {
   position: number
   /** Species currently shown (differs from the character's own while transformed). */
   species: string
+  /** The combatant it passes for while its Illusion holds (decision 384): the fight shows that one's picture and name in its place. */
+  disguisedAs?: string
   hp: number
   maxHp: number
   status: string
@@ -113,6 +115,8 @@ export interface CombatantView {
   volatiles: string[]
   /** The character's own moves with their PP, as they should be saved after the battle. */
   moves: MoveView[]
+  /** The moves its Sketch copied in this fight, in order (decision 386): they are its own to learn from then on, the ones it has since lost too. */
+  sketched?: string[]
 }
 
 /** Something in effect: a weather, a screen, what sits on a Pokémon. */

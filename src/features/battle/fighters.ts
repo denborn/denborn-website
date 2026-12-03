@@ -3,7 +3,7 @@
  * of each (its place, its HP, what it carries), put together with its sheet
  * (its name, level and build) from the party or from the encounter.
  */
-import type { DataPack, SpeciesData } from '../../data/types'
+import type { DataPack, SpeciesData, SpriteSource } from '../../data/types'
 import { type LineSide, type Spot, isAdjacent } from '../../game-rules/reach'
 import { type NatureEffect, type StatSpread, computeStats } from '../../game-rules/stats'
 import type { PlayerFight } from '../../shared/protocol/battle'
@@ -25,17 +25,22 @@ interface Build {
   evs: StatSpread
 }
 
+/** What the screens read of the Pokémon another looks like: enough for its picture, its icon and its types. A species has it, and so has a form a fight brings. */
+export type Looks = SpriteSource & Pick<SpeciesData, 'num' | 'types'>
+
 export interface Fighter {
   id: string
   side: LineSide
   /** Its place on its line, from the left, and that place's letter. */
   position: number
   letter: string
-  /** The name it goes by: its nickname, or its species' name. */
+  /** The name it goes by: its nickname, or its species' name. While it passes for another (Illusion), that one's. */
   name: string
-  /** The species it looks like right now: its own, or another's while transformed. */
-  species: SpeciesData | undefined
+  /** What it looks like right now: its own species, another's while transformed, a form a fight brought (decision 383), or the species of the Pokémon it passes for. */
+  species: Looks | undefined
   gender: 'M' | 'F' | 'N'
+  /** While it passes for another (decision 384): who it is behind the disguise, which its sheet tells. */
+  behind?: { name: string; species: Looks | undefined; gender: 'M' | 'F' | 'N' }
   level: number
   /** Standing, downed, or gone: dead, or fainted as in the games, until a revival item is used on it. Its slot stays on the line. */
   state: FieldState
@@ -58,23 +63,32 @@ function natureOf(pack: DataPack, id: string | undefined): NatureEffect {
  * engine's own bookkeeping, and mark nobody.
  */
 export function fightersOf(fight: PlayerFight, party: readonly CharacterDocument[], pack: DataPack, language: 'en' | 'fr', named: ReadonlySet<string> = new Set()): Fighter[] {
+  /** The sheet of a Pokémon on the field: a character of the party, or an enemy of the encounter. */
+  const sheetOf = (id: string): (Build & { nickname?: string | undefined }) | undefined => party.find((member) => member.id === id) ?? fight.enemies.find((sheet) => sheet.id === id)
   const fighters = fight.combatants.map((now): Fighter => {
-    const character = party.find((member) => member.id === now.id)
-    const enemy = fight.enemies.find((sheet) => sheet.id === now.id)
-    const build: Build | undefined = character ?? enemy
+    const build = sheetOf(now.id)
     const own = build ? pack.species[build.species] : undefined
-    const shown = pack.species[now.species] ?? own
+    // A Pokémon that has fallen is itself again: the engine takes away its form, and what it had turned into, without a line.
+    const fallen = now.downed || now.dead
+    const form = fallen ? undefined : pack.forms[now.species]
+    const turnedInto: Looks | undefined = fallen ? undefined : (pack.species[now.species] ?? form)
+    const itself = { name: build?.nickname ?? own?.name[language] ?? now.species, species: turnedInto ?? own, gender: build?.gender ?? ('N' as const) }
+    // A form of its own has its own base stats (decision 383); what it turned into by Transform does not change what its sheet works out.
+    const baseStats = form && form.of === build?.species ? form.baseStats : own?.baseStats
+    // While its Illusion holds it is shown as the Pokémon it passes for: that one's name, picture and gender, and its own level.
+    const mask = now.disguisedAs === undefined ? undefined : sheetOf(now.disguisedAs)
+    const maskSpecies = mask ? pack.species[mask.species] : undefined
+    const looks = mask && maskSpecies ? { name: mask.nickname ?? maskSpecies.name[language], species: maskSpecies, gender: mask.gender } : undefined
     return {
       id: now.id,
       side: now.side,
       position: now.position,
       letter: LETTERS.charAt(now.position),
-      name: character?.nickname ?? enemy?.nickname ?? own?.name[language] ?? now.species,
-      species: shown,
-      gender: build?.gender ?? 'N',
+      ...(looks ?? itself),
+      ...(looks ? { behind: itself } : {}),
       level: build?.level ?? 1,
       state: now.dead ? 'gone' : now.downed ? 'downed' : 'standing',
-      stats: build && own ? computeStats({ baseStats: own.baseStats, ivs: build.ivs, evs: build.evs, level: build.level, nature: natureOf(pack, build.nature) }) : undefined,
+      stats: build && own && baseStats ? computeStats({ baseStats, fixedHp: own.maxHp, ivs: build.ivs, evs: build.evs, level: build.level, nature: natureOf(pack, build.nature) }) : undefined,
       changed: Object.keys(now.boosts).length > 0 || (fight.field.pokemon[now.id] ?? []).some((effect) => named.has(effect.id)),
       now,
     }

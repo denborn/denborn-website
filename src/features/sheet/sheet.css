@@ -261,10 +261,22 @@
 
 .dn-sheet-evolutions {
   display: grid;
+  /* As wide as the tab and no wider, whatever a line says: what is too long for it goes by (ScrollingText). */
+  grid-template-columns: minmax(0, 1fr);
   gap: calc(2 * var(--dn-u));
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Many evolutions (Eevee's seven): everything a little closer together, so that all of them are on the page, which does not scroll (decision 296). */
+.dn-sheet-species--dense,
+.dn-sheet-species--dense .dn-sheet-evolutions {
+  gap: calc(1 * var(--dn-u));
+}
+
+.dn-sheet-species--dense .dn-sheet-evolution {
+  height: calc(10 * var(--dn-u));
 }
 
 .dn-sheet-evolution {

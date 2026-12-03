@@ -9,7 +9,7 @@
  */
 import { z } from 'zod'
 import { LINE_MAX } from '../../game-rules/party.ts'
-import { dataId, documentId, itemStack, whole } from '../schema/common.ts'
+import { SKETCHED_MAX, dataId, documentId, itemStack, whole } from '../schema/common.ts'
 import { battleScene, enemy } from '../schema/encounter.ts'
 
 /** A Pokémon on the field goes by the id of its character or of its enemy. */
@@ -63,6 +63,8 @@ const combatant = z.object({
   side: z.enum(['players', 'enemies']),
   position: whole(0, LINE_MAX - 1),
   species: dataId,
+  /** The combatant it passes for while its Illusion holds (decision 384). */
+  disguisedAs: combatantId.optional(),
   hp: whole(0, 999),
   maxHp: whole(1, 999),
   status: engineWord,
@@ -75,6 +77,8 @@ const combatant = z.object({
   boosts: z.record(engineWord, z.number().int().min(-6).max(6)),
   volatiles: z.array(engineWord).max(100),
   moves: z.array(moveView).max(6),
+  /** The moves its Sketch copied in this fight (decision 386). */
+  sketched: z.array(dataId).max(SKETCHED_MAX).optional(),
 })
 
 /** Something in effect: its id in the engine, the turns it still lasts, its layers. */
