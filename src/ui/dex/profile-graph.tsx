@@ -20,6 +20,10 @@ export interface ProfileCorner {
   trend?: 'up' | 'down' | undefined
   /** The arrow's spoken name. */
   trendLabel?: string | undefined
+  /** Whether its value is higher or lower than another's it is set against (a form looked at, against the one it is), said by its colour. */
+  shift?: 'up' | 'down' | undefined
+  /** What the shift says, read out. */
+  shiftLabel?: string | undefined
 }
 
 export interface ProfileGraphProps {
@@ -87,7 +91,10 @@ export function ProfileGraph({ label, corners, empty = false, radius }: ProfileG
                   {corner.short}
                   {corner.trend && <span className={`dn-trend dn-trend--${corner.trend}`} role="img" aria-label={corner.trendLabel} />}
                 </dt>
-                <dd>{corner.value ?? '???'}</dd>
+                <dd data-shift={corner.shift}>
+                  {corner.value ?? '???'}
+                  {corner.shift && corner.shiftLabel && <span className="dn-visually-hidden"> ({corner.shiftLabel})</span>}
+                </dd>
               </div>
             )
           })}

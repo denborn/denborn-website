@@ -17,6 +17,8 @@ export interface HubOption {
   /** What it would open now, when there is something to say: the points that wait, what it would evolve into. */
   hint?: string | undefined
   icon: ItemIcon
+  /** Drawn in place of its icon, large on the carousel and small in the strip: the silhouette of another form (decision 436). */
+  picture?: { large: ReactNode; small: ReactNode } | undefined
   /** Set apart from the others in the strip: the way out is red (decision 372). */
   tone?: 'red' | undefined
 }
@@ -27,6 +29,8 @@ export interface HubEvent {
   /** Its word. */
   name: string
   icon: ItemIcon
+  /** Drawn in place of its icon: the silhouette of another form (decision 436). */
+  picture?: ReactNode | undefined
   /** The colour its key is lit in. */
   tone: NonNullable<DexKeyProps['tone']>
 }
@@ -80,7 +84,7 @@ export function SessionHub({ title, strip, events, said, options, shown, directi
     id: option.id,
     name: option.name,
     hint: option.hint,
-    picture: <ItemIconImage icon={option.icon} scale={LARGE} />,
+    picture: option.picture?.large ?? <ItemIconImage icon={option.icon} scale={LARGE} />,
   }))
   return (
     <>
@@ -92,7 +96,7 @@ export function SessionHub({ title, strip, events, said, options, shown, directi
         <div className="dn-hub__events" role="group" aria-label={labels.events}>
           <AnimatePresence initial={false}>
             {events.slice(0, EVENTS_SHOWN).map((event) => (
-              <EventKey key={event.id} tone={event.tone} picture={<ItemIconImage icon={event.icon} scale={0.75} />} onClick={() => onEvent(event.id)}>
+              <EventKey key={event.id} tone={event.tone} picture={event.picture ?? <ItemIconImage icon={event.icon} scale={0.75} />} onClick={() => onEvent(event.id)}>
                 {event.name}
               </EventKey>
             ))}
@@ -116,7 +120,7 @@ export function SessionHub({ title, strip, events, said, options, shown, directi
         />
         <PickStrip
           label={labels.all}
-          items={options.map((option) => ({ id: option.id, name: option.name, tone: option.tone, picture: <ItemIconImage icon={option.icon} scale={SMALL} /> }))}
+          items={options.map((option) => ({ id: option.id, name: option.name, tone: option.tone, picture: option.picture?.small ?? <ItemIconImage icon={option.icon} scale={SMALL} /> }))}
           chosen={current?.id}
           onPick={(id) => {
             const to = options.findIndex((option) => option.id === id)

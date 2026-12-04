@@ -1,6 +1,7 @@
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import type { CSSProperties } from 'react'
 import type { DataPack, StatId } from '../../data/types'
+import type { StatSpread } from '../../game-rules/stats'
 import type { AttributeId } from '../../game-rules/attributes'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
@@ -41,6 +42,8 @@ export interface RecapScreenProps {
    * or filled from the last one's.
    */
   who?: string | undefined
+  /** The stats it has now, where the screen shows it as it would be (another form looked at, decision 436): each higher or lower one is said so. */
+  before?: StatSpread | undefined
 }
 
 /** How long the Pokémon of a screen that has just come waits before it comes up: the Pokédex's shutters part first. */
@@ -52,7 +55,7 @@ const ARRIVAL_DELAY = DURATION.quick * 2
  * is chosen comes with a move of its own, since the screen itself stays from
  * step to step and is given none by the frame.
  */
-export function RecapScreen({ pack, recap, language, messages, arrive = false, who }: RecapScreenProps) {
+export function RecapScreen({ pack, recap, language, messages, arrive = false, who, before }: RecapScreenProps) {
   const text = messages.creation
   const still = usePrefersReducedMotion()
   const unknown = text.dex.unknown
@@ -67,6 +70,9 @@ export function RecapScreen({ pack, recap, language, messages, arrive = false, w
 
   const corners: ProfileCorner[] = PROFILE_CORNERS.map((stat) => {
     const trend = nature?.plus === stat && nature.minus !== stat ? 'up' : nature?.minus === stat && nature.plus !== stat ? 'down' : undefined
+    const now = before?.[stat]
+    const then = profile?.stats[stat]
+    const shift = now === undefined || then === undefined || now === then ? undefined : then > now ? 'up' : 'down'
     return {
       id: stat,
       short: short[stat],
@@ -76,6 +82,8 @@ export function RecapScreen({ pack, recap, language, messages, arrive = false, w
       value: profile ? String(profile.stats[stat]) : undefined,
       trend,
       trendLabel: trend === 'up' ? text.raised : trend === 'down' ? text.lowered : undefined,
+      shift,
+      shiftLabel: shift === 'up' ? text.higherNow : shift === 'down' ? text.lowerNow : undefined,
     }
   })
 

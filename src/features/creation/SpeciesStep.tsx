@@ -10,6 +10,7 @@ import { DexIcon, DexKey, DexLamp, DexPage, Tray, Wheel, type WheelSize } from '
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
 import type { StepChrome } from './Creation'
 import { ANY, type About, FilterWheel } from './FilterWheel'
+import { FormsWheel } from './FormsWheel'
 import { MovePicker } from './MovePicker'
 import { MOVES_MAX } from './draft'
 import type { CreationDraft } from './draft'
@@ -82,18 +83,9 @@ export function SpeciesStep({ pack, language, messages, chrome, rules, draft, on
   const seen = pictured && pokemonNow(pack, { species: pictured.id, gender: 'N', form: formOf(pictured.id) })
   const looks = at ? looksOf(at.id) : []
   const current = at ? formOf(at.id) : undefined
-  // The look a press of the silhouette gives: the other of two; of more, the first that is not the one shown, a tray picking among all.
+  // The look its silhouette shows: the first that is not the one shown. A press opens the wheel of them all.
   const next = looks.find((look) => look !== current)
   const nextSeen = at && looks.length > 1 ? pokemonNow(pack, { species: at.id, gender: 'N', form: next }) : undefined
-  // On the forms' wheel a look is told by its form's id, the species' own by the species' (no form has a species' id).
-  const lookId = (look: string | undefined): string => look ?? at?.id ?? ANY
-  const formAt = (id: string): string | undefined => (id === at?.id ? undefined : id)
-  // A look is chosen when its species is: its lamp is lit then only.
-  const chosenLook = (id: string): boolean => at !== undefined && draft.species === at.id && draft.form === formAt(id)
-  const chooseLook = (id: string): void => {
-    if (at && forms) forms.onChoose(at.id, formAt(id))
-    setOver(undefined)
-  }
 
   // What the filters have to offer, by name: worked out once for a campaign's rules and a language.
   const learnable = useMemo(() => movesLearnable(pack, rules), [pack, rules])
@@ -166,7 +158,8 @@ export function SpeciesStep({ pack, language, messages, chrome, rules, draft, on
                 type="button"
                 className="dn-dex-showcase__form"
                 aria-label={words.formsLabel(looks.length)}
-                onClick={() => (looks.length === 2 ? forms.onChoose(at.id, next) : setOver('forms'))}
+                // Always the wheel of its forms, even of two (decision 436).
+                onClick={() => setOver('forms')}
               >
                 <PokemonSprite species={nextSeen} name={nextSeen.name[language]} scale={0.5} room={FORM_CORNER} exact frozen decorative />
               </button>
@@ -201,37 +194,20 @@ export function SpeciesStep({ pack, language, messages, chrome, rules, draft, on
 
       <Tray open={over === 'forms'} title={words.forms} closeLabel={text.dex.close} onClose={() => setOver(undefined)}>
         {at && forms && over === 'forms' && (
-          // Its looks on a wheel, as every long list of the Pokédex is (Alcremie has 63): each by its own name, the tray
-          // being its species', and under the wheel its types and its whole name.
-          <FilterWheel
-            label={words.forms}
-            none={words.noneLeft}
-            options={looks.flatMap((look) => {
-              const one = pokemonNow(pack, { species: at.id, gender: 'N', form: look })
-              return one ? [{ id: lookId(look), name: (one.formName ?? one.name)[language], one }] : []
-            })}
-            row={(option, lit) => (
-              <span className={`dn-dex-bar dn-dex-row${lit ? ' dn-dex-bar--lit' : ''}`}>
-                <DexIcon>
-                  <PokemonIcon num={option.one.iconCell} scale={0.75} />
-                </DexIcon>
-                <DexLamp on={chosenLook(option.id)} />
-                <span className="dn-dex-bar__name">{lit ? <ScrollingText text={option.name} still={still} /> : option.name}</span>
-              </span>
-            )}
-            start={lookId(current)}
-            isKept={chosenLook}
-            about={(id) => {
-              const one = pokemonNow(pack, { species: at.id, gender: 'N', form: formAt(id) })
-              return one && { lead: one.types.map((type) => <TypeLabel key={type} type={type} text={typeName(type)} />), text: one.name[language] }
-            }}
+          // A look is chosen when its species is: its lamp is lit then only.
+          <FormsWheel
+            pack={pack}
+            language={language}
+            messages={messages}
+            holder={{ species: at.id, gender: 'N' }}
+            looks={looks}
+            start={current}
+            lit={(look) => draft.species === at.id && draft.form === look}
             still={still}
-            onPress={chooseLook}
-            keys={(id) => (
-              <DexKey shape="go" disabled={id === undefined} onClick={() => id !== undefined && chooseLook(id)}>
-                {text.dex.ok}
-              </DexKey>
-            )}
+            onChoose={(look) => {
+              forms.onChoose(at.id, look)
+              setOver(undefined)
+            }}
           />
         )}
       </Tray>

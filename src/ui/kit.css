@@ -4996,3 +4996,10 @@ button.dn-orderbar__entry:active:not(:disabled) {
 .dn-world ~ .dn-ability {
   z-index: 3;
 }
+
+/* A Pokémon not shown yet, in black, as the games hide one not yet seen: the silhouette of another form (decisions 389 and 436). */
+.dn-silhouette {
+  display: inline-block;
+  line-height: 0;
+  filter: brightness(0);
+}

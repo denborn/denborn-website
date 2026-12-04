@@ -1087,6 +1087,15 @@ button.dn-dex-bar:disabled {
   color: var(--dn-exp);
 }
 
+/* A value set against another's (a form looked at, against the one it is): in the colours a nature raises and lowers with. */
+.dn-profile__corner dd[data-shift='up'] {
+  color: var(--dn-stat-up-on-panel);
+}
+
+.dn-profile__corner dd[data-shift='down'] {
+  color: var(--dn-exp);
+}
+
 /* === The screens of character creation =================================================================================== */
 /* Places are in DS pixels from the top left of what holds them; the body of a bottom screen starts 24 down the screen. */
 
