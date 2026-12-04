@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { expForLevel } from '../game-rules/exp'
 import { type FightLeft, afterFight, awarded } from './after-fight'
 import { maxHpOf } from './character-check'
+import { formsPack } from './forms-pack'
 import { progressPack } from './progress-pack'
 import { newcomer, testPack } from './test-pack'
 
@@ -112,5 +113,31 @@ describe('a character whose Sketch copied moves in the fight (decision 386)', ()
     expect(after.moves).toEqual([{ id: 'tackle', ppUps: 2, pp: 3 }, { id: 'sketch', ppUps: 0, pp: 1 }])
     expect(after.sketched).toEqual(['megabolt'])
     expect(afterFight(painter, left(), [], testPack)).not.toHaveProperty('sketched')
+  })
+})
+
+describe('what a fight leaves of forms (decisions 393, 428 and 430)', () => {
+  const mouse = formsPack.species.sparkmouse
+  if (!mouse) throw new Error('The forms pack has no sparkmouse')
+  /** The mouse evolving after three critical hits in one fight and 294 HP of recoil. */
+  const counting = { ...formsPack, species: { ...formsPack.species, sparkmouse: { ...mouse, evolutions: [{ to: 'sparkrat', needs: [{ need: 'fightCrits' as const, crits: 3 }, { need: 'recoilTaken' as const, hp: 294 }] }] } } }
+  const leftFull = (changes: Partial<FightLeft> = {}): FightLeft => ({ ...left(changes), maxHp: maxHpOf(newcomer(), counting) ?? 0 })
+
+  it('keeps the most critical hits landed in one fight, and adds up the recoil, of a Pokémon whose evolution counts them', () => {
+    const once = afterFight(newcomer({ critsInOneFight: 2, recoilTaken: 100 }), leftFull({ crits: 1, recoil: 40 }), [], counting)
+    expect(once).toMatchObject({ critsInOneFight: 2, recoilTaken: 140 })
+    expect(afterFight(newcomer({ critsInOneFight: 2 }), leftFull({ crits: 3 }), [], counting).critsInOneFight).toBe(3)
+  })
+
+  it('counts nothing of a Pokémon none of whose evolutions asks', () => {
+    const plain = afterFight(newcomer(), leftFull({ crits: 3, recoil: 40 }), [], formsPack)
+    expect(plain.critsInOneFight).toBeUndefined()
+    expect(plain.recoilTaken).toBeUndefined()
+  })
+
+  it('takes away a form it was changed into that the fight took away for good, and keeps a form for life', () => {
+    expect(afterFight(newcomer({ form: 'sparkmousewash' }), leftFull({ species: 'sparkmouse' }), [], formsPack).form).toBeUndefined()
+    expect(afterFight(newcomer({ form: 'sparkmousewash' }), leftFull({ species: 'sparkmousewash' }), [], formsPack).form).toBe('sparkmousewash')
+    expect(afterFight(newcomer({ form: 'sparkmousenorth' }), leftFull({ species: 'sparkmouse' }), [], formsPack).form).toBe('sparkmousenorth')
   })
 })

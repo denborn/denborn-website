@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type FormRecord, fightFormProblems, fightForms } from './forms.ts'
+import { type FormRecord, type SortRecord, fightFormProblems, fightForms, sortForms } from './forms.ts'
 
 /** A made-up form of "Vane", which a fight brings. */
 const form = (forme: string, part: Partial<FormRecord> = {}): FormRecord => ({ id: `vane${forme.toLowerCase().replace(/[^a-z]/g, '')}`, baseSpecies: 'Vane', forme, battleOnly: 'Vane', ...part })
@@ -42,5 +42,63 @@ describe('a ruling on a form a fight brings', () => {
     expect(fightFormProblems([form('Crowned')], new Set(), ruled)).toHaveLength(1)
     expect(fightFormProblems([form('Crowned', { battleOnly: undefined })], playable, ruled)).toHaveLength(1)
     expect(fightFormProblems([form('Crowned', { requiredAbility: 'Calm' })], playable, ruled)).toHaveLength(1)
+  })
+})
+
+describe('the sort of every form, by what the engine says of it', () => {
+  /** A made-up form of "Vane", saying nothing but its name until told. */
+  const any = (forme: string, part: Partial<SortRecord> = {}): SortRecord => ({ id: `vane${forme.toLowerCase().replace(/[^a-z]/g, '')}`, baseSpecies: 'Vane', forme, cosmetic: false, ...part })
+  const sorted = (records: SortRecord[], rulings: Parameters<typeof sortForms>[2] = {}) => sortForms(records, playable, rulings)
+  const kinds = (records: SortRecord[], rulings: Parameters<typeof sortForms>[2] = {}) => sorted(records, rulings).forms.map(({ entry, kind, from }) => `${entry.forme}: ${kind} from ${from}`)
+
+  it('takes a fight first, then an item, a move, a change, looks, and life for the rest', () => {
+    expect(
+      kinds([
+        any('Sunny', { battleOnly: 'Vane', requiredAbility: 'Forecast' }),
+        any('Plate', { requiredItems: ['Iron Plate'] }),
+        any('Core', { requiredItem: 'Core', changesFrom: 'Vane' }),
+        any('Resolute', { requiredMove: 'Old Song' }),
+        any('Wash', { changesFrom: 'Vane' }),
+        any('North', { cosmetic: true }),
+        any('Alola'),
+      ]),
+    ).toEqual(['Sunny: fight from vane', 'Plate: item from vane', 'Core: item from vane', 'Resolute: move from vane', 'Wash: change from vane', 'North: looks from vane', 'Alola: life from vane'])
+  })
+
+  it('changes a form from the form it names, and brings a fight form from a form that is in', () => {
+    const records = [any('Cosplay'), any('Rock Star', { changesFrom: 'Vane-Cosplay' }), any('Cosplay Zen', { battleOnly: 'Vane-Cosplay', requiredAbility: 'Calm' })]
+    expect(kinds(records)).toEqual(['Cosplay: life from vane', 'Rock Star: change from vanecosplay', 'Cosplay Zen: fight from vanecosplay'])
+  })
+
+  it('leaves out Mega, Primal and Gigantamax forms by the engine\'s flags (decision 390), and a form by a ruling', () => {
+    const result = sorted([any('Mega', { isMega: true }), any('Primal', { isPrimal: true }), any('Gmax'), any('Neutral')], { formsOut: { vaneneutral: { decision: 9, why: 'the engine\'s own' } } })
+    expect(result.forms).toEqual([])
+    expect(result.out.map(({ entry, decision }) => `${entry.forme} ${decision}`)).toEqual(['Mega 390', 'Primal 390', 'Gmax 390', 'Neutral 9'])
+    expect(result.problems).toEqual([])
+  })
+
+  it('stops on what it cannot sort: a Mega the engine does not flag, another flag than "Past", a form a fight brings by an item', () => {
+    const result = sorted([any('Mega Z'), any('Starter', { isNonstandard: 'LGPE' }), any('Crowned', { battleOnly: 'Vane', requiredItem: 'Old Sword' })])
+    expect(result.forms).toEqual([])
+    expect(result.problems).toHaveLength(3)
+  })
+
+  it('takes a "Past" form in, as Past species are', () => {
+    expect(kinds([any('Alola', { isNonstandard: 'Past' })])).toEqual(['Alola: life from vane'])
+  })
+
+  it('stops on a ruling that answers no form, or one the engine\'s flags already leave out', () => {
+    expect(sorted([], { formsOut: { vanegone: { decision: 9, why: 'gone' } } }).problems).toHaveLength(1)
+    expect(sorted([any('Mega', { isMega: true })], { formsOut: { vanemega: { decision: 9, why: 'twice' } } }).problems).toHaveLength(1)
+  })
+
+  it('stops on a form taken from one that is not in the game data', () => {
+    const result = sorted([any('Rock Star', { changesFrom: 'Vane-Cosplay' })])
+    expect(result.forms).toEqual([])
+    expect(result.problems).toHaveLength(1)
+  })
+
+  it('sorts only the forms of the species of the game data', () => {
+    expect(kinds([any('Alola', { baseSpecies: 'Other' })])).toEqual([])
   })
 })

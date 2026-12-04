@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useId, useMemo, useState } from 'react'
 import type { MoveChoice } from '../../battle/contract'
 import { sceneArt } from '../../data/battle-scene'
+import { iconCellOf } from '../../data/sprites'
 import type { DataPack } from '../../data/types'
 import { useBattleText } from '../../data/use-battle-text'
 import type { LineSide } from '../../game-rules/reach'
@@ -330,7 +331,7 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
     return {
       id: fighter.id,
       letter: fighter.letter,
-      num: fighter.species?.num ?? 0,
+      num: fighter.species ? iconCellOf(fighter.species) : 0,
       hp: fighter.now.hp,
       maxHp: fighter.now.maxHp,
       state: fighter.state,
@@ -421,7 +422,7 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
       return (
         <li key={fighter.id} className={`dn-roster__row${fighter.id === actorId ? ' dn-roster__row--mine' : ''}`}>
           <span className="dn-roster__rank">{rank ?? fighter.letter}</span>
-          <PokemonIcon num={fighter.species?.num ?? 0} scale={0.5} />
+          <PokemonIcon num={fighter.species ? iconCellOf(fighter.species) : 0} scale={0.5} />
           <span className="dn-roster__text">
             <span>{fighter.name}</span>
             <span>{doing}</span>

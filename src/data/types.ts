@@ -41,11 +41,26 @@ export type EvolutionNeed =
   | { need: 'money'; amount: number }
   /** A move the character has used itself so many times in fights, as its sheet counts them. */
   | { need: 'moveUses'; move: string; uses: number }
+  /** Its Ability is this one, or (`has: false`) any other (decision 424). */
+  | { need: 'ability'; ability: string; has: boolean }
+  /** Its nature is one of these; any, in a campaign that makes every Pokémon neutral (decision 425). */
+  | { need: 'nature'; natures: string[] }
+  /** So many critical hits of its own in one fight, which its sheet keeps once reached (decision 428). */
+  | { need: 'fightCrits'; crits: number }
+  /** Its HP so far below its maximum, and it not down (decision 429). */
+  | { need: 'hpLost'; hp: number }
+  /** So much HP of recoil taken in fights, as its sheet counts it (decision 430). */
+  | { need: 'recoilTaken'; hp: number }
 
 export interface Evolution {
+  /** The species it evolves into. */
   to: string
+  /** The form of that species it evolves into, when it is one (decisions 392, 424 to 427): an Alolan Raichu, a Midnight Lycanroc. */
+  form?: string
   /** Everything it asks for: the character evolves once every need is met. */
   needs: EvolutionNeed[]
+  /** The look the item it spends gives, by item (decision 427): the Sweet an Alcremie is topped with. */
+  looks?: Record<string, string>
 }
 
 export interface SpeciesData {
@@ -84,7 +99,11 @@ export interface SpeciesData {
   femaleSprite: boolean
 }
 
-export type SpriteSet = 'gen5ani' | 'ani'
+/**
+ * Showdown's sets of battle sprites: its Gen 5 animations, its later 3D-style ones (a species of Generations 1 to 5 the
+ * first lacks), and its Gen 5 still pictures, for a form nothing animates (decision 421).
+ */
+export type SpriteSet = 'gen5ani' | 'ani' | 'gen5'
 
 /** What finds a Pokémon's battle sprites: the set they are in, and the name of their files there. */
 export interface SpriteSource {
@@ -96,14 +115,80 @@ export interface SpriteSource {
   spriteFile?: string
 }
 
-/** What every form has: a form is not a species, and goes by its species' name and number. */
+/** What every form has: a form is not a species (decision 389), and goes by its species' number. */
 interface FormBase extends SpriteSource {
   /** The species it is a form of, whose National Pokédex number it has. */
   of: string
   num: number
+  /** What the Pokémon is called in this form ("Alolan Vulpix"), and the form's own name ("Alolan Form"), as the games' data has them. */
+  name: Localized
+  formName: Localized
   types: string[]
   baseStats: Record<StatId, number>
   spriteFile: string
+  /** Its cell in the sheet of Pokémon icons: its own, or its species' where the sheet has none of its own. */
+  iconCell: number
+}
+
+/** All a form a Pokémon may be has of its own: what it is, as a species is. */
+interface FormPokemon {
+  /** Its HP, when it has the same HP at any level and with any points. */
+  maxHp?: number
+  abilities: string[]
+  hiddenAbility?: string
+  genders: Gender[]
+  baseExp: number
+  /** Its moves with those of the Pokémon it learns from (the engine's chain); none when they are its species' own. */
+  learnset?: LearnsetEntry[]
+  /** Its earlier stages, nearest first: species or forms. */
+  earlierStages: string[]
+  evolutions: Evolution[]
+}
+
+/** A form a Pokémon is for life (decision 389): chosen at creation, never changed but by evolving. */
+export interface LifeFormData extends FormBase, FormPokemon {
+  kind: 'life'
+}
+
+/**
+ * A form that only looks different (the engine's `cosmeticFormes`): for life,
+ * and in all but its picture and name its species.
+ */
+export interface LooksFormData extends FormBase {
+  kind: 'looks'
+  evolutions: Evolution[]
+}
+
+/**
+ * A form that can be changed (decisions 389, 393 and 395): from the session's
+ * screen, or by the game master's offer; a fusion only with its partner in the
+ * party.
+ */
+export interface ChangeFormData extends FormBase, FormPokemon {
+  kind: 'change'
+  /** The Pokémon it is changed from: its species, or a form for life (Cosplay Pikachu). */
+  from: string
+  /** The species one of which must be in the party, for a fusion (decision 393). */
+  partners?: string[]
+  /** The moves the change into it teaches, offered at once (decisions 391 and 434): Wash Rotom's Hydro Pump. */
+  taught: string[]
+  /** The moves going back from it to the Pokémon it is changed from teaches (decision 434): Rotom's Thunder Shock. */
+  taughtBack: string[]
+}
+
+/** A form an item held gives (decision 389): it follows the item. */
+export interface ItemFormData extends FormBase, FormPokemon {
+  kind: 'item'
+  from: string
+  /** The items of the game data that give it, any one held. */
+  items: string[]
+}
+
+/** A form a move known gives (decision 393): it follows the move. */
+export interface MoveFormData extends FormBase, FormPokemon {
+  kind: 'move'
+  from: string
+  move: string
 }
 
 /**
@@ -113,6 +198,8 @@ interface FormBase extends SpriteSource {
  */
 export interface FightFormData extends FormBase {
   kind: 'fight'
+  /** The Pokémon it is taken from: its species, or a form (Galarian Darmanitan's Zen Mode). */
+  from: string
 }
 
 /**
@@ -130,7 +217,10 @@ export interface GenderFormData extends FormBase {
   learnset: LearnsetEntry[]
 }
 
-export type FormData = FightFormData | GenderFormData
+/** A form that is all a Pokémon is, with data of its own. */
+export type FullFormData = LifeFormData | ChangeFormData | ItemFormData | MoveFormData
+
+export type FormData = LooksFormData | FullFormData | FightFormData | GenderFormData
 
 export interface MoveData {
   id: string

@@ -6,7 +6,7 @@
  * this gives.
  */
 import type { DataPack, Gender, NatureData, SpeciesData } from '../../data/types.ts'
-import { pokemonNow } from '../../domain/pokemon-now.ts'
+import { abilityNow, pokemonNow } from '../../domain/pokemon-now.ts'
 import type { SheetNumbers } from '../../domain/sheet.ts'
 import type { AttributePoints } from '../../game-rules/attributes.ts'
 import { expForLevel } from '../../game-rules/exp.ts'
@@ -100,7 +100,7 @@ export function recapOf(flow: Flow, invitation: Invitation | undefined, pack: Da
 
 /** The top screen of a character's sheet: everything is known, its HP and condition with it. */
 export function recapOfCharacter(character: CharacterDocument, numbers: SheetNumbers, pack: DataPack): Recap {
-  const species = pokemonNow(pack, character.species, character.gender)
+  const species = pokemonNow(pack, character)
   const nature = character.nature === undefined ? undefined : pack.natures[character.nature]
   return {
     campaign: character.campaign.name,
@@ -109,7 +109,8 @@ export function recapOfCharacter(character: CharacterDocument, numbers: SheetNum
     species,
     nickname: character.nickname,
     gender: character.gender,
-    ability: character.ability,
+    // What it has now: its own, at its place in a form an item or a move gives (decision 431).
+    ability: abilityNow(pack, character),
     nature,
     neutral: character.nature === undefined,
     held: { item: character.heldItem },

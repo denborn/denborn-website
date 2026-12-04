@@ -14,6 +14,7 @@ import { type CreationProblem, checkCreation, maxHpOf } from '../../domain/chara
 import { abilityAfterEvolving } from '../../domain/evolution.ts'
 import { type PackId, packOffered } from '../../domain/item-packs.ts'
 import { type PokemonNow, pokemonNow } from '../../domain/pokemon-now.ts'
+import { speciesEntry } from '../../domain/species-entry.ts'
 import { ATTRIBUTE_CAP, type AttributeId, type AttributePoints, CREATION_MIN, attributeTally, splitAttributes } from '../../game-rules/attributes.ts'
 import { expForLevel } from '../../game-rules/exp.ts'
 import { MOVES_MAX } from '../../game-rules/moves.ts'
@@ -30,6 +31,8 @@ export { MOVES_MAX }
 
 export interface CreationDraft {
   species?: string
+  /** The form of its species it is (decision 389): one for life, or one that can be changed (decision 395). None for its species' own. */
+  form?: string
   /** As typed; tidied when checked and when the character is made. */
   nickname: string
   gender?: Gender
@@ -62,6 +65,8 @@ export type DraftChoice =
   | { choose: 'species'; species: string }
   | { choose: 'nickname'; nickname: string }
   | { choose: 'gender'; gender: Gender }
+  /** The form of its species it is (decision 389), or its species' own. */
+  | { choose: 'form'; form: string | undefined }
   | { choose: 'nature'; nature: string }
   | { choose: 'ability'; ability: string }
   | { choose: 'attribute'; attribute: AttributeId; value: number }
@@ -96,8 +101,8 @@ export function attributeCeiling(attributes: AttributePoints, attribute: Attribu
  * engine splits by gender is its female form. Before a sex is chosen, its
  * species.
  */
-export function draftPokemon(draft: Pick<CreationDraft, 'species' | 'gender'>, pack: DataPack): PokemonNow | undefined {
-  return draft.species ? pokemonNow(pack, draft.species, draft.gender ?? 'N') : undefined
+export function draftPokemon(draft: Pick<CreationDraft, 'species' | 'gender' | 'form'>, pack: DataPack): PokemonNow | undefined {
+  return draft.species ? pokemonNow(pack, { species: draft.species, gender: draft.gender ?? 'N', form: draft.form }) : undefined
 }
 
 /** The moves the Pokémon may choose from, under the campaign's rules, at its starting level. */
@@ -139,17 +144,19 @@ export function choose(draft: CreationDraft, choice: DraftChoice, context: Creat
   const level = rules.startingLevel
   switch (choice.choose) {
     case 'species': {
-      const species = pack.species[choice.species]
+      const species = speciesEntry(pack, choice.species)
       if (!species || species.id === draft.species) return draft
       // Another species has other moves to choose from: those start over. The rest is kept where it still fits.
       const next: CreationDraft = { ...draft, species: species.id, moves: [] }
+      // A form is a form of one species.
+      delete next.form
       // A species of one gender, or of none, leaves nothing to choose.
       const onlyGender = species.genders.length === 1 ? species.genders[0] : undefined
       const gender = onlyGender ?? (draft.gender && species.genders.includes(draft.gender) ? draft.gender : undefined)
       if (gender) next.gender = gender
       else delete next.gender
       // The Ability chosen before, where the Pokémon can have it; else its first (decision 304).
-      const abilities = draftPokemon(next, pack)?.abilities ?? species.abilities
+      const abilities = draftPokemon(next, pack)?.abilities ?? []
       const ability = draft.ability && abilities.includes(draft.ability) ? draft.ability : abilities[0]
       if (ability) next.ability = ability
       else delete next.ability
@@ -164,6 +171,23 @@ export function choose(draft: CreationDraft, choice: DraftChoice, context: Creat
       const before = draftPokemon(draft, pack)
       const after = draftPokemon(next, pack)
       if (before && after && draft.ability) next.ability = abilityAfterEvolving(draft.ability, before, after)
+      const offered = new Set(movesOffered(next, context))
+      next.moves = draft.moves.filter((move) => offered.has(move))
+      return next
+    }
+    case 'form': {
+      // Another form is another Pokémon (decision 389): its Ability keeps its place (decision 431), its genders apply as a
+      // species' do, and a move it can no longer have is dropped. A form its species cannot keep is not taken.
+      const next: CreationDraft = { ...draft }
+      if (choice.form === undefined) delete next.form
+      else next.form = choice.form
+      const before = draftPokemon(draft, pack)
+      const after = draftPokemon(next, pack)
+      if (!after || after.form !== choice.form) return draft
+      if (before && draft.ability) next.ability = abilityAfterEvolving(draft.ability, before, after)
+      const onlyGender = after.genders.length === 1 ? after.genders[0] : undefined
+      if (onlyGender) next.gender = onlyGender
+      else if (next.gender !== undefined && !after.genders.includes(next.gender)) delete next.gender
       const offered = new Set(movesOffered(next, context))
       next.moves = draft.moves.filter((move) => offered.has(move))
       return next
@@ -323,6 +347,7 @@ export function toCharacter(draft: CreationDraft, invitation: Invitation, pack: 
     evs: draft.evs,
     moves: draft.moves.map((move) => ({ id: move, ppUps: 0, pp: pack.moves[move]?.pp ?? 0 })),
     ...(draft.heldItem ? { heldItem: draft.heldItem } : {}),
+    ...(draft.form ? { form: draft.form } : {}),
     bag: startingBag(itemPack.items, draft.heldItem),
     money: rules.startingMoney,
     hp: 0,

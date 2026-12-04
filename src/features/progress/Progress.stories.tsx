@@ -2,16 +2,25 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import type { DataPack } from '../../data/types'
 import { maxHpOf } from '../../domain/character-check'
+import { type FormChoice, formChangeOffers, formChanged } from '../../domain/form-change'
+import { sheetNumbers } from '../../domain/sheet'
 import { SAMPLE_CAMPAIGN, sampleRules } from '../../domain/samples'
 import { expForLevel } from '../../game-rules/exp'
-import { useMessages } from '../../i18n'
+import { useLanguage, useMessages } from '../../i18n'
 import { type SheetChange, encodeMessage } from '../../shared/protocol/session'
 import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
 import type { CharacterDocument } from '../../shared/schema/character'
 import { newId } from '../../storage/ids'
+import { HUB_ICONS, itemSheetIcon } from '../../data/sprites'
+import { DenInside, DualScreen, Screen, StepHeader } from '../../ui'
 import { Note, Phone, usePack } from '../../ui/stories/board'
 import { sampleHero } from '../battle/samples'
 import { type HostSession, type HostStep, hostStep, partyFor } from '../session/host'
+import { useDeviceStrip } from '../battle/device-strip'
+import { SessionHub } from '../session/SessionHub'
+import { Portrait } from '../sheet/Portrait'
+import { FormOfferView } from './FormOfferView'
+import { FormView } from './FormView'
 import { GrantScreen } from './GrantScreen'
 import { ProgressScreen, type ProgressView } from './ProgressScreen'
 
@@ -191,6 +200,209 @@ export const Rest: StoryObj<PlayerArgs> = {
         species, and up to six of the moves it may know at its level under the campaign’s rules. A move it knows is marked and keeps its PP;
         dropping one that has PP Ups says they are lost before it happens. CONFIRM ends the rest. With <code>resting</code> off, what is shown
         when no rest is open.
+      </Note>
+    </>
+  ),
+}
+
+interface ChangingArgs {
+  /** A Wash Rotom of level 30 that knows Hydro Pump, or a Kyurem of level 50 that knows Glaciate. */
+  who: 'rotom' | 'kyurem'
+  /** A Zekrom is in the party, which Black Kyurem needs (decision 393). */
+  partner: boolean
+  /** The game master offered the forms, once, rather than the campaign letting them change freely. */
+  offered: boolean
+}
+
+/** A form changed outside a fight, played on the board by the domain's own change: on the board until the owner rules on it. */
+function Changing({ who, partner, offered }: ChangingArgs) {
+  const pack = usePack()
+  const language = useLanguage()
+  const messages = useMessages()
+  const rules = sampleRules(pack, 2, 2, 4)
+  const slot = (id: string) => ({ id, ppUps: 0, pp: pack.moves[id]?.pp ?? 0 })
+  const [character, setCharacter] = useState<CharacterDocument>(() =>
+    who === 'rotom'
+      ? hero(pack, 'hero-rotom-0001', 'rotom', 30, 'Lessive', { form: 'rotomwash', ability: 'levitate', moves: ['hydropump', 'thundershock', 'confuseray', 'electroball', 'thunderwave'].map(slot) })
+      : hero(pack, 'hero-kyurem-001', 'kyurem', 50, 'Givre', { ability: 'pressure', moves: ['glaciate', 'scaryface', 'icebeam', 'dragonpulse', 'slash', 'endeavor'].map(slot) }),
+  )
+  const [said, setSaid] = useState<string>()
+  const context = { teammates: partner ? [{ species: 'zekrom', gender: 'N' as const }] : [], rules }
+  const numbers = sheetNumbers(character, pack)
+  const title = messages.progress.form.title(character.nickname)
+  const choose = (choice: FormChoice): void => {
+    const result = formChanged(character, choice, pack, context)
+    if (result.ok) setCharacter(result.character)
+    setSaid(result.ok ? messages.progress.form.done : result.problem)
+  }
+  return (
+    <Phone>
+      <DualScreen>
+        <Screen kind="scene" label={character.nickname}>
+          {numbers && <Portrait pack={pack} character={character} numbers={numbers} language={language} messages={messages} />}
+        </Screen>
+        <Screen kind="menu" label={title} scrolls>
+          <StepHeader title={title} />
+          <FormView
+            // Each change is a new choice: what was picked before is not this one's.
+            key={`${character.form ?? ''} ${character.revision}`}
+            pack={pack}
+            character={character}
+            offers={formChangeOffers(character, pack, context)}
+            offered={offered}
+            context={context}
+            notes={said && <p className="dn-note" role="status">{said}</p>}
+            busy={false}
+            onChoose={choose}
+            onStay={() => setSaid(messages.progress.form.stay)}
+            onBack={() => undefined}
+          />
+        </Screen>
+      </DualScreen>
+    </Phone>
+  )
+}
+
+/** A form changed outside a fight: the forms it may take, and what the change does to its moves. */
+export const ChangingForm: StoryObj<ChangingArgs> = {
+  name: 'To decide: changing form',
+  args: { who: 'rotom', partner: false, offered: false },
+  argTypes: { who: { control: 'inline-radio', options: ['rotom', 'kyurem'] }, partner: { control: 'boolean' }, offered: { control: 'boolean' } },
+  render: (args) => (
+    <>
+      <Changing key={`${args.who}-${args.partner}-${args.offered}`} {...args} />
+      <Note>
+        <strong>To decide: changing form outside a fight (decisions 389, 391, 393, 422, 431, 434 and 435).</strong> The screen the hub’s
+        FORM option would open while the campaign lets forms change freely, or the game master’s offer (set <code>offered</code>: STAY then
+        spends the offer too). The forms it may take: the others changed from the same Pokémon, and that Pokémon itself. A fusion
+        says which partner it lacks and cannot be picked until one is in the party (set <code>who</code> to Kyurem, then{' '}
+        <code>partner</code>). Once one is picked: its Ability at the same place, each move it cannot know as it becomes, forgotten at once,
+        and each move the change teaches (Wash Rotom’s Hydro Pump, Black Kyurem’s Freeze Shock and Fusion Bolt; going back, Rotom’s Thunder
+        Shock), into a free place, in the place of a move it keeps, or not learned. The top screen shows the sheet as it is. On the board the
+        change is made at once; in the app it is asked of the game master’s side, as a rest is. The app does not show it until the owner rules.
+      </Note>
+    </>
+  ),
+}
+
+/** The Shed Shell's cell of the item sheet: a stand-in for the icon of changing form, for the owner to rule on. */
+const FORM_ICON = 437
+
+/** Where the board's walk through a change of form is: the game master ticking forms, the player's hub, the player's change. */
+type OfferingStep = { at: 'gm' } | { at: 'hub'; offered: readonly (string | undefined)[] | undefined } | { at: 'player'; offered: readonly (string | undefined)[] | undefined }
+
+/** A form changed in a session, from the hub: on the board until the owner rules on it. */
+function Offering({ campaign }: { campaign: 'free' | 'offered' }) {
+  const pack = usePack()
+  const language = useLanguage()
+  const messages = useMessages()
+  const strip = useDeviceStrip(48)
+  const rules = sampleRules(pack, 2, 2, 4)
+  const slot = (id: string) => ({ id, ppUps: 0, pp: pack.moves[id]?.pp ?? 0 })
+  const [character, setCharacter] = useState<CharacterDocument>(() =>
+    hero(pack, 'hero-rotom-0001', 'rotom', 30, 'Lessive', { form: 'rotomwash', ability: 'levitate', moves: ['hydropump', 'thundershock', 'confuseray', 'electroball'].map(slot) }),
+  )
+  const [at, setAt] = useState<OfferingStep>(campaign === 'free' ? { at: 'hub', offered: undefined } : { at: 'gm' })
+  const context = { teammates: [], rules }
+  const all = formChangeOffers(character, pack, context)
+  const numbers = sheetNumbers(character, pack)
+  const hub = messages.session.hub
+  const form = messages.progress.form
+  // The hub's FORM shows while the campaign lets forms change freely and there is a form to change into; the game master's offer is an event.
+  const options = [
+    { id: 'bag', name: hub.options.bag, icon: itemSheetIcon(HUB_ICONS.bag) },
+    ...(campaign === 'free' && all.length > 0 ? [{ id: 'form', name: messages.progress.formOffer.option, icon: itemSheetIcon(FORM_ICON) }] : []),
+    { id: 'sheet', name: hub.options.sheet, icon: itemSheetIcon(HUB_ICONS.sheet) },
+    { id: 'exit', name: hub.options.exit, icon: itemSheetIcon(HUB_ICONS.exit), tone: 'red' as const },
+  ]
+  const offered = at.at === 'gm' ? undefined : at.offered
+  const events = offered ? [{ id: 'forms', name: messages.progress.formOffer.event, icon: itemSheetIcon(FORM_ICON), tone: 'blue' as const }] : []
+  const top = (
+    <Screen kind="scene" label={character.nickname}>
+      {numbers && <Portrait pack={pack} character={character} numbers={numbers} language={language} messages={messages} />}
+    </Screen>
+  )
+  let bottom
+  if (at.at === 'gm') {
+    const title = messages.progress.formOffer.title(character.nickname)
+    bottom = (
+      <Screen key="gm" kind="menu" label={title} scrolls>
+        <StepHeader title={title} />
+        <FormOfferView pack={pack} character={character} offers={all} onOffer={(forms) => setAt({ at: 'hub', offered: forms })} onBack={() => undefined} />
+      </Screen>
+    )
+  } else if (at.at === 'hub') {
+    bottom = (
+      <Screen key="hub" kind="den" label={hub.title}>
+        <DenInside />
+        <SessionHub
+          title={hub.title}
+          strip={strip}
+          events={events}
+          options={options}
+          shown={undefined}
+          direction={1}
+          still={false}
+          labels={{ options: hub.title, previous: hub.previous, next: hub.next, all: hub.all, events: hub.events }}
+          onShow={() => undefined}
+          onOpen={(id) => id === 'form' && setAt({ at: 'player', offered: undefined })}
+          onEvent={() => setAt({ at: 'player', offered })}
+        />
+      </Screen>
+    )
+  } else {
+    const title = form.title(character.nickname)
+    const back = (): void => setAt({ at: 'hub', offered: at.offered })
+    bottom = (
+      <Screen key="player" kind="menu" label={title} scrolls>
+        <StepHeader title={title} />
+        <FormView
+          pack={pack}
+          character={character}
+          offers={at.offered ? all.filter((one) => at.offered?.includes(one.form)) : all}
+          offered={at.offered !== undefined}
+          context={context}
+          notes={undefined}
+          busy={false}
+          onChoose={(choice) => {
+            const result = formChanged(character, choice, pack, context)
+            if (result.ok) setCharacter(result.character)
+            // The offer is spent by one choice.
+            setAt({ at: 'hub', offered: undefined })
+          }}
+          onStay={() => setAt({ at: 'hub', offered: undefined })}
+          onBack={back}
+        />
+      </Screen>
+    )
+  }
+  return (
+    <Phone>
+      <DualScreen>
+        {top}
+        {bottom}
+      </DualScreen>
+    </Phone>
+  )
+}
+
+/** A form changed in a session: the hub's FORM while the campaign lets forms change freely, else the game master's offer. */
+export const OfferingForms: StoryObj<{ campaign: 'free' | 'offered' }> = {
+  name: 'To decide: forms in a session',
+  args: { campaign: 'offered' },
+  argTypes: { campaign: { control: 'inline-radio', options: ['free', 'offered'] } },
+  render: (args) => (
+    <>
+      <Offering key={args.campaign} {...args} />
+      <Note>
+        <strong>To decide: forms in a session (decision 389).</strong> With <code>campaign</code> set to <code>offered</code>: the game master
+        opens a character of the party, presses FORMS (a new button beside REST and GIVE OR TAKE), and ticks the forms its player may take,
+        once. A fusion is ticked as any form and says which partner it lacks. The player’s hub then shows a FORMS event, lit blue; it opens
+        the change, with only the forms ticked and STAY, which spends the offer too, as a choice does. A fight starting takes the
+        offer back. With <code>campaign</code> set to <code>free</code>, the campaign’s own default: the hub has a FORM option, shown only to
+        a Pokémon that has a form to change into, and no event. The icon of both, the Shed Shell, is a stand-in. On the board the change is
+        made at once and the top screen shows the new form; in the app the change is asked of the game master’s side and the den plays it
+        as an evolution (the story Session den, “To decide: a character changes form”).
       </Note>
     </>
   ),

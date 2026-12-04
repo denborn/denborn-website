@@ -231,6 +231,13 @@ export const en = {
       chosen: { name: 'Each player chooses', hint: 'Each player picks a nature: one stat a tenth higher and one a tenth lower, or neither.' },
       neutral: { name: 'All neutral', hint: 'No nature: every Pokémon’s stats are what its level and TV make them.' },
     },
+    /** Whether forms change freely in a session, or on the game master's offer (decision 389): on the board until the owner rules on it. */
+    forms: {
+      title: 'Forms',
+      hint: 'A form that can be changed (Rotom’s, the Therian forms, Kyurem’s fusions), outside a fight. A form an item or a move gives follows them whatever is chosen here.',
+      free: { name: 'Change freely', hint: 'A player changes its Pokémon’s form from the session’s hub, whenever no fight is on.' },
+      offered: { name: 'On the game master’s offer', hint: 'Only when the game master offers it, to one character, once: the forms ticked, or staying as it is.' },
+    },
     moveAccess: {
       'level-up': { name: 'Level-up only', hint: 'A Pokémon may know the moves its species learns by level, up to its own level, and by evolving.' },
       'level-up-tm-tutor-egg': { name: 'Level-up, TM, tutor, egg', hint: 'Those, and every move its species learns from a TM, from a tutor or as an egg move.' },
@@ -575,6 +582,8 @@ export const en = {
       event: { rest: 'POKÉMON CENTER', rewards: 'REWARDS', notice: 'NOTICE' },
       /** Said on the den once a character has evolved (decision 366). */
       evolved: (name: string) => `${name} has evolved!`,
+      /** Said on the den once a character has changed form (decisions 375 and 389): on the board until the owner rules on it. */
+      formChanged: (name: string) => `${name} has changed form!`,
       /** The way back to the hub from a screen it opened. */
       back: 'Back to the session',
       /** The party (decision 367): everyone in the session, and the way to each one's sheet. */
@@ -659,6 +668,14 @@ export const en = {
       byAnyItem: (items: readonly string[]) => `With: ${items.join(' / ')}`,
       byMoney: (amount: number) => `With: ${amount} Pokédollars`,
       byMoveUses: (move: string, done: number, uses: number) => `Uses of ${move}: ${Math.min(done, uses)}/${uses}`,
+      /** What the evolutions of forms ask for (decisions 424, 425 and 428 to 430): an Ability or not that one, a nature, a count its sheet keeps. */
+      byAbility: (ability: string, has: boolean) => (has ? `Ability: ${ability}` : `Ability: not ${ability}`),
+      byNature: (natures: readonly string[]) => `Nature: ${natures.join(' / ')}`,
+      byFightCrits: (done: number, crits: number) => `Critical hits in one fight: ${Math.min(done, crits)}/${crits}`,
+      byHpLost: (lost: number, hp: number) => `HP lost: ${Math.min(lost, hp)}/${hp}`,
+      byRecoilTaken: (taken: number, hp: number) => `Recoil taken: ${Math.min(taken, hp)}/${hp}`,
+      /** Evolutions alike into several forms of one species, the player picking at EVOLVE (decisions 392, 426 and 427). */
+      forms: (count: number) => `${count} forms to pick from`,
       ready: 'Ready.',
       needsLevel: (level: number) => `Not yet: level ${level} is needed.`,
       needsItem: (item: string) => `Not yet. Needed in its own Bag: ${item}.`,
@@ -707,6 +724,36 @@ export const en = {
       confirm: 'CONFIRM',
       done: 'Its Ability and its moves are set. The rest is over.',
       over: 'It is not resting. The game master starts a rest.',
+    },
+    /** A form changed outside a fight (decisions 389, 391 and 434): on the board until the owner rules on it. */
+    form: {
+      title: (name: string) => `${name}: form`,
+      free: 'Its form can be changed now, outside a fight. Pick the one it changes into.',
+      offered: 'The game master lets it change form, once. Pick one, or STAY as it is.',
+      now: (form: string) => `It is ${form} now.`,
+      forms: 'Forms',
+      partnersMissing: (partners: string) => `Needs ${partners} in the party.`,
+      or: ' or ',
+      becomes: 'As it becomes',
+      ability: (ability: string) => `Ability: ${ability}.`,
+      forgets: (move: string) => `${move} is forgotten: it cannot know it as it becomes.`,
+      taught: (move: string) => `The change teaches ${move}.`,
+      freePlace: 'INTO A FREE PLACE',
+      inPlaceOf: (move: string) => `IN PLACE OF ${move}`,
+      notLearned: 'NOT LEARNED',
+      noMoveLeft: 'It would know no move: take one the change teaches.',
+      confirm: 'CHANGE FORM',
+      stay: 'STAY',
+      done: 'Its form has changed.',
+    },
+    /** The game master offering forms to one character (decision 389): on the board until the owner rules on it. */
+    formOffer: {
+      title: (name: string) => `Offer forms: ${name}`,
+      intro: 'Tick the forms its player may change it into, once. Its player may also stay as it is. A fight starting takes the offer back.',
+      offer: 'OFFER',
+      offered: (name: string) => `${name}’s player may now change its form, once.`,
+      event: 'FORMS',
+      option: 'FORM',
     },
     /** The game master's side. */
     gm: {
@@ -973,6 +1020,9 @@ export const en = {
         filters: 'Filters',
         found: (count: number) => (count === 1 ? '1 Pokémon' : `${count} Pokémon`),
         noneLeft: 'No Pokémon of this campaign passes these filters.',
+        /** The forms of the Pokémon shown, behind the silhouette in the corner of its picture (decision 389). */
+        forms: 'Forms',
+        formsLabel: (count: number) => `Its forms: ${count}`,
         type: 'Type',
         generation: 'Generation',
         generationOf: (generation: number) => `Gen ${generation}`,

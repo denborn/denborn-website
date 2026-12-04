@@ -58,6 +58,9 @@ test('between two fights a character places points, receives what the game maste
   await showOption(player, 'EVOLVE')
   await expect(player.getByText('Ready to evolve into Raichu.')).toBeVisible()
   await openOption(player, 'EVOLVE')
+  // A Pikachu may become Raichu or an Alolan Raichu, its player's pick (decision 392): which, then the question.
+  await expect(player.getByRole('dialog').getByRole('button', { name: 'Alolan Raichu', exact: true })).toBeVisible()
+  await player.getByRole('dialog').getByRole('button', { name: 'Raichu', exact: true }).click()
   const evolving = player.getByRole('dialog')
   await expect(evolving).toContainText('Evolve Volt into Raichu?')
   await expect(evolving).toContainText('Used up: Thunder Stone ×1.')

@@ -1,5 +1,7 @@
 import { battleBaseRow } from '../../data/sprites'
 import type { DataPack, SpriteSource } from '../../data/types'
+import { pokemonNow } from '../../domain/pokemon-now'
+import { speciesEntry } from '../../domain/species-entry'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
 import type { CharacterDocument } from '../../shared/schema/character'
@@ -24,7 +26,7 @@ const UNTOLD: SpriteSource = { id: 'missingno', sprite: null, femaleSprite: fals
  * species this device does not know is MissingNo., its card still telling it.
  */
 export function tellCharacter(id: string, character: CharacterDocument, pack: DataPack, language: Language, messages: Messages): Told {
-  const species = pack.species[character.species]
+  const species = pokemonNow(pack, character)
   const types = species?.types ?? []
   const dead = character.condition.state === 'dead'
   return {
@@ -43,7 +45,7 @@ export function tellCharacter(id: string, character: CharacterDocument, pack: Da
 
 /** What is shown of a kept entry: its Pokémon and its card. One that cannot be read is MissingNo., its card saying why. */
 export function tell(entry: Stored<CharacterDocument>, pack: DataPack, language: Language, messages: Messages): Told {
-  if (!entry.read.ok || !pack.species[entry.read.value.species]) {
+  if (!entry.read.ok || !speciesEntry(pack, entry.read.value.species)) {
     const said = unreadable(entry, messages.characters)
     return { member: { id: entry.id, name: said, species: UNTOLD, female: false, dead: false, passage: 'hop', base: battleBaseRow(undefined) }, face: { kind: 'said', text: said } }
   }

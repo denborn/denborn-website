@@ -27,11 +27,13 @@ import { maskToNumbers, numbersToMask } from './species-mask.ts'
  * move groups (decisions 310 and 315); a role added later needs 3, since an
  * older app could not tell what it is. Characters went to 2 with their play
  * record (decision 328), two fields at the end, to 3 with the moves they
- * sketched (decision 386), one more, and to 4 with their uses of the moves an
- * evolution counts (decisions 397 and 398), one more.
+ * sketched (decision 386), one more, to 4 with their uses of the moves an
+ * evolution counts (decisions 397 and 398), one more, and to 5 with their form
+ * and what the evolutions of three forms count (decisions 389, 428 and 430),
+ * three more.
  */
 const RULES_FORMAT = 2
-const CHARACTER_FORMAT = 4
+const CHARACTER_FORMAT = 5
 const RULES_TAG = 'dnr'
 const CHARACTER_TAG = 'dnc'
 /** Longest code read, in characters, and the most it may inflate to, in bytes. */
@@ -230,6 +232,9 @@ export function encodeCharacterCode(character: CharacterDocument): string {
     character.sessionSeconds ?? 0,
     character.sketched ?? 0,
     character.moveUses?.map((counted) => [counted.move, counted.uses]) ?? 0,
+    character.form ?? 0,
+    character.critsInOneFight ?? 0,
+    character.recoilTaken ?? 0,
   ])}`
 }
 
@@ -268,6 +273,10 @@ export function decodeCharacterCode(text: string): CodeResult<CharacterDocument>
     sketched = 0,
     // One of the first three, before an evolution counted the uses of a move.
     moveUses = 0,
+    // One of the first four, before forms.
+    form = 0,
+    critsInOneFight = 0,
+    recoilTaken = 0,
   ] = opened.value.fields
   const absent = (value: unknown): unknown => (value === 0 ? undefined : value)
   const parsed = characterDocument.safeParse({
@@ -308,6 +317,9 @@ export function decodeCharacterCode(text: string): CodeResult<CharacterDocument>
           return { move, uses }
         })
       : absent(moveUses),
+    form: absent(form),
+    critsInOneFight: absent(critsInOneFight),
+    recoilTaken: absent(recoilTaken),
   })
   return parsed.success ? { ok: true, value: parsed.data } : { ok: false, reason: 'damaged' }
 }

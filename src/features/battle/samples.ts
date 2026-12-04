@@ -2,11 +2,12 @@
 import type { DataPack } from '../../data/types'
 import { maxHpOf } from '../../domain/character-check'
 import { sampleCharacter } from '../../domain/samples'
+import { speciesEntry } from '../../domain/species-entry'
 import { expForLevel } from '../../game-rules/exp'
 import { maxPp } from '../../game-rules/pp'
 import type { CharacterDocument } from '../../shared/schema/character'
 import type { CampaignRules } from '../../shared/schema/rules'
-import { type DraftChoice, choose, movesOffered } from '../creation/draft'
+import { type DraftChoice, choose, draftPokemon, movesOffered } from '../creation/draft'
 import { enemyContext, enemyOf, newEnemy } from '../encounters/encounter-draft'
 
 /** Six moves among those offered: the ones asked for when they are offered, then the last of the list. */
@@ -15,15 +16,20 @@ function known(offered: readonly string[], wanted: readonly string[]): string[] 
   return [...first, ...offered.filter((move) => !first.includes(move)).slice(-6)].slice(0, 6)
 }
 
-/** A character of that species and level, with up to six of the moves it may know (those asked for first) and a few things in its bag. */
-export function sampleHero(pack: DataPack, rules: CampaignRules, id: string, species: string, level: number, nickname: string, wanted: readonly string[] = []): CharacterDocument {
+/**
+ * A character of that species and level, with up to six of the moves it may know (those asked for first) and a few things in its bag;
+ * in a form it keeps, and holding an item, when they are said (decision 389).
+ */
+export function sampleHero(pack: DataPack, rules: CampaignRules, id: string, species: string, level: number, nickname: string, wanted: readonly string[] = [], kept: { form?: string; heldItem?: string; ability?: string } = {}): CharacterDocument {
   const context = enemyContext(rules, pack, level)
-  const data = pack.species[species]
+  const data = speciesEntry(pack, species)
   let build = choose(newEnemy(id, rules).build, { choose: 'species', species }, context)
+  if (kept.form) build = { ...build, form: kept.form }
+  const own = draftPokemon(build, pack)
   const choices: DraftChoice[] = [
     { choose: 'gender', gender: data?.genders[0] ?? 'N' },
     { choose: 'nature', nature: 'jolly' },
-    { choose: 'ability', ability: data?.abilities[0] ?? '' },
+    { choose: 'ability', ability: kept.ability ?? own?.abilities[0] ?? '' },
     ...known(movesOffered(build, context), wanted).map((move): DraftChoice => ({ choose: 'move', move })),
   ]
   for (const choice of choices) build = choose(build, choice, context)
@@ -48,7 +54,9 @@ export function sampleHero(pack: DataPack, rules: CampaignRules, id: string, spe
     hp: 1,
   }
   if (made.nature) character.nature = made.nature
+  if (made.form) character.form = made.form
   delete character.status
   delete character.heldItem
+  if (kept.heldItem) character.heldItem = kept.heldItem
   return { ...character, hp: maxHpOf(character, pack) ?? 1 }
 }

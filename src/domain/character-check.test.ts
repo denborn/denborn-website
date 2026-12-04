@@ -153,3 +153,35 @@ describe('a character made with a role’s moves and pack', () => {
     expect(kinds(checkCreation(bastion, testRules({ roles: ['warden'] }), rolesPack))).toEqual(['move-not-eligible', 'move-not-eligible', 'not-an-item-pack'])
   })
 })
+
+describe('a character’s form (decision 389)', () => {
+  const mouse = testPack.species.sparkmouse
+  if (!mouse) throw new Error('The test pack has no sparkmouse')
+  const looks = { of: 'sparkmouse', num: mouse.num, types: mouse.types, baseStats: mouse.baseStats, sprite: null, femaleSprite: false, iconCell: mouse.num }
+  const formed: DataPack = {
+    ...testPack,
+    forms: {
+      sparkmousenorth: { ...looks, kind: 'life', id: 'sparkmousenorth', name: { en: 'Northern Sparkmouse', fr: 'Sparkmouse du Nord' }, formName: { en: 'North', fr: 'Nord' }, spriteFile: 'sparkmouse-north', abilities: mouse.abilities, genders: mouse.genders, baseExp: 1, earlierStages: [], evolutions: [] },
+      sparkmousesunny: { ...looks, kind: 'fight', id: 'sparkmousesunny', name: { en: 'Sunny Sparkmouse', fr: 'Sparkmouse Soleil' }, formName: { en: 'Sunny', fr: 'Soleil' }, spriteFile: 'sparkmouse-sunny', from: 'sparkmouse' },
+      sparkmousefused: { ...looks, kind: 'change', id: 'sparkmousefused', from: 'sparkmouse', partners: ['stonegolem'], name: { en: 'Fused Sparkmouse', fr: 'Sparkmouse fusionné' }, formName: { en: 'Fused', fr: 'Fusionné' }, spriteFile: 'sparkmouse-fused', abilities: mouse.abilities, genders: mouse.genders, baseExp: 1, earlierStages: [], evolutions: [], taught: [], taughtBack: [] },
+      stonegolemwest: { ...looks, kind: 'looks', id: 'stonegolemwest', of: 'stonegolem', name: { en: 'West Stonegolem', fr: 'Stonegolem Ouest' }, formName: { en: 'West', fr: 'Ouest' }, spriteFile: 'stonegolem-west', evolutions: [] },
+    },
+  }
+  const checked = (form: string): string[] => kinds(checkCharacter(newcomer({ form }), testRules(), formed))
+
+  it('is one of its species it is for life', () => {
+    expect(checked('sparkmousenorth')).toEqual([])
+  })
+
+  it('is a fused one on a sheet, never at a player\'s creation, where there is no party (decision 431)', () => {
+    expect(checked('sparkmousefused')).toEqual([])
+    expect(kinds(checkCreation(newcomer({ form: 'sparkmousefused' }), testRules(), formed))).toEqual(['fusion'])
+    expect(kinds(checkCreation(newcomer({ form: 'sparkmousenorth' }), testRules(), formed))).toEqual([])
+  })
+
+  it('is refused when it is of another species, one a fight brings, or none the data has', () => {
+    expect(checked('stonegolemwest')).toEqual(['form'])
+    expect(checked('sparkmousesunny')).toEqual(['form'])
+    expect(checked('sparkmousegone')).toEqual(['form'])
+  })
+})

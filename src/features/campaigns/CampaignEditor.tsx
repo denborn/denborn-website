@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useState } from 'react'
 import type { DataPack } from '../../data/types'
+import { speciesEntry } from '../../domain/species-entry'
 import { useLanguage, useMessages } from '../../i18n'
 import { encodeCreationCode, qrForm } from '../../shared/codec/codes'
 import type { CampaignDocument } from '../../shared/schema/campaign'
@@ -187,7 +188,7 @@ export function CampaignEditor({ pack, campaign, rule, onRule, newId, onSave, or
 
   // Three of the playable Pokémon stand for them all: the first, the middle one and the last in Pokédex order.
   const faces = [...new Set([draft.species[0], draft.species[Math.floor(draft.species.length / 2)], draft.species.at(-1)])].flatMap((id) => {
-    const species = id === undefined ? undefined : pack.species[id]
+    const species = id === undefined ? undefined : speciesEntry(pack, id)
     return species ? [species] : []
   })
   // The link players make their characters from. It shows with the list of a saved campaign's rules: as text there, as a QR code on the top screen.

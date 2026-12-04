@@ -31,6 +31,9 @@ export const SKETCHED_MAX = 1000
 export const MOVE_USES_MAX = 999
 export const COUNTED_MOVES_MAX = 50
 
+/** The most HP a sheet holds. */
+export const HP_MAX = 999
+
 export type ItemStack = z.infer<typeof itemStack>
 
 /** What reading a saved document gives: the document, or why it cannot be used. */

@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { expForLevel } from '../game-rules/exp'
+import type { EvolutionNeed } from '../data/types'
 import type { CharacterDocument } from '../shared/schema/character'
 import { checkCharacter, maxHpOf } from './character-check'
 import { type EvolutionContext, abilityAfterEvolving, evolutionOffers, evolved, itemsToPick } from './evolution'
+import { formsPack } from './forms-pack'
 import { progressPack } from './progress-pack'
 import { newcomer, testRules } from './test-pack'
 
 const at = (level: number, changes: Partial<CharacterDocument> = {}): CharacterDocument => newcomer({ level, exp: expForLevel(level), ...changes })
 const rat = (changes: Partial<CharacterDocument> = {}): CharacterDocument => at(25, { species: 'sparkrat', ...changes })
 const pup = (changes: Partial<CharacterDocument> = {}): CharacterDocument => at(changes.level ?? 5, { species: 'sparkpup', ...changes })
+/** The session's party beside the character, of these species. */
+const party = (...species: string[]) => species.map((id) => ({ species: id, gender: 'N' as const }))
 /** The evolutions that lack nothing. */
 const ready = (character: CharacterDocument, context?: EvolutionContext): string[] =>
   evolutionOffers(character, progressPack, context)
@@ -23,12 +27,12 @@ const speciesOf = (id: string) => {
 describe('the evolutions a character is offered', () => {
   it('are those of its species into Pokémon the game data has, each with what it still lacks', () => {
     const byLevel = { need: 'level', level: 20 }
-    expect(evolutionOffers(at(19), progressPack)).toEqual([{ to: 'sparkrat', needs: [byLevel], missing: [byLevel] }])
-    expect(evolutionOffers(at(20), progressPack)).toEqual([{ to: 'sparkrat', needs: [byLevel], missing: [] }])
+    expect(evolutionOffers(at(19), progressPack)).toEqual([{ to: 'sparkrat', into: 'sparkrat', needs: [byLevel], missing: [byLevel] }])
+    expect(evolutionOffers(at(20), progressPack)).toEqual([{ to: 'sparkrat', into: 'sparkrat', needs: [byLevel], missing: [] }])
     // A stone or the cord must be in its own Bag; the form the pack lacks is not offered.
     expect(evolutionOffers(rat({ bag: [{ item: 'cord', quantity: 1 }] }), progressPack)).toEqual([
-      { to: 'sparklord', needs: [{ need: 'item', item: 'stone' }], missing: [{ need: 'item', item: 'stone' }] },
-      { to: 'sparkking', needs: [{ need: 'item', item: 'cord' }], missing: [] },
+      { to: 'sparklord', into: 'sparklord', needs: [{ need: 'item', item: 'stone' }], missing: [{ need: 'item', item: 'stone' }] },
+      { to: 'sparkking', into: 'sparkking', needs: [{ need: 'item', item: 'cord' }], missing: [] },
     ])
   })
 
@@ -50,8 +54,8 @@ describe('the evolutions a character is offered', () => {
 
   it('ask the session\'s party for a teammate, which nobody has outside a session', () => {
     expect(ready(pup())).not.toContain('sparktwin')
-    expect(ready(pup(), { teammates: ['sparkmouse'] })).not.toContain('sparktwin')
-    expect(ready(pup(), { teammates: ['sparkmouse', 'stonegolem'] })).toContain('sparktwin')
+    expect(ready(pup(), { teammates: party('sparkmouse') })).not.toContain('sparktwin')
+    expect(ready(pup(), { teammates: party('sparkmouse', 'stonegolem') })).toContain('sparktwin')
   })
 
   it('leave out a form its gender never takes, and keep one with no gender', () => {
@@ -83,7 +87,7 @@ describe('evolving', () => {
     const knowing = pup({ moves: [{ id: 'spark', ppUps: 0, pp: 20 }] })
     expect(evolved(knowing, 'sparkdancer', progressPack)).toMatchObject({ ok: true, character: { species: 'sparkdancer', moves: knowing.moves, bag: knowing.bag } })
     expect(evolved(pup({ level: 20 }), 'sparkwall', progressPack)).toMatchObject({ ok: true, character: { species: 'sparkwall' } })
-    expect(evolved(pup(), 'sparktwin', progressPack, { teammates: ['stonegolem'] })).toMatchObject({ ok: true, character: { species: 'sparktwin' } })
+    expect(evolved(pup(), 'sparktwin', progressPack, { teammates: party('stonegolem') })).toMatchObject({ ok: true, character: { species: 'sparktwin' } })
   })
 
   it('never makes a Pokémon of a gender its new form cannot be: it loses its gender for a form that has none', () => {
@@ -129,11 +133,11 @@ describe('the needs of decisions 396 to 408', () => {
 
   it('ask the session\'s party for a teammate of the type, which nobody has outside a session, and spend nothing', () => {
     expect(ready(kit({ level: 32 }))).not.toContain('sparkshade')
-    expect(ready(kit({ level: 32 }), { teammates: ['stonegolem'] })).not.toContain('sparkshade')
-    expect(ready(kit({ level: 31 }), { teammates: ['shadegolem'] })).not.toContain('sparkshade')
-    expect(ready(kit({ level: 32 }), { teammates: ['stonegolem', 'shadegolem'] })).toContain('sparkshade')
+    expect(ready(kit({ level: 32 }), { teammates: party('stonegolem') })).not.toContain('sparkshade')
+    expect(ready(kit({ level: 31 }), { teammates: party('shadegolem') })).not.toContain('sparkshade')
+    expect(ready(kit({ level: 32 }), { teammates: party('stonegolem', 'shadegolem') })).toContain('sparkshade')
     const grown = kit({ level: 32 })
-    expect(evolved(grown, 'sparkshade', progressPack, { teammates: ['shadegolem'] })).toMatchObject({ ok: true, character: { species: 'sparkshade', bag: grown.bag, money: grown.money } })
+    expect(evolved(grown, 'sparkshade', progressPack, { teammates: party('shadegolem') })).toMatchObject({ ok: true, character: { species: 'sparkshade', bag: grown.bag, money: grown.money } })
     expect(evolved(kit({ level: 32 }), 'sparkshade', progressPack)).toEqual({ ok: false, problem: 'teammateType' })
   })
 
@@ -185,5 +189,69 @@ describe('the Ability of a Pokémon that evolves (decision 169)', () => {
     expect(abilityAfterEvolving('hiddenbuzz', speciesOf('sparkrat'), speciesOf('sparklord'))).toBe('lordly')
     // An Ability the old form never had.
     expect(abilityAfterEvolving('borrowed', speciesOf('sparkrat'), speciesOf('sparkking'))).toBe('zap')
+  })
+})
+
+describe('the needs of the evolutions of forms (decisions 424, 425 and 428 to 430)', () => {
+  /** The pack, with the pup evolving into the rat by these needs alone. */
+  const asking = (...needs: EvolutionNeed[]) => ({ ...progressPack, species: { ...progressPack.species, sparkpup: { ...speciesOf('sparkpup'), evolutions: [{ to: 'sparkrat', needs }] } } })
+  const lacks = (character: CharacterDocument, ...needs: EvolutionNeed[]): string[] => (evolutionOffers(character, asking(...needs))[0]?.missing ?? []).map((need) => need.need)
+
+  it('asks for an Ability, or for any other (decision 424)', () => {
+    const own = pup().ability
+    expect(lacks(pup(), { need: 'ability', ability: own, has: true })).toEqual([])
+    expect(lacks(pup(), { need: 'ability', ability: own, has: false })).toEqual(['ability'])
+    expect(lacks(pup(), { need: 'ability', ability: 'other', has: false })).toEqual([])
+  })
+
+  it('asks for one of several natures, any in a campaign that makes every Pokémon neutral (decision 425)', () => {
+    expect(lacks(pup({ nature: 'bold' }), { need: 'nature', natures: ['bold', 'timid'] })).toEqual([])
+    expect(lacks(pup({ nature: 'jolly' }), { need: 'nature', natures: ['bold', 'timid'] })).toEqual(['nature'])
+    const neutral = pup()
+    delete neutral.nature
+    expect(lacks(neutral, { need: 'nature', natures: ['bold'] })).toEqual([])
+  })
+
+  it('asks for so many critical hits in one fight, and so much recoil, as the sheet keeps them (decisions 428 and 430)', () => {
+    expect(lacks(pup({ critsInOneFight: 3 }), { need: 'fightCrits', crits: 3 })).toEqual([])
+    expect(lacks(pup({ critsInOneFight: 2 }), { need: 'fightCrits', crits: 3 })).toEqual(['fightCrits'])
+    expect(lacks(pup(), { need: 'recoilTaken', hp: 294 })).toEqual(['recoilTaken'])
+    expect(lacks(pup({ recoilTaken: 300 }), { need: 'recoilTaken', hp: 294 })).toEqual([])
+  })
+
+  it('asks for so much HP lost, standing (decision 429)', () => {
+    const most = maxHpOf(pup(), progressPack) ?? 0
+    expect(lacks(pup({ hp: most - 10 }), { need: 'hpLost', hp: 10 })).toEqual([])
+    expect(lacks(pup({ hp: most - 9 }), { need: 'hpLost', hp: 10 })).toEqual(['hpLost'])
+    expect(lacks(pup({ hp: most - 10, condition: { state: 'downed', stacks: 1 } }), { need: 'hpLost', hp: 10 })).toEqual(['hpLost'])
+  })
+})
+
+describe('evolving with forms (decisions 389, 392 and 427)', () => {
+  const mouse = (changes: Partial<CharacterDocument> = {}): CharacterDocument => at(20, { species: 'sparkmouse', ...changes })
+  const into = (character: CharacterDocument): string[] => evolutionOffers(character, formsPack).map((offer) => offer.into)
+
+  it('offers what the form it is evolves into, named by the form it gives', () => {
+    expect(into(mouse({ form: 'sparkmousenorth' }))).toEqual(['sparkratnorth'])
+    expect(into(mouse())).toEqual(['sparkrat', 'sparkratcream'])
+  })
+
+  it('evolves a form into the form it gives, and the species, as it is, keeps nothing of a form it leaves', () => {
+    expect(evolved(mouse({ form: 'sparkmousenorth', ability: 'frost' }), 'sparkratnorth', formsPack)).toMatchObject({ ok: true, character: { species: 'sparkrat', form: 'sparkratnorth', ability: 'chill' } })
+    const plain = evolved(mouse({ form: 'sparkmousespotted' }), 'sparkrat', formsPack)
+    expect(plain).toMatchObject({ ok: true, character: { species: 'sparkrat' } })
+    expect(plain.ok && 'form' in plain.character).toBe(false)
+  })
+
+  it('gives the look of the item spent (decision 427), the one its player picks of several', () => {
+    const sweet = (bag: CharacterDocument['bag'], spend?: string) => evolved(mouse({ bag }), 'sparkratcream', formsPack, undefined, spend)
+    expect(sweet([{ item: 'lovesweet', quantity: 1 }])).toMatchObject({ ok: true, character: { form: 'sparkratcreamlove', bag: [] } })
+    expect(sweet([{ item: 'berrysweet', quantity: 1 }, { item: 'lovesweet', quantity: 1 }], 'berrysweet')).toMatchObject({ ok: true, character: { form: 'sparkratcream' } })
+  })
+
+  it('reads a teammate of the type asked in its form', () => {
+    const asking = { ...formsPack, species: { ...formsPack.species, sparkpup: { ...speciesOf('sparkpup'), evolutions: [{ to: 'sparkrat', needs: [{ need: 'teammateType' as const, type: 'Ice' }] }] } } }
+    expect(evolutionOffers(pup(), asking, { teammates: [{ species: 'sparkmouse', gender: 'M', form: 'sparkmousenorth' }] })[0]?.missing).toEqual([])
+    expect(evolutionOffers(pup(), asking, { teammates: [{ species: 'sparkmouse', gender: 'M' }] })[0]?.missing).toHaveLength(1)
   })
 })

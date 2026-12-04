@@ -14,6 +14,8 @@ export const enemy = z.object({
   /** Tells it apart from the other enemies of the encounter, even two of one species. */
   id: documentId,
   species: dataId,
+  /** The form of its species it is (decision 389), as a character's: none for its species' own. */
+  form: dataId.optional(),
   /** The name it goes by; its species' name when it has none. */
   nickname: z.string().min(1).max(NICKNAME_MAX).optional(),
   /** The game master's pick, among those its species can be. */

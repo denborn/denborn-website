@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { DataPack } from '../../data/types'
+import { pokemonNow } from '../../domain/pokemon-now'
 import type { RewardDefaults } from '../../domain/rewards'
 import { MAX_LEVEL, expForLevel, levelForExp } from '../../game-rules/exp'
 import { useLanguage, useMessages } from '../../i18n'
@@ -45,7 +46,7 @@ export function RewardsScreen({ pack, encounter, outcome, party, defaults, onAwa
       <Screen kind="scene" label={text.title(encounter)}>
         <div className="dn-lineup dn-lineup--party">
           {party.map((character) => {
-            const species = pack.species[character.species]
+            const species = pokemonNow(pack, character)
             return species ? <PokemonSprite key={character.id} species={species} name={character.nickname} female={character.gender === 'F'} scale={0.5} decorative /> : null
           })}
         </div>
@@ -64,7 +65,7 @@ export function RewardsScreen({ pack, encounter, outcome, party, defaults, onAwa
             return (
               <TextField
                 key={character.id}
-                label={text.exp(`${character.nickname} (${pack.species[character.species]?.name[language] ?? character.species}, ${messages.battle.level} ${character.level})`)}
+                label={text.exp(`${character.nickname} (${pokemonNow(pack, character)?.name[language] ?? character.species}, ${messages.battle.level} ${character.level})`)}
                 value={exp[character.id] ?? ''}
                 onChange={(value) => setExp({ ...exp, [character.id]: value })}
                 inputMode="numeric"

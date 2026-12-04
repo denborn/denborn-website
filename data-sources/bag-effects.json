@@ -68,7 +68,7 @@
     "pp-up": 1,
     "pp-max": 3
   },
-  "evolution": ["linking-cord", "soothe-bell", "deep-sea-tooth", "deep-sea-scale", "sachet", "whipped-dream", "leaders-crest", "black-augurite", "peat-block", "scroll-of-darkness"],
+  "evolution": ["linking-cord", "soothe-bell", "deep-sea-tooth", "deep-sea-scale", "sachet", "whipped-dream", "leaders-crest", "black-augurite", "peat-block", "scroll-of-darkness", "scroll-of-waters"],
   "excluded": {
     "hopo-berry": "No English effect text in PokéAPI (Legends: Z-A item).",
     "max-honey": "No English effect text in PokéAPI.",

@@ -34,7 +34,7 @@ export interface SheetNumbers {
 
 /** Nothing when the character names a species or a nature this app's data does not have. */
 export function sheetNumbers(character: CharacterDocument, pack: DataPack): SheetNumbers | undefined {
-  const species = pokemonNow(pack, character.species, character.gender)
+  const species = pokemonNow(pack, character)
   const nature = character.nature === undefined ? {} : pack.natures[character.nature]
   if (!species || !nature) return undefined
   const level = character.level

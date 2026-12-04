@@ -290,6 +290,27 @@ describe('two against two is the engine\'s Doubles', () => {
         { name: 'E2', species: 'Great Tusk', ability: 'Protosynthesis', item: 'Booster Energy', moves: ['headlongrush', 'closecombat', 'icespinner', 'rapidspin', 'knockoff', 'protect'] },
       ],
     ],
+    // Forms (decision 389): one for life, one an item gives, one a move gives, one changed into, and the Zen Mode a fight brings of a form.
+    [
+      [
+        { name: 'P1', species: 'Ninetales-Alola', ability: 'Snow Warning', moves: ['blizzard', 'moonblast', 'auroraveil', 'freezedry', 'protect', 'encore'] },
+        { name: 'P2', species: 'Arceus-Fire', ability: 'Multitype', item: 'Flame Plate', moves: ['judgment', 'recover', 'calmmind', 'earthpower', 'willowisp', 'protect'] },
+      ],
+      [
+        { name: 'E1', species: 'Darmanitan-Galar', ability: 'Zen Mode', moves: ['iciclecrash', 'flareblitz', 'uturn', 'earthquake', 'protect', 'superpower'] },
+        { name: 'E2', species: 'Keldeo-Resolute', ability: 'Justified', moves: ['secretsword', 'hydropump', 'airslash', 'calmmind', 'protect', 'substitute'] },
+      ],
+    ],
+    [
+      [
+        { name: 'P1', species: 'Rotom-Wash', ability: 'Levitate', moves: ['hydropump', 'voltswitch', 'willowisp', 'painsplit', 'protect', 'thunderbolt'] },
+        { name: 'P2', species: 'Giratina-Origin', ability: 'Levitate', item: 'Griseous Core', moves: ['shadowforce', 'dracometeor', 'willowisp', 'protect', 'earthquake', 'shadowsneak'] },
+      ],
+      [
+        { name: 'E1', species: 'Ogerpon-Wellspring', ability: 'Water Absorb', item: 'Wellspring Mask', moves: ['ivycudgel', 'hornleech', 'spikyshield', 'knockoff', 'swordsdance', 'followme'] },
+        { name: 'E2', species: 'Tauros-Paldea-Blaze', ability: 'Intimidate', moves: ['ragingbull', 'closecombat', 'flareblitz', 'protect', 'wildcharge', 'bulkup'] },
+      ],
+    ],
   ]
 
   it('plays the same battle, line for line, to the end', () => {

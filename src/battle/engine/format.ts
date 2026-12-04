@@ -18,7 +18,7 @@ import { runHandlers } from './run'
 import { newCombatantState, stateOf } from './state'
 import { waitHandlers } from './turn'
 import { turnOrderOverrides } from './turn-order'
-import { useCountOverrides } from './uses'
+import { countActionOverrides, useCountOverrides } from './uses'
 
 /** What the adapter attaches to each Pokémon's set for the battle's setup. Plain data. */
 export interface SetExtras {
@@ -110,7 +110,7 @@ const format = {
 
   battle: { ...battleTargetingOverrides, ...agonyBattleOverrides, ...turnOrderOverrides },
   pokemon: { ...pokemonOverrides, ...useCountOverrides },
-  actions: { ...agonyActionOverrides, ...lockActionOverrides },
+  actions: { ...agonyActionOverrides, ...lockActionOverrides, ...countActionOverrides },
 
   /**
    * Runs once the engine has given each Pokémon what its species takes at the start, before anyone enters (Zacian and

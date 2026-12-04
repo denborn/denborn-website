@@ -24,9 +24,10 @@ export interface BattleSpriteOptions {
 export const MISSING_SPRITE_URL = '/missingno.gif'
 
 /**
- * The battle sprite of a species: Gen 5 animated when Showdown has it, its
- * "ani" set otherwise. Returns nothing when the species has no sprite at all;
- * the interface then shows MissingNo. in its place.
+ * The battle sprite of a species or a form: Gen 5 animated when Showdown has
+ * it, its "ani" set or a Gen 5 still picture otherwise (decision 421). Returns
+ * nothing when it has no sprite at all; the interface then shows MissingNo. in
+ * its place.
  */
 export function battleSpriteUrl(
   species: SpriteSource,
@@ -35,7 +36,7 @@ export function battleSpriteUrl(
   if (!species.sprite) return undefined
   const folder = options.back ? `${species.sprite}-back` : species.sprite
   const suffix = options.female && species.femaleSprite ? '-f' : ''
-  return `${ROOT}/${folder}/${species.spriteFile ?? species.id}${suffix}.gif`
+  return `${ROOT}/${folder}/${species.spriteFile ?? species.id}${suffix}.${species.sprite === 'gen5' ? 'png' : 'gif'}`
 }
 
 /**
@@ -286,7 +287,12 @@ export interface SheetCell {
   sheetWidth: number
 }
 
-/** A Pokémon's menu icon in Showdown's sheet: cells of 40×30, twelve per row, in Pokédex order. */
+/** Where a Pokémon's icon is in Showdown's sheet: a species' at its Pokédex number, a form's where the game data says (decision 389). */
+export function iconCellOf(looks: { num: number; iconCell?: number }): number {
+  return looks.iconCell ?? looks.num
+}
+
+/** A Pokémon's menu icon in Showdown's sheet: cells of 40×30, twelve per row, in Pokédex order, a form's after the species. */
 export function pokemonIconCell(num: number): SheetCell {
   return { url: `${ROOT}/pokemonicons-sheet.png`, x: (num % 12) * 40, y: Math.floor(num / 12) * 30, width: 40, height: 30, sheetWidth: 480 }
 }

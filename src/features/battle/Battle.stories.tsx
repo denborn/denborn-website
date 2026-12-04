@@ -31,13 +31,20 @@ interface LocalTable {
  * A fight of the board's own: three characters meet the quarry, with no network and nobody else at the table.
  * With `carrierDown`, Mousse carries the party's Revive and has already gone down when the board opens.
  */
-/** Who fights on the board: the first 151, Pokémon of Generations 2 to 5, or of Generations 6 to 9. */
-type Roster = 'first' | 'later' | 'newest'
+/** Who fights on the board: the first 151, Pokémon of Generations 2 to 5, of Generations 6 to 9, or in forms. */
+type Roster = 'first' | 'later' | 'newest' | 'forms'
 
 function openTable(pack: DataPack, timerSeconds: number, carrierDown = false, generations: Roster = 'first'): LocalTable {
   const rules = sampleRules(pack, 2, 2, 4)
   const heroes =
-    generations === 'newest'
+    generations === 'forms'
+      ? [
+          // Forms (decision 389): one for life, one an item gives, and a form of a form a fight brings (Zen Mode under half its HP).
+          sampleHero(pack, rules, 'hero-givre-00001', 'vulpix', 30, 'Givre', ['powdersnow', 'icywind', 'aurorabeam', 'iceshard'], { form: 'vulpixalola' }),
+          sampleHero(pack, rules, 'hero-dieu-000001', 'arceus', 30, 'Dieu', ['judgment', 'recover', 'swift', 'earthpower'], { heldItem: 'flameplate' }),
+          sampleHero(pack, rules, 'hero-daruma-0001', 'darmanitan', 30, 'Daruma', ['iciclecrash', 'headbutt', 'taunt', 'firepunch'], { form: 'darmanitangalar', ability: 'zenmode' }),
+        ]
+      : generations === 'newest'
       ? [
           // Generations 6 to 9, their sprites from both sources (decision 388): Aegislash is Showdown's, Kingambit and Palafin the fan pack's.
           sampleHero(pack, rules, 'hero-roi-000001', 'kingambit', 30, 'Roi', ['kowtowcleave', 'ironhead', 'suckerpunch', 'swordsdance']),
@@ -342,6 +349,23 @@ export const LaterGenerations: StoryObj<typeof meta> = {
         Day or Rain Dance, and it takes its form with that form’s own picture and type, for as long as the weather lasts. Croquis has
         Sketch alone (decision 386): aimed at a Pokémon that has just used a move, it adds that move to its own and keeps Sketch; the
         new move is there to use from the next round, and stays on its sheet after the fight.
+      </Note>
+    </>
+  ),
+}
+
+/** Forms in a fight (decision 389): one for life, one an item gives, one a fight brings of a form. */
+export const Forms: StoryObj<typeof meta> = {
+  name: 'Forms',
+  args: { generations: 'forms' },
+  render: (args) => (
+    <>
+      <Table key={args.timer} {...args} />
+      <Note>
+        New, to be approved (decisions 389, 393, 394 and 421). Givre is an Alolan Vulpix: its picture, its types and its name are its
+        form’s. Dieu is an Arceus holding a Flame Plate: it fights as Fire Arceus, which the plate gives and its sheet does not keep.
+        Daruma is a Galarian Darmanitan with Zen Mode: once under half its HP it takes Galarian Zen Mode, the form a fight brings of
+        its form, with its own picture.
       </Note>
     </>
   ),

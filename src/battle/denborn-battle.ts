@@ -461,6 +461,8 @@ export class DenbornBattle {
       ...(state.sketched.length > 0 ? { sketched: [...state.sketched] } : {}),
       // Only a player's: enemies keep no sheet to count them on (decision 398).
       ...(sideOf(pokemon) === 'players' && Object.keys(state.used).length > 0 ? { moveUses: { ...state.used } } : {}),
+      ...(sideOf(pokemon) === 'players' && state.crits ? { crits: state.crits } : {}),
+      ...(sideOf(pokemon) === 'players' && state.recoil ? { recoil: state.recoil } : {}),
     }
   }
 

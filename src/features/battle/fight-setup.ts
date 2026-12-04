@@ -5,7 +5,7 @@
  */
 import type { BattleSetup, CombatantSetup } from '../../battle/contract'
 import type { DataPack } from '../../data/types'
-import { pokemonNow } from '../../domain/pokemon-now'
+import { type PokemonHolder, abilityNow, pokemonNow } from '../../domain/pokemon-now'
 import type { CharacterDocument } from '../../shared/schema/character'
 import type { Encounter, Enemy } from '../../shared/schema/encounter'
 
@@ -17,16 +17,17 @@ export function canFight(character: CharacterDocument): boolean {
   return character.condition.state === 'standing' && character.hp > 0
 }
 
-/** The engine plays a Pokémon by its form's name where it has one: a female of a species split by gender (decision 409). */
-const engineSpecies = (pack: DataPack, species: string, gender: CharacterDocument['gender']): string => pokemonNow(pack, species, gender)?.engineSpecies ?? species
+/** The engine plays a Pokémon by its form's name where it has one: the form it keeps (decision 389), a female of a species split by gender (decision 409). */
+const engineSpecies = (pack: DataPack, holder: PokemonHolder): string => pokemonNow(pack, holder)?.engineSpecies ?? holder.species
 
 function ofCharacter(character: CharacterDocument, pack: DataPack): CombatantSetup {
   return {
     id: character.id,
-    species: engineSpecies(pack, character.species, character.gender),
+    species: engineSpecies(pack, character),
     level: character.level,
     gender: character.gender,
-    ability: character.ability,
+    // The Ability at its place in the form an item or a move gives (decision 431): Ogerpon's mask, Giratina's Griseous Core.
+    ability: abilityNow(pack, character),
     nature: character.nature ?? NEUTRAL_NATURE,
     ivs: character.ivs,
     evs: character.evs,
@@ -42,10 +43,10 @@ function ofCharacter(character: CharacterDocument, pack: DataPack): CombatantSet
 function ofEnemy(enemy: Enemy, pack: DataPack): CombatantSetup {
   return {
     id: enemy.id,
-    species: engineSpecies(pack, enemy.species, enemy.gender),
+    species: engineSpecies(pack, enemy),
     level: enemy.level,
     gender: enemy.gender,
-    ability: enemy.ability,
+    ability: abilityNow(pack, enemy),
     nature: enemy.nature ?? NEUTRAL_NATURE,
     ivs: enemy.ivs,
     evs: enemy.evs,

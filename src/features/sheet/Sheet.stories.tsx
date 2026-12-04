@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import type { DataPack } from '../../data/types'
+import { pokemonNow } from '../../domain/pokemon-now'
 import { sampleCharacter } from '../../domain/samples'
 import { withPointsPlaced } from '../../domain/level-up'
 import { type SheetNumbers, sheetNumbers } from '../../domain/sheet'
@@ -148,6 +149,102 @@ export const Evolutions: StoryObj<EvolvingArgs> = {
   args: { pokemon: 'eevee', gender: 'M', width: 412 },
   argTypes: { pokemon: { control: 'select', options: [...EVOLVING] }, gender: { control: 'inline-radio', options: ['M', 'F'] }, width: { control: 'inline-radio', options: [320, 412, 480] } },
   render: (args) => <Evolving {...args} />,
+}
+
+/** Pokémon in a form, and Pokémon whose evolutions are new with the forms (decisions 389, 392 and 424 to 430). */
+const FORMED = {
+  'Alolan Vulpix': { species: 'vulpix', form: 'vulpixalola' },
+  'Unown B': { species: 'unown', form: 'unownb' },
+  'Wash Rotom': { species: 'rotom', form: 'rotomwash' },
+  'Pikachu': { species: 'pikachu' },
+  'Spewpa': { species: 'spewpa' },
+  'Rockruff': { species: 'rockruff' },
+  'Rockruff Own Tempo': { species: 'rockruff', ability: 'owntempo' },
+  'Toxel Bold': { species: 'toxel', nature: 'bold' },
+  'Milcery': { species: 'milcery' },
+  'Galarian Farfetchd crits': { species: 'farfetchd', form: 'farfetchdgalar', critsInOneFight: 2 },
+  'Galarian Yamask HP lost': { species: 'yamask', form: 'yamaskgalar', hpLost: 30 },
+  'White Striped Basculin recoil': { species: 'basculin', form: 'basculinwhitestriped', recoilTaken: 120 },
+  'Arceus Flame Plate': { species: 'arceus', heldItem: 'flameplate' },
+  'Giratina Griseous Core': { species: 'giratina', heldItem: 'griseouscore' },
+  'Ogerpon Wellspring Mask': { species: 'ogerpon', heldItem: 'wellspringmask' },
+  'Keldeo Secret Sword': { species: 'keldeo', move: 'secretsword' },
+} as const satisfies Record<string, Chosen>
+
+/** What a story's Pokémon is made of. */
+interface Chosen {
+  species: string
+  form?: string
+  ability?: string
+  nature?: string
+  heldItem?: string
+  move?: string
+  critsInOneFight?: number
+  hpLost?: number
+  recoilTaken?: number
+}
+
+interface FormedArgs {
+  pokemon: keyof typeof FORMED
+  page: 'profile' | 'species'
+  width: number
+}
+
+function Formed({ pokemon, page, width }: FormedArgs) {
+  const pack = usePack()
+  const chosen: Chosen = FORMED[pokemon]
+  const sample = sampleCharacter(pack, 30, 'Braise', 0, 0)
+  const now = pokemonNow(pack, { species: chosen.species, gender: 'M', form: chosen.form })
+  if (!now) return null
+  // At level 30, with its first two moves by level, and in its Bag what an evolution spends: a line reads as ready.
+  const moves = now.learnset.filter((entry) => entry.level !== undefined && entry.level <= 30).slice(0, 2)
+  const spent = now.evolutions.flatMap((evolution) => evolution.needs.flatMap((need) => (need.need === 'item' ? [need.item] : need.need === 'anyItem' ? need.items.slice(0, 2) : [])))
+  const character: CharacterDocument = {
+    ...sample,
+    species: chosen.species,
+    ...(chosen.form ? { form: chosen.form } : {}),
+    gender: now.genders.includes('M') ? 'M' : (now.genders[0] ?? 'N'),
+    ability: chosen.ability ?? now.abilities[0] ?? '',
+    nature: chosen.nature ?? sample.nature,
+    moves: [...moves.map((entry) => entry.move), ...(chosen.move ? [chosen.move] : [])].map((id) => ({ id, ppUps: 0, pp: pack.moves[id]?.pp ?? 1 })),
+    bag: [...new Set(spent)].map((item) => ({ item, quantity: 1 })),
+    ...(chosen.heldItem ? { heldItem: chosen.heldItem } : {}),
+    ...(chosen.critsInOneFight ? { critsInOneFight: chosen.critsInOneFight } : {}),
+    ...(chosen.recoilTaken ? { recoilTaken: chosen.recoilTaken } : {}),
+  }
+  delete character.status
+  const full = sheetNumbers(character, pack)?.stats.hp ?? 1
+  const shown = { ...character, hp: Math.max(1, full - (chosen.hpLost ?? 0)) }
+  const numbers = sheetNumbers(shown, pack)
+  if (!numbers) return null
+  return (
+    <Phone>
+      <Device width={width} height={Math.round(width * 1.5) + 40}>
+        <DualScreenFrame route="sheet" depth={0}>
+          <CharacterSheet key={`${pokemon} ${page}`} pack={pack} character={shown} numbers={numbers} origin={ORIGIN} {...NO_WAY} opening={page} />
+        </DualScreenFrame>
+      </Device>
+      <Note>
+        A Pokémon in a form (decision 389), new, to be approved: its picture, its icon, its types, stats, Abilities and moves are its form’s;
+        its name is the form’s, as the games’ data has it (“Alolan Vulpix”, « Goupix d’Alola »); its Pokédex number stays its species’. A
+        form that only looks different (Unown’s letters) is its species in all else. On the tab of its types, what it evolves into: a
+        form’s own line (Alolan Vulpix into Alolan Ninetales). Evolutions alike into one species are one line that says how many forms
+        there are to pick from at EVOLVE (Pikachu’s two Raichu, decision 392; Vivillon’s 19 patterns and Alcremie’s 63 looks, decisions
+        426 and 427). New lines of what an evolution asks: “Ability: not Own Tempo” and “Ability: Own Tempo” (Lycanroc, decision 424),
+        “Nature: …” (Toxtricity, decision 425), “Critical hits in one fight: 2/3” (decision 428), “HP lost: 30/49” (decision 429),
+        “Recoil taken: 120/294” (decision 430). A form an item held or a move known gives is worked out, never kept (decisions 389, 393
+        and 394): Arceus holding a plate is of its type, Giratina holding its Griseous Core is Origin Giratina, Ogerpon in its mask takes
+        the mask’s type and Ability, Keldeo knowing Secret Sword is Resolute; the Ability shown is the one at the same place in that
+        form’s list (decision 431), and taking the item away gives the form back.
+      </Note>
+    </Phone>
+  )
+}
+
+export const Forms: StoryObj<FormedArgs> = {
+  args: { pokemon: 'Alolan Vulpix', page: 'profile', width: 412 },
+  argTypes: { pokemon: { control: 'select', options: Object.keys(FORMED) }, page: { control: 'inline-radio', options: ['profile', 'species'] }, width: { control: 'inline-radio', options: [320, 412, 480] } },
+  render: (args) => <Formed {...args} />,
 }
 
 /** The sheet and another page, in the app's own frame, to go between as the app does. */

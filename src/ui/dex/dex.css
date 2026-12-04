@@ -1458,10 +1458,37 @@ button.dn-dex-bar:disabled {
 }
 
 .dn-dex-showcase__stage {
+  position: relative;
   height: calc(104 * var(--dn-u));
   margin-top: calc(2 * var(--dn-u));
   padding-bottom: calc(6 * var(--dn-u));
   overflow: clip;
+}
+
+/* The other forms of the Pokémon shown, in the top right corner of its frame (decision 389): the next one's shape in black, as
+   the games hide a Pokémon not yet seen. It sinks a step as it is pressed. */
+.dn-dex-showcase__form {
+  position: absolute;
+  top: calc(3 * var(--dn-u));
+  right: calc(3 * var(--dn-u));
+  display: grid;
+  place-items: center;
+  width: calc(40 * var(--dn-u));
+  height: calc(40 * var(--dn-u));
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: clip;
+  filter: brightness(0);
+  cursor: pointer;
+}
+
+.dn-dex-showcase__form:active {
+  translate: 0 calc(1 * var(--dn-u));
+}
+
+.dn-root .dn-dex-showcase__form:focus-visible {
+  outline-offset: calc(-2 * var(--dn-u));
 }
 
 /* The one looked at hops onto its plate, as the Pokémon of the list of characters do. */

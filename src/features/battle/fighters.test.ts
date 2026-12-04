@@ -88,7 +88,7 @@ describe('the Pokémon of a fight as the screens draw them', () => {
   })
 
   it('shows a form a fight brought with its own picture, types and stats, while the engine says it has it (decision 383)', () => {
-    const sunny = { kind: 'fight' as const, id: 'sparkmousesunny', of: 'sparkmouse', num: 3, types: ['Fire'], baseStats: { hp: 35, atk: 55, def: 140, spa: 50, spd: 50, spe: 90 }, sprite: 'gen5ani' as const, femaleSprite: false, spriteFile: 'sparkmouse-sunny' }
+    const sunny = { kind: 'fight' as const, id: 'sparkmousesunny', of: 'sparkmouse', from: 'sparkmouse', num: 3, name: { en: 'Sunny Sparkmouse', fr: 'Sparkmouse Soleil' }, formName: { en: 'Sunny', fr: 'Soleil' }, iconCell: 3, types: ['Fire'], baseStats: { hp: 35, atk: 55, def: 140, spa: 50, spd: 50, spe: 90 }, sprite: 'gen5ani' as const, femaleSprite: false, spriteFile: 'sparkmouse-sunny' }
     const pack = { ...testPack, forms: { sparkmousesunny: sunny } }
     const party = [newcomer({ id: 'hero-a', level: 20 })]
     const [plain] = fightersOf(fight([on('hero-a', 'players', 0)]), party, pack, 'en')

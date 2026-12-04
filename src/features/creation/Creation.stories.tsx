@@ -29,12 +29,14 @@ interface Args {
   startingLevel: number
   /** The window the DS is in. */
   width: number
+  /** Offers the forms at the species step (decision 389): on the board until the owner rules on it. */
+  forms: boolean
 }
 
 /** A second campaign, to bring to the board by its link: paste it in LINK. */
 const OTHER_CAMPAIGN = { id: 'Kd7mT2xQ9bL4wR8z', name: 'Night Shift' }
 
-function CreationStory({ natures, moveAccess, startingLevel, width }: Args) {
+function CreationStory({ natures, moveAccess, startingLevel, width, forms }: Args) {
   const pack = usePack()
   const [made, setMade] = useState<CharacterDocument>()
   const rules = { ...sampleRules(pack, 3, 4, 6), natures, moveAccess, startingLevel }
@@ -66,6 +68,7 @@ function CreationStory({ natures, moveAccess, startingLevel, width }: Args) {
                 campaignId={campaignId}
                 campaignLocked={false}
                 newId={newId}
+                forms={forms}
                 onLink={(text) => {
                   const read = readCampaignLink(text, pack.species)
                   if (read.ok) setBrought((before) => [...before.filter((one) => one.campaign.id !== read.invitation.campaign.id), read.invitation])
@@ -79,6 +82,16 @@ function CreationStory({ natures, moveAccess, startingLevel, width }: Args) {
             )}
           </DualScreenFrame>
         </Device>
+      )}
+      {forms && (
+        <Note>
+          <strong>To decide: the forms at creation (decision 389).</strong> A species with forms shows a black silhouette in the top
+          right corner of its picture: the look of its next form. With one other form (Vulpix, Pikachu), a press switches between the two;
+          with more (Tauros, Unown, Vivillon, Rotom), it opens a tray of every form by name. Forms for life, of looks only and that can be
+          changed are offered to every player; a fused form (Kyurem, Necrozma, Calyrex) is not, the game master’s enemy editor offers it
+          (decision 431). Picking a form keeps the Ability’s place and drops the moves the form cannot know. The app does not show it until
+          the owner rules.
+        </Note>
       )}
       <Note>
         Creation in a Pokédex (decisions 287 to 309), in the app’s own frame, with the real game data and the real limits behind it. The top
@@ -96,7 +109,7 @@ function CreationStory({ natures, moveAccess, startingLevel, width }: Args) {
 const meta = {
   title: 'Screens/Character creation',
   component: CreationStory,
-  args: { natures: 'chosen', moveAccess: 'level-up', startingLevel: 5, width: 412 },
+  args: { natures: 'chosen', moveAccess: 'level-up', startingLevel: 5, width: 412, forms: false },
   argTypes: {
     natures: { control: 'inline-radio', options: ['chosen', 'neutral'] },
     moveAccess: { control: 'inline-radio', options: ['level-up', 'level-up-tm-tutor-egg'] },
@@ -107,6 +120,7 @@ const meta = {
 export default meta
 
 export const InAPokedex: StoryObj<typeof meta> = { name: 'In a Pokédex' }
+export const FormsAtCreation: StoryObj<typeof meta> = { name: 'To decide: forms at creation', args: { forms: true } }
 
 /** The Pokédex and a screen of the den, in the app's own frame, to go between as the app does. */
 function Opening({ width }: Args) {

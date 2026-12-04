@@ -10,6 +10,7 @@
  */
 import type { DataPack } from '../../data/types.ts'
 import { type RulesProblem, checkRules } from '../../domain/rules-check.ts'
+import { speciesEntry } from '../../domain/species-entry'
 import type { MoveAccess } from '../../game-rules/eligibility.ts'
 import { ROLE_IDS, type RoleId } from '../../game-rules/roles.ts'
 import { CAMPAIGN_KIND, CAMPAIGN_SCHEMA_VERSION, type CampaignDocument, campaignDocument } from '../../shared/schema/campaign.ts'
@@ -44,7 +45,7 @@ export function rolesWith(roles: readonly RoleId[], role: RoleId, on: boolean): 
 
 /** The species of a list that the game data has, in Pokédex order, each once. */
 export function inDexOrder(species: readonly string[], pack: DataPack): string[] {
-  return [...new Set(species)].sort((a, b) => (pack.species[a]?.num ?? 0) - (pack.species[b]?.num ?? 0))
+  return [...new Set(species)].sort((a, b) => (speciesEntry(pack, a)?.num ?? 0) - (speciesEntry(pack, b)?.num ?? 0))
 }
 
 // What a tap does with the species the picker shows. Nothing changes until a button is tapped: looking a Pokémon up by name

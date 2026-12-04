@@ -8,13 +8,11 @@
  * the game data are handed in.
  */
 import { battleSpriteUrl, battleSpriteUrls } from '../data/sprites.ts'
-import type { DataPack, Gender, SpriteSource } from '../data/types.ts'
+import type { DataPack, SpriteSource } from '../data/types.ts'
+import { type PokemonHolder, pokemonNow } from '../domain/pokemon-now.ts'
 
 /** A Pokémon a device keeps: enough to know which of its pictures is shown. */
-export interface KeptPokemon {
-  species: string
-  gender: Gender
-}
+export type KeptPokemon = PokemonHolder
 
 /** What a device keeps, as far as its sprites go. */
 export interface DeviceHoldings {
@@ -24,22 +22,31 @@ export interface DeviceHoldings {
   enemies: readonly KeptPokemon[]
 }
 
-/** A Pokémon and everything it may become: what it evolves into, then what those evolve into. */
-function withEvolutions(species: string, pack: DataPack): string[] {
-  const line = [species]
-  for (const id of line) {
-    for (const evolution of pack.species[id]?.evolutions ?? []) if (!line.includes(evolution.to)) line.push(evolution.to)
+/** A Pokémon and everything it may become: what it evolves into, in the form it evolves into (a look a Sweet gives among them), then what those evolve into. */
+function withEvolutions(pokemon: KeptPokemon, pack: DataPack): KeptPokemon[] {
+  const line: KeptPokemon[] = [pokemon]
+  const known = (into: KeptPokemon): boolean => line.some((one) => one.species === into.species && one.form === into.form)
+  for (const one of line) {
+    for (const evolution of pokemonNow(pack, one)?.evolutions ?? []) {
+      for (const form of [evolution.form, ...Object.values(evolution.looks ?? {})]) {
+        const into = { species: evolution.to, gender: pokemon.gender, form }
+        if (!known(into)) line.push(into)
+      }
+    }
   }
   return line
 }
 
-/** The forms a fight brings (decision 383): a female form is drawn with its species' female pictures (decision 409). */
-const fightFormsOf = (pack: DataPack): SpriteSource[] => Object.values(pack.forms).filter((form) => form.kind === 'fight')
-
-/** A species and the forms a fight brings of it (decision 383): what one Pokémon of it may look like. */
-function withFightForms(species: string, pack: DataPack): SpriteSource[] {
-  const own = pack.species[species]
-  return own ? [own, ...Object.values(pack.forms).filter((form) => form.kind === 'fight' && form.of === species)] : []
+/**
+ * What one Pokémon may look like: itself; the forms it may take, changed into or given by an item or a move
+ * (decision 389); and the forms a fight brings of each (decision 383).
+ */
+function looksOf(pokemon: KeptPokemon, pack: DataPack): SpriteSource[] {
+  const own = pokemonNow(pack, pokemon)
+  if (!own) return []
+  const taken = Object.values(pack.forms).filter((form) => form.of === pokemon.species && (form.kind === 'change' || form.kind === 'item' || form.kind === 'move'))
+  const shown = new Set([own.engineSpecies, ...taken.map((form) => form.id)])
+  return [own, ...taken, ...Object.values(pack.forms).filter((form) => form.kind === 'fight' && shown.has(form.from))]
 }
 
 /**
@@ -54,13 +61,14 @@ export function spritesToKeep(pack: DataPack, holdings: DeviceHoldings, everythi
     if (url) urls.add(url)
   }
   /** In a fight a Pokémon is seen from the front by those it faces and from behind by its own side, in its own gender's picture. */
-  const inFights = (pokemon: KeptPokemon, species: readonly string[]): void => {
-    for (const looks of species.flatMap((id) => withFightForms(id, pack))) {
+  const inFights = (pokemon: KeptPokemon, line: readonly KeptPokemon[]): void => {
+    for (const looks of line.flatMap((one) => looksOf(one, pack))) {
       for (const back of [false, true]) add(battleSpriteUrl(looks, { back, female: pokemon.gender === 'F' }))
     }
   }
-  for (const character of holdings.characters) inFights(character, withEvolutions(character.species, pack))
-  for (const enemy of holdings.enemies) inFights(enemy, [enemy.species])
-  if (everything) for (const url of battleSpriteUrls([...Object.values(pack.species), ...fightFormsOf(pack)])) urls.add(url)
+  for (const character of holdings.characters) inFights(character, withEvolutions(character, pack))
+  for (const enemy of holdings.enemies) inFights(enemy, [enemy])
+  // Every picture there is: each species and each form but the female ones, which are drawn with their species' (decision 409).
+  if (everything) for (const url of battleSpriteUrls([...Object.values(pack.species), ...Object.values(pack.forms).filter((form) => form.kind !== 'gender')])) urls.add(url)
   return [...urls]
 }

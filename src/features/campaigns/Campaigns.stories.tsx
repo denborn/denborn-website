@@ -1,10 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { sampleRules } from '../../domain/samples'
+import { useMessages } from '../../i18n'
 import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
+import { DualScreen, OptionButton, Screen, StepHeader } from '../../ui'
 import { Note, Phone, usePack } from '../../ui/stories/board'
 import { CampaignEditor, type RuleId } from './CampaignEditor'
 import { CampaignList } from './CampaignList'
+import { type FormsRuling, FormsRule } from './FormsRule'
 import { ImportCampaign } from './ImportCampaign'
 import { RemoveCampaign } from './RemoveCampaign'
 import type { IncomingCampaignResult } from './incoming-campaign'
@@ -67,6 +70,47 @@ export const NewCampaign: Story = {
         is on (decision 310), so the game master’s own item packs may wait: with every role off and no pack, Item packs says TO ADD.
         SAVE THE RULES lights up once nothing is left to choose. Open Pokémon to try the filters of decision 112: set some, then KEEP ONLY
         THE SHOWN makes the Pokémon shown the playable ones in one tap (decision 129).
+      </Note>
+    </>
+  ),
+}
+
+/** The campaign's rule on forms, in the editor's frame as it would be opened: on the board until the owner rules on it. */
+function Forms() {
+  const messages = useMessages()
+  const [chosen, setChosen] = useState<FormsRuling>('free')
+  const title = messages.campaigns.forms.title
+  return (
+    <Phone>
+      <DualScreen depth={1}>
+        <Screen kind="scene" label={title}>
+          <div className="dn-lineup" />
+        </Screen>
+        <Screen kind="menu" label={title} scrolls>
+          <StepHeader title={title} />
+          <FormsRule chosen={chosen} onChange={setChosen} messages={messages} />
+          <div className="dn-foot">
+            <OptionButton primary onClick={() => undefined}>
+              {messages.campaigns.done}
+            </OptionButton>
+          </div>
+        </Screen>
+      </DualScreen>
+    </Phone>
+  )
+}
+
+/** Whether forms change freely in a session, or on the game master's offer. */
+export const FormsRuleStory: Story = {
+  name: 'To decide: the rule on forms',
+  render: () => (
+    <>
+      <Forms />
+      <Note>
+        <strong>To decide: the campaign’s rule on forms (decision 389).</strong> One more rule of a campaign’s page, after Moves: whether a
+        form that can be changed (Rotom’s, the Therian forms, Kyurem’s fusions) changes freely from the session’s hub, the default of a new
+        campaign and of every campaign made before, or only when the game master offers it, to one character, once. A form an item or a move
+        gives follows them whatever is chosen (decision 431). Once ruled, its row joins the page, and a creation link carries it.
       </Note>
     </>
   ),

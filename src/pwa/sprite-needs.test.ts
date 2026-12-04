@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DataPack, SpeciesData } from '../data/types'
+import { formsPack } from '../domain/forms-pack'
 import { progressPack } from '../domain/progress-pack'
 import { type DeviceHoldings, spritesToKeep } from './sprite-needs'
 
@@ -8,7 +9,7 @@ const drawn = Object.fromEntries(Object.entries(progressPack.species).map(([id, 
 const pack: DataPack = {
   ...progressPack,
   species: drawn,
-  forms: { sparklordstorm: { kind: 'fight', id: 'sparklordstorm', of: 'sparklord', num: 5, types: ['Electric'], baseStats: { hp: 1, atk: 1, def: 1, spa: 1, spd: 1, spe: 1 }, sprite: 'gen5ani', femaleSprite: false, spriteFile: 'sparklord-storm' } },
+  forms: { sparklordstorm: { kind: 'fight', id: 'sparklordstorm', of: 'sparklord', from: 'sparklord', num: 5, name: { en: 'Storm Sparklord', fr: 'Sparklord Orage' }, formName: { en: 'Storm', fr: 'Orage' }, iconCell: 5, types: ['Electric'], baseStats: { hp: 1, atk: 1, def: 1, spa: 1, spd: 1, spe: 1 }, sprite: 'gen5ani', femaleSprite: false, spriteFile: 'sparklord-storm' } },
 }
 const nothing: DeviceHoldings = { characters: [], enemies: [] }
 const both = (file: string): string[] => [`/sprites/gen5ani/${file}.gif`, `/sprites/gen5ani-back/${file}.gif`]
@@ -44,5 +45,18 @@ describe('the sprites a device keeps for offline use (decision 385)', () => {
     // Every species from both sides, the female pictures, and the form.
     expect(all).toHaveLength(2 * (Object.keys(pack.species).length + 1 + 1))
     expect(spritesToKeep(pack, nothing, true)).toHaveLength(all.length)
+  })
+})
+
+describe('the sprites a device keeps for a Pokémon in a form (decisions 385 and 389)', () => {
+  it('are its form\'s, those of the forms it may take and evolve into, and of the forms a fight brings of its own', () => {
+    const kept = spritesToKeep(formsPack, { ...nothing, characters: [{ species: 'sparkmouse', gender: 'M', form: 'sparkmousenorth' }] }, false)
+    for (const file of ['sparkmouse-north', 'sparkmouse-wash', 'sparkmouse-sunny', 'sparkrat-north']) expect(kept).toEqual(expect.arrayContaining(both(file)))
+    expect(kept).not.toEqual(expect.arrayContaining(both('sparkmouse-spotted')))
+  })
+
+  it('are, for one that may evolve by a Sweet, every look the Sweets give (decision 427)', () => {
+    const kept = spritesToKeep(formsPack, { ...nothing, characters: [{ species: 'sparkmouse', gender: 'M' }] }, false)
+    for (const file of ['sparkrat-cream', 'sparkrat-cream-lovesweet']) expect(kept).toEqual(expect.arrayContaining(both(file)))
   })
 })

@@ -10,7 +10,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { unzipSync } from 'fflate'
 import { CACHE, ensureFile, sha256 } from '../../data/lib/pinned.ts'
-import { animationSpeeds, essentialsFormName, sameForm, speedsOf, stripGif } from './pack.ts'
+import { animationSpeeds, essentialsFormName, roundedAlpha, sameForm, speedsOf, stripGif } from './pack.ts'
 import { pngPicture } from './png.ts'
 
 /** What `pack-forms.json` holds: the pinned Essentials data, and the pictures whose form is not form 0. */
@@ -19,7 +19,25 @@ export interface PackForms {
     repository: string
     tags: Record<string, { commit: string; files: Record<string, string> }>
   }
-  files: Record<string, { essentials: string; name: string; form: number; formName: string; picture: string }>
+  files: Record<string, { essentials: string; name: string; form: number; formName: string; picture: string; sweet?: string }>
+}
+
+/** What a tag of Essentials says of the forms: its two PBS files, and its form script where it is pinned. */
+export interface EssentialsData {
+  pokemon: string
+  forms: string
+  formHandlers?: string
+}
+
+const FORM_HANDLERS = 'Data/Scripts/014_Pokemon/001_Pokemon-related/001_FormHandlers.rb'
+
+/**
+ * The Sweets of Alcremie's looks in the order Essentials numbers them (decision 427): its form is a Sweet's place
+ * plus seven times its cream's, as Essentials' own script for Milcery says.
+ */
+export function sweetsOf(formHandlers: string): string[] {
+  const block = /MultipleForms\.register\(:MILCERY,[\s\S]*?sweets\s*=\s*\[([^\]]+)\]/.exec(formHandlers)?.[1]
+  return block === undefined ? [] : block.split(',').map((sweet) => sweet.trim().replace(/^:/, ''))
 }
 
 /** The pack's two archives as downloaded, with their SHA-256, where they are kept. */
@@ -56,15 +74,18 @@ const LAST_IN_21 = 898
 const tagOf = (num: number): string => (num > LAST_IN_21 ? 'v22' : 'v21.1')
 
 /** Which picture of the pack each sprite is, checked against Essentials' own names of the forms. */
-export function picturesFor(needs: readonly PackNeed[], table: PackForms['files'], essentials: Readonly<Record<string, { pokemon: string; forms: string }>>): { pictures: Map<string, Picture>; problems: string[] } {
+export function picturesFor(needs: readonly PackNeed[], table: PackForms['files'], essentials: Readonly<Record<string, EssentialsData>>): { pictures: Map<string, Picture>; problems: string[] } {
   const pictures = new Map<string, Picture>()
   const problems: string[] = []
   for (const need of needs) {
     const row = table[need.file]
     if (row) {
       const data = essentials[row.essentials]
-      const named = data && essentialsFormName(data.pokemon, data.forms, row.name, row.form)
-      if (named !== row.formName) problems.push(`${need.file}: Essentials ${row.essentials} names form ${row.form} of ${row.name} "${named ?? 'nothing'}", not "${row.formName}"`)
+      // A look by a Sweet: its cream is the form Essentials names, its Sweet's place is the script's.
+      const place = row.sweet === undefined ? 0 : sweetsOf(data?.formHandlers ?? '').indexOf(row.sweet)
+      if (place < 0) problems.push(`${need.file}: Essentials ${row.essentials}'s form script has no Sweet ${row.sweet ?? ''}`)
+      const named = data && essentialsFormName(data.pokemon, data.forms, row.name, row.form - Math.max(place, 0))
+      if (named !== row.formName) problems.push(`${need.file}: Essentials ${row.essentials} names form ${row.form - Math.max(place, 0)} of ${row.name} "${named ?? 'nothing'}", not "${row.formName}"`)
       pictures.set(need.file, { picture: row.picture, name: row.name, form: row.form, female: false })
       continue
     }
@@ -95,15 +116,15 @@ async function archive(archives: PackArchives, which: 'sprites' | 'plugin', want
 }
 
 /** Essentials' data for each tag the pack's forms are read in, fetched from its repository at the pinned commit and checked. */
-async function essentialsData(forms: PackForms): Promise<Record<string, { pokemon: string; forms: string }>> {
-  const data: Record<string, { pokemon: string; forms: string }> = {}
+async function essentialsData(forms: PackForms): Promise<Record<string, EssentialsData>> {
+  const data: Record<string, EssentialsData> = {}
   for (const [tag, { commit, files }] of Object.entries(forms.essentials.tags)) {
     const text = async (file: string): Promise<string> => {
       const path = join(CACHE, 'essentials', commit, file)
       await ensureFile({ url: `https://raw.githubusercontent.com/${forms.essentials.repository}/${commit}/${file}`, path, sha256: files[file] })
       return readFile(path, 'utf8')
     }
-    data[tag] = { pokemon: await text('PBS/pokemon.txt'), forms: await text('PBS/pokemon_forms.txt') }
+    data[tag] = { pokemon: await text('PBS/pokemon.txt'), forms: await text('PBS/pokemon_forms.txt'), ...(FORM_HANDLERS in files ? { formHandlers: await text(FORM_HANDLERS) } : {}) }
   }
   return data
 }
@@ -111,7 +132,8 @@ async function essentialsData(forms: PackForms): Promise<Record<string, { pokemo
 const SPRITES_FOLDER = 'Animated Pokemon Sprites/Graphics/Pokemon'
 
 /** The GIFs of the sprites needed, by their path under the sprites' folder (`gen5ani/kingambit.gif`), and what stopped any. */
-export async function convertPack(needs: readonly PackNeed[], forms: PackForms, archives: PackArchives): Promise<{ files: Map<string, Uint8Array>; problems: string[] }> {
+export async function convertPack(needs: readonly PackNeed[], forms: PackForms, archives: PackArchives): Promise<{ files: Map<string, Uint8Array>; problems: string[]; notes: string[] }> {
+  const notes: string[] = []
   const { pictures, problems } = picturesFor(needs, forms.files, await essentialsData(forms))
   const strips = new Set([...pictures.values()].flatMap(({ picture }) => [`${SPRITES_FOLDER}/Front/${picture}.png`, `${SPRITES_FOLDER}/Back/${picture}.png`]))
   const images = await archive(archives, 'sprites', (name) => strips.has(name))
@@ -133,11 +155,13 @@ export async function convertPack(needs: readonly PackNeed[], forms: PackForms, 
         continue
       }
       try {
-        files.set(`${folder}/${file}.gif`, stripGif(pngPicture(bytes, path), set, path))
+        const { picture: shown, rounded } = roundedAlpha(pngPicture(bytes, path))
+        if (rounded > 0) notes.push(`${path}: ${rounded} half transparent pixels made clear or solid`)
+        files.set(`${folder}/${file}.gif`, stripGif(shown, set, path))
       } catch (error) {
-        problems.push(error instanceof Error ? error.message : String(error))
+        problems.push(`${path}: ${error instanceof Error ? error.message : String(error)}`)
       }
     }
   }
-  return { files, problems }
+  return { files, problems, notes }
 }

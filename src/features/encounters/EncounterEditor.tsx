@@ -15,7 +15,7 @@ import { answers } from '../../shared/text/plain'
 import type { WriteResult } from '../../storage/library'
 import { Battler, DualScreen, ItemIconImage, NumberField, OptionButton, PokemonIcon, PokemonSprite, SceneSpot, SceneWorld, Screen, Slot, StepHeader, TextField, skyAt, spriteScale } from '../../ui'
 import { StacksEditor } from '../campaigns/StacksEditor'
-import { type CreationDraft, type DraftChoice, choose, identityProblems } from '../creation/draft'
+import { type CreationDraft, type DraftChoice, choose, draftPokemon, identityProblems } from '../creation/draft'
 import { ViewFoot } from '../progress/ViewFoot'
 import { BuildPreview } from '../sheet/BuildPreview'
 import { EnemyIdentity } from './EnemyIdentity'
@@ -49,6 +49,8 @@ export interface EncounterEditorProps {
   onUnsaved?: (unsaved: boolean) => void
   /** Given while the game master is leaving with changes not saved: the two answers to "leave without saving?". */
   leaving?: { stay: () => void; leave: () => void } | undefined
+  /** Offers an enemy's forms, fused ones too (decisions 389 and 431): on the board until the owner rules on it. */
+  forms?: boolean | undefined
 }
 
 const NAME_MAX = 60
@@ -65,7 +67,7 @@ const FOUND_MAX = 20
  * level, plus what only an enemy has: its class and what happens to it at 0
  * HP.
  */
-export function EncounterEditor({ pack, rules, encounter, view, onView, newId, onSave, onRemove, onBack, onUnsaved, leaving }: EncounterEditorProps) {
+export function EncounterEditor({ pack, rules, encounter, view, onView, newId, onSave, onRemove, onBack, onUnsaved, leaving, forms }: EncounterEditorProps) {
   const language = useLanguage()
   const messages = useMessages()
   const text = messages.encounters
@@ -93,7 +95,7 @@ export function EncounterEditor({ pack, rules, encounter, view, onView, newId, o
     setNotKept(kept.ok ? undefined : kept.reason)
   }
 
-  const nameOf = (enemy: EnemyDraft): string => enemy.build.nickname.trim() || (enemy.build.species ? (pack.species[enemy.build.species]?.name[language] ?? enemy.build.species) : text.newEnemy)
+  const nameOf = (enemy: EnemyDraft): string => enemy.build.nickname.trim() || (enemy.build.species ? (draftPokemon(enemy.build, pack)?.name[language] ?? enemy.build.species) : text.newEnemy)
   const title =
     view.at === 'name'
       ? text.name
@@ -110,7 +112,7 @@ export function EncounterEditor({ pack, rules, encounter, view, onView, newId, o
   const backgroundName = (id: string): string => text.scene.backgrounds[id] ?? id
   /** The first enemy that has a species: the one the scene's preview shows. */
   const firstShown = draft.enemies.flatMap((enemy) => {
-    const species = enemy.build.species ? pack.species[enemy.build.species] : undefined
+    const species = draftPokemon(enemy.build, pack)
     return species ? [{ enemy, species }] : []
   })[0]
 
@@ -130,7 +132,7 @@ export function EncounterEditor({ pack, rules, encounter, view, onView, newId, o
           <div className="dn-lineup dn-lineup--party">
             {draft.enemies.length === 0 && <p className="dn-note dn-text-outline">{text.enemiesHint}</p>}
             {draft.enemies.map((enemy) => {
-              const species = enemy.build.species ? pack.species[enemy.build.species] : undefined
+              const species = draftPokemon(enemy.build, pack)
               return species ? <PokemonSprite key={enemy.id} species={species} name={nameOf(enemy)} female={enemy.build.gender === 'F'} scale={0.5} decorative /> : null
             })}
           </div>
@@ -163,7 +165,7 @@ export function EncounterEditor({ pack, rules, encounter, view, onView, newId, o
           </Part>
         ) : opened && view.at === 'enemy' && view.field ? (
           <Part done={text.done} onDone={() => onView({ at: 'enemy', id: opened.id })}>
-            <EnemyFieldScreen field={view.field} enemy={opened} pack={pack} rules={rules} language={language} messages={messages} onChange={(changes) => setEnemy(opened.id, changes)} />
+            <EnemyFieldScreen field={view.field} enemy={opened} pack={pack} rules={rules} language={language} messages={messages} forms={forms} onChange={(changes) => setEnemy(opened.id, changes)} />
           </Part>
         ) : opened ? (
           <Part done={text.done} onDone={() => onView({ at: 'hub' })}>
@@ -202,11 +204,11 @@ export function EncounterEditor({ pack, rules, encounter, view, onView, newId, o
               <p className="dn-note">{text.enemiesHint}</p>
               {draft.enemies.map((enemy, at) => {
                 const own = state.enemies[at]
-                const species = enemy.build.species ? pack.species[enemy.build.species] : undefined
+                const species = draftPokemon(enemy.build, pack)
                 const pending = own && own.gaps.length > 0 ? text.toChoose : own && own.problems.length > 0 ? text.toFix : undefined
                 return (
                   <Slot key={enemy.id} onClick={() => onView({ at: 'enemy', id: enemy.id })}>
-                    {species && <PokemonIcon num={species.num} />}
+                    {species && <PokemonIcon num={species.iconCell} />}
                     <span className="dn-slot__text">
                       <span className="dn-text-shadow">
                         {PLACES.charAt(at)} · {nameOf(enemy)}
@@ -340,7 +342,8 @@ function EnemyPage({ enemy, state, pack, rules, language, messages, onOpen }: En
   const gaps = state?.gaps ?? []
   const wrong = (kinds: readonly EnemyProblem['kind'][]): boolean => (state?.problems ?? []).some((problem) => kinds.includes(problem.kind))
   const identityGap = gaps.includes('gender') || gaps.includes('nature') || gaps.includes('ability')
-  const species = build.species ? pack.species[build.species] : undefined
+  // Its name is its form's, where it has one ("Black Kyurem").
+  const species = draftPokemon(build, pack)
   const ppUpsGiven = Object.values(enemy.ppUps).reduce((sum, ups) => sum + ups, 0)
   const rows: { field: EnemyField; value: string; pending?: boolean }[] = [
     { field: 'species', value: species?.name[language] ?? text.toChoose, pending: !species },
@@ -381,7 +384,7 @@ function EnemyPage({ enemy, state, pack, rules, language, messages, onOpen }: En
 }
 
 /** One thing of one enemy, opened by itself. What a character's creation has a screen for uses that very screen. */
-function EnemyFieldScreen({ field, enemy, pack, rules, language, messages, onChange }: EnemyPartProps & { field: EnemyField; onChange: (changes: Partial<EnemyDraft>) => void }) {
+function EnemyFieldScreen({ field, enemy, pack, rules, language, messages, forms, onChange }: EnemyPartProps & { field: EnemyField; forms: boolean | undefined; onChange: (changes: Partial<EnemyDraft>) => void }) {
   const text = messages.encounters.enemy
   const creation = messages.creation
   const context = enemyContext(rules, pack, enemy.level)
@@ -391,7 +394,19 @@ function EnemyFieldScreen({ field, enemy, pack, rules, language, messages, onCha
 
   switch (field) {
     case 'species':
-      return <EnemySpecies pack={pack} rules={context.rules} draft={build} language={language} text={creation.species} filterText={messages.campaigns.species} onChoose={(species) => send({ choose: 'species', species })} />
+      return (
+        <EnemySpecies
+          pack={pack}
+          rules={context.rules}
+          draft={build}
+          language={language}
+          text={creation.species}
+          filterText={messages.campaigns.species}
+          onChoose={(species) => send({ choose: 'species', species })}
+          // The game master's enemies may be fused forms: no partner is asked of an enemy (decision 431).
+          onChooseForm={forms ? (form) => send({ choose: 'form', form }) : undefined}
+        />
+      )
     case 'level':
       return (
         <>

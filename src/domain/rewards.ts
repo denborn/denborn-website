@@ -8,6 +8,7 @@ import { expFor, moneyFor } from '../game-rules/rewards.ts'
 import type { CharacterDocument } from '../shared/schema/character.ts'
 import type { Encounter } from '../shared/schema/encounter.ts'
 import { type EvolutionOffer, evolutionOffers } from './evolution.ts'
+import { pokemonNow } from './pokemon-now.ts'
 
 export interface RewardDefaults {
   /** EXP for each character, by its id: each its own amount (decision 130). */
@@ -33,7 +34,7 @@ function couldEvolve(character: CharacterDocument, pack: DataPack): boolean {
 /** The rewards of an encounter for the characters given: those the game master counts as having taken part. */
 export function rewardDefaults(encounter: Encounter, participants: readonly CharacterDocument[], pack: DataPack): RewardDefaults {
   // An enemy of a species the game data does not have is worth no EXP: the encounter's check says so before any fight.
-  const enemies = encounter.enemies.map((enemy) => ({ baseExp: pack.species[enemy.species]?.baseExp ?? 0, level: enemy.level }))
+  const enemies = encounter.enemies.map((enemy) => ({ baseExp: pokemonNow(pack, enemy)?.baseExp ?? 0, level: enemy.level }))
   const exp = Object.fromEntries(
     participants.map((character) => [
       character.id,

@@ -9,14 +9,16 @@
  */
 import type { Evolution, EvolutionNeed, Gender } from '../../../src/data/types.ts'
 import { MONEY_MAX } from '../../../src/domain/after-fight.ts'
-import { MOVE_USES_MAX } from '../../../src/shared/schema/common.ts'
+import { HP_MAX, MOVE_USES_MAX } from '../../../src/shared/schema/common.ts'
 import { toId } from './texts.ts'
 
 /** What the engine says of one evolution: what its record of the evolved Pokémon states. */
 export interface EvolutionRecord {
-  /** The Pokémon that evolves, and the one it becomes, by id. */
+  /** The Pokémon that evolves, and the one it becomes, by id: a species, or a form (decision 389). */
   from: string
   to: string
+  /** The species of the one it becomes, when that is a form of it. */
+  toSpecies?: string
   /** Their names, for the build's report. */
   fromName: string
   toName: string
@@ -38,6 +40,10 @@ export interface EvolutionRuling {
   /** What the engine said of the evolution when it was ruled (`engineWords`): a ruling the engine no longer agrees with is not applied. */
   engine: string
   needs: EvolutionNeed[]
+  /** The Pokémon it is from in Denborn, where the engine's is a form left out (decision 424: a Rockruff with Own Tempo is a Rockruff). */
+  from?: string
+  /** Where what it asks was read, when the engine does not say it (decision 425's natures). */
+  source?: string
 }
 
 export interface MappedEvolutions {
@@ -51,12 +57,17 @@ export interface NeedCheck {
   /** The Pokémon that evolves: its English name, for the words, and the moves it learns. */
   name: string
   learnset: readonly { move: string }[]
-  /** The type of each move of the data, by id; the ids of its items, species and types (types by lower-case id). */
+  /** The type of each move of the data, by id; the ids of its items, species, types (by lower-case id), Abilities and natures. */
   moveTypes: Readonly<Record<string, string>>
   items: ReadonlySet<string>
   species: ReadonlySet<string>
   types: ReadonlySet<string>
+  abilities: ReadonlySet<string>
+  natures: ReadonlySet<string>
 }
+
+/** Whether a count a sheet keeps can reach the number asked: a whole number from 1 to `most`. */
+const countable = (value: number, most: number): boolean => Number.isInteger(value) && value >= 1 && value <= most
 
 /** Why a need of an evolution could never be met with this game data: an item, a Pokémon or a type it lacks, a move the Pokémon never learns. */
 export function needProblems(need: EvolutionNeed, check: NeedCheck): string[] {
@@ -84,9 +95,20 @@ export function needProblems(need: EvolutionNeed, check: NeedCheck): string[] {
       return Number.isInteger(need.amount) && need.amount >= 1 && need.amount <= MONEY_MAX ? [] : [`${name} evolves for ${need.amount} Pokédollars, which no sheet can spend`]
     case 'moveUses': {
       const problems = learns((move) => move === need.move) ? [] : [`${name} evolves after using the move "${need.move}", which it does not learn`]
-      const counted = Number.isInteger(need.uses) && need.uses >= 1 && need.uses <= MOVE_USES_MAX
-      return counted ? problems : [...problems, `${name} evolves after ${need.uses} uses of a move, which no sheet counts`]
+      return countable(need.uses, MOVE_USES_MAX) ? problems : [...problems, `${name} evolves after ${need.uses} uses of a move, which no sheet counts`]
     }
+    case 'ability':
+      return check.abilities.has(need.ability) ? [] : [`${name} evolves by the Ability "${need.ability}", which the data does not have`]
+    case 'nature': {
+      const unknown = need.natures.filter((nature) => !check.natures.has(nature))
+      return need.natures.length === 0 ? [`${name} evolves by none of the natures`] : unknown.map((nature) => `${name} evolves by the nature "${nature}", which the data does not have`)
+    }
+    case 'fightCrits':
+      return countable(need.crits, MOVE_USES_MAX) ? [] : [`${name} evolves after ${need.crits} critical hits in a fight, which no sheet keeps`]
+    case 'hpLost':
+      return countable(need.hp, HP_MAX) ? [] : [`${name} evolves having lost ${need.hp} HP, which no sheet can lose`]
+    case 'recoilTaken':
+      return countable(need.hp, MOVE_USES_MAX) ? [] : [`${name} evolves after ${need.hp} HP of recoil, which no sheet counts`]
   }
 }
 
@@ -132,10 +154,19 @@ function whyRuled(record: EvolutionRecord, likeAnother: boolean): string | undef
   return undefined
 }
 
+/** The species a record evolves into. */
+const speciesOf = (record: EvolutionRecord): string => record.toSpecies ?? record.to
+
 /** Male and female forms of one Pokémon are told apart by the gender of whoever evolves: each takes the form of its own. */
 const byGender = (a: EvolutionRecord, b: EvolutionRecord): boolean => a.toGender !== undefined && b.toGender !== undefined && a.toGender !== 'N' && b.toGender !== 'N' && a.toGender !== b.toGender
 /** Whether two evolutions of one Pokémon ask for the same, with nothing in the game data to say which happens. */
 const alike = (a: EvolutionRecord, b: EvolutionRecord): boolean => JSON.stringify(byGeneralRule(a)) === JSON.stringify(byGeneralRule(b)) && !byGender(a, b)
+/**
+ * Two evolutions alike into one species, a form of it or two, are the player's
+ * to pick, EVOLVE offering both (decisions 392 and 426): Pikachu into Raichu or
+ * an Alolan Raichu, Spewpa into any of Vivillon's patterns.
+ */
+const theirPick = (a: EvolutionRecord, b: EvolutionRecord): boolean => speciesOf(a) === speciesOf(b)
 
 /**
  * Every Pokémon's evolutions. A record the general rules cover takes what
@@ -150,20 +181,28 @@ export function mapEvolutions(records: readonly EvolutionRecord[], rulings: Read
   for (const record of records) {
     const ruling = rulings[record.to]
     const siblings = records.filter((other) => other.from === record.from && other !== record)
-    const why = whyRuled(record, siblings.some((other) => alike(record, other)))
+    const why = whyRuled(record, siblings.some((other) => alike(record, other) && !theirPick(record, other)))
+    // Where the player picks among alike evolutions, a ruling may still add what tells them apart in Denborn (decisions 424, 425).
+    const mayAdd = siblings.some((other) => alike(record, other) && theirPick(record, other))
     let needs = byGeneralRule(record)
+    let from = record.from
     if (ruling) {
       answered.add(record.to)
       if (ruling.engine !== engineWords(record)) {
         problems.push(`The ruling on ${record.fromName} into ${record.toName} answers "${ruling.engine}", but the engine now says "${engineWords(record)}"`)
-      } else if (why === undefined) {
+      } else if (why === undefined && !(mayAdd && JSON.stringify(ruling.needs) !== JSON.stringify(needs))) {
         problems.push(`The ruling on ${record.fromName} into ${record.toName} is not needed: the general rules cover it`)
-      } else needs = ruling.needs
+      } else {
+        needs = ruling.needs
+        from = ruling.from ?? record.from
+      }
     } else if (why !== undefined) {
       problems.push(`${record.fromName} evolves into ${record.toName} ${why}: no decision covers it (engine: "${engineWords(record)}")`)
       continue
     }
-    if (needs) bySource.set(record.from, [...(bySource.get(record.from) ?? []), { to: record.to, needs }])
+    const evolution: Evolution = { to: speciesOf(record), needs: needs ?? [] }
+    if (record.toSpecies !== undefined && record.toSpecies !== record.to) evolution.form = record.to
+    if (needs) bySource.set(from, [...(bySource.get(from) ?? []), evolution])
   }
 
   for (const target of Object.keys(rulings)) {

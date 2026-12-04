@@ -49,7 +49,7 @@ export type ReselectionProblem = 'dead' | 'ability' | 'moves'
 
 /** The moves a character may know at its level under its campaign's rules, those its Sketch copied among them: what its player chooses from during a rest. */
 export function movesOpenTo(character: CharacterDocument, rules: CampaignRules, pack: DataPack): string[] {
-  const species = pokemonNow(pack, character.species, character.gender)
+  const species = pokemonNow(pack, character)
   return species ? movesOpenFor(species, character.level, rules, pack, character.sketched).filter((id) => id in pack.moves) : []
 }
 
@@ -61,7 +61,7 @@ export function movesOpenTo(character: CharacterDocument, rules: CampaignRules, 
  */
 export function reselected(character: CharacterDocument, choice: Reselection, rules: CampaignRules, pack: DataPack): Changed<ReselectionProblem> {
   if (character.condition.state === 'dead') return { ok: false, problem: 'dead' }
-  const species = pokemonNow(pack, character.species, character.gender)
+  const species = pokemonNow(pack, character)
   if (!species?.abilities.includes(choice.ability)) return { ok: false, problem: 'ability' }
 
   const open = new Set(movesOpenTo(character, rules, pack))

@@ -5,6 +5,7 @@
  * order it is given: the party's own for a player (decision 18), everyone's
  * for the game master, so that the two bars read as one order.
  */
+import { iconCellOf } from '../../data/sprites'
 import type { LineSide } from '../../game-rules/reach'
 import type { FieldState } from '../../ui'
 import type { Fighter } from './fighters'
@@ -56,7 +57,7 @@ export function orderBars(order: readonly string[], fighters: readonly Fighter[]
       rank: place < 0 ? undefined : place + 1,
       name: fighter.name,
       letter: fighter.letter,
-      num: fighter.species?.num ?? 0,
+      num: fighter.species ? iconCellOf(fighter.species) : 0,
       state: fighter.state,
       locked: seat.locked.has(fighter.id),
       current: fighter.id === seat.actor,

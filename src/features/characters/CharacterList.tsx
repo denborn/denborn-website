@@ -1,4 +1,5 @@
 import type { DataPack } from '../../data/types'
+import { pokemonNow } from '../../domain/pokemon-now'
 import { useLanguage, useMessages } from '../../i18n'
 import type { Messages } from '../../i18n/en'
 import type { CharacterDocument } from '../../shared/schema/character'
@@ -93,5 +94,5 @@ export function CharacterList({ pack, entries, kept, shown, onShow, onBack, onNe
 /** A kept entry in the strip: its species' icon, the "?" for one that cannot be told, under its name. */
 function itemOf(entry: Stored<CharacterDocument>, pack: DataPack, text: Messages['characters']): PickStripItem {
   if (!entry.read.ok) return { id: entry.id, num: 0, name: unreadable(entry, text) }
-  return { id: entry.id, num: pack.species[entry.read.value.species]?.num ?? 0, name: entry.read.value.nickname }
+  return { id: entry.id, num: pokemonNow(pack, entry.read.value)?.iconCell ?? 0, name: entry.read.value.nickname }
 }

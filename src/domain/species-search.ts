@@ -10,6 +10,7 @@ import { STAT_IDS } from '../game-rules/stats.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
 import { answers } from '../shared/text/plain.ts'
 import { campaignMovesFor, movesEveryoneHas } from './campaign-moves.ts'
+import { speciesEntry } from './species-entry.ts'
 
 export interface SpeciesFilter {
   /** Part of a name. */
@@ -71,8 +72,9 @@ function passes(species: SpeciesData, filter: SpeciesFilter, pack: DataPack, lan
   const bank = scope?.bank && filter.moves.length > 0 ? new Set(campaignMovesFor(scope.bank, species, pack)) : undefined
   const learns = (move: string): boolean => (scope ? canLearn(species, move, scope) || Boolean(bank?.has(move)) : species.learnset.some((entry) => entry.move === move))
   if (!filter.moves.every(learns)) return false
-  // Stages the game data does not have as species (a later generation's baby, say) do not count: nobody can play them.
-  if (filter.stage === 'first' && species.earlierStages.some((earlier) => earlier in pack.species)) return false
+  // Stages the game data does not have (a later generation's baby, say) do not count: nobody can play them. A form does
+  // (Galarian Meowth before Perrserker, decision 410).
+  if (filter.stage === 'first' && species.earlierStages.some((earlier) => earlier in pack.species || earlier in pack.forms)) return false
   if (filter.stage === 'final' && species.evolutions.length > 0) return false
   if (filter.legendary !== 'any' && species.tags.some((tag) => LEGENDARY_TAGS.includes(tag)) !== (filter.legendary === 'only')) return false
   if (filter.type !== undefined && !species.types.some((type) => type.toLowerCase() === filter.type)) return false
@@ -109,7 +111,7 @@ export function movesLearnable(pack: DataPack, rules: CampaignRules): string[] {
   const scope = scopeOf(rules)
   const moves = new Set<string>()
   for (const id of rules.species) {
-    const species = pack.species[id]
+    const species = speciesEntry(pack, id)
     if (!species) continue
     for (const entry of species.learnset) if (isEligible(entry, scope.level, scope.access)) moves.add(entry.move)
     for (const move of campaignMovesFor(rules, species, pack)) moves.add(move)
@@ -122,7 +124,7 @@ export function movesLearnable(pack: DataPack, rules: CampaignRules): string[] {
 export function generationsOffered(pack: DataPack, rules: Pick<CampaignRules, 'species'>): number[] {
   const generations = new Set<number>()
   for (const id of rules.species) {
-    const species = pack.species[id]
+    const species = speciesEntry(pack, id)
     if (species) generations.add(generationOf(species.num))
   }
   return [...generations].sort((a, b) => a - b)
@@ -131,6 +133,6 @@ export function generationsOffered(pack: DataPack, rules: Pick<CampaignRules, 's
 /** The Abilities at least one of a campaign's species can have: what an Ability filter has to offer. In no order. */
 export function abilitiesOffered(pack: DataPack, rules: CampaignRules): string[] {
   const abilities = new Set<string>()
-  for (const id of rules.species) for (const ability of pack.species[id]?.abilities ?? []) if (ability in pack.abilities) abilities.add(ability)
+  for (const id of rules.species) for (const ability of speciesEntry(pack, id)?.abilities ?? []) if (ability in pack.abilities) abilities.add(ability)
   return [...abilities]
 }

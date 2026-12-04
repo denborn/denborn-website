@@ -40,8 +40,8 @@ export function Options({ offline, onCredits, onBack }: OptionsProps) {
     let cancelled = false
     loadDataPack().then(
       (data) => {
-        // A female form is drawn with its species' female pictures (decision 409): only the forms a fight brings have their own.
-        const sprites = battleSpriteUrls([...Object.values(data.species), ...Object.values(data.forms).filter((form) => form.kind === 'fight')]).length
+        // A female form is drawn with its species' female pictures (decision 409): every other form has its own (decision 389).
+        const sprites = battleSpriteUrls([...Object.values(data.species), ...Object.values(data.forms).filter((form) => form.kind !== 'gender')]).length
         if (!cancelled) setPack({ state: 'ok', version: data.version, species: Object.keys(data.species).length, moves: Object.keys(data.moves).length, sprites })
       },
       () => {

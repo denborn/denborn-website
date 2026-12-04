@@ -45,12 +45,15 @@ interface HostArgs {
   stale: boolean
   /** The third member is dead: what REST says for it (decision 173). */
   dead: boolean
+  /** The first member is a Wash Rotom, and the game master may offer it forms (decision 389): on the board until the owner rules on it. */
+  forms: boolean
 }
 
-function Hosting({ line, party, stale, dead }: HostArgs) {
+function Hosting({ line, party, stale, dead, forms }: HostArgs) {
   const pack = usePack()
   const [braise, volt, mousse, ombre, galet] = heroes(pack)
-  const all = [braise, volt, mousse && dead ? { ...mousse, hp: 0, condition: { state: 'dead' as const } } : mousse].filter((character) => character !== undefined)
+  const first = forms && braise ? { ...braise, species: 'rotom', form: 'rotomwash', ability: 'levitate', gender: 'N' as const, nickname: 'Lessive' } : braise
+  const all = [first, volt, mousse && dead ? { ...mousse, hp: 0, condition: { state: 'dead' as const } } : mousse].filter((character) => character !== undefined)
   const [session, setSession] = useState<HostSession>(() => ({
     campaign: campaign(pack),
     revision: 3,
@@ -70,7 +73,7 @@ function Hosting({ line, party, stale, dead }: HostArgs) {
   return (
     <Phone>
       <HostScreen
-        key={`${line}-${party}-${dead}`}
+        key={`${line}-${party}-${dead}-${forms}`}
         pack={pack}
         session={session}
         code={CODE}
@@ -86,6 +89,7 @@ function Hosting({ line, party, stale, dead }: HostArgs) {
           return step.refused
         }}
         onGrant={() => undefined}
+        onOfferForms={forms ? () => undefined : undefined}
         onEnd={() => undefined}
         onEncounter={() => undefined}
         onLaunch={() => undefined}
@@ -114,7 +118,7 @@ const OUTS: Record<string, Out> = {
 }
 
 interface JoinArgs {
-  step: 'code' | 'reaching' | 'hostAway' | 'choosing' | 'choosingNone' | 'asking' | 'waiting' | 'in' | 'inResting' | 'inRewarded' | 'inGranted' | 'inHostAway' | 'inLineDown' | 'inEvolvingSweet' | 'inEvolvingMoney' | 'out'
+  step: 'code' | 'reaching' | 'hostAway' | 'choosing' | 'choosingNone' | 'asking' | 'waiting' | 'in' | 'inResting' | 'inRewarded' | 'inGranted' | 'inHostAway' | 'inLineDown' | 'inEvolvingSweet' | 'inEvolvingMoney' | 'inEvolvingForms' | 'out'
   out: keyof typeof OUTS
 }
 
@@ -152,6 +156,8 @@ function Joining({ step: asked, out }: JoinArgs) {
   })
   const sweets = evolving({ species: 'milcery', level: 30, bag: [{ item: 'strawberrysweet', quantity: 1 }, { item: 'lovesweet', quantity: 2 }] })
   const coins = evolving({ species: 'gimmighoul', level: 20, money: 1500 })
+  // A Pikachu with a Thunder Stone: Raichu or an Alolan Raichu, the player's pick (decision 392).
+  const forms = evolving({ species: 'pikachu', level: 30, bag: [{ item: 'thunderstone', quantity: 1 }] })
   const states: Record<JoinArgs['step'], GuestState | undefined> = {
     code: undefined,
     reaching: { at: 'reaching' },
@@ -174,6 +180,7 @@ function Joining({ step: asked, out }: JoinArgs) {
     inLineDown: { at: 'in', party, linked: false, hostThere: true },
     inEvolvingSweet: { at: 'in', party: sweets, linked: true, hostThere: true },
     inEvolvingMoney: { at: 'in', party: coins, linked: true, hostThere: true },
+    inEvolvingForms: { at: 'in', party: forms, linked: true, hostThere: true },
     out: { at: 'out', ...(OUTS[out] ?? { why: 'ended' }) },
   }
   const nothing = (): void => undefined
@@ -270,7 +277,7 @@ export default meta
 
 /** The game master hosting: the join code, who asks to come in, who is in. */
 export const Host: StoryObj<HostArgs> = {
-  args: { line: 'up', party: 3, stale: false, dead: false },
+  args: { line: 'up', party: 3, stale: false, dead: false, forms: false },
   argTypes: {
     line: { control: 'select', options: ['connecting', 'up', 'down', 'replaced', 'notHost', 'update', 'ended'] },
     party: { control: { type: 'range', min: 0, max: 3, step: 1 } },
@@ -287,7 +294,9 @@ export const Host: StoryObj<HostArgs> = {
         <code>line</code> to see what is said when the connection is not there. Set <code>stale</code> to see a fight that was kept before the app
         closed and cannot be taken up again (decision 139), with its two ways out. A tap on a member also opens REST, which starts a rest at
         a Pokémon Center for that character (decision 11) and says what it did, and GIVE OR TAKE (see Screens/Progress → Give Or Take). Set{' '}
-        <code>dead</code> to see what REST says for a dead character (decision 173).
+        <code>dead</code> to see what REST says for a dead character (decision 173). <strong>To decide:</strong> set <code>forms</code> to put a
+        Wash Rotom first in the party: its row then has FORMS, shown only for a Pokémon that has a form to change into, which opens the forms
+        to offer its player (see Screens/Progress → To decide: forms in a session).
       </Note>
     </>
   ),
@@ -297,7 +306,7 @@ export const Host: StoryObj<HostArgs> = {
 export const Join: StoryObj<JoinArgs> = {
   args: { step: 'code', out: 'refusedFull' },
   argTypes: {
-    step: { control: 'select', options: ['code', 'reaching', 'hostAway', 'choosing', 'choosingNone', 'asking', 'waiting', 'in', 'inResting', 'inRewarded', 'inGranted', 'inHostAway', 'inLineDown', 'inEvolvingSweet', 'inEvolvingMoney', 'out'] },
+    step: { control: 'select', options: ['code', 'reaching', 'hostAway', 'choosing', 'choosingNone', 'asking', 'waiting', 'in', 'inResting', 'inRewarded', 'inGranted', 'inHostAway', 'inLineDown', 'inEvolvingSweet', 'inEvolvingMoney', 'inEvolvingForms', 'out'] },
     out: { control: 'select', options: Object.keys(OUTS) },
   },
   render: (args) => (
@@ -320,6 +329,9 @@ export const Join: StoryObj<JoinArgs> = {
         New, to be approved: “inEvolvingSweet”, the player’s Milcery holds a Strawberry Sweet and two Love Sweets; open EVOLVE, and before
         the question comes “Which one will it use?” with one key a Sweet and NOT NOW (decision 405), then the question says which is
         used up. “inEvolvingMoney”, a Gimmighoul with 1,500 Pokédollars: the question says “Spent: 999 Pokédollars.” (decision 408).
+        New with the forms, to be approved: “inEvolvingSweet” now asks the Sweet first, then which cream, each key named by the look the
+        Sweet gives (“Ruby Cream Love Sweet Alcremie”, decision 427); “inEvolvingForms”, a Pikachu with a Thunder Stone, is offered
+        Raichu and Alolan Raichu, each key named by what it gives (decision 392).
         With <code>step</code> on “out”, set <code>out</code> to read each way of
         being out: what is wrong with a code is said under its cells, the session closed has its own popup, every other way a popup
         with BACK and TRY AGAIN.

@@ -29,6 +29,9 @@ export const TABLES = [
   'pokemon',
   'pokemon_species',
   'pokemon_species_names',
+  // The forms (decision 389): their identifiers, and their names in each language.
+  'pokemon_forms',
+  'pokemon_form_names',
   'pokemon_types',
   'pokemon_stats',
   'pokemon_abilities',

@@ -1,10 +1,31 @@
 # Forms — plan
 
-**Status:** planned, **not built**. The owner asked for it on 2026-12-03 (decisions 389 to 395 in [`DECISIONS.md`](../DECISIONS.md)).
+**Status (2026-12-04):** the game data's forms, forms for life and of looks through evolving, forms an item or a move gives, and forms in a fight are **built**; creation's silhouette, an enemy's forms and changing a form in a session are **on the board**, awaiting the owner's rulings before they are wired (`DECISIONS.md` section 4, "The forms"). The owner asked for it on 2026-12-03 (decisions 389 to 395 in [`DECISIONS.md`](../DECISIONS.md)); rulings 421 to 435 came while building.
 **Assumes:** Generations 6 to 9 are in ([`GENERATIONS_6_9_PLAN.md`](GENERATIONS_6_9_PLAN.md), decision 387). If they are not, stop and say so.
 **Figures:** measured on 2026-12-03 on `@pkmn/dex` 0.10.12 and on Showdown's sprite folders, exactly for the forms of the first 649 Pokémon and roughly for the others. Measure again, for all nine generations, before relying on one.
 
 Nothing here is a ruling but what cites a decision. What is marked **to ask** is the owner's to decide: ask, do not pick.
+
+> **2026-12-04, before building.** Generations 6 to 9 were built after this plan (commit `30f5922`, decisions 396 to 420); where they differ from it, they win. What changed:
+> - **Already there.** The one place exists: `pokemonNow(pack, species, gender)` in `src/domain/pokemon-now.ts`; it is extended, not doubled.
+> - **The forms in the pack today.** `DataPack.forms` is already a union by kind: 19 `'fight'` and the 4 `'gender'` of decision 409.
+> - **Settled.** The Crowned forms (412) and HP after a form with more of it inside a fight (413). Every "to ask" and "to confirm" of this plan was answered on 2026-12-04: decisions 421 to 430, and the readings of `DECISIONS.md` 2.2 confirmed.
+> - **Measured again** on `@pkmn/dex` 0.10.12 over the 1,025:
+>   - with an entry of their own: 157 for life, 29 that can be changed, 44 given by an item, 1 by a move, 28 brought by a fight
+>   - out: 97 Mega (the Legends: Z-A ones among them), 34 Gigantamax and 2 Primal
+>   - 89 more listed only as looks (`cosmeticFormes`), some of which also have an entry
+>   - Section 2's table is of 2026-12-03.
+> - **Owed by earlier rulings:**
+>   - the ten of decision 410 get their earlier stages
+>   - Battle Bond comes with Greninja's Battle Bond form (411)
+>   - the Scroll of Waters (406)
+>   - Alcremie's 63 looks (404, 427)
+> - **Found in the build:**
+>   - nothing sorts forms by kind yet but those a fight brings
+>   - learnsets do not follow the engine's `learnsetParent`
+>   - Drives and Memories (394) are not in the game data
+>   - PokéAPI's form tables and Showdown's icon index are not pinned
+> - **Order of work.** The one place comes before the game data's forms: the first increment that touches the app routes every reading of "what this character's Pokémon is" through it, with no form anywhere. The build plan of that day is kept with the owner's approval; its increments are those of section 6, in that order.
 
 ## 1. What the owner decided
 

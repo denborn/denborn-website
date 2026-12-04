@@ -81,6 +81,7 @@ export function enemyOf(draft: EnemyDraft, rules: CampaignRules): Enemy | undefi
     evs: build.evs,
     moves: build.moves.map((id) => ({ id, ppUps: draft.ppUps[id] ?? 0 })),
     ...(build.heldItem ? { heldItem: build.heldItem } : {}),
+    ...(build.form ? { form: build.form } : {}),
     agony: draft.agony,
     class: draft.class,
   }
@@ -99,6 +100,7 @@ export function draftOfEnemy(enemy: Enemy): EnemyDraft {
     moves: enemy.moves.map((slot) => slot.id),
     ...(enemy.nature ? { nature: enemy.nature } : {}),
     ...(enemy.heldItem ? { heldItem: enemy.heldItem } : {}),
+    ...(enemy.form ? { form: enemy.form } : {}),
   }
   const ppUps = Object.fromEntries(enemy.moves.filter((slot) => slot.ppUps > 0).map((slot) => [slot.id, slot.ppUps]))
   return { id: enemy.id, level: enemy.level, class: enemy.class, agony: enemy.agony, build, ppUps }

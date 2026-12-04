@@ -119,6 +119,9 @@ export interface CombatantView {
   sketched?: string[]
   /** For a player's Pokémon, the moves it used itself in this fight and how many times each (decisions 397 and 398). */
   moveUses?: Record<string, number>
+  /** For a player's Pokémon, its own critical hits in this fight (decision 428) and the HP of recoil it took and stood through (decision 430). */
+  crits?: number
+  recoil?: number
 }
 
 /** Something in effect: a weather, a screen, what sits on a Pokémon. */

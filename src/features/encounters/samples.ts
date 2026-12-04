@@ -1,5 +1,6 @@
 /** Encounters made up for the board, built the way the editor builds them. Never part of the app. */
 import type { DataPack } from '../../data/types'
+import { speciesEntry } from '../../domain/species-entry'
 import type { MobClass } from '../../game-rules/rewards'
 import type { Encounter, Enemy } from '../../shared/schema/encounter'
 import type { CampaignRules } from '../../shared/schema/rules'
@@ -9,7 +10,7 @@ import { enemyContext, enemyOf, newEnemy } from './encounter-draft'
 /** An enemy made the way the editor makes one: the species, then the first gender, Ability and moves it offers. */
 export function sampleEnemy(pack: DataPack, rules: CampaignRules, id: string, species: string, level: number, mobClass: MobClass, agony: boolean, nickname = ''): Enemy {
   const context = enemyContext(rules, pack, level)
-  const data = pack.species[species]
+  const data = speciesEntry(pack, species)
   let build = choose(newEnemy(id, rules).build, { choose: 'species', species }, context)
   const choices: DraftChoice[] = [
     { choose: 'nickname', nickname },

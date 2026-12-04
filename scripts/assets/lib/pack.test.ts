@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { animationSpeeds, cropped, delayOf, essentialsFormName, framesOf, sameForm, speedsOf, stripGif } from './pack.ts'
+import { animationSpeeds, cropped, delayOf, essentialsFormName, framesOf, roundedAlpha, sameForm, speedsOf, stripGif } from './pack.ts'
 import { type Picture, blank, setPixel } from './png.ts'
 
 /** A made-up strip of `count` square frames of `size`, each with one pixel drawn where `at` says. */
@@ -77,5 +77,15 @@ describe('which form a picture of the pack is', () => {
     expect(sameForm('', undefined)).toBe(true)
     expect(sameForm('Average', 'Small Size')).toBe(false)
     expect(sameForm('Three', 'Family of Four')).toBe(false)
+  })
+})
+
+describe('a half transparent pixel of the pack', () => {
+  it('is made clear under half and solid from half, and counted', () => {
+    const picture = { width: 3, height: 1, pixels: new Uint8Array([1, 2, 3, 0, 4, 5, 6, 9, 7, 8, 9, 250]) }
+    const { picture: shown, rounded } = roundedAlpha(picture)
+    expect([...shown.pixels].filter((_, at) => at % 4 === 3)).toEqual([0, 0, 255])
+    expect(rounded).toBe(2)
+    expect(picture.pixels[7]).toBe(9)
   })
 })

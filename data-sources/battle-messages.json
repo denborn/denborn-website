@@ -18,6 +18,7 @@
     "activate.anticipation": "sv.btl_set.BTL_STRID_SET_Kikenyoti",
     "activate.aromatherapy": "sv.btl_std.BTL_STRID_STD_AlomaTherapy",
     "activate.attract": {"line": "sv.btl_set.BTL_STRID_SET_MeromeroAct", "who": ["pokemon", "target"]},
+    "activate.battlebond": "sv.btl_set.BTL_STRID_SET_Kizunahenge",
     "activate.bide": "sv.btl_set.BTL_STRID_SET_Gaman",
     "activate.commander": {"line": "sv.btl_set.BTL_STRID_SET_ShireiTou", "who": ["pokemon", "target"]},
     "activate.confusion": "sv.btl_set.BTL_STRID_SET_KonranAct",
@@ -56,6 +57,7 @@
     "activate.magnitude.8": "sv.btl_std.BTL_STRID_STD_Magnitude5",
     "activate.magnitude.9": "sv.btl_std.BTL_STRID_STD_Magnitude6",
     "activate.makeitrain": "sv.btl_std.BTL_STRID_STD_NekoNiKoban",
+    "activate.mimicry": "sv.btl_set.BTL_STRID_SET_Gitai",
     "activate.mirrorherb": "sv.btl_set.BTL_STRID_SET_MonomaneHerb",
     "activate.orichalcumpulse": "sv.btl_set.BTL_STRID_SET_HihiironoKodo2",
     "activate.painsplit": "sv.btl_std.BTL_STRID_STD_Itamiwake",
@@ -69,6 +71,7 @@
     "activate.quarkdrive": "sv.btl_set.BTL_STRID_SET_MiraiEngine_Start2",
     "activate.quash": {"line": "sv.btl_set.BTL_STRID_SET_Sakiokuri", "who": ["target"]},
     "activate.quickclaw": "sv.btl_set.BTL_STRID_SET_UseItem_PriorityUpOnce",
+    "activate.quickdraw": "sv.btl_set.BTL_STRID_SET_QuickDraw",
     "activate.shadowforce": {"line": "sv.btl_set.BTL_STRID_SET_MamoruBreak", "who": ["target"]},
     "activate.sketch": "sv.btl_set.BTL_STRID_SET_Sketch",
     "activate.skillswap": "sv.btl_set.BTL_STRID_SET_SkillSwap",
@@ -230,6 +233,7 @@
     "changeAbility": "sv.btl_set.BTL_STRID_SET_TokuseiChange",
     "changeAbility.lingeringaroma": {"line": "sv.btl_set.BTL_STRID_SET_TorenaiNioi", "who": ["target"]},
     "changeAbility.mummy": {"line": "sv.btl_set.BTL_STRID_SET_Miira", "who": ["target"]},
+    "changeAbility.powerofalchemy": {"line": "sv.btl_set.BTL_STRID_SET_Receiver", "who": ["source"]},
     "changeAbility.receiver": {"line": "sv.btl_set.BTL_STRID_SET_Receiver", "who": ["source"]},
     "changeAbility.roleplay": {"line": "sv.btl_set.BTL_STRID_SET_Narikiri", "who": ["pokemon", "source"]},
     "changeAbility.trace": {"line": "sv.btl_set.BTL_STRID_SET_Trace", "who": ["source"]},
@@ -605,7 +609,8 @@
     "block.suctioncups": "Never written in Denborn: a fight has no bench, so nothing drags a Pokémon out of it for its Suction Cups to hold against.",
     "start.protosynthesis": "The games say it in one line a stat ('[Pokémon]'s Attack was heightened!' and the four others), which one entry cannot choose from the engine's line: Protosynthesis's other messages are said.",
     "start.quarkdrive": "The games say it in one line a stat ('[Pokémon]'s Attack was heightened!' and the four others), which one entry cannot choose from the engine's line: Quark Drive's other messages are said.",
-    "start.unnerve": "Said of a team, in the games' two wordings: start.unnerve.party and start.unnerve.foes."
+    "start.unnerve": "Said of a team, in the games' two wordings: start.unnerve.party and start.unnerve.foes.",
+    "transform.battlebond": "Generation 9's engine never turns Greninja into Ash-Greninja: Battle Bond raises its Attack, Sp. Atk and Speed once instead, with the line of activate.battlebond (2026-12-04)."
   },
   "states": {
     "aquaring": 62,

@@ -95,6 +95,25 @@ export function cropped(frames: readonly Picture[], source: string): Picture[] {
   return frames.map((frame) => cut(frame, box))
 }
 
+/**
+ * A picture whose half transparent pixels, which a GIF cannot show, are made
+ * clear under half and solid from half, and how many there were. The pack's
+ * few such pixels are within a few steps of clear or solid (2026-12-04:
+ * Alcremie's Sweet looks from behind, Spiky-eared Pichu): rounding them is not
+ * seen, and the count says so where it is not.
+ */
+export function roundedAlpha(picture: Picture): { picture: Picture; rounded: number } {
+  const pixels = picture.pixels.slice()
+  let rounded = 0
+  for (let at = 3; at < pixels.length; at += 4) {
+    const alpha = pixels[at] ?? 0
+    if (alpha === 0 || alpha === 255) continue
+    pixels[at] = alpha < 128 ? 0 : 255
+    rounded++
+  }
+  return { picture: { ...picture, pixels }, rounded }
+}
+
 /** A strip as a battle sprite's GIF: its frames cropped, each for the delay of its speed; a still picture's first frame alone. */
 export function stripGif(strip: Picture, speed: number, source: string): Uint8Array {
   const delay = delayOf(speed)

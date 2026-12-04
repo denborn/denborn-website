@@ -1,10 +1,11 @@
+import { pokemonNow } from '../../domain/pokemon-now'
 import { HudBox, PokemonSprite, StatusBadge, TypeLabel } from '../../ui'
 import { AGONY_STACKS, type SheetView, typeName } from './shown'
 
 /** A character on a top screen: the Pokémon, its box with its HP and condition, and its types. */
 export function Portrait({ pack, character, numbers, language, messages }: SheetView) {
   const battle = messages.battle
-  const species = pack.species[character.species]
+  const species = pokemonNow(pack, character)
   const condition = character.condition
   if (!species) return null
   return (

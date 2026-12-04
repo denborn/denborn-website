@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import type { DataPack } from '../../data/types'
+import { isKept, pokemonNow } from '../../domain/pokemon-now'
 import { NO_FILTER, type SpeciesFilter, abilitiesOffered, generationsOffered, movesLearnable, speciesOffered } from '../../domain/species-search'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
 import type { CampaignRules } from '../../shared/schema/rules'
-import { PokemonIcon, PokemonSprite, TextField, TypeLabel } from '../../ui'
+import { PokemonIcon, PokemonSprite, ScrollingText, TextField, TypeLabel } from '../../ui'
 import { DexIcon, DexKey, DexLamp, DexPage, Tray, Wheel, type WheelSize } from '../../ui/dex'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
 import type { StepChrome } from './Creation'
@@ -22,12 +23,22 @@ export interface SpeciesStepProps {
   draft: CreationDraft
   /** The Pokémon is chosen: the one in the middle of the wheel when the player goes on. */
   onChoose: (species: string) => void
+  /** The forms it may be chosen in (decision 389), by the silhouette in the corner of its picture; none, no silhouette. */
+  forms?: FormsOffer | undefined
+}
+
+/** The forms a creation offers, and what choosing one does (decisions 389, 395 and 431). */
+export interface FormsOffer {
+  /** The fused forms too, which need a partner in a party: the game master's enemies, never a player's creation (decision 431). */
+  fusions: boolean
+  /** A form of a species is chosen, or its own (`undefined`): the species is chosen with it. */
+  onChoose: (species: string, form: string | undefined) => void
 }
 
 const WHEEL: WheelSize = { height: 142, row: 26 }
 
 /** What is over the screen: the name to search for, the filters, or one filter being set. */
-type Over = 'search' | 'filters' | 'type' | 'generation' | 'stage' | 'move' | 'ability'
+type Over = 'search' | 'filters' | 'type' | 'generation' | 'stage' | 'move' | 'ability' | 'forms'
 
 /** The stages of evolution a filter can keep: any is the filter off. */
 const STAGES = ['any', 'first', 'final'] as const
@@ -43,7 +54,7 @@ function byName(names: Readonly<Record<string, { name: Record<Language, string> 
  * wheel only looks: the Pokémon is chosen by going on, since another Pokémon
  * has other moves and a turn of the wheel must not lose those chosen.
  */
-export function SpeciesStep({ pack, language, messages, chrome, rules, draft, onChoose }: SpeciesStepProps) {
+export function SpeciesStep({ pack, language, messages, chrome, rules, draft, onChoose, forms }: SpeciesStepProps) {
   const text = messages.creation
   const words = text.dex.species
   // The game master's words for the stages of evolution (decision 112): the same filter, on the player's side.
@@ -58,6 +69,25 @@ export function SpeciesStep({ pack, language, messages, chrome, rules, draft, on
   const rows = shown.map((species) => ({ id: species.id, name: species.name[language], num: species.num }))
   const at = shown.find((species) => species.id === looked) ?? shown[0]
   const pictured = shown.find((species) => species.id === rested) ?? at
+  // The looks it may be chosen in (decision 389): its own, then each form it may keep, a fusion only where one is offered.
+  const looksOf = (species: string): (string | undefined)[] =>
+    forms ? [undefined, ...Object.values(pack.forms).flatMap((form) => (isKept(form) && form.of === species && (forms.fusions || !(form.kind === 'change' && form.partners)) ? [form.id] : []))] : [undefined]
+  const formOf = (species: string): string | undefined => (species === draft.species ? draft.form : undefined)
+  const seen = pictured && pokemonNow(pack, { species: pictured.id, gender: 'N', form: formOf(pictured.id) })
+  const looks = at ? looksOf(at.id) : []
+  const current = at ? formOf(at.id) : undefined
+  // The look a press of the silhouette gives: the other of two; of more, the first that is not the one shown, a tray picking among all.
+  const next = looks.find((look) => look !== current)
+  const nextSeen = at && looks.length > 1 ? pokemonNow(pack, { species: at.id, gender: 'N', form: next }) : undefined
+  // On the forms' wheel a look is told by its form's id, the species' own by the species' (no form has a species' id).
+  const lookId = (look: string | undefined): string => look ?? at?.id ?? ANY
+  const formAt = (id: string): string | undefined => (id === at?.id ? undefined : id)
+  // A look is chosen when its species is: its lamp is lit then only.
+  const chosenLook = (id: string): boolean => at !== undefined && draft.species === at.id && draft.form === formAt(id)
+  const chooseLook = (id: string): void => {
+    if (at && forms) forms.onChoose(at.id, formAt(id))
+    setOver(undefined)
+  }
 
   // What the filters have to offer, by name: worked out once for a campaign's rules and a language.
   const learnable = useMemo(() => movesLearnable(pack, rules), [pack, rules])
@@ -114,16 +144,28 @@ export function SpeciesStep({ pack, language, messages, chrome, rules, draft, on
         }
       >
         <div className="dn-dex-showcase">
-          <p className="dn-dex-showcase__name">{at ? `${words.number(at.num)} ${at.name[language]}` : text.dex.unknown}</p>
+          {/* A form's name is most often longer than a species': it goes by (decision 254). */}
+          <p className="dn-dex-showcase__name">{at ? <ScrollingText text={`${words.number(at.num)} ${(at.id === seen?.id ? seen : at).name[language]}`} still={still} /> : text.dex.unknown}</p>
           <div className="dn-dex-slab dn-dex-showcase__stage">
-            {/* Drawn anew for each Pokémon, so that it hops in: the one before is gone at once, as the games' Pokédex swaps its picture. */}
-            {pictured && (
-              <span key={pictured.id} className="dn-dex-showcase__sprite">
-                <PokemonSprite species={pictured} name={pictured.name[language]} decorative />
+            {/* Drawn anew for each Pokémon and each form, so that it hops in: the one before is gone at once, as the games' Pokédex swaps its picture. */}
+            {seen && (
+              <span key={`${seen.id} ${seen.form ?? ''}`} className="dn-dex-showcase__sprite">
+                <PokemonSprite species={seen} name={seen.name[language]} decorative />
               </span>
             )}
+            {/* The other forms, behind a silhouette in the corner of the frame (decision 389). */}
+            {forms && at && nextSeen && (
+              <button
+                type="button"
+                className="dn-dex-showcase__form"
+                aria-label={words.formsLabel(looks.length)}
+                onClick={() => (looks.length === 2 ? forms.onChoose(at.id, next) : setOver('forms'))}
+              >
+                <PokemonSprite species={nextSeen} name={nextSeen.name[language]} scale={0.5} frozen decorative />
+              </button>
+            )}
           </div>
-          <p className="dn-dex-showcase__types">{at?.types.map((type) => <TypeLabel key={type} type={type} text={typeName(type)} />)}</p>
+          <p className="dn-dex-showcase__types">{(at && at.id === seen?.id ? seen : at)?.types.map((type) => <TypeLabel key={type} type={type} text={typeName(type)} />)}</p>
         </div>
         <div className="dn-dex-species">
           <Wheel
@@ -150,6 +192,43 @@ export function SpeciesStep({ pack, language, messages, chrome, rules, draft, on
         </div>
       </DexPage>
 
+      <Tray open={over === 'forms'} title={words.forms} closeLabel={text.dex.close} onClose={() => setOver(undefined)}>
+        {at && forms && over === 'forms' && (
+          // Its looks on a wheel, as every long list of the Pokédex is (Alcremie has 63): each by its own name, the tray
+          // being its species', and under the wheel its types and its whole name.
+          <FilterWheel
+            label={words.forms}
+            none={words.noneLeft}
+            options={looks.flatMap((look) => {
+              const one = pokemonNow(pack, { species: at.id, gender: 'N', form: look })
+              return one ? [{ id: lookId(look), name: (one.formName ?? one.name)[language], one }] : []
+            })}
+            row={(option, lit) => (
+              <span className={`dn-dex-bar dn-dex-row${lit ? ' dn-dex-bar--lit' : ''}`}>
+                <DexIcon>
+                  <PokemonIcon num={option.one.iconCell} scale={0.75} />
+                </DexIcon>
+                <DexLamp on={chosenLook(option.id)} />
+                <span className="dn-dex-bar__name">{lit ? <ScrollingText text={option.name} still={still} /> : option.name}</span>
+              </span>
+            )}
+            start={lookId(current)}
+            isKept={chosenLook}
+            about={(id) => {
+              const one = pokemonNow(pack, { species: at.id, gender: 'N', form: formAt(id) })
+              return one && { lead: one.types.map((type) => <TypeLabel key={type} type={type} text={typeName(type)} />), text: one.name[language] }
+            }}
+            still={still}
+            onPress={chooseLook}
+            keys={(id) => (
+              <DexKey shape="go" disabled={id === undefined} onClick={() => id !== undefined && chooseLook(id)}>
+                {text.dex.ok}
+              </DexKey>
+            )}
+          />
+        )}
+      </Tray>
+
       <Tray open={over === 'search'} title={text.species.search} closeLabel={text.dex.close} onClose={() => setOver(undefined)}>
         <form
           className="dn-tray__form"
@@ -166,7 +245,7 @@ export function SpeciesStep({ pack, language, messages, chrome, rules, draft, on
       </Tray>
 
       <Tray
-        open={over !== undefined && over !== 'search'}
+        open={over !== undefined && over !== 'search' && over !== 'forms'}
         title={over === 'type' ? words.type : over === 'generation' ? words.generation : over === 'stage' ? stageWords.stage : over === 'move' ? words.movesOf(filter.moves.length, MOVES_MAX) : over === 'ability' ? words.ability : words.filters}
         closeLabel={text.dex.close}
         onClose={() => setOver(over === 'filters' ? undefined : 'filters')}

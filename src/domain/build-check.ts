@@ -16,6 +16,8 @@ import { pokemonNow } from './pokemon-now.ts'
 /** What a character and an enemy have in common. */
 export interface Build {
   species: string
+  /** The form of its species it is (decision 389): one for life, of looks only, or changed into. */
+  form?: string | undefined
   gender: Gender
   level: number
   nature?: string | undefined
@@ -41,6 +43,7 @@ export type BuildProblem =
   | { kind: 'move-not-eligible'; move: string }
   | { kind: 'pp-ups-not-allowed'; move: string }
   | { kind: 'held-item' }
+  | { kind: 'form' }
 
 export function checkBuild(build: Build, rules: CampaignRules, pack: DataPack): BuildProblem[] {
   const problems: BuildProblem[] = []
@@ -52,8 +55,15 @@ export function checkBuild(build: Build, rules: CampaignRules, pack: DataPack): 
   for (const problem of checkTraining(build, build.level)) problems.push({ kind: 'training', problem })
   if (build.heldItem !== undefined && !pack.items[build.heldItem]?.holdable) problems.push({ kind: 'held-item' })
 
+  // A form kept on a sheet is one of its species, for life or changed into (decision 389): never one an item, a move,
+  // a fight or the gender gives, which are worked out.
+  if (build.form !== undefined) {
+    const form = pack.forms[build.form]
+    if (!form || form.of !== build.species || !(form.kind === 'life' || form.kind === 'looks' || form.kind === 'change')) problems.push({ kind: 'form' })
+  }
+
   // Everything below needs the species.
-  const species = pokemonNow(pack, build.species, build.gender)
+  const species = pokemonNow(pack, build)
   if (!species) return [...problems, { kind: 'unknown-species' }]
   if (!species.genders.includes(build.gender)) problems.push({ kind: 'gender' })
   if (!species.abilities.includes(build.ability)) problems.push({ kind: 'ability' })

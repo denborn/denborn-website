@@ -2,8 +2,8 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { EVENT_ICONS, HUB_ICONS, itemSheetIcon } from '../../data/sprites'
 import type { DataPack, ItemIcon } from '../../data/types'
-import { type EvolutionContext, abilityAfterEvolving, evolutionOffers, itemsToPick } from '../../domain/evolution'
-import { pokemonNow } from '../../domain/pokemon-now'
+import { type EvolutionContext, type EvolutionOffer, abilityAfterEvolving, evolutionOffers, evolvedInto, itemsToPick } from '../../domain/evolution'
+import { type PokemonHolder, pokemonNow } from '../../domain/pokemon-now'
 import { pointsLeft } from '../../domain/level-up'
 import { PARTY_MAX } from '../../game-rules/party'
 import { useLanguage, useMessages } from '../../i18n'
@@ -36,7 +36,7 @@ import { typedCode } from './code-entry'
 import type { GuestState, Out } from './guest'
 import { type HubEventId, type HubOptionId, hubEvents, hubOptions, readyEvolutions } from './hub'
 import { type JoinPopup, NOTHING_SEEN, joinView, remembered } from './join-view'
-import { evolvedBetween } from './party-news'
+import { evolvedBetween, formChangedBetween } from './party-news'
 import './session.css'
 
 /** What a player opens from the hub that is a page's own screen: the Bag, the points, the sheet, the party, and a rest. The way out and an evolution are asked on the hub itself, and the options are shown in its place. */
@@ -64,6 +64,8 @@ export interface JoinSessionProps {
   camera?: ((props: CameraProps) => ReactNode) | undefined
   /** Someone is leaving the page some other way than by the hub's own way out: the question is asked, with its two answers (decision 363). */
   leaving?: { stay: () => void; leave: () => void } | undefined
+  /** Plays on the den a form changed outside a fight, as an evolution is (decisions 375 and 389): on the board until the owner rules on it. */
+  formChanges?: boolean | undefined
   /** Reaches the session a code names. */
   onCode: (code: string) => void
   /** Asks to come in with a character. */
@@ -175,7 +177,9 @@ export function JoinSession(props: JoinSessionProps) {
   const [reading, setReading] = useState<'rewards' | 'notice'>()
   /** The evolution being asked about: which one, once that is settled; `pick` while several can happen and none is picked. */
   // The evolution asked about, and which of several items it spends once the player has picked one (decision 405).
-  const [evolving, setEvolving] = useState<{ to: string; spend?: string } | 'pick'>()
+  // EVOLVE's choices: which evolution, which item (decision 405). Alcremie's Sweet is asked first, then its cream (decision 427):
+  // `{}` asks for the item, `{ spend }` for the evolution next.
+  const [evolving, setEvolving] = useState<{ to?: string; spend?: string } | 'pick'>()
   /** The evolution last asked of the game master's side, by the id its answer carries. */
   const [askedId, setAskedId] = useState<string>()
 
@@ -186,35 +190,40 @@ export function JoinSession(props: JoinSessionProps) {
   // --- An evolution, on the den (decisions 366 and 375) ------------------------
   // Whoever has another species than at the last telling of the party evolved: the den plays it, everyone on the plain in it.
   const [told, setTold] = useState<Party>()
-  const [show, setShow] = useState<{ serial: number; id: string; from: string; name: string }>()
+  // A form changed is played as an evolution is, and said otherwise.
+  const [show, setShow] = useState<{ serial: number; id: string; from: PokemonHolder; name: string; how: 'evolved' | 'formChanged' }>()
   const [message, setMessage] = useState<{ serial: number; text: string }>()
   if (party && party !== told) {
-    const [news] = evolvedBetween(told, party)
+    const [evolution] = evolvedBetween(told, party)
+    const [formChange] = props.formChanges ? formChangedBetween(told, party) : []
+    const news = evolution ?? formChange
     setTold(party)
     if (news) {
       const name = party.members.find((member) => member.character.id === news.id)?.character.nickname ?? ''
-      setShow({ serial: (show?.serial ?? 0) + 1, id: news.id, from: news.from, name })
+      setShow({ serial: (show?.serial ?? 0) + 1, id: news.id, from: news.from, name, how: evolution ? 'evolved' : 'formChanged' })
     }
   }
   const showSerial = show?.serial
   const showName = show?.name
+  const showHow = show?.how
   // Said once it has changed form; and after its time all the same, should the den not have said so.
   const evolved = (): void => {
-    if (showSerial !== undefined && showName !== undefined) setMessage((now) => (now?.serial === showSerial ? now : { serial: showSerial, text: hub.evolved(showName) }))
+    if (showSerial !== undefined && showName !== undefined && showHow !== undefined) setMessage((now) => (now?.serial === showSerial ? now : { serial: showSerial, text: hub[showHow](showName) }))
   }
   useEffect(() => {
-    if (showSerial === undefined || showName === undefined) return
-    const said = hub.evolved(showName)
+    if (showSerial === undefined || showName === undefined || showHow === undefined) return
+    const said = hub[showHow](showName)
     const late = window.setTimeout(() => setMessage((now) => (now?.serial === showSerial ? now : { serial: showSerial, text: said })), SHOW_LENGTH + 600)
     return () => window.clearTimeout(late)
-  }, [showSerial, showName, hub])
+  }, [showSerial, showName, showHow, hub])
   const saidSerial = message?.serial
   useEffect(() => {
     if (saidSerial === undefined) return
     const over = window.setTimeout(() => setMessage((now) => (now?.serial === saidSerial ? { ...now, text: '' } : now)), SAID_FOR)
     return () => window.clearTimeout(over)
   }, [saidSerial])
-  const evolvingFrom = show ? pack.species[show.from] : undefined
+  // Drawn as it was: in its form and its gender's picture.
+  const evolvingFrom = show ? pokemonNow(pack, show.from) : undefined
 
   // Who is on the plain: nobody while a code is asked; whoever this device brings once it has asked; the whole party once in.
   const waits = view.bottom.at === 'room' && view.bottom.popup?.kind === 'waiting'
@@ -300,7 +309,7 @@ export function JoinSession(props: JoinSessionProps) {
             entries={mine.map((character) => ({
               id: character.id,
               told: tellCharacter(character.id, character, pack, language, messages),
-              strip: { id: character.id, num: pack.species[character.species]?.num ?? 0, name: character.nickname },
+              strip: { id: character.id, num: pokemonNow(pack, character)?.iconCell ?? 0, name: character.nickname },
             }))}
             shown={current?.id}
             onShow={setShown}
@@ -359,7 +368,7 @@ export function JoinSession(props: JoinSessionProps) {
     depth = 3
     const mine = own?.character
     // Who else is in the party: an evolution may ask for one of them (decision 382).
-    const beside: EvolutionContext = { teammates: party && mine ? party.members.filter((member) => member.character.id !== mine.id).map((member) => member.character.species) : [] }
+    const beside: EvolutionContext = { teammates: party && mine ? party.members.filter((member) => member.character.id !== mine.id).map((member) => member.character) : [] }
     // The way out is set apart from the others (decision 372).
     const options: HubOption[] = mine
       ? hubOptions(mine, pack, beside).map((id) => ({ id, name: hub.options[id], hint: hintOf(id, mine, pack, beside, language, messages), icon: itemSheetIcon(HUB_ICONS[id]), tone: id === 'exit' ? 'red' : undefined }))
@@ -383,15 +392,22 @@ export function JoinSession(props: JoinSessionProps) {
     const asked = quitting || leaving !== undefined
     // The evolutions that can happen now, and the one being asked about with what it changes (decisions 169 and 178).
     const ready = mine ? readyEvolutions(mine, pack, beside) : []
-    const offer = mine && evolving && evolving !== 'pick' && ready.includes(evolving.to) ? evolutionOffers(mine, pack, beside).find((one) => one.to === evolving.to) : undefined
-    // Each as it is: a female of a species the engine splits by gender is its female form (decision 409).
-    const before = mine ? pokemonNow(pack, mine.species, mine.gender) : undefined
-    const after = mine && offer ? pokemonNow(pack, offer.to, mine.gender) : undefined
-    const abilityAfter = mine && before && after ? pack.abilities[abilityAfterEvolving(mine.ability, before, after)] : undefined
+    const offers = mine ? evolutionOffers(mine, pack, beside).filter((one) => ready.includes(one.into)) : []
+    const chosen = evolving && evolving !== 'pick' ? evolving : undefined
+    const offer = chosen?.to === undefined ? undefined : offers.find((one) => one.into === chosen.to)
     // Which of several items it spends: the player's pick (decision 405), or the only one its Bag holds.
     const choices = mine && offer ? itemsToPick(mine, offer.needs) : []
-    const spend = evolving && evolving !== 'pick' ? evolving.spend : undefined
+    const spend = chosen?.spend
     const picked = spend ?? (choices.length === 1 ? choices[0] : undefined)
+    // Where the item spent gives the look (decision 427), it is asked first, then which of the evolutions.
+    const itemFirst = offers.length > 1 && offers.every((one) => one.looks !== undefined)
+    const firstItems = mine && itemFirst ? [...new Set(offers.flatMap((one) => itemsToPick(mine, one.needs)))] : []
+    /** What an evolution gives, as it is named: in its form, and in the look the item spent gives. */
+    const intoName = (one: EvolutionOffer, item?: string): string => (mine ? pokemonNow(pack, evolvedInto(one, mine.gender, item))?.name[language] : undefined) ?? one.into
+    // Each as it is: in its form, and a female of a species the engine splits by gender is its female form (decision 409).
+    const before = mine ? pokemonNow(pack, mine) : undefined
+    const after = mine && offer ? pokemonNow(pack, evolvedInto(offer, mine.gender, picked)) : undefined
+    const abilityAfter = mine && before && after ? pack.abilities[abilityAfterEvolving(mine.ability, before, after)] : undefined
     const itemName = (item: string): string => pack.items[item]?.name[language] ?? item
     const spent = (offer?.needs ?? []).flatMap((need) => {
       if (need.need === 'item') return [messages.progress.evolve.spends(itemName(need.item))]
@@ -399,11 +415,12 @@ export function JoinSession(props: JoinSessionProps) {
       if (need.need === 'money') return [messages.progress.evolve.spendsMoney(need.amount)]
       return []
     })
-    const picking = !asked && evolving === 'pick' && ready.length > 0
+    const pickingFirstItem = !asked && chosen !== undefined && chosen.to === undefined && chosen.spend === undefined && firstItems.length > 1
+    const picking = !asked && (evolving === 'pick' || (chosen !== undefined && chosen.to === undefined && chosen.spend !== undefined)) && offers.length > 0
     const pickingItem = !asked && offer !== undefined && picked === undefined && choices.length > 1
     const confirming = !asked && offer !== undefined && after !== undefined && !pickingItem
     const refused = inState?.changed && inState.changed.id === askedId ? inState.changed.refused : undefined
-    const covered = asked || reading !== undefined || picking || pickingItem || confirming
+    const covered = asked || reading !== undefined || pickingFirstItem || picking || pickingItem || confirming
     bottom = (
       // The session's own screen is inside the den, as the code and the choice were: the Pokédex is for a character's pages. After
       // the choice it comes under the den's light (decision 377).
@@ -423,8 +440,9 @@ export function JoinSession(props: JoinSessionProps) {
           onShow={(id, direction) => setOption({ id, direction })}
           onOpen={(id) => {
             if (id === 'exit') setQuitting(true)
-            // One evolution ready: it is asked about at once. Several: which one is picked first.
-            else if (id === 'evolve') setEvolving(ready.length === 1 && ready[0] !== undefined ? { to: ready[0] } : 'pick')
+            // One evolution ready: it is asked about at once. Several: which one is picked first, or the item first where the
+            // item gives the look (decision 427).
+            else if (id === 'evolve') setEvolving(ready.length === 1 && ready[0] !== undefined ? { to: ready[0] } : itemFirst ? (firstItems.length === 1 ? { spend: firstItems[0] } : {}) : 'pick')
             else if (id === 'options') setChoosing(true)
             else onOpen(id as HubOpens)
           }}
@@ -504,14 +522,31 @@ export function JoinSession(props: JoinSessionProps) {
                 {granted && <p>{grantedSentences(granted, name, (id) => pack.items[id]?.name[language] ?? id, messages).join(' ')}</p>}
               </Popup>
               <Popup
+                open={pickingFirstItem}
+                title={messages.progress.evolve.whichItem}
+                onEscape={() => setEvolving(undefined)}
+                keys={
+                  <>
+                    {firstItems.map((item) => (
+                      <OptionButton key={item} onClick={() => setEvolving({ spend: item })}>
+                        {itemName(item)}
+                      </OptionButton>
+                    ))}
+                    <OptionButton primary onClick={() => setEvolving(undefined)}>
+                      {text.no}
+                    </OptionButton>
+                  </>
+                }
+              />
+              <Popup
                 open={picking}
                 title={hub.options.evolve}
                 onEscape={() => setEvolving(undefined)}
                 keys={
                   <>
-                    {ready.map((to) => (
-                      <OptionButton key={to} onClick={() => setEvolving({ to })}>
-                        {pack.species[to]?.name[language] ?? to}
+                    {offers.map((one) => (
+                      <OptionButton key={one.into} onClick={() => setEvolving({ to: one.into, ...(spend === undefined ? {} : { spend }) })}>
+                        {intoName(one, spend)}
                       </OptionButton>
                     ))}
                     <OptionButton primary onClick={() => setEvolving(undefined)}>
@@ -527,7 +562,7 @@ export function JoinSession(props: JoinSessionProps) {
                 keys={
                   <>
                     {choices.map((item) => (
-                      <OptionButton key={item} onClick={() => offer && setEvolving({ to: offer.to, spend: item })}>
+                      <OptionButton key={item} onClick={() => offer && setEvolving({ to: offer.into, spend: item })}>
                         {itemName(item)}
                       </OptionButton>
                     ))}
@@ -545,7 +580,7 @@ export function JoinSession(props: JoinSessionProps) {
                   <>
                     <OptionButton
                       onClick={() => {
-                        if (offer) setAskedId(onChange({ do: 'evolve', to: offer.to, ...(spend === undefined ? {} : { spend }) }))
+                        if (offer) setAskedId(onChange({ do: 'evolve', to: offer.into, ...(spend === undefined ? {} : { spend }) }))
                         setEvolving(undefined)
                       }}
                     >
@@ -615,8 +650,9 @@ function hintOf(option: HubOptionId, character: CharacterDocument, pack: DataPac
     return text.pointsHint(Math.max(0, left.tv), Math.max(0, left.attributes))
   }
   if (option === 'evolve') {
-    const [to] = readyEvolutions(character, pack, beside)
-    return to === undefined ? undefined : text.evolveReady(pack.species[to]?.name[language] ?? to)
+    const [into] = readyEvolutions(character, pack, beside)
+    const first = evolutionOffers(character, pack, beside).find((one) => one.into === into)
+    return first === undefined ? undefined : text.evolveReady(pokemonNow(pack, evolvedInto(first, character.gender))?.name[language] ?? first.into)
   }
   return undefined
 }

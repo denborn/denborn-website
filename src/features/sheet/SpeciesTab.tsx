@@ -1,6 +1,8 @@
 import type { EvolutionNeed } from '../../data/types'
-import { evolutionOffers, usesOf } from '../../domain/evolution'
+import { type EvolutionOffer, evolutionOffers, evolvedInto, hpLost, intoOf, usesOf } from '../../domain/evolution'
 import { type MatchupStep, matchupsOf } from '../../domain/matchups'
+import { pokemonNow } from '../../domain/pokemon-now'
+import { speciesEntry } from '../../domain/species-entry'
 import { PokemonIconAt, ScrollingText, TypeLabel } from '../../ui'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
 import type { SheetView } from './shown'
@@ -29,7 +31,7 @@ export function SpeciesTab({ pack, character, language, messages }: SheetView) {
   const still = usePrefersReducedMotion()
   const text = messages.sheet
   const evolve = messages.progress.evolve
-  const species = pack.species[character.species]
+  const species = pokemonNow(pack, character)
   if (!species) return null
   const matchups = matchupsOf(species.types, pack.types)
   const offers = evolutionOffers(character, pack)
@@ -48,7 +50,7 @@ export function SpeciesTab({ pack, character, language, messages }: SheetView) {
       case 'stats':
         return evolve.byStats[need.attack]
       case 'teammate':
-        return evolve.byTeammate(pack.species[need.species]?.name[language] ?? need.species)
+        return evolve.byTeammate(speciesEntry(pack, need.species)?.name[language] ?? need.species)
       case 'moveType':
         return evolve.byMoveType(typeName(need.type))
       case 'teammateType':
@@ -59,10 +61,35 @@ export function SpeciesTab({ pack, character, language, messages }: SheetView) {
         return evolve.byMoney(need.amount)
       case 'moveUses':
         return evolve.byMoveUses(pack.moves[need.move]?.name[language] ?? need.move, usesOf(character, need.move), need.uses)
+      case 'ability':
+        return evolve.byAbility(pack.abilities[need.ability]?.name[language] ?? need.ability, need.has)
+      case 'nature':
+        return evolve.byNature(need.natures.map((nature) => pack.natures[nature]?.name[language] ?? nature))
+      case 'fightCrits':
+        return evolve.byFightCrits(character.critsInOneFight ?? 0, need.crits)
+      case 'hpLost':
+        return evolve.byHpLost(hpLost(character, pack), need.hp)
+      case 'recoilTaken':
+        return evolve.byRecoilTaken(character.recoilTaken ?? 0, need.hp)
     }
   }
+  // Evolutions alike into one species are one line, the player picking the form at EVOLVE (decisions 392, 426 and 427): Spewpa's
+  // into Vivillon's patterns, Pikachu's into either Raichu. A line says how many forms there are to pick from.
+  const groups = new Map<string, EvolutionOffer[]>()
+  for (const offer of offers) {
+    const key = `${offer.to} ${JSON.stringify(offer.needs)}`
+    groups.set(key, [...(groups.get(key) ?? []), offer])
+  }
+  const rows = [...groups.values()].flatMap((alike) => {
+    const [first] = alike
+    if (!first) return []
+    const forms = new Set(alike.flatMap((offer) => [intoOf(offer), ...Object.values(offer.looks ?? {})]))
+    const one = forms.size > 1 ? undefined : pokemonNow(pack, evolvedInto(first, character.gender))
+    const species = speciesEntry(pack, first.to)
+    return [{ key: intoOf(first), name: (one ?? species)?.name[language] ?? first.to, cell: one?.iconCell ?? species?.num, forms: forms.size, offer: first }]
+  })
   return (
-    <div className={`dn-sheet-species${offers.length >= DENSE_FROM ? ' dn-sheet-species--dense' : ''}${offers.length >= DENSER_FROM ? ' dn-sheet-species--denser' : ''}`}>
+    <div className={`dn-sheet-species${rows.length >= DENSE_FROM ? ' dn-sheet-species--dense' : ''}${rows.length >= DENSER_FROM ? ' dn-sheet-species--denser' : ''}`}>
       <h3 className="dn-sheet-title">
         {text.matchups} <small>{text.matchupsHint}</small>
       </h3>
@@ -86,14 +113,13 @@ export function SpeciesTab({ pack, character, language, messages }: SheetView) {
         <p className="dn-sheet-note">{evolve.none(species.name[language])}</p>
       ) : (
         <ul className="dn-sheet-evolutions">
-          {offers.map((offer) => {
-            const into = pack.species[offer.to]
+          {rows.map(({ key, name, cell, forms, offer }) => {
             const ready = offer.missing.length === 0
-            const how = [offer.needs.map(asked).join(', '), ...(ready ? [evolve.ready] : [])].filter((part) => part !== '').join(' · ')
+            const how = [...(forms > 1 ? [evolve.forms(forms)] : []), offer.needs.map(asked).join(', '), ...(ready ? [evolve.ready] : [])].filter((part) => part !== '').join(' · ')
             return (
-              <li key={offer.to} className="dn-sheet-evolution">
-                {into && <PokemonIconAt num={into.num} scale={0.75} />}
-                <span className="dn-sheet-evolution__name">{into?.name[language] ?? offer.to}</span>
+              <li key={key} className="dn-sheet-evolution">
+                {cell !== undefined && <PokemonIconAt num={cell} scale={0.75} />}
+                <span className="dn-sheet-evolution__name">{name}</span>
                 <span className={`dn-sheet-evolution__how${ready ? ' dn-sheet-evolution__how--ready' : ''}`}>
                   <ScrollingText text={how} still={still} />
                 </span>

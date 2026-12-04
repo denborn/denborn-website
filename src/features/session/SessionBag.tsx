@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import type { DataPack, ItemData } from '../../data/types'
 import { maxHpOf } from '../../domain/character-check'
 import { type ItemUse, isForOneMove, withItemUsed } from '../../domain/items'
+import { pokemonNow } from '../../domain/pokemon-now'
 import { sheetNumbers } from '../../domain/sheet'
 import { maxPp } from '../../game-rules/pp'
 import { useLanguage, useMessages } from '../../i18n'
@@ -108,7 +109,7 @@ export function SessionBag({ pack, characters, mine, said, busy, onAsk, onBack }
       steps={owners.map((character) => ({
         id: character.id,
         name: character.id === mine.id ? hub.bag.yours : messages.battle.choosing.bagOf(character.nickname),
-        icon: <PokemonIcon num={pack.species[character.species]?.num ?? 0} scale={0.75} />,
+        icon: <PokemonIcon num={pokemonNow(pack, character)?.iconCell ?? 0} scale={0.75} />,
         done: false,
         open: true,
       }))}

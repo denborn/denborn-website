@@ -95,6 +95,12 @@ const WATCHED: Record<string, unknown> = {
   'Pokemon.getSmartTargets': pokemon.getSmartTargets,
   'Conditions.zacian.onBattleStart': conditions.zacian?.onBattleStart,
   'Conditions.zamazenta.onBattleStart': conditions.zamazenta?.onBattleStart,
+  // Wrapped in engine/uses.ts: a critical hit is read as getDamage marks it on the target, recoil as applyRecoilDamage deals it (decisions 428 and 430).
+  'BattleActions.getDamage': actions.getDamage,
+  'BattleActions.applyRecoilDamage': actions.applyRecoilDamage,
+  // Read by the build of the game data: a form's moves are those of the engine's own chain (scripts/data/lib/build.ts).
+  'SpeciesDex.getFullLearnset': (Object.getPrototypeOf(Dex.species) as Record<string, unknown>).getFullLearnset,
+  'SpeciesDex.learnsetParent': (Object.getPrototypeOf(Dex.species) as Record<string, unknown>).learnsetParent,
 }
 
 // Fingerprints taken on @pkmn/sim 0.10.12. After an engine upgrade: read each changed function,
@@ -120,6 +126,8 @@ const EXPECTED: Record<string, string> = {
   'Battle.start': 'ab350de0014c81d5',
   'Battle.swapPosition': '7dc17c98494038c0',
   'Battle.validTargetLoc': 'a7e94768525faac9',
+  'BattleActions.applyRecoilDamage': '3ea6d22fce876113',
+  'BattleActions.getDamage': '8872bf9a8239f912',
   'BattleActions.hitStepMoveHitLoop': 'e3ee4480c8c1e73f',
   'BattleActions.runMove': '827be893a3fd9237',
   'BattleActions.switchIn': 'dc716bf072e26a81',
@@ -153,6 +161,8 @@ const EXPECTED: Record<string, string> = {
   'Side.choosePass': '07e18a7e5d195c16',
   'Side.getChoiceIndex': 'bea2a4b69d8d2d44',
   'Side.isChoiceDone': 'f5e48c27a1900fe9',
+  'SpeciesDex.getFullLearnset': 'b896161d44898943',
+  'SpeciesDex.learnsetParent': 'ecd9385e2aad14a6',
 }
 
 it('the engine code the adapter depends on is the code it was written against', () => {

@@ -108,6 +108,8 @@ describe('what an evolution asks for, against the game data', () => {
     items: new Set(['stone', 'candyred', 'candyblue']),
     species: new Set(['pup', 'golem']),
     types: new Set(['normal', 'shadow', 'sparkle']),
+    abilities: new Set(['calm']),
+    natures: new Set(['bold', 'timid']),
   }
   const problems = (need: EvolutionNeed): number => needProblems(need, check).length
 
@@ -140,5 +142,46 @@ describe('what an evolution asks for, against the game data', () => {
     expect([0, -5, 1.5, 1_000_000_000].map((amount) => problems({ need: 'money', amount }))).toEqual([1, 1, 1, 1])
     expect(problems({ need: 'moveUses', move: 'roar', uses: 20 })).toBe(1)
     expect([0, 1000, 2.5].map((uses) => problems({ need: 'moveUses', move: 'bite', uses }))).toEqual([1, 1, 1])
+  })
+
+  it('knows the Abilities and natures it names, and counts a sheet can reach (decisions 424, 425, 428 to 430)', () => {
+    expect(needProblems({ need: 'ability', ability: 'calm', has: true }, check)).toEqual([])
+    expect(needProblems({ need: 'ability', ability: 'loud', has: true }, check)).toHaveLength(1)
+    expect(needProblems({ need: 'nature', natures: ['bold', 'timid'] }, check)).toEqual([])
+    expect(needProblems({ need: 'nature', natures: ['bold', 'brash'] }, check)).toHaveLength(1)
+    expect(needProblems({ need: 'nature', natures: [] }, check)).toHaveLength(1)
+    expect(needProblems({ need: 'fightCrits', crits: 3 }, check)).toEqual([])
+    expect(needProblems({ need: 'hpLost', hp: 49 }, check)).toEqual([])
+    expect(needProblems({ need: 'hpLost', hp: 1000 }, check)).toHaveLength(1)
+    expect(needProblems({ need: 'recoilTaken', hp: 0 }, check)).toHaveLength(1)
+  })
+})
+
+describe('evolutions into forms', () => {
+  it('evolve into the form of a species, which EVOLVE names beside it', () => {
+    const { bySource } = mapEvolutions([record('houndnorth', { toSpecies: 'hound', evoLevel: 16 })], {})
+    expect(bySource.get('pup')).toEqual([{ to: 'hound', form: 'houndnorth', needs: [{ need: 'level', level: 16 }] }])
+  })
+
+  it('leave alike evolutions into one species for the player to pick (decisions 392 and 426), and others to a ruling', () => {
+    const same = [record('hound', { evoLevel: 16 }), record('houndnorth', { toSpecies: 'hound', evoLevel: 16 })]
+    expect(needsOf(same).problems).toEqual([])
+    expect(needsOf([record('hound', { evoLevel: 16 }), record('wolf', { evoLevel: 16 })]).problems).toHaveLength(2)
+  })
+
+  it('take a ruling that adds to the player\'s pick what tells the two apart, but not one that repeats it', () => {
+    const day = record('hound', { evoLevel: 25 })
+    const night = record('houndnorth', { toSpecies: 'hound', evoLevel: 25 })
+    const calm = { need: 'ability', ability: 'calm', has: false } as const
+    expect(needsOf([day, night], { hound: ruling(day, [{ need: 'level', level: 25 }, calm]) }).problems).toEqual([])
+    expect(needsOf([day, night], { hound: ruling(day, [{ need: 'level', level: 25 }]) }).problems).toHaveLength(1)
+  })
+
+  it('move an evolution of a form left out onto the Pokémon a ruling names (decision 424)', () => {
+    const dusk = record('hounddusk', { from: 'pupcalm', toSpecies: 'hound', evoLevel: 25, evoCondition: 'from a calm Pup' })
+    const { bySource, problems } = mapEvolutions([dusk], { hounddusk: { ...ruling(dusk, [{ need: 'level', level: 25 }]), from: 'pup' } })
+    expect(problems).toEqual([])
+    expect(bySource.get('pup')).toEqual([{ to: 'hound', form: 'hounddusk', needs: [{ need: 'level', level: 25 }] }])
+    expect(bySource.has('pupcalm')).toBe(false)
   })
 })

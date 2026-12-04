@@ -5,16 +5,17 @@
  * rules themselves, so that the file alone is enough to check it.
  */
 import { z } from 'zod'
-import { COUNTED_MOVES_MAX, MOVE_USES_MAX, type ReadResult, SKETCHED_MAX, dataId, documentId, itemStack, readDocument, statSpread, whole } from './common.ts'
+import { COUNTED_MOVES_MAX, HP_MAX, MOVE_USES_MAX, type ReadResult, SKETCHED_MAX, dataId, documentId, itemStack, readDocument, statSpread, whole } from './common.ts'
 import { campaignRules, rulesFromVersion1 } from './rules.ts'
 
 export const CHARACTER_KIND = 'denborn.character'
 /**
  * 2 since the rules have roles and move groups (decisions 310 and 315); 3 since a character keeps its creation date and its
  * time in sessions (decision 328); 4 since it keeps the moves it sketched (decision 386); 5 since it counts its uses of
- * the moves an evolution asks to be used (decisions 397 and 398).
+ * the moves an evolution asks to be used (decisions 397 and 398); 6 since it may be a form of its species (decision 389)
+ * and keeps what the evolutions of three forms count (decisions 428 and 430).
  */
-export const CHARACTER_SCHEMA_VERSION = 5
+export const CHARACTER_SCHEMA_VERSION = 6
 
 export const attributePoints = z.object({
   strength: whole(0, 95),
@@ -77,13 +78,22 @@ export const characterDocument = z.object({
    * Psyshield Bash. A character that never used one has none.
    */
   moveUses: z.array(z.object({ move: dataId, uses: whole(1, MOVE_USES_MAX) })).max(COUNTED_MOVES_MAX).optional(),
+  /**
+   * The form of its species it is (decision 389): one it is for life, or one it was changed into. None for its species'
+   * own; never one an item, a move or a fight gives, which are worked out, nor a female one, which its gender gives.
+   */
+  form: dataId.optional(),
+  /** The most critical hits of its own it landed in one fight (decision 428), kept once it reached some. */
+  critsInOneFight: whole(1, MOVE_USES_MAX).optional(),
+  /** The HP of recoil it took in fights, counted from fight to fight (decision 430). */
+  recoilTaken: whole(1, MOVE_USES_MAX).optional(),
 
   /** One item, taken out of the bag while it is held. */
   heldItem: dataId.optional(),
   bag: z.array(itemStack).max(500),
   money: whole(0, 999_999_999),
 
-  hp: whole(0, 999),
+  hp: whole(0, HP_MAX),
   status: z.enum(['psn', 'tox', 'brn', 'par', 'slp', 'frz']).optional(),
   condition,
 

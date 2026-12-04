@@ -36,7 +36,7 @@ export function RestView({ pack, character, resting, rules, notes, busy, done, o
   const language = useLanguage()
   const messages = useMessages()
   const text = messages.progress.rest
-  const species = pokemonNow(pack, character.species, character.gender)
+  const species = pokemonNow(pack, character)
   const knows = character.moves.map((slot) => slot.id)
   const all = rules ? movesOpenTo(character, rules, pack) : undefined
   // The moves it knows come first, in their order on its sheet: what is chosen is in sight before the long list of what could be.

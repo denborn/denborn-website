@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import type { DataPack, Gender } from '../../data/types'
+import { speciesEntry } from '../../domain/species-entry'
 import { ATTRIBUTE_CAP, CREATION_MIN, CREATION_POINTS, attributeTally, gainedPoints } from '../../game-rules/attributes'
 import { tidyNickname } from '../../game-rules/nickname'
 import type { Language } from '../../i18n'
@@ -10,7 +11,7 @@ import { DexKey, DexPage, StepperBox, Tray } from '../../ui/dex'
 import type { StepChrome } from './Creation'
 import { ATTRIBUTE_ORDER } from './RecapScreen'
 import { BIG_STEP } from './big-step'
-import { type CreationDraft, type DraftChoice, attributeCeiling, identityProblems } from './draft'
+import { type CreationDraft, type DraftChoice, attributeCeiling, draftPokemon, identityProblems } from './draft'
 
 export interface IdentityStepProps {
   pack: DataPack
@@ -36,13 +37,15 @@ export function IdentityStep({ pack, language, messages, chrome, rules, draft, o
   const words = text.identity
   const nameId = useId()
   const [about, setAbout] = useState(false)
-  const species = draft.species ? pack.species[draft.species] : undefined
+  const species = draft.species ? speciesEntry(pack, draft.species) : undefined
   if (!species) return null
 
   const level = rules.startingLevel
   // Nothing is called wrong before the player has typed anything.
   const nameProblem = draft.nickname === '' ? undefined : identityProblems(draft, { pack, rules }).nickname
-  const sexes = species.genders.length > 1
+  // The sexes its form allows, where it has one; its name stays its species', as the games' own nickname does.
+  const genders = draftPokemon(draft, pack)?.genders ?? species.genders
+  const sexes = genders.length > 1
   const tally = attributeTally(draft.attributes, level)
   const extra = gainedPoints(level)
   const placed = ATTRIBUTE_ORDER.reduce((sum, attribute) => sum + draft.attributes[attribute], 0)
@@ -96,7 +99,7 @@ export function IdentityStep({ pack, language, messages, chrome, rules, draft, o
             </div>
             {sexes && (
               <div className="dn-dex-sexes" role="group" aria-label={words.gender}>
-                {SEXES.filter((sex) => species.genders.includes(sex)).map((sex) => (
+                {SEXES.filter((sex) => genders.includes(sex)).map((sex) => (
                   <button key={sex} type="button" className={`dn-dex-sex dn-dex-sex--${sex.toLowerCase()}`} aria-pressed={draft.gender === sex} onClick={() => onChoose({ choose: 'gender', gender: sex })}>
                     <GenderMark gender={sex} label={words.genders[sex]} />
                   </button>

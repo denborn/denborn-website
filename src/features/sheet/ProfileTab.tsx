@@ -1,4 +1,4 @@
-import { pokemonNow } from '../../domain/pokemon-now'
+import { abilityNow, pokemonNow } from '../../domain/pokemon-now'
 import { ExpBar, ScrollingBlock, ScrollingText } from '../../ui'
 import { type SheetView, dayText, playTime } from './shown'
 
@@ -10,8 +10,9 @@ import { type SheetView, dayText, playTime } from './shown'
  */
 export function ProfileTab({ pack, character, numbers, language, messages, still }: SheetView & { still: boolean }) {
   const text = messages.sheet
-  const species = pokemonNow(pack, character.species, character.gender)
-  const ability = pack.abilities[character.ability]
+  const species = pokemonNow(pack, character)
+  // What it has now: its own, at its place in a form an item or a move gives (decision 431).
+  const ability = pack.abilities[abilityNow(pack, character)]
   const hidden = species?.hiddenAbility === character.ability
   const { attributes, tv } = numbers.unplaced
   const progress = Math.round(numbers.exp.progress * 100)

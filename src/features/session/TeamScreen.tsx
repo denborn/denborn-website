@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { DataPack } from '../../data/types'
+import { pokemonNow } from '../../domain/pokemon-now'
 import { sheetNumbers } from '../../domain/sheet'
 import { useLanguage, useMessages } from '../../i18n'
 import type { Party } from '../../shared/protocol/session'
@@ -51,14 +52,14 @@ export function TeamScreen({ pack, party, looked: opening, onLook, onOpen, onBac
   const at = members.find((member) => member.character.id === looked) ?? members[0]
   const shown = members.find((member) => member.character.id === rested) ?? at
   const numbers = shown && sheetNumbers(shown.character, pack)
-  const speciesOf = (id: string): string => pack.species[id]?.name[language] ?? id
 
   const rows = members.map(({ character, present }) => ({
     id: character.id,
     name: character.nickname,
-    num: pack.species[character.species]?.num ?? 0,
+    num: pokemonNow(pack, character)?.iconCell ?? 0,
     level: character.level,
-    species: speciesOf(character.species),
+    // Its Pokémon as it is: in its form ("Alolan Raichu").
+    species: pokemonNow(pack, character)?.name[language] ?? character.species,
     yours: character.id === party.you,
     state: character.condition.state,
     present,

@@ -11,12 +11,15 @@ import type { CharacterDocument } from '../../shared/schema/character.ts'
 export const HUB_OPTIONS = ['bag', 'points', 'evolve', 'sheet', 'team', 'options', 'exit'] as const
 export type HubOptionId = (typeof HUB_OPTIONS)[number]
 
-/** The evolutions a character can go through now: those of its species that lack nothing. `context` is the session's party, which one of them may ask about. */
+/**
+ * The evolutions a character can go through now, by what EVOLVE names them (a species, or the form one gives): those of its
+ * Pokémon that lack nothing. `context` is the session's party, which one of them may ask about.
+ */
 export function readyEvolutions(character: CharacterDocument, pack: DataPack, context?: EvolutionContext): string[] {
   if (character.condition.state === 'dead') return []
   return evolutionOffers(character, pack, context)
     .filter((offer) => offer.missing.length === 0)
-    .map((offer) => offer.to)
+    .map((offer) => offer.into)
 }
 
 /**

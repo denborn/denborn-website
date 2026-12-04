@@ -1,3 +1,4 @@
+import { abilityNow, pokemonNow } from '../../domain/pokemon-now'
 import { ATTRIBUTE_IDS } from '../../game-rules/attributes'
 import { STAT_IDS } from '../../game-rules/stats'
 import { PaperQrCode, PokemonSprite } from '../../ui'
@@ -22,10 +23,11 @@ export function PaperSheet({ pack, character, numbers, language, messages, origi
   const text = messages.sheet
   const paper = text.paper
   const battle = messages.battle
-  const species = pack.species[character.species]
+  const species = pokemonNow(pack, character)
   if (!species) return null
   const nature = character.nature ? pack.natures[character.nature] : undefined
-  const ability = pack.abilities[character.ability]
+  // What it has now: its own, at its place in a form an item or a move gives (decision 431).
+  const ability = pack.abilities[abilityNow(pack, character)]
   const held = character.heldItem ? pack.items[character.heldItem] : undefined
   const condition = character.condition
 

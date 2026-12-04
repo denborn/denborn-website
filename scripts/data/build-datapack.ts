@@ -12,6 +12,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
+import type { Evolution, FormData } from '../../src/data/types.ts'
 import { buildBattleText, ensureBattleText } from './lib/battle-text.ts'
 import { buildDataPack } from './lib/build.ts'
 import { crossCheck } from './lib/cross-check.ts'
@@ -27,7 +28,7 @@ const REPORT = join(ROOT, 'data-sources/reports/data-pack.md')
 const accept = process.argv.includes('--accept')
 const report = process.argv.includes('--report')
 
-const { pack, problems, notes, lock } = await buildDataPack()
+const { pack, problems, notes, lock, formsOut } = await buildDataPack()
 const heldItems = Object.values(pack.items)
   .filter((item) => item.holdable)
   .map((item) => item.id)
@@ -78,11 +79,18 @@ if (report) {
     const locked = gender !== undefined && gender !== 'N' && others.length === 0 && (pack.species[from]?.genders ?? []).some((other) => other !== gender)
     return locked ? (gender === 'F' ? 'females only' : 'males only') : undefined
   }
-  // Evolutions that ask for more than a level, as the general rules and the owner's rulings make them (decisions 7 and 379 to 382).
-  const evolutions = Object.values(pack.species)
+  /** What a Pokémon becomes: a species, or a form of it (decision 389). */
+  const intoName = (evolution: Evolution): string => (evolution.form === undefined ? speciesName(evolution.to) : (pack.forms[evolution.form]?.name.en ?? evolution.form))
+  // Evolutions that ask for more than a level, or that the player picks among (decisions 392 and 426), as the general
+  // rules and the owner's rulings make them (decisions 7, 379 to 382 and 424 to 430): of species, then of forms.
+  const evolving = [
+    ...Object.values(pack.species).map((species) => ({ id: species.id, num: species.num, name: species.name.en, evolutions: species.evolutions })),
+    ...Object.values(pack.forms).flatMap((form) => (form.kind === 'fight' || form.kind === 'gender' ? [] : [{ id: form.of, num: form.num, name: form.name.en, evolutions: form.evolutions }])),
+  ]
+  const evolutions = evolving
     .sort((a, b) => a.num - b.num)
-    .flatMap((species) => species.evolutions.map((evolution) => ({ from: species.name.en, to: speciesName(evolution.to), needs: evolution.needs, only: onlyFor(species.id, evolution.to) })))
-    .filter((evolution) => evolution.only !== undefined || evolution.needs.some((need) => need.need !== 'level'))
+    .flatMap((from) => from.evolutions.map((evolution) => ({ from: from.name, to: intoName(evolution), needs: evolution.needs, only: onlyFor(from.id, evolution.to), picked: from.evolutions.filter((other) => other.to === evolution.to).length > 1 })))
+    .filter((evolution) => evolution.only !== undefined || evolution.picked || evolution.needs.some((need) => need.need !== 'level'))
   const needWords = (need: (typeof evolutions)[number]['needs'][number]): string => {
     switch (need.need) {
       case 'level':
@@ -105,11 +113,26 @@ if (report) {
         return `spends ${need.amount} Pokédollars`
       case 'moveUses':
         return `used ${pack.moves[need.move]?.name.en ?? need.move} ${need.uses} times`
+      case 'ability':
+        return `${need.has ? 'with' : 'without'} ${pack.abilities[need.ability]?.name.en ?? need.ability}`
+      case 'nature':
+        return `a nature of ${need.natures.map((nature) => pack.natures[nature]?.name.en ?? nature).join(', ')}`
+      case 'fightCrits':
+        return `${need.crits} critical hits in one fight`
+      case 'hpLost':
+        return `${need.hp} HP lost`
+      case 'recoilTaken':
+        return `${need.hp} HP of recoil taken`
     }
   }
   const forms = Object.values(pack.forms).sort((a, b) => a.num - b.num || (a.id < b.id ? -1 : 1))
   const fightForms = forms.filter((form) => form.kind === 'fight')
   const femaleForms = forms.filter((form) => form.kind === 'gender')
+  const keptForms = forms.filter((form) => form.kind !== 'fight' && form.kind !== 'gender')
+  const KIND_WORDS: Record<string, string> = { life: 'for life', looks: 'looks only', change: 'can be changed', item: 'an item gives it', move: 'a move gives it' }
+  /** What a form asks for, or who it fuses with. */
+  const asked = (form: FormData): string =>
+    form.kind === 'item' ? form.items.map((item) => pack.items[item]?.name.en ?? item).join(', ') : form.kind === 'move' ? (pack.moves[form.move]?.name.en ?? form.move) : form.kind === 'change' && form.partners ? `beside ${form.partners.map(speciesName).join(' or ')}` : ''
   const lines = [
     '# Data pack report',
     '',
@@ -122,7 +145,9 @@ if (report) {
     '',
     ...(differences.length ? differences.map((line) => `- ${line}`) : ['None.']),
     '',
-    `## Descriptions that fall back to English (${notes.length})`,
+    `## What falls back (${notes.length})`,
+    '',
+    "Descriptions in English where PokéAPI has no French, and forms that show their species' icon where Showdown's sheet has none of their own.",
     '',
     ...(notes.length ? notes.map((line) => `- ${line}`) : ['None.']),
     '',
@@ -139,6 +164,18 @@ if (report) {
     '| From | Into | What it asks for |',
     '|---|---|---|',
     ...evolutions.map((evolution) => `| ${evolution.from} | ${evolution.to} | ${[...evolution.needs.map(needWords), ...(evolution.only ? [evolution.only] : [])].join(', ')} |`),
+    '',
+    `## Forms a Pokémon is, for life or changed into, or that an item or a move gives (${keptForms.length})`,
+    '',
+    'Sorted by what the engine says of each (decision 389). A sprite in `gen5` is a still picture (decision 421).',
+    '',
+    '| Form | Of | How | Asks | Types | Sprites | Icon |',
+    '|---|---|---|---|---|---|---|',
+    ...keptForms.map((form) => `| ${form.name.en} | ${speciesName(form.of)} | ${KIND_WORDS[form.kind] ?? form.kind} | ${asked(form)} | ${form.types.join(', ')} | \`${form.sprite}/${form.spriteFile}\` | ${form.iconCell === form.num ? "its species'" : String(form.iconCell)} |`),
+    '',
+    `## Forms left out (${formsOut.length})`,
+    '',
+    ...(formsOut.length ? ['| Form | Decision |', '|---|---|', ...formsOut.map((form) => `| \`${form.id}\` | ${form.decision} |`)] : ['None.']),
     '',
     `## Forms a fight brings (${fightForms.length})`,
     '',

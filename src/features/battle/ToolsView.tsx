@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { iconCellOf } from '../../data/sprites'
 import { useMessages } from '../../i18n'
 import { type FieldEffect, NumberField, OptionButton, PokemonIcon, Slot, StepHeader } from '../../ui'
 import type { FightCommand, TableView } from './fight'
@@ -70,7 +71,7 @@ export function ToolsView({ table, fighters, away, wording, left, effects, playe
     const mine = fighter.side === 'enemies' || away.includes(fighter.id)
     return (
       <Slot key={fighter.id} state={table.locked[fighter.id] ? 'ok' : fighter.state === 'downed' ? 'down' : 'normal'} disabled={fighter.state === 'gone' || !mine} onClick={() => onPick(fighter.id)}>
-        <PokemonIcon num={fighter.species?.num ?? 0} />
+        <PokemonIcon num={fighter.species ? iconCellOf(fighter.species) : 0} />
         <span className="dn-slot__text">
           <span className="dn-text-shadow">
             {fighter.letter} · {fighter.name}

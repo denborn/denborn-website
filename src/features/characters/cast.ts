@@ -1,4 +1,5 @@
 import type { DataPack } from '../../data/types'
+import { pokemonNow } from '../../domain/pokemon-now'
 import type { CharacterDocument } from '../../shared/schema/character'
 import type { Stored } from '../../storage/library'
 import type { CastMember } from '../../ui/wanderers'
@@ -20,7 +21,7 @@ export function castOf(entries: readonly Stored<CharacterDocument>[], pack: Data
  */
 export function castOfCharacters(characters: readonly CharacterDocument[], pack: DataPack, id?: string): CastMember[] {
   return characters.flatMap((character): CastMember[] => {
-    const species = pack.species[character.species]
+    const species = pokemonNow(pack, character)
     return species ? [{ id: id ?? character.id, name: character.nickname, species, female: character.gender === 'F', dead: character.condition.state === 'dead' }] : []
   })
 }

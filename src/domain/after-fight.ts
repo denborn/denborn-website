@@ -3,13 +3,14 @@
  * 136), and what it is awarded (decisions 4, 130 and 161). Pure: the fight
  * itself is played elsewhere; this only writes its outcome into the document.
  */
-import type { DataPack } from '../data/types.ts'
+import type { DataPack, EvolutionNeed } from '../data/types.ts'
 import { MAX_LEVEL, expForLevel, levelForExp } from '../game-rules/exp.ts'
 import type { CharacterDocument, MoveSlot } from '../shared/schema/character.ts'
 import type { ItemStack } from '../shared/schema/common.ts'
 import { COUNTED_MOVES_MAX, MOVE_USES_MAX } from '../shared/schema/common.ts'
 import { maxHpOf } from './character-check.ts'
 import { countedMoves } from './evolution.ts'
+import { pokemonNow } from './pokemon-now.ts'
 
 /** How a fight left one Pokémon. */
 export interface FightLeft {
@@ -30,6 +31,11 @@ export interface FightLeft {
   itemSpent: boolean
   /** The moves it used itself in the fight, and how many times each (decisions 397 and 398). */
   moveUses?: Readonly<Record<string, number>> | undefined
+  /** Its own critical hits in the fight (decision 428), and the HP of recoil it took and stood through (decision 430). */
+  crits?: number | undefined
+  recoil?: number | undefined
+  /** The engine's name for what it is as the fight ends. */
+  species?: string | undefined
 }
 
 const STATUSES = ['psn', 'tox', 'brn', 'par', 'slp', 'frz'] as const
@@ -98,6 +104,15 @@ export function afterFight(character: CharacterDocument, left: FightLeft, bag: r
   if (copied.length > 0) next.sketched = [...new Set([...(character.sketched ?? []), ...copied])]
   const uses = usesAfter(character, left, pack)
   if (uses.length > 0) next.moveUses = uses
+  // What the evolutions of its Pokémon count (decisions 428 and 430): the most critical hits it landed in one fight, the
+  // recoil it took in all. Nothing is counted of a Pokémon none of whose evolutions asks.
+  const own = pokemonNow(pack, character)
+  const asks = (need: EvolutionNeed['need']): boolean => own?.evolutions.some((evolution) => evolution.needs.some((one) => one.need === need)) ?? false
+  if (left.crits && asks('fightCrits')) next.critsInOneFight = Math.min(MOVE_USES_MAX, Math.max(character.critsInOneFight ?? 0, left.crits))
+  if (left.recoil && asks('recoilTaken')) next.recoilTaken = Math.min(MOVE_USES_MAX, (character.recoilTaken ?? 0) + left.recoil)
+  // A form it was changed into that the fight took away for good is gone: a frozen Sky Shaymin is Land Shaymin (decision 393).
+  const form = character.form === undefined ? undefined : pack.forms[character.form]
+  if (form?.kind === 'change' && left.species === character.species) delete next.form
   return next
 }
 

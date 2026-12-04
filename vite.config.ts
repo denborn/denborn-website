@@ -41,9 +41,10 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,wasm,json,svg,png,gif,woff2}'],
         // The second stage: the battle sprites are not part of the install. The page fetches those of what the device
         // plays in the background, into a cache of their own (src/pwa/sprite-cache.ts, decision 385); this route serves
-        // them from it, and keeps there any other sprite the first time it is shown.
-        globIgnores: ['**/node_modules/**/*', 'sprites/**/*.gif'],
-        runtimeCaching: [{ urlPattern: /\/sprites\/.+\.gif$/, handler: 'CacheFirst', options: { cacheName: `denborn-sprites-${spritesVersion}` } }],
+        // them from it, and keeps there any other sprite the first time it is shown. A form nothing animates has a
+        // still picture instead (decision 421), which is one of them.
+        globIgnores: ['**/node_modules/**/*', 'sprites/**/*.gif', 'sprites/gen5/**/*', 'sprites/gen5-back/**/*'],
+        runtimeCaching: [{ urlPattern: /\/sprites\/(.+\.gif|gen5(-back)?\/.+\.png)$/, handler: 'CacheFirst', options: { cacheName: `denborn-sprites-${spritesVersion}` } }],
         maximumFileSizeToCacheInBytes: 24 * 1024 * 1024,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/ws\//],

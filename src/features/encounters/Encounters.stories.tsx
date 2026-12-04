@@ -7,7 +7,7 @@ import { EncounterEditor, type EncounterView } from './EncounterEditor'
 import { EncounterList } from './EncounterList'
 import { sampleFord, sampleQuarry } from './samples'
 
-function Editor({ prepared, opened = { at: 'hub' } }: { prepared: boolean; opened?: EncounterView }) {
+function Editor({ prepared, opened = { at: 'hub' }, forms = false }: { prepared: boolean; opened?: EncounterView; forms?: boolean }) {
   const pack = usePack()
   const rules = sampleRules(pack, 2, 2, 4)
   const [view, setView] = useState<EncounterView>(opened)
@@ -28,6 +28,7 @@ function Editor({ prepared, opened = { at: 'hub' } }: { prepared: boolean; opene
         }}
         onRemove={() => undefined}
         onBack={() => undefined}
+        forms={forms}
       />
     </Phone>
   )
@@ -73,6 +74,23 @@ export const EnemySpecies: StoryObj = {
         found by name. With nine generations in the game data (decisions 378 and 387) the list is also narrowed by generation, with the very
         control a campaign’s own list of Pokémon has: ANY, or one generation. To be approved: this list was approved with its name field
         alone.
+      </Note>
+    </>
+  ),
+}
+
+/** The forms an enemy may be, fused ones among them: on the board only until the owner rules. */
+export const EnemyForms: StoryObj = {
+  name: 'To decide: an enemy’s forms',
+  render: () => (
+    <>
+      <Editor prepared opened={{ at: 'enemy', id: 'enemy-onix-0001', field: 'species' }} forms />
+      <Note>
+        <strong>To decide: an enemy’s forms (decisions 389 and 431).</strong> Once a Pokémon is chosen, its forms follow its row, each by
+        its whole name: Kyurem, then Black Kyurem and White Kyurem; Tauros, then its three Paldean breeds. Fused forms are offered here,
+        and only here: a player’s creation never offers them, and an enemy needs no partner beside it. A press on a form chooses it; a
+        press on the Pokémon’s own row again takes the form off. The rest of the enemy follows, as for a character: its Ability keeps
+        its place, a move the form cannot know is dropped. The app does not show it until the owner rules. Search “kyurem” to see it.
       </Note>
     </>
   ),

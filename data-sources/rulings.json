@@ -28,6 +28,10 @@
       "en": "A scroll that teaches the Single Strike Style. It lets Kubfu evolve into Urshifu.",
       "fr": "Un rouleau qui enseigne le Style Poing Final. Il permet à Wushours d’évoluer en Shifours."
     },
+    "scrollofwaters": {
+      "en": "A scroll that teaches the Rapid Strike Style. It lets Kubfu evolve into Urshifu.",
+      "fr": "Un rouleau qui enseigne le Style Mille Poings. Il permet à Wushours d’évoluer en Shifours."
+    },
     "soothebell": {
       "en": "A bell with a comforting chime. It lets a Pokémon that would evolve by friendship evolve.",
       "fr": "Un grelot au tintement apaisant. Il permet à un Pokémon qui évolue par amitié d’évoluer."
@@ -36,33 +40,51 @@
   "evolutions": {
     "accelgor": {"decision": 382, "engine": "trade: with a Karrablast", "needs": [{"need": "item", "item": "linkingcord"}]},
     "alcremie": {"decision": 404, "engine": "other: spin while holding a Sweet", "needs": [{"need": "anyItem", "items": ["strawberrysweet", "lovesweet", "berrysweet", "cloversweet", "flowersweet", "starsweet", "ribbonsweet"]}]},
+    "alcremiecaramelswirl": {"decision": 427, "engine": "other: spin while holding a Sweet", "needs": [{"need": "anyItem", "items": ["strawberrysweet", "lovesweet", "berrysweet", "cloversweet", "flowersweet", "starsweet", "ribbonsweet"]}]},
+    "alcremielemoncream": {"decision": 427, "engine": "other: spin while holding a Sweet", "needs": [{"need": "anyItem", "items": ["strawberrysweet", "lovesweet", "berrysweet", "cloversweet", "flowersweet", "starsweet", "ribbonsweet"]}]},
+    "alcremiematchacream": {"decision": 427, "engine": "other: spin while holding a Sweet", "needs": [{"need": "anyItem", "items": ["strawberrysweet", "lovesweet", "berrysweet", "cloversweet", "flowersweet", "starsweet", "ribbonsweet"]}]},
+    "alcremiemintcream": {"decision": 427, "engine": "other: spin while holding a Sweet", "needs": [{"need": "anyItem", "items": ["strawberrysweet", "lovesweet", "berrysweet", "cloversweet", "flowersweet", "starsweet", "ribbonsweet"]}]},
+    "alcremierainbowswirl": {"decision": 427, "engine": "other: spin while holding a Sweet", "needs": [{"need": "anyItem", "items": ["strawberrysweet", "lovesweet", "berrysweet", "cloversweet", "flowersweet", "starsweet", "ribbonsweet"]}]},
+    "alcremierubycream": {"decision": 427, "engine": "other: spin while holding a Sweet", "needs": [{"need": "anyItem", "items": ["strawberrysweet", "lovesweet", "berrysweet", "cloversweet", "flowersweet", "starsweet", "ribbonsweet"]}]},
+    "alcremierubyswirl": {"decision": 427, "engine": "other: spin while holding a Sweet", "needs": [{"need": "anyItem", "items": ["strawberrysweet", "lovesweet", "berrysweet", "cloversweet", "flowersweet", "starsweet", "ribbonsweet"]}]},
     "annihilape": {"decision": 397, "engine": "other: Use Rage Fist 20 times and level-up", "needs": [{"need": "moveUses", "move": "ragefist", "uses": 20}]},
+    "basculegion": {"decision": 430, "engine": "other: Receive 294+ recoil without fainting", "needs": [{"need": "recoilTaken", "hp": 294}]},
     "brambleghast": {"decision": 407, "engine": "other: Walk 1000 steps in Let's Go", "needs": [{"need": "item", "item": "soothebell"}]},
     "cascoon": {"decision": 382, "engine": "level 7", "needs": [{"need": "level", "level": 7}]},
     "escavalier": {"decision": 382, "engine": "trade: with a Shelmet", "needs": [{"need": "item", "item": "linkingcord"}]},
     "espeon": {"decision": 379, "engine": "levelFriendship: during the day", "needs": [{"need": "item", "item": "soothebell"}]},
     "gholdengo": {"decision": 408, "engine": "other: Level up with 999 Coins in the bag", "needs": [{"need": "money", "amount": 999}]},
     "goodra": {"decision": 402, "engine": "level 50: during rain", "needs": [{"need": "level", "level": 50}]},
+    "goodrahisui": {"decision": 432, "engine": "level 50: during rain", "needs": [{"need": "level", "level": 50}]},
     "hitmonchan": {"decision": 382, "engine": "level 20: with an Atk stat < its Def stat", "needs": [{"need": "level", "level": 20}, {"need": "stats", "attack": "below"}]},
     "hitmonlee": {"decision": 382, "engine": "level 20: with an Atk stat > its Def stat", "needs": [{"need": "level", "level": 20}, {"need": "stats", "attack": "above"}]},
     "hitmontop": {"decision": 382, "engine": "level 20: with an Atk stat equal to its Def stat", "needs": [{"need": "level", "level": 20}, {"need": "stats", "attack": "equal"}]},
     "kingambit": {"decision": 399, "engine": "other: Defeat 3 Bisharp leading Pawniard and level-up", "needs": [{"need": "item", "item": "leaderscrest"}]},
     "kleavor": {"decision": 400, "engine": "useItem Black Augurite: in Legends: Arceus or Legends: Z-A", "needs": [{"need": "item", "item": "blackaugurite"}]},
     "lunala": {"decision": 403, "engine": "level 53", "needs": [{"need": "level", "level": 53}]},
+    "lycanroc": {"decision": 424, "engine": "level 25: during the day", "needs": [{"need": "level", "level": 25}, {"need": "ability", "ability": "owntempo", "has": false}]},
+    "lycanrocdusk": {"decision": 424, "engine": "level 25: from a special Rockruff during the evening", "from": "rockruff", "needs": [{"need": "level", "level": 25}, {"need": "ability", "ability": "owntempo", "has": true}]},
+    "lycanrocmidnight": {"decision": 424, "engine": "level 25: at night", "needs": [{"need": "level", "level": 25}, {"need": "ability", "ability": "owntempo", "has": false}]},
     "malamar": {"decision": 402, "engine": "level 30: with the console turned upside-down", "needs": [{"need": "level", "level": 30}]},
     "mantine": {"decision": 382, "engine": "levelExtra: with a Remoraid in party", "needs": [{"need": "teammate", "species": "remoraid"}]},
     "ninjask": {"decision": 382, "engine": "level 20", "needs": [{"need": "level", "level": 20}]},
+    "overqwil": {"decision": 432, "engine": "other: Use Strong style Barb Barrage 20 times", "needs": [{"need": "moveUses", "move": "barbbarrage", "uses": 20}]},
     "pangoro": {"decision": 401, "engine": "level 32: with a Dark-type in the party", "needs": [{"need": "level", "level": 32}, {"need": "teammateType", "type": "Dark"}]},
     "pawmot": {"decision": 407, "engine": "other: walk 1000 steps in Let's Go", "needs": [{"need": "item", "item": "soothebell"}]},
     "probopass": {"decision": 382, "engine": "levelExtra: near a special magnetic field", "needs": [{"need": "item", "item": "thunderstone"}]},
     "rabsca": {"decision": 407, "engine": "other: walk 1000 steps in Let's Go", "needs": [{"need": "item", "item": "soothebell"}]},
+    "runerigus": {"decision": 429, "engine": "other: Have 49+ HP lost and walk under stone sculpture in Dusty Bowl", "needs": [{"need": "hpLost", "hp": 49}]},
     "shedinja": {"decision": 382, "engine": "level 20", "needs": [{"need": "level", "level": 20}]},
     "silcoon": {"decision": 382, "engine": "level 7", "needs": [{"need": "level", "level": 7}]},
+    "sirfetchd": {"decision": 428, "engine": "other: Land 3 critical hits in 1 battle", "needs": [{"need": "fightCrits", "crits": 3}]},
     "solgaleo": {"decision": 403, "engine": "level 53", "needs": [{"need": "level", "level": 53}]},
     "sylveon": {"decision": 396, "engine": "levelExtra: with a Fairy-type move and two levels of Affection", "needs": [{"need": "moveType", "type": "Fairy"}, {"need": "item", "item": "soothebell"}]},
+    "toxtricity": {"decision": 425, "engine": "level 30", "source": "Toxel's natures as https://pokemondb.net/pokedex/toxel lists them, read 2026-12-04", "needs": [{"need": "level", "level": 30}, {"need": "nature", "natures": ["hardy", "brave", "adamant", "naughty", "docile", "impish", "lax", "hasty", "jolly", "naive", "rash", "sassy", "quirky"]}]},
+    "toxtricitylowkey": {"decision": 425, "engine": "level 30", "source": "Toxel's natures as https://pokemondb.net/pokedex/toxel lists them, read 2026-12-04", "needs": [{"need": "level", "level": 30}, {"need": "nature", "natures": ["lonely", "bold", "relaxed", "timid", "serious", "modest", "mild", "quiet", "bashful", "calm", "gentle", "careful"]}]},
     "umbreon": {"decision": 379, "engine": "levelFriendship: at night", "needs": [{"need": "item", "item": "soothebell"}]},
     "ursaluna": {"decision": 400, "engine": "useItem Peat Block: in Legends: Arceus when there's a full moon", "needs": [{"need": "item", "item": "peatblock"}]},
     "urshifu": {"decision": 406, "engine": "other: Use a Scroll of Darkness", "needs": [{"need": "item", "item": "scrollofdarkness"}]},
+    "urshifurapidstrike": {"decision": 432, "engine": "other: Use a Scroll of Waters", "needs": [{"need": "item", "item": "scrollofwaters"}]},
     "wyrdeer": {"decision": 397, "engine": "other: Use Agile style Psyshield Bash 20 times", "needs": [{"need": "moveUses", "move": "psyshieldbash", "uses": 20}]}
   },
   "learnsetAdditions": {
@@ -90,10 +112,55 @@
       "why": "The engine crowns Zamazenta holding the Rusted Shield as the fight starts"
     }
   },
-  "abilitiesLeftOut": {
-    "greninja": {
-      "decision": 411,
-      "ability": "battlebond"
-    }
+  "abilitiesLeftOut": {},
+  "formsOut": {
+    "araquanidtotem": {"decision": 433, "why": "A Totem form"},
+    "eeveestarter": {"decision": 390, "why": "A Let's Go starter"},
+    "eternatuseternamax": {"decision": 423, "why": "Eternatus's Dynamax form: later, with Mega and Gigantamax"},
+    "gumshoostotem": {"decision": 433, "why": "A Totem form"},
+    "kommoototem": {"decision": 433, "why": "A Totem form"},
+    "lurantistotem": {"decision": 433, "why": "A Totem form"},
+    "magearnaoriginalmega": {"decision": 390, "why": "A Mega form of Legends: Z-A the engine does not flag as Mega"},
+    "marowakalolatotem": {"decision": 433, "why": "A Totem form"},
+    "meowsticfmega": {"decision": 390, "why": "A Mega form of Legends: Z-A the engine does not flag as Mega"},
+    "meowsticmmega": {"decision": 390, "why": "A Mega form of Legends: Z-A the engine does not flag as Mega"},
+    "mimikyubustedtotem": {"decision": 433, "why": "A Totem form"},
+    "mimikyutotem": {"decision": 433, "why": "A Totem form"},
+    "necrozmaultra": {"decision": 423, "why": "Taken in a fight by a Z-Crystal: later, with Mega"},
+    "ogerponcornerstonetera": {"decision": 2, "why": "Taken by Terastallization, which is not in Denborn"},
+    "ogerponhearthflametera": {"decision": 2, "why": "Taken by Terastallization, which is not in Denborn"},
+    "ogerpontealtera": {"decision": 2, "why": "Taken by Terastallization, which is not in Denborn"},
+    "ogerponwellspringtera": {"decision": 2, "why": "Taken by Terastallization, which is not in Denborn"},
+    "pikachustarter": {"decision": 390, "why": "A Let's Go starter"},
+    "raticatealolatotem": {"decision": 433, "why": "A Totem form"},
+    "ribombeetotem": {"decision": 433, "why": "A Totem form"},
+    "rockruffdusk": {"decision": 424, "why": "A Rockruff with Own Tempo, as the engine plays it: its Ability, not a form, gives Dusk"},
+    "salazzletotem": {"decision": 433, "why": "A Totem form"},
+    "tatsugiricurlymega": {"decision": 390, "why": "A Mega form of Legends: Z-A the engine does not flag as Mega"},
+    "tatsugiridroopymega": {"decision": 390, "why": "A Mega form of Legends: Z-A the engine does not flag as Mega"},
+    "tatsugiristretchymega": {"decision": 390, "why": "A Mega form of Legends: Z-A the engine does not flag as Mega"},
+    "terapagosstellar": {"decision": 2, "why": "Taken by Terastallization, which is not in Denborn"},
+    "togedemarutotem": {"decision": 433, "why": "A Totem form"},
+    "vikavolttotem": {"decision": 433, "why": "A Totem form"},
+    "xerneasneutral": {"decision": 432, "why": "The engine's own (Custom): Xerneas is shown in Active Mode, which the engine plays"}
+  },
+  "formMoves": {
+    "calyrexice": {"decision": 434, "moves": ["glaciallance"], "source": "The games: Calyrex learns Glacial Lance when it fuses with Glastrier (Sword and Shield, Scarlet and Violet); the engine has it as a level move of the form"},
+    "calyrexshadow": {"decision": 434, "moves": ["astralbarrage"], "source": "The games: Calyrex learns Astral Barrage when it fuses with Spectrier (Sword and Shield, Scarlet and Violet); the engine has it as a level move of the form"},
+    "hoopaunbound": {"decision": 434, "moves": ["hyperspacefury"], "source": "The games: Hoopa Unbound's Hyperspace Fury, taught by the Prison Bottle (Omega Ruby and Alpha Sapphire, Ultra Sun and Ultra Moon); the engine lets Hoopa Confined know it too"},
+    "kyuremblack": {"decision": 434, "moves": ["freezeshock", "fusionbolt"], "source": "The games: the DNA Splicers teach Black Kyurem Freeze Shock and Fusion Bolt (Black 2 and White 2 to Scarlet and Violet); the engine has them as level moves of the form"},
+    "kyuremwhite": {"decision": 434, "moves": ["iceburn", "fusionflare"], "source": "The games: the DNA Splicers teach White Kyurem Ice Burn and Fusion Flare (Black 2 and White 2 to Scarlet and Violet); the engine has them as level moves of the form"},
+    "rotom": {"decision": 434, "moves": ["thundershock"], "source": "PokéAPI's learn method form-change: Rotom's Thunder Shock (Platinum to Scarlet and Violet), read 2026-12-04"}
+  },
+  "partners": {
+    "calyrexice": {"decision": 393, "partners": ["glastrier"]},
+    "calyrexshadow": {"decision": 393, "partners": ["spectrier"]},
+    "kyuremblack": {"decision": 393, "partners": ["zekrom"]},
+    "kyuremwhite": {"decision": 393, "partners": ["reshiram"]},
+    "necrozmadawnwings": {"decision": 393, "partners": ["lunala"]},
+    "necrozmaduskmane": {"decision": 393, "partners": ["solgaleo"]}
+  },
+  "spentLooks": {
+    "alcremie": {"decision": 427}
   }
 }

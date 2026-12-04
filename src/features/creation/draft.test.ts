@@ -3,6 +3,7 @@ import type { DataPack } from '../../data/types'
 import { maxHpOf } from '../../domain/character-check'
 import { ATTRIBUTE_IDS, CREATION_MIN, attributeScores, unplacedPoints } from '../../game-rules/attributes'
 import { tvOf } from '../../game-rules/training'
+import { formsPack } from '../../domain/forms-pack'
 import { progressPack } from '../../domain/progress-pack'
 import { item, move, testPack, testRules } from '../../domain/test-pack'
 import type { Invitation } from '../../shared/codec/codes'
@@ -473,5 +474,40 @@ describe('the sex of a Pokémon the engine splits by gender (decision 409)', () 
     const female = step(step(step(emptyDraft, { choose: 'species', species: 'sparkcat' }), { choose: 'gender', gender: 'F' }), { choose: 'move', move: 'glitter' })
     expect(female.moves).toEqual(['glitter'])
     expect(step(female, { choose: 'gender', gender: 'M' }).moves).toEqual([])
+  })
+})
+
+describe('choosing a form (decision 389)', () => {
+  // In the forms pack the mouse has a northern form for life: other Abilities, a hidden one among them, and Tackle alone to learn.
+  const formsContext = (pack: DataPack = formsPack) => ({ pack, rules: testRules({ species: ['sparkmouse', 'stonegolem'] }) })
+  const steps = (choices: readonly DraftChoice[], pack?: DataPack): CreationDraft => choices.reduce((made, choice) => choose(made, choice, formsContext(pack)), emptyDraft)
+  const mouse = [{ choose: 'species', species: 'sparkmouse' }, { choose: 'ability', ability: 'hiddenzap' }, { choose: 'move', move: 'tackle' }, { choose: 'move', move: 'onechance' }] as const
+
+  it('keeps the Ability\'s place, drops a move the form cannot know, and goes back the same way (decision 431)', () => {
+    const north = steps([...mouse, { choose: 'form', form: 'sparkmousenorth' }])
+    expect(north).toMatchObject({ species: 'sparkmouse', form: 'sparkmousenorth', ability: 'frost', moves: ['tackle'] })
+    const back = steps([...mouse, { choose: 'form', form: 'sparkmousenorth' }, { choose: 'form', form: undefined }])
+    expect(back.ability).toBe('hiddenzap')
+    expect('form' in back).toBe(false)
+  })
+
+  it('takes no form of another species, nor one an item or a move gives', () => {
+    const draft = steps(mouse)
+    expect(choose(draft, { choose: 'form', form: 'sparkratnorth' }, formsContext())).toBe(draft)
+    expect(choose(draft, { choose: 'form', form: 'sparkmouseplate' }, formsContext())).toBe(draft)
+    expect(choose(draft, { choose: 'form', form: 'nosuchform' }, formsContext())).toBe(draft)
+  })
+
+  it('applies the form\'s genders as a species\' are', () => {
+    const north = formsPack.forms.sparkmousenorth
+    if (north?.kind !== 'life') throw new Error('The forms pack lost its northern mouse')
+    const femaleOnly: DataPack = { ...formsPack, forms: { ...formsPack.forms, sparkmousenorth: { ...north, genders: ['F'] } } }
+    expect(steps([...mouse, { choose: 'gender', gender: 'M' }, { choose: 'form', form: 'sparkmousenorth' }], femaleOnly).gender).toBe('F')
+    expect(steps([...mouse, { choose: 'form', form: 'sparkmousenorth' }], femaleOnly).gender).toBe('F')
+  })
+
+  it('is let go with another species', () => {
+    const golem = steps([...mouse, { choose: 'form', form: 'sparkmousenorth' }, { choose: 'species', species: 'stonegolem' }])
+    expect('form' in golem).toBe(false)
   })
 })

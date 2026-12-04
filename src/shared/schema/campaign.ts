@@ -13,6 +13,15 @@ export const CAMPAIGN_KIND = 'denborn.campaign'
 /** 2 since the rules have roles and move groups (decisions 310 and 315); 3 since the characters it keeps are of version 3 (decision 328). */
 export const CAMPAIGN_SCHEMA_VERSION = 3
 
+/**
+ * A character the campaign keeps, brought up to date from the version it says. The campaign's own version does not tell
+ * it: characters moved on (Sketch, the uses of a move) while campaigns stayed at 3, and a campaign saved then keeps them.
+ */
+function characterUpToDate(character: unknown): unknown {
+  const own = typeof character === 'object' && character !== null ? (character as { schemaVersion?: unknown }).schemaVersion : undefined
+  return typeof own === 'number' ? characterFromOlder(character as object, own) : character
+}
+
 export const campaignDocument = z.object({
   kind: z.literal(CAMPAIGN_KIND),
   schemaVersion: z.literal(CAMPAIGN_SCHEMA_VERSION),
@@ -28,24 +37,18 @@ export const campaignDocument = z.object({
    * elsewhere: the campaign has them. A campaign saved before sessions
    * existed has none.
    */
-  characters: z.array(characterDocument).max(200).default([]),
+  characters: z.array(z.preprocess(characterUpToDate, characterDocument)).max(200).default([]),
   /** The encounters the game master prepared. A campaign saved before encounters existed has none. */
   encounters: z.array(encounter).max(200).default([]),
 })
 
 export type CampaignDocument = z.infer<typeof campaignDocument>
 
-/** A campaign of an older version of the format, brought up to date: from 1 every version of its rules, and from 1 or 2 every character it keeps. */
+/** A campaign of an older version of the format, brought up to date: from 1, every version of its rules. Its characters bring themselves up to date (`characterUpToDate`). */
 function campaignFromOlder(document: object, from: number): unknown {
   if (from >= CAMPAIGN_SCHEMA_VERSION) return document
-  const { rulesHistory, characters } = document as { rulesHistory?: unknown; characters?: unknown }
-  const each = (list: unknown, upgrade: (entry: unknown) => unknown): unknown => (Array.isArray(list) ? list.map(upgrade) : list)
-  // Each character says its own version.
-  const upgradeCharacter = (character: unknown): unknown => {
-    const own = typeof character === 'object' && character !== null ? (character as { schemaVersion?: unknown }).schemaVersion : undefined
-    return typeof own === 'number' ? characterFromOlder(character as object, own) : character
-  }
-  return { ...document, schemaVersion: CAMPAIGN_SCHEMA_VERSION, rulesHistory: from === 1 ? each(rulesHistory, rulesFromVersion1) : rulesHistory, characters: each(characters, upgradeCharacter) }
+  const { rulesHistory } = document as { rulesHistory?: unknown }
+  return { ...document, schemaVersion: CAMPAIGN_SCHEMA_VERSION, rulesHistory: from === 1 && Array.isArray(rulesHistory) ? rulesHistory.map(rulesFromVersion1) : rulesHistory }
 }
 
 export function readCampaign(input: unknown): ReadResult<CampaignDocument> {

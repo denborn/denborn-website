@@ -44,10 +44,12 @@ export type CreationProblem =
   | { kind: 'pp-not-full'; move: string }
   /** The held item and the bag together are not one of the item packs offered: the campaign's or a role's. */
   | { kind: 'not-an-item-pack' }
+  /** A fused form, which needs its partner in a party, and there is none at creation (DECISIONS.md, decision 431). */
+  | { kind: 'fusion' }
 
 /** The character's six stats as its sheet gives them, or nothing when its species or nature is unknown. */
 export function statsOf(character: CharacterDocument, pack: DataPack): StatSpread | undefined {
-  const species = pokemonNow(pack, character.species, character.gender)
+  const species = pokemonNow(pack, character)
   const nature = character.nature === undefined ? {} : pack.natures[character.nature]
   if (!species || !nature) return undefined
   return computeStats({ baseStats: species.baseStats, fixedHp: species.maxHp, ivs: character.ivs, evs: character.evs, level: character.level, nature })
@@ -110,6 +112,8 @@ function sameItems(a: readonly ItemStack[], b: readonly ItemStack[]): boolean {
 export function checkCreation(character: CharacterDocument, rules: CampaignRules, pack: DataPack): CreationProblem[] {
   const problems: CreationProblem[] = checkCharacter(character, rules, pack)
   if (!rules.species.includes(character.species)) problems.push({ kind: 'species-not-playable' })
+  const form = character.form === undefined ? undefined : pack.forms[character.form]
+  if (form?.kind === 'change' && form.partners !== undefined) problems.push({ kind: 'fusion' })
   if (character.level !== rules.startingLevel || character.exp !== expForLevel(character.level)) problems.push({ kind: 'not-starting-level' })
   if (character.money !== rules.startingMoney) problems.push({ kind: 'not-starting-money' })
 

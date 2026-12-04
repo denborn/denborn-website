@@ -35,10 +35,14 @@ import { type LearnsetEntry, mergeStages } from '../../../src/game-rules/learnse
 import { ROLES, TYPE_NAMES } from '../../../src/game-rules/roles.ts'
 import { type BagTable, readBagTable } from './bag-table.ts'
 import { type EvolutionRecord, type EvolutionRuling, mapEvolutions, needProblems } from './evolutions.ts'
-import { type FightFormRuling, fightFormProblems } from './forms.ts'
+import { type FormRulings, buildForms, evolutionRecords, sortedForms } from './form-build.ts'
+import { formNames } from './form-names.ts'
+import { distinctFormNames, localizedNames } from './form-names.ts'
+import { femaleFormOf } from './form-sprites.ts'
+import { readIconCells } from './icon-index.ts'
 import { ROOT, readJson, sha256, stableJson } from './pinned.ts'
 import { type PokeapiLock, type Row, ensurePokeapi, readTable } from './pokeapi.ts'
-import { playableFightForms, playableSpecies } from './roster.ts'
+import { playableSpecies } from './roster.ts'
 import { type AbilityLeftOut, type LearnsetAddition, abilitiesKept, additionProblems, leftOutProblems, withAdditions } from './species-rulings.ts'
 import { type Localized, loadTexts, toId } from './texts.ts'
 
@@ -52,7 +56,7 @@ const REAL_MOVE_FLAGS = new Set([null, 'Past', 'Unobtainable'])
 const ALL_ACCESS: readonly MoveAccess[] = ['level-up', 'level-up-tm-tutor-egg']
 
 /** Owner rulings on what the sources lack or disagree on (data-sources/rulings.json). */
-interface Rulings {
+interface Rulings extends FormRulings {
   frenchNames?: Partial<Record<'moves' | 'abilities' | 'items' | 'species' | 'natures' | 'types', Record<string, string>>>
   /** Descriptions for things neither source describes, by item id. */
   itemDescriptions?: Record<string, { en: string; fr: string }>
@@ -60,8 +64,6 @@ interface Rulings {
   evolutions?: Record<string, EvolutionRuling>
   /** Moves a species learns by level by the owner's ruling, by its id (decision 397). */
   learnsetAdditions?: Record<string, LearnsetAddition>
-  /** Forms a fight brings that the engine's records do not say anything brings, by the form's id (decisions 383 and 412). */
-  fightForms?: Record<string, FightFormRuling>
   /** An Ability the engine gives a species and the game data leaves out, by the species' id (decision 411). */
   abilitiesLeftOut?: Record<string, AbilityLeftOut>
 }
@@ -79,6 +81,8 @@ export interface BuildResult {
   /** Things worth the owner's eye that do not stop the build. */
   notes: string[]
   lock: PokeapiLock
+  /** The forms left out of the game data, each by its decision. */
+  formsOut: { id: string; decision: number }[]
 }
 
 /** The first level, under each ruling on moves, at which a Pokémon with this learnset would have no move to know. */
@@ -103,10 +107,14 @@ export async function buildDataPack(): Promise<BuildResult> {
   const sprites = await readJson<SpriteLock>(`${ROOT}data-sources/sprites.lock.json`)
   const engineVersion = (await readJson<{ version: string }>(`${ROOT}node_modules/@pkmn/dex/package.json`)).version
 
-  /** Looks a Showdown thing up in a PokéAPI name table by its English name, and returns both names. */
-  async function nameFinder(kind: keyof NonNullable<Rulings['frenchNames']>, table: Parameters<typeof texts.names>[0], idColumn: string) {
+  /**
+   * Looks a Showdown thing up in a PokéAPI name table by its English name, or by PokéAPI's identifier where the two
+   * write the name apart (Showdown's "As One (Glastrier)" is PokéAPI's `as-one-glastrier`), and returns both names.
+   */
+  async function nameFinder(kind: keyof NonNullable<Rulings['frenchNames']>, table: Parameters<typeof texts.names>[0], idColumn: string, identifiers: readonly Row[] = []) {
     const names = await texts.names(table, idColumn)
     const byEnglish = new Map<string, string>()
+    for (const row of identifiers) if (row.identifier && row.id) byEnglish.set(toId(row.identifier), row.id)
     for (const [id, name] of names) if (name.en) byEnglish.set(toId(name.en), id)
     return {
       names,
@@ -124,8 +132,13 @@ export async function buildDataPack(): Promise<BuildResult> {
   // Species
   // -------------------------------------------------------------------------
   const speciesNames = await texts.names('pokemon_species_names', 'pokemon_species_id')
-  const pokemonRows = (await readTable(lock, 'pokemon')).filter((row) => row.is_default === '1')
+  const allPokemonRows = await readTable(lock, 'pokemon')
+  const pokemonRows = allPokemonRows.filter((row) => row.is_default === '1')
   const baseExp = new Map(pokemonRows.map((row) => [row.species_id ?? '', Number(row.base_experience)]))
+  // A form's names and base EXP: PokéAPI's form, found by its identifier or by data-sources/form-names.json.
+  const formRows = formNames(await readTable(lock, 'pokemon_forms'), await readTable(lock, 'pokemon_form_names'), texts.language, (await readJson<{ pokeapi: Record<string, string> }>(`${ROOT}data-sources/form-names.json`)).pokeapi)
+  const formBaseExp = new Map(allPokemonRows.map((row) => [row.id ?? '', Number(row.base_experience)]))
+  const icons = await readIconCells()
 
   const playable = playableSpecies()
   // One species to a number, none missing: a species the engine lacks, or has twice, would shift everything that goes by number.
@@ -133,9 +146,6 @@ export async function buildDataPack(): Promise<BuildResult> {
   if (playable.length !== lastNumber) problems.push(`Expected ${lastNumber} base species, found ${playable.length}`)
   const playableIds = new Set(playable.map((entry) => entry.id))
 
-  /** The female form of a species the engine splits by gender: a form of its own named "F", only female (decision 409). */
-  const femaleFormOf = (entry: Species): Species | undefined =>
-    entry.gender === 'M' ? (entry.otherFormes ?? []).map((name) => Dex.species.get(name)).find((form) => form.forme === 'F' && form.gender === 'F') : undefined
   const speciesRows = indexBy(await readTable(lock, 'pokemon_species'), 'id')
   /** The share of each gender of such a species: its earlier stage's in the engine, or PokéAPI's (females in eighths) when it has none. */
   const splitRatio = (entry: Species): { M: number; F: number } | undefined => {
@@ -147,23 +157,15 @@ export async function buildDataPack(): Promise<BuildResult> {
     return Number.isInteger(rate) && rate >= 0 && rate <= 8 ? { M: (8 - rate) / 8, F: rate / 8 } : undefined
   }
 
-  // Evolutions into other playable Pokémon: one outside the game data is not an evolution here.
-  const evolutionRecords = playable.flatMap((entry) =>
-    (entry.evos ?? []).flatMap((name): EvolutionRecord[] => {
-      const target = Dex.species.get(name)
-      if (!playableIds.has(target.id)) return []
-      const record: EvolutionRecord = { from: entry.id, to: target.id, fromName: entry.name, toName: target.name }
-      if (target.evoType) record.evoType = target.evoType
-      if (target.evoLevel) record.evoLevel = target.evoLevel
-      if (target.evoItem) record.evoItem = target.evoItem
-      if (target.evoMove) record.evoMove = target.evoMove
-      if (target.evoCondition) record.evoCondition = target.evoCondition
-      if (entry.gender) record.fromGender = entry.gender
-      if (target.gender) record.toGender = target.gender
-      return [record]
-    }),
-  )
-  const mapped = mapEvolutions(evolutionRecords, rulings.evolutions ?? {})
+  // The forms (decision 389), sorted by what the engine says of each; the female forms are built apart, below.
+  const source = { all: Dex.species.all(), get: (name: string) => Dex.species.get(name) }
+  const femaleForms = new Set(playable.flatMap((entry) => femaleFormOf(entry)?.id ?? []))
+  const sorted = sortedForms(source, playableIds, femaleForms, rulings)
+  problems.push(...sorted.problems)
+
+  // Evolutions among the Pokémon of the game data, species and forms: one outside it is not an evolution here.
+  const records: EvolutionRecord[] = evolutionRecords(source, playable, sorted.forms, sorted.out.map(({ entry }) => entry.species))
+  const mapped = mapEvolutions(records, rulings.evolutions ?? {})
   problems.push(...mapped.problems)
 
   // The owner's rulings on what a Pokémon learns and may have, each answering the engine as it is.
@@ -179,12 +181,16 @@ export async function buildDataPack(): Promise<BuildResult> {
       return entry ? engineAbilities(entry) : undefined
     }),
   )
-  problems.push(...fightFormProblems(Dex.species.all(), playableIds, rulings.fightForms ?? {}))
 
   /** Whether the sprite lock has a file of this name, seen from the front and from behind, in one of Showdown's sets: Showdown's own, or the pack's named as Showdown names them. */
-  const pinned = (set: string, file: string): boolean => [`${set}/${file}.gif`, `${set}-back/${file}.gif`].every((path) => path in sprites.showdown.files || path in sprites.pack.files)
-  /** Gen 5 animated sprites first, Showdown's "ani" set for what has none there, nothing for what has neither. */
+  const pinned = (set: string, file: string): boolean => {
+    const extension = set === 'gen5' ? 'png' : 'gif'
+    return [`${set}/${file}.${extension}`, `${set}-back/${file}.${extension}`].every((path) => path in sprites.showdown.files || path in sprites.pack.files)
+  }
+  /** A species: Gen 5 animated sprites first, Showdown's "ani" set for what has none there, nothing for what has neither. */
   const spriteSetOf = (file: string): SpriteSet | null => (pinned('gen5ani', file) ? 'gen5ani' : pinned('ani', file) ? 'ani' : null)
+  /** A form (decision 421): Gen 5 animated (Showdown's or the pack's), else a Gen 5 still; never the "ani" set. */
+  const formSpriteSetOf = (file: string): SpriteSet | null => (pinned('gen5ani', file) ? 'gen5ani' : pinned('gen5', file) ? 'gen5' : null)
 
   const species: Record<string, SpeciesData> = {}
   const usedMoves = new Set<string>()
@@ -206,8 +212,11 @@ export async function buildDataPack(): Promise<BuildResult> {
     const learnset = mergeStages(stages).filter((move) => !EXCLUDED_MOVES.has(move.move))
     for (const move of learnset) usedMoves.add(move.move)
 
-    // The two regular slots, the Hidden Ability and a special one, when the species has them, but one the owner left out.
-    const abilities = abilitiesKept(entry.id, engineAbilities(entry), leftOut)
+    // The two regular slots, the Hidden Ability and a special one, when the species has them, but one the owner left out,
+    // and one in a special place that a form for life has as its only one: it is that form's (Battle Bond, decision 411).
+    const special = entry.abilities.S ? Dex.abilities.get(entry.abilities.S).id : undefined
+    const ownedByForm = special !== undefined && sorted.forms.some(({ kind, of, entry: form }) => kind === 'life' && of === entry.id && engineAbilities(form.species).join() === special)
+    const abilities = abilitiesKept(entry.id, engineAbilities(entry), leftOut).filter((ability) => !(ownedByForm && ability === special))
     for (const id of abilities) usedAbilities.add(id)
     const hiddenId = entry.abilities.H ? Dex.abilities.get(entry.abilities.H).id : undefined
     const hidden = hiddenId !== undefined && abilities.includes(hiddenId) ? hiddenId : undefined
@@ -245,8 +254,9 @@ export async function buildDataPack(): Promise<BuildResult> {
       femaleSprite: false,
     }
     data.sprite = spriteSetOf(entry.id)
-    if (data.sprite) data.femaleSprite = pinned(data.sprite, `${entry.id}-f`)
-    else problems.push(`No battle sprite pinned for ${entry.name}`)
+    // Only one that can be female has a female picture: Unown's letter F is drawn as `unown-f`, a female's name.
+    if (!data.sprite) problems.push(`No battle sprite pinned for ${entry.name}`)
+    else if (genders.includes('F')) data.femaleSprite = pinned(data.sprite, `${entry.id}-f`)
     if (hidden) data.hiddenAbility = hidden
     if (entry.maxHP) data.maxHp = entry.maxHP
     if (!entry.gender) data.genderRatio = { M: entry.genderRatio.M, F: entry.genderRatio.F }
@@ -278,11 +288,17 @@ export async function buildDataPack(): Promise<BuildResult> {
     const hiddenId = form.abilities.H ? Dex.abilities.get(form.abilities.H).id : undefined
     // It is drawn with its species' female pictures.
     if (!own.femaleSprite) problems.push(`No female picture pinned for ${entry.name}, which its female form is drawn with`)
+    const row = formRows.rowOf(form.id)
+    const named = localizedNames(row, form.name)
+    if (named.missing.length > 0) problems.push(`PokéAPI has no ${named.missing.join(' or ')} name for the female form of ${entry.name}`)
     const data: GenderFormData = {
       kind: 'gender',
       id: form.id,
       of: entry.id,
       num: entry.num,
+      name: named.name,
+      formName: named.formName,
+      iconCell: icons.cells[form.id] ?? entry.num,
       gender: 'F',
       types: [...form.types],
       baseStats: { ...form.baseStats },
@@ -298,13 +314,52 @@ export async function buildDataPack(): Promise<BuildResult> {
   }
 
   // -------------------------------------------------------------------------
-  // The forms a fight brings (decision 383)
+  // Every other form (decision 389): for life, of looks only, changed, given by an item or a move, brought by a fight
   // -------------------------------------------------------------------------
-  const forms: Record<string, FormData> = { ...genderForms }
-  for (const { entry, of, spriteFile } of playableFightForms(playable, rulings.fightForms ?? {})) {
-    const sprite = spriteSetOf(spriteFile)
-    if (!sprite) problems.push(`No battle sprite pinned for the form ${entry.name} (${spriteFile})`)
-    forms[entry.id] = { kind: 'fight', id: entry.id, of, num: entry.num, types: [...entry.types], baseStats: { ...entry.baseStats }, sprite, femaleSprite: sprite !== null && pinned(sprite, `${spriteFile}-f`), spriteFile }
+  // Decision 394: an item that exists only to give a form is in, "past" or not; a Z-Crystal gives nothing in Denborn.
+  const formItems = new Set(
+    sorted.forms
+      .filter(({ kind }) => kind === 'item')
+      .flatMap(({ entry }) => [...(entry.requiredItems ?? []), ...(entry.requiredItem ? [entry.requiredItem] : [])])
+      .map((name) => Dex.items.get(name))
+      .filter((item) => item.exists && !item.zMove)
+      .map((item) => item.id),
+  )
+  const heldItems = Dex.items.all().filter((entry) => entry.exists && !entry.isPokeball && (!entry.isNonstandard || formItems.has(entry.id)))
+  problems.push(...formRows.problems(new Set([...sorted.forms.map(({ entry }) => entry.id), ...femaleForms])))
+  const built = buildForms({
+    source,
+    sorted: sorted.forms,
+    evolutions: mapped.bySource,
+    names: formRows,
+    baseExp: formBaseExp,
+    iconCells: icons.cells,
+    sheetCells: icons.sheetCells,
+    // A ruling adding a move to a species (decision 397) is its own: no form of Stantler is in.
+    fullLearnset: (id) => SimDex.species.getFullLearnset(SimDex.species.get(id).id).map((data) => data.learnset),
+    abilitiesOf: (entry) => {
+      const abilities = abilitiesKept(entry.id, engineAbilities(entry), leftOut)
+      const hidden = entry.abilities.H ? Dex.abilities.get(entry.abilities.H).id : undefined
+      return { abilities, ...(hidden !== undefined && abilities.includes(hidden) ? { hidden } : {}) }
+    },
+    speciesLearnset: (id) => species[id]?.learnset,
+    spriteSetOf: formSpriteSetOf,
+    pinned,
+    items: new Set(heldItems.map((item) => item.id)),
+    rulings,
+    excludedMoves: EXCLUDED_MOVES,
+  })
+  problems.push(...built.problems)
+  notes.push(...built.notes)
+  for (const move of built.usedMoves) usedMoves.add(move)
+  for (const ability of built.usedAbilities) usedAbilities.add(ability)
+  const named = distinctFormNames(Object.values(built.forms))
+  if (named.renamed.length > 0) notes.push(`Forms named by their whole name, their own being another form's: ${named.renamed.join(', ')}`)
+  const forms: Record<string, FormData> = { ...genderForms, ...Object.fromEntries(named.forms.map((form) => [form.id, form])) }
+  for (const form of Object.values(built.forms)) {
+    if ((form.kind === 'life' || form.kind === 'change') && form.learnset) {
+      for (const problem of noMoveAt(form.learnset)) problems.push(`The form ${form.name.en} has no eligible move at level ${problem.level} under "${problem.access}"`)
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -367,7 +422,7 @@ export async function buildDataPack(): Promise<BuildResult> {
   // -------------------------------------------------------------------------
   // Abilities
   // -------------------------------------------------------------------------
-  const abilityNames = await nameFinder('abilities', 'ability_names', 'ability_id')
+  const abilityNames = await nameFinder('abilities', 'ability_names', 'ability_id', await readTable(lock, 'abilities'))
   const abilityTexts = await texts.flavor('ability_flavor_text', 'ability_id')
   const abilities: Record<string, AbilityData> = {}
   for (const id of [...usedAbilities].sort()) {
@@ -409,8 +464,8 @@ export async function buildDataPack(): Promise<BuildResult> {
   )
   const items: Record<string, ItemData> = {}
 
-  // Held items and Berries: Showdown's, without Poké Balls and without anything it flags as nonstandard.
-  for (const item of Dex.items.all().filter((entry) => entry.exists && !entry.isPokeball && !entry.isNonstandard)) {
+  // Held items and Berries: Showdown's, without Poké Balls and without anything it flags as nonstandard but what gives a form.
+  for (const item of heldItems) {
     const rowId = itemNames.rowId(item.id)
     const text = rowId ? itemTexts.get(rowId) : undefined
     const english = item.shortDesc || item.desc
@@ -548,13 +603,25 @@ export async function buildDataPack(): Promise<BuildResult> {
     items: new Set(Object.keys(items)),
     species: new Set(Object.keys(species)),
     types: new Set(Object.keys(types)),
+    abilities: new Set(Object.keys(abilities)),
+    natures: new Set(Object.keys(natures)),
   }
-  for (const entry of Object.values(species)) {
-    for (const move of entry.learnset) if (!moves[move.move]) problems.push(`${entry.name.en}: unknown move ${move.move}`)
-    for (const ability of entry.abilities) if (!abilities[ability]) problems.push(`${entry.name.en}: unknown Ability ${ability}`)
+  // Species and forms alike: what each learns, may have and evolves into is in the game data, and each need can be met.
+  const evolving = [
+    ...Object.values(species).map((entry) => ({ name: entry.name.en, learnset: entry.learnset, abilities: entry.abilities, evolutions: entry.evolutions })),
+    ...Object.values(built.forms).flatMap((form) => {
+      if (form.kind === 'fight' || form.kind === 'gender') return []
+      if (form.kind === 'looks') return [{ name: form.name.en, learnset: species[form.of]?.learnset ?? [], abilities: [], evolutions: form.evolutions }]
+      return [{ name: form.name.en, learnset: form.learnset ?? species[form.of]?.learnset ?? [], abilities: form.abilities, evolutions: form.evolutions }]
+    }),
+  ]
+  for (const entry of evolving) {
+    for (const move of entry.learnset) if (!moves[move.move]) problems.push(`${entry.name}: unknown move ${move.move}`)
+    for (const ability of entry.abilities) if (!abilities[ability]) problems.push(`${entry.name}: unknown Ability ${ability}`)
     for (const evolution of entry.evolutions) {
-      if (!species[evolution.to]) problems.push(`${entry.name.en}: unknown evolution ${evolution.to}`)
-      for (const need of evolution.needs) problems.push(...needProblems(need, { ...known, name: entry.name.en, learnset: entry.learnset }))
+      if (!species[evolution.to]) problems.push(`${entry.name}: unknown evolution ${evolution.to}`)
+      if (evolution.form !== undefined && forms[evolution.form]?.of !== evolution.to) problems.push(`${entry.name}: unknown form ${evolution.form} of ${evolution.to}`)
+      for (const need of evolution.needs) problems.push(...needProblems(need, { ...known, name: entry.name, learnset: entry.learnset }))
     }
   }
 
@@ -597,5 +664,5 @@ export async function buildDataPack(): Promise<BuildResult> {
     sources: { engine: engineVersion, pokeapi: lock.commit },
     ...content,
   }
-  return { pack, problems, notes: [...new Set(notes)], lock }
+  return { pack, problems, notes: [...new Set(notes)], lock, formsOut: sorted.out.map(({ entry, decision }) => ({ id: entry.id, decision })).sort((a, b) => (a.id < b.id ? -1 : 1)) }
 }

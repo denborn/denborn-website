@@ -4,6 +4,8 @@
  * (its name, level and build) from the party or from the encounter.
  */
 import type { DataPack, SpeciesData, SpriteSource } from '../../data/types'
+import { pokemonNow } from '../../domain/pokemon-now'
+import { speciesEntry } from '../../domain/species-entry'
 import { type LineSide, type Spot, isAdjacent } from '../../game-rules/reach'
 import { type NatureEffect, type StatSpread, computeStats } from '../../game-rules/stats'
 import type { PlayerFight } from '../../shared/protocol/battle'
@@ -67,17 +69,18 @@ export function fightersOf(fight: PlayerFight, party: readonly CharacterDocument
   const sheetOf = (id: string): (Build & { nickname?: string | undefined }) | undefined => party.find((member) => member.id === id) ?? fight.enemies.find((sheet) => sheet.id === id)
   const fighters = fight.combatants.map((now): Fighter => {
     const build = sheetOf(now.id)
-    const own = build ? pack.species[build.species] : undefined
+    const own = build ? pokemonNow(pack, build) : undefined
     // As the engine leaves it: a fall takes away, without a line, what it had turned into and a form such as Zen Mode, while a
     // form that lasts the fight stays (Hero, the crowned ones, Terastal; DECISIONS.md 2.2).
     const form = pack.forms[now.species]
-    const turnedInto: Looks | undefined = pack.species[now.species] ?? form
+    const turnedInto: Looks | undefined = speciesEntry(pack, now.species) ?? form
     const itself = { name: build?.nickname ?? own?.name[language] ?? now.species, species: turnedInto ?? own, gender: build?.gender ?? ('N' as const) }
     // A form of its own has its own base stats (decision 383); what it turned into by Transform does not change what its sheet works out.
-    const baseStats = form && form.of === build?.species ? form.baseStats : own?.baseStats
+    // A fight form is taken from what the sheet is, its form among it (Galarian Darmanitan's Zen Mode).
+    const baseStats = form?.kind === 'fight' && form.from === own?.engineSpecies ? form.baseStats : own?.baseStats
     // While its Illusion holds it is shown as the Pokémon it passes for: that one's name, picture and gender, and its own level.
     const mask = now.disguisedAs === undefined ? undefined : sheetOf(now.disguisedAs)
-    const maskSpecies = mask ? pack.species[mask.species] : undefined
+    const maskSpecies = mask ? pokemonNow(pack, mask) : undefined
     const looks = mask && maskSpecies ? { name: mask.nickname ?? maskSpecies.name[language], species: maskSpecies, gender: mask.gender } : undefined
     return {
       id: now.id,

@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import type { DataPack } from '../../data/types'
+import { formChangeOffers } from '../../domain/form-change'
+import { pokemonNow } from '../../domain/pokemon-now'
 import { PARTY_MAX } from '../../game-rules/party'
 import { useLanguage, useMessages } from '../../i18n'
 import { joinLink } from '../../shared/protocol/room-code'
@@ -38,6 +40,8 @@ export interface HostScreenProps {
   onRest: (character: string) => string | undefined
   /** Opens what the game master gives a character of the party or takes from it (decisions 5 and 170). */
   onGrant: (character: string) => void
+  /** Opens the forms the game master may offer a character of the party (decision 389): on the board until the owner rules on it. */
+  onOfferForms?: ((character: string) => void) | undefined
   /** Something done that is worth saying, such as a sheet just changed by hand. */
   said?: string | undefined
   onEnd: () => void
@@ -51,7 +55,7 @@ export interface HostScreenProps {
  * letters with its QR code on the top screen, the link to copy, then who is
  * asking to come in, who is in, and the campaign's encounters (decision 143).
  */
-export function HostScreen({ pack, session, code, origin, line, notice, onEncounter, onLaunch, launching, noLaunch, fight, stale, onApprove, onDecline, onRemove, onRest, onGrant, said, onEnd, onCopy, onBack }: HostScreenProps) {
+export function HostScreen({ pack, session, code, origin, line, notice, onEncounter, onLaunch, launching, noLaunch, fight, stale, onApprove, onDecline, onRemove, onRest, onGrant, onOfferForms, said, onEnd, onCopy, onBack }: HostScreenProps) {
   const language = useLanguage()
   const messages = useMessages()
   const text = messages.session.host
@@ -65,10 +69,11 @@ export function HostScreen({ pack, session, code, origin, line, notice, onEncoun
   const [ending, setEnding] = useState(false)
   const link = joinLink(code, origin)
   const full = session.party.length >= PARTY_MAX
-  const who = (character: CharacterDocument): string => text.who(pack.species[character.species]?.name[language] ?? character.species, character.level)
+  // Its Pokémon as it is: in its form ("Wash Rotom").
+  const who = (character: CharacterDocument): string => text.who(pokemonNow(pack, character)?.name[language] ?? character.species, character.level)
   const icon = (character: CharacterDocument) => {
-    const species = pack.species[character.species]
-    return species ? <PokemonIcon num={species.num} /> : null
+    const species = pokemonNow(pack, character)
+    return species ? <PokemonIcon num={species.iconCell} /> : null
   }
 
   return (
@@ -145,6 +150,12 @@ export function HostScreen({ pack, session, code, origin, line, notice, onEncoun
                     <OptionButton disabled={fight !== undefined} onClick={() => onGrant(member.character.id)}>
                       {progress.grant}
                     </OptionButton>
+                    {/* Only for a Pokémon that has a form to change into. */}
+                    {onOfferForms && formChangeOffers(member.character, pack, { teammates: session.party.filter((other) => other !== member).map((other) => other.character) }).length > 0 && (
+                      <OptionButton disabled={fight !== undefined} onClick={() => onOfferForms(member.character.id)}>
+                        {messages.progress.formOffer.event}
+                      </OptionButton>
+                    )}
                     <OptionButton onClick={() => onRemove(member.peer)}>{text.remove}</OptionButton>
                   </div>
                   {fight && <p className="dn-note">{progress.duringFight}</p>}

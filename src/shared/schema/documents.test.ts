@@ -64,6 +64,17 @@ describe('reading a saved document', () => {
     })
   })
 
+  describe('of the fifth version, before forms', () => {
+    it('reads a character as it was, of its species\' own form, with nothing a form\'s evolution counts (decision 389)', () => {
+      expect(readCharacter({ ...newcomer({ moveUses: [{ move: 'spark', uses: 2 }] }), schemaVersion: 5 })).toEqual({ ok: true, value: newcomer({ moveUses: [{ move: 'spark', uses: 2 }] }) })
+    })
+  })
+
+  it('reads a campaign of its own version that keeps characters of older ones, each brought up to date', () => {
+    const saved = { ...campaign, characters: [{ ...newcomer({ sketched: ['spark'] }), schemaVersion: 4 }, { ...newcomer({ id: 'character-0002', createdOn: '2026-11-20' }), schemaVersion: 3 }] }
+    expect(readCampaign(saved)).toEqual({ ok: true, value: { ...campaign, characters: [newcomer({ sketched: ['spark'] }), newcomer({ id: 'character-0002', createdOn: '2026-11-20' })] } })
+  })
+
   it('keeps its uses of a move, and refuses a count that is not a whole number of uses', () => {
     const fighter = newcomer({ moveUses: [{ move: 'spark', uses: 12 }] })
     expect(readCharacter(JSON.parse(JSON.stringify(fighter)))).toEqual({ ok: true, value: fighter })
