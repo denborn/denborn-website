@@ -6,7 +6,7 @@ import { OptionButton } from '../../ui/controls'
 import { StepHeader } from '../../ui/forms'
 import { AppEmblem } from '../../ui/sprites'
 import { DEN, DenScreen } from '../home/DenScreen'
-import { CREDIT_IDS, CREDIT_LINKS, type CreditId, SHEET_RIPPERS } from './sources'
+import { CREDIT_IDS, CREDIT_LINKS, type CreditId, PACK_ANIMATORS, SHEET_RIPPERS } from './sources'
 
 export interface CreditsProps {
   onBack: () => void
@@ -22,7 +22,11 @@ export interface CreditsProps {
 export function Credits({ onBack }: CreditsProps) {
   const messages = useMessages()
   const text = messages.credits
-  const theirs = (id: CreditId): string => (id === 'sheets' ? text.entries.sheets.theirs(SHEET_RIPPERS.join(', ')) : text.entries[id].theirs)
+  const theirs = (id: CreditId): string => {
+    if (id === 'sheets') return text.entries.sheets.theirs(SHEET_RIPPERS.join(', '))
+    if (id === 'pack') return text.entries.pack.theirs(PACK_ANIMATORS.join(', '))
+    return text.entries[id].theirs
+  }
   return (
     <DualScreen>
       <DenScreen key={DEN} label={text.title} />

@@ -95,9 +95,21 @@ if (report) {
         return `Attack ${need.attack} Defense`
       case 'teammate':
         return `beside ${speciesName(need.species)}`
+      case 'moveType':
+        return `knows a ${need.type} move`
+      case 'teammateType':
+        return `beside a ${need.type} Pokémon`
+      case 'anyItem':
+        return `spends one of ${need.items.map((item) => pack.items[item]?.name.en ?? item).join(', ')}`
+      case 'money':
+        return `spends ${need.amount} Pokédollars`
+      case 'moveUses':
+        return `used ${pack.moves[need.move]?.name.en ?? need.move} ${need.uses} times`
     }
   }
   const forms = Object.values(pack.forms).sort((a, b) => a.num - b.num || (a.id < b.id ? -1 : 1))
+  const fightForms = forms.filter((form) => form.kind === 'fight')
+  const femaleForms = forms.filter((form) => form.kind === 'gender')
   const lines = [
     '# Data pack report',
     '',
@@ -128,9 +140,13 @@ if (report) {
     '|---|---|---|',
     ...evolutions.map((evolution) => `| ${evolution.from} | ${evolution.to} | ${[...evolution.needs.map(needWords), ...(evolution.only ? [evolution.only] : [])].join(', ')} |`),
     '',
-    `## Forms a fight brings (${forms.length})`,
+    `## Forms a fight brings (${fightForms.length})`,
     '',
-    ...(forms.length ? ['| Form | Of | Types | Sprites |', '|---|---|---|---|', ...forms.map((form) => `| \`${form.id}\` | ${speciesName(form.of)} | ${form.types.join(', ')} | \`${form.sprite}/${form.spriteFile}\` |`)] : ['None.']),
+    ...(fightForms.length ? ['| Form | Of | Types | Sprites |', '|---|---|---|---|', ...fightForms.map((form) => `| \`${form.id}\` | ${speciesName(form.of)} | ${form.types.join(', ')} | \`${form.sprite}/${form.spriteFile}\` |`)] : ['None.']),
+    '',
+    `## Female forms, a female's by her gender (${femaleForms.length})`,
+    '',
+    ...(femaleForms.length ? ['| Form | Of | Types | Sprites |', '|---|---|---|---|', ...femaleForms.map((form) => `| \`${form.id}\` | ${speciesName(form.of)} | ${form.types.join(', ')} | \`${form.sprite}/${form.spriteFile}\`, the female picture |`)] : ['None.']),
     '',
   ]
   await mkdir(join(ROOT, 'data-sources/reports'), { recursive: true })

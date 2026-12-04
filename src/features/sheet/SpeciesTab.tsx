@@ -1,5 +1,5 @@
 import type { EvolutionNeed } from '../../data/types'
-import { evolutionOffers } from '../../domain/evolution'
+import { evolutionOffers, usesOf } from '../../domain/evolution'
 import { type MatchupStep, matchupsOf } from '../../domain/matchups'
 import { PokemonIconAt, ScrollingText, TypeLabel } from '../../ui'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
@@ -14,8 +14,9 @@ const STEPS: Readonly<Record<MatchupStep, { shown: string; said: 'x4' | 'x2' | '
   0: { shown: '×0', said: 'none' },
 }
 
-/** From how many evolutions their lines are drawn closer together: nothing of the Pokédex scrolls (decision 296), and one Pokémon has seven. */
+/** From how many evolutions their lines are drawn closer together, and closer still: nothing of the Pokédex scrolls (decision 296), and Eevee has eight. */
 const DENSE_FROM = 5
+const DENSER_FROM = 8
 
 /**
  * Its types against the others, and what it evolves into (the sheet's fourth
@@ -32,23 +33,36 @@ export function SpeciesTab({ pack, character, language, messages }: SheetView) {
   if (!species) return null
   const matchups = matchupsOf(species.types, pack.types)
   const offers = evolutionOffers(character, pack)
+  const itemName = (item: string): string => pack.items[item]?.name[language] ?? item
+  // A type is named by the game data's types, which go by lower-case id (`fairy`), as the matchups do.
+  const typeName = (type: string): string => pack.types[type.toLowerCase()]?.name[language] ?? type
   // What one need of an evolution asks for, in the sheet's words.
   const asked = (need: EvolutionNeed): string => {
     switch (need.need) {
       case 'level':
         return evolve.byLevel(need.level)
       case 'item':
-        return evolve.byItem(pack.items[need.item]?.name[language] ?? need.item)
+        return evolve.byItem(itemName(need.item))
       case 'move':
         return evolve.byMove(pack.moves[need.move]?.name[language] ?? need.move)
       case 'stats':
         return evolve.byStats[need.attack]
       case 'teammate':
         return evolve.byTeammate(pack.species[need.species]?.name[language] ?? need.species)
+      case 'moveType':
+        return evolve.byMoveType(typeName(need.type))
+      case 'teammateType':
+        return evolve.byTeammateType(typeName(need.type))
+      case 'anyItem':
+        return evolve.byAnyItem(need.items.map(itemName))
+      case 'money':
+        return evolve.byMoney(need.amount)
+      case 'moveUses':
+        return evolve.byMoveUses(pack.moves[need.move]?.name[language] ?? need.move, usesOf(character, need.move), need.uses)
     }
   }
   return (
-    <div className={`dn-sheet-species${offers.length >= DENSE_FROM ? ' dn-sheet-species--dense' : ''}`}>
+    <div className={`dn-sheet-species${offers.length >= DENSE_FROM ? ' dn-sheet-species--dense' : ''}${offers.length >= DENSER_FROM ? ' dn-sheet-species--denser' : ''}`}>
       <h3 className="dn-sheet-title">
         {text.matchups} <small>{text.matchupsHint}</small>
       </h3>

@@ -11,6 +11,7 @@ import { maxPp } from '../game-rules/pp.ts'
 import { type StatSpread, computeStats } from '../game-rules/stats.ts'
 import { tvLeft, tvOf } from '../game-rules/training.ts'
 import type { CharacterDocument } from '../shared/schema/character.ts'
+import { pokemonNow } from './pokemon-now.ts'
 
 export interface SheetNumbers {
   /** The six stats at its level, with its points and its nature. `hp` is its maximum HP. */
@@ -33,7 +34,7 @@ export interface SheetNumbers {
 
 /** Nothing when the character names a species or a nature this app's data does not have. */
 export function sheetNumbers(character: CharacterDocument, pack: DataPack): SheetNumbers | undefined {
-  const species = pack.species[character.species]
+  const species = pokemonNow(pack, character.species, character.gender)
   const nature = character.nature === undefined ? {} : pack.natures[character.nature]
   if (!species || !nature) return undefined
   const level = character.level

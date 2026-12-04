@@ -26,11 +26,12 @@ import { maskToNumbers, numbersToMask } from './species-mask.ts'
  * Each kind of code has its own format number. Rules went to 2 with roles and
  * move groups (decisions 310 and 315); a role added later needs 3, since an
  * older app could not tell what it is. Characters went to 2 with their play
- * record (decision 328), two fields at the end, and to 3 with the moves they
- * sketched (decision 386), one more.
+ * record (decision 328), two fields at the end, to 3 with the moves they
+ * sketched (decision 386), one more, and to 4 with their uses of the moves an
+ * evolution counts (decisions 397 and 398), one more.
  */
 const RULES_FORMAT = 2
-const CHARACTER_FORMAT = 3
+const CHARACTER_FORMAT = 4
 const RULES_TAG = 'dnr'
 const CHARACTER_TAG = 'dnc'
 /** Longest code read, in characters, and the most it may inflate to, in bytes. */
@@ -228,6 +229,7 @@ export function encodeCharacterCode(character: CharacterDocument): string {
     character.createdOn ?? 0,
     character.sessionSeconds ?? 0,
     character.sketched ?? 0,
+    character.moveUses?.map((counted) => [counted.move, counted.uses]) ?? 0,
   ])}`
 }
 
@@ -264,6 +266,8 @@ export function decodeCharacterCode(text: string): CodeResult<CharacterDocument>
     sessionSeconds = 0,
     // One of the first two was made before Sketch kept what it copies.
     sketched = 0,
+    // One of the first three, before an evolution counted the uses of a move.
+    moveUses = 0,
   ] = opened.value.fields
   const absent = (value: unknown): unknown => (value === 0 ? undefined : value)
   const parsed = characterDocument.safeParse({
@@ -298,6 +302,12 @@ export function decodeCharacterCode(text: string): CodeResult<CharacterDocument>
     createdOn: absent(createdOn),
     sessionSeconds: absent(sessionSeconds),
     sketched: absent(sketched),
+    moveUses: Array.isArray(moveUses)
+      ? (moveUses as unknown[]).map((counted) => {
+          const [move, uses] = Array.isArray(counted) ? (counted as unknown[]) : []
+          return { move, uses }
+        })
+      : absent(moveUses),
   })
   return parsed.success ? { ok: true, value: parsed.data } : { ok: false, reason: 'damaged' }
 }

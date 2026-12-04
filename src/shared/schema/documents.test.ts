@@ -58,6 +58,19 @@ describe('reading a saved document', () => {
     })
   })
 
+  describe('of the fourth version, before an evolution counted the uses of a move', () => {
+    it('reads a character as it was, with nothing counted (decisions 397 and 398)', () => {
+      expect(readCharacter({ ...newcomer({ sketched: ['spark'] }), schemaVersion: 4 })).toEqual({ ok: true, value: newcomer({ sketched: ['spark'] }) })
+    })
+  })
+
+  it('keeps its uses of a move, and refuses a count that is not a whole number of uses', () => {
+    const fighter = newcomer({ moveUses: [{ move: 'spark', uses: 12 }] })
+    expect(readCharacter(JSON.parse(JSON.stringify(fighter)))).toEqual({ ok: true, value: fighter })
+    expect(readCharacter({ ...fighter, moveUses: [{ move: 'spark', uses: 0 }] })).toMatchObject({ ok: false, reason: 'malformed' })
+    expect(readCharacter({ ...fighter, moveUses: [{ move: 'spark', uses: 2.5 }] })).toMatchObject({ ok: false, reason: 'malformed' })
+  })
+
   it('keeps the moves a character sketched, and refuses what is not a list of moves', () => {
     const painter = newcomer({ sketched: ['spark', 'megabolt'] })
     expect(readCharacter(JSON.parse(JSON.stringify(painter)))).toEqual({ ok: true, value: painter })

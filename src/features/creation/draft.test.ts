@@ -3,6 +3,7 @@ import type { DataPack } from '../../data/types'
 import { maxHpOf } from '../../domain/character-check'
 import { ATTRIBUTE_IDS, CREATION_MIN, attributeScores, unplacedPoints } from '../../game-rules/attributes'
 import { tvOf } from '../../game-rules/training'
+import { progressPack } from '../../domain/progress-pack'
 import { item, move, testPack, testRules } from '../../domain/test-pack'
 import type { Invitation } from '../../shared/codec/codes'
 import type { CampaignRules } from '../../shared/schema/rules'
@@ -450,5 +451,27 @@ describe('the character a finished draft makes', () => {
     const noName = after([{ choose: 'nickname', nickname: '' }], undefined, finished)
     expect(toCharacter(noName, invitation, testPack, 'character-0009')).toBeUndefined()
     expect(creationProblems({ ...finished, moves: [] }, invitation, testPack)).toBeUndefined()
+  })
+})
+
+describe('the sex of a Pokémon the engine splits by gender (decision 409)', () => {
+  // In the progress pack the cat's females are its female form: another hidden Ability, and Glitter among their moves.
+  const catContext = { pack: progressPack, rules: testRules({ species: ['sparkcat'], startingLevel: 30 }) }
+  const step = (draft: CreationDraft, choice: DraftChoice): CreationDraft => choose(draft, choice, catContext)
+  const male = [{ choose: 'species', species: 'sparkcat' }, { choose: 'gender', gender: 'M' }, { choose: 'ability', ability: 'trick' }, { choose: 'move', move: 'tackle' }] as const
+
+  it('puts its Ability back by its place, and offers the form\'s moves', () => {
+    const draft = male.reduce<CreationDraft>((made, choice) => step(made, choice), emptyDraft)
+    expect(draft).toMatchObject({ gender: 'M', ability: 'trick', moves: ['tackle'] })
+    expect(movesOffered(draft, catContext)).not.toContain('glitter')
+    const female = step(draft, { choose: 'gender', gender: 'F' })
+    expect(female).toMatchObject({ gender: 'F', ability: 'charm', moves: ['tackle'] })
+    expect(movesOffered(female, catContext)).toContain('glitter')
+  })
+
+  it('drops a move the other sex cannot have', () => {
+    const female = step(step(step(emptyDraft, { choose: 'species', species: 'sparkcat' }), { choose: 'gender', gender: 'F' }), { choose: 'move', move: 'glitter' })
+    expect(female.moves).toEqual(['glitter'])
+    expect(step(female, { choose: 'gender', gender: 'M' }).moves).toEqual([])
   })
 })

@@ -650,15 +650,23 @@ export const en = {
       none: (species: string) => `${species} has no evolution to come.`,
       byLevel: (level: number) => `From level ${level}`,
       byItem: (item: string) => `With: ${item}`,
-      /** The other things an evolution may ask for (decisions 381 and 382): a move among its own, its Attack against its Defense, a teammate. */
+      /** The other things an evolution may ask for (decisions 381, 382 and 396 to 408): a move among its own or of a type, its Attack against its Defense, a teammate or one of a type, one of several items, Pokédollars. */
       byMove: (move: string) => `Knows: ${move}`,
       byStats: { above: 'Attack > Defense', below: 'Attack < Defense', equal: 'Attack = Defense' },
       byTeammate: (species: string) => `In the party: ${species}`,
+      byMoveType: (type: string) => `Knows: a ${type} move`,
+      byTeammateType: (type: string) => `In the party: a ${type} Pokémon`,
+      byAnyItem: (items: readonly string[]) => `With: ${items.join(' / ')}`,
+      byMoney: (amount: number) => `With: ${amount} Pokédollars`,
+      byMoveUses: (move: string, done: number, uses: number) => `Uses of ${move}: ${Math.min(done, uses)}/${uses}`,
       ready: 'Ready.',
       needsLevel: (level: number) => `Not yet: level ${level} is needed.`,
       needsItem: (item: string) => `Not yet. Needed in its own Bag: ${item}.`,
       question: (name: string, species: string) => `Evolve ${name} into ${species}?`,
       spends: (item: string) => `Used up: ${item} ×1.`,
+      spendsMoney: (amount: number) => `Spent: ${amount} Pokédollars.`,
+      /** Which of several items an evolution spends, the player's to pick (decision 405). */
+      whichItem: 'Which one will it use?',
       ability: (ability: string) => `Its Ability will be ${ability}.`,
       movesLater: 'Its moves stay as they are: new ones are chosen at its next rest.',
       yes: 'EVOLVE',
@@ -745,6 +753,11 @@ export const en = {
       showdown: {
         who: 'The Pokémon Showdown team',
         theirs: 'Smogon and its many contributors: the battle simulator every fight runs on, its game data, the collection of sprites and icons, and the way a fight is told line by line. The backgrounds a fight is drawn on, among them the meadow of the first screen and the cave inside the den, are its battle backdrops, drawn by Kyle Dove.',
+      },
+      pack: {
+        who: 'Lucidious89 and the Smogon sprite projects',
+        theirs: (animators: string) =>
+          `The animated sprites of the Pokémon of Generations 6 to 9 that Showdown has none of: “Animated Pokemon System”, by Lucidious89 with Regis, Rod, Kayzering and LcorpOfficial, from the pictures of all the contributors to the Smogon X / Y and Sun / Moon sprite projects and to the Smogon Sprite Project, animated for the Spanish plugin “Sprites Animados” by ${animators}.`,
       },
       pokeapi: { who: 'The PokéAPI contributors', theirs: 'The list of Bag items, the French names, and the icons of the items Showdown does not have.' },
       corpus: { who: 'abcboy101 and the Poké Corpus contributors', theirs: 'The games’ text kept line by line in every language: where the battle messages, in English and French, are read from.' },

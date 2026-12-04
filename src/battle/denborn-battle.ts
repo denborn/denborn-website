@@ -81,6 +81,9 @@ function push(side: Side, action: QueuedAction): void {
   ;(side.choice.actions as unknown as QueuedAction[]).push(action)
 }
 
+/** Tatsugiri inside a Dondozo, or the Dondozo it is in (Commander). */
+const isCommanding = (pokemon: Pokemon): boolean => Boolean(pokemon.volatiles['commanding'] || pokemon.volatiles['commanded'])
+
 function fail(code: string, message: string, combatant?: string): never {
   throw new BattleRuleError(code, message, combatant)
 }
@@ -306,16 +309,18 @@ export class DenbornBattle {
     return pokemon ? stateOf(pokemon).id : undefined
   }
 
-  /** What the Pokémon may lock this round. */
+  /** What the Pokémon may lock this round. Inside a Dondozo, Tatsugiri does nothing (Commander). */
   request(id: string): ActionRequest {
     const pokemon = this.find(id)
-    if (pokemon.fainted || this.battle.ended) return { canAct: false, forced: null, moves: [] }
+    if (pokemon.fainted || this.battle.ended || pokemon.volatiles['commanding']) return { canAct: false, forced: null, moves: [] }
     return { canAct: true, forced: lockedAction(pokemon)?.move ?? null, moves: this.moveOptions(pokemon) }
   }
 
   /**
    * Run: the Pokémon takes the slot at `position` on its own line, trading
-   * places with whoever stands there. Between rounds only.
+   * places with whoever stands there. Between rounds only. Neither Tatsugiri
+   * inside a Dondozo nor that Dondozo moves (decision 415). The Pokémon that
+   * ran, and only it, is told it did (Palafin, decision 414).
    */
   run(id: string, position: number): void {
     this.assertChoosing()
@@ -326,7 +331,9 @@ export class DenbornBattle {
     if (!occupant) fail('no-such-slot', `There is no slot ${position} on that line`, id)
     if (occupant === mover) return
     if (stateOf(occupant).downed) fail('downed-ally', 'Nobody trades places with a downed ally', state.id)
+    if ([mover, occupant].some(isCommanding)) fail('commanding', 'Tatsugiri inside a Dondozo and that Dondozo stay where they are', state.id)
     swapSlots(this.battle, mover, occupant)
+    this.battle.runEvent('DenbornRun', mover)
   }
 
   /** Switch: two allies exchange their Speed for turn order, for this round only. */
@@ -367,7 +374,8 @@ export class DenbornBattle {
     const battle = this.battle
     const turns = battle
       .getAllPokemon()
-      .filter((pokemon) => !pokemon.fainted)
+      // Tatsugiri inside a Dondozo has no turn (decision 415).
+      .filter((pokemon) => !pokemon.fainted && !pokemon.volatiles['commanding'])
       .map((pokemon) => {
         const forced = lockedAction(pokemon)
         const action = forced ? undefined : locked[stateOf(pokemon).id]
@@ -444,8 +452,15 @@ export class DenbornBattle {
       ability: pokemon.ability,
       boosts,
       volatiles: Object.keys(pokemon.volatiles),
-      moves: pokemon.baseMoveSlots.map((slot) => ({ id: slot.id, pp: slot.pp, maxPp: slot.maxpp })),
+      // A move the fight renamed is told as its sheet's, with what it spent taken from that move's PP (decision 419).
+      moves: pokemon.baseMoveSlots.map((slot) => {
+        const renamed = state.renamed[slot.id]
+        if (!renamed) return { id: slot.id, pp: slot.pp, maxPp: slot.maxpp }
+        return { id: renamed.sheetMove, pp: Math.max(0, renamed.carried - (renamed.start - slot.pp)), maxPp: renamed.maxPp }
+      }),
       ...(state.sketched.length > 0 ? { sketched: [...state.sketched] } : {}),
+      // Only a player's: enemies keep no sheet to count them on (decision 398).
+      ...(sideOf(pokemon) === 'players' && Object.keys(state.used).length > 0 ? { moveUses: { ...state.used } } : {}),
     }
   }
 
@@ -490,6 +505,11 @@ export class DenbornBattle {
     const { id } = stateOf(pokemon)
     if (pokemon.fainted) {
       if (action || extras.length) fail('cannot-act', 'A downed or dead Pokémon cannot act', id)
+      return
+    }
+    // Inside a Dondozo, Tatsugiri does nothing (decision 415): the engine cancels whatever it is given.
+    if (pokemon.volatiles['commanding']) {
+      if (action || extras.length) fail('cannot-act', 'Tatsugiri inside a Dondozo cannot act', id)
       return
     }
     const locked = lockedAction(pokemon)
@@ -567,6 +587,9 @@ export class DenbornBattle {
         }
         continue
       }
+
+      // Engine: Side.getChoiceIndex passes over Tatsugiri inside a Dondozo, as over a fallen Pokémon (decision 415).
+      if (pokemon.volatiles['commanding']) continue
 
       // The engine fills the slots in order, passing over Pokémon at 0 HP by itself.
       if (side.getChoiceIndex() !== pokemon.position) {

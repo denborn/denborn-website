@@ -31,9 +31,20 @@ interface LocalTable {
  * A fight of the board's own: three characters meet the quarry, with no network and nobody else at the table.
  * With `carrierDown`, Mousse carries the party's Revive and has already gone down when the board opens.
  */
-function openTable(pack: DataPack, timerSeconds: number, carrierDown = false, laterGenerations = false): LocalTable {
+/** Who fights on the board: the first 151, Pokémon of Generations 2 to 5, or of Generations 6 to 9. */
+type Roster = 'first' | 'later' | 'newest'
+
+function openTable(pack: DataPack, timerSeconds: number, carrierDown = false, generations: Roster = 'first'): LocalTable {
   const rules = sampleRules(pack, 2, 2, 4)
-  const heroes = laterGenerations
+  const heroes =
+    generations === 'newest'
+      ? [
+          // Generations 6 to 9, their sprites from both sources (decision 388): Aegislash is Showdown's, Kingambit and Palafin the fan pack's.
+          sampleHero(pack, rules, 'hero-roi-000001', 'kingambit', 30, 'Roi', ['kowtowcleave', 'ironhead', 'suckerpunch', 'swordsdance']),
+          sampleHero(pack, rules, 'hero-vague-00001', 'palafin', 30, 'Vague', ['wavecrash', 'jetpunch', 'bulkup', 'aquajet']),
+          sampleHero(pack, rules, 'hero-lame-000001', 'aegislash', 30, 'Lame', ['shadowball', 'kingsshield', 'ironhead', 'shadowsneak']),
+        ]
+      : generations === 'later'
     ? [
         // What Generations 2 to 5 bring to a fight: a disguise (the first of the line passes for the last), a form the weather brings, and Sketch.
         sampleHero(pack, rules, 'hero-ombre-00001', 'zoroark', 30, 'Ombre', ['furyswipes', 'honeclaws', 'taunt', 'scratch']),
@@ -48,7 +59,7 @@ function openTable(pack: DataPack, timerSeconds: number, carrierDown = false, la
       ]
   const party = carrierDown ? heroes.map((hero) => (hero.nickname === 'Mousse' ? { ...hero, hp: 1, bag: [{ item: 'revive', quantity: 1 }, { item: 'potion', quantity: 2 }] } : hero)) : heroes
   const encounter = sampleQuarry(pack, rules)
-  const launch = fightSetup(encounter, party, '11,22,33,44')
+  const launch = fightSetup(encounter, party, '11,22,33,44', pack)
   if (!launch.ok) throw new Error(`The board's fight could not be made: ${launch.problem}`)
   const engine = DenbornBattle.start(launch.setup)
   const now = Date.now()
@@ -117,9 +128,9 @@ function anyChoice(table: LocalTable, id: string): Choice {
   return { do: 'wait' }
 }
 
-function Table({ timer, seat, carrierDown = false, laterGenerations = false }: { timer: number; seat: 'players' | 'gm'; carrierDown?: boolean; laterGenerations?: boolean }) {
+function Table({ timer, seat, carrierDown = false, generations = 'first' }: { timer: number; seat: 'players' | 'gm'; carrierDown?: boolean; generations?: Roster }) {
   const pack = usePack()
-  const [table, setTable] = useState(() => openTable(pack, timer, carrierDown, laterGenerations))
+  const [table, setTable] = useState(() => openTable(pack, timer, carrierDown, generations))
   /** Whether the first player's device is away: the game master may then choose for them. */
   const [away, setAway] = useState(false)
   const absent = new Set(away ? [table.party[0]?.id ?? ''] : [])
@@ -182,7 +193,7 @@ function Table({ timer, seat, carrierDown = false, laterGenerations = false }: {
   const again = (
     <OptionButton
       onClick={() => {
-        setTable(openTable(pack, timer, carrierDown, laterGenerations))
+        setTable(openTable(pack, timer, carrierDown, generations))
       }}
     >
       START AGAIN
@@ -293,7 +304,7 @@ const meta = {
   title: 'Screens/Battle',
   component: Table,
   args: { timer: 0, seat: 'players' },
-  argTypes: { timer: { control: 'inline-radio', options: [0, 20, 60] }, seat: { table: { disable: true } }, carrierDown: { table: { disable: true } }, laterGenerations: { table: { disable: true } } },
+  argTypes: { timer: { control: 'inline-radio', options: [0, 20, 60] }, seat: { table: { disable: true } }, carrierDown: { table: { disable: true } }, generations: { table: { disable: true } } },
 } satisfies Meta<typeof Table>
 export default meta
 
@@ -319,7 +330,7 @@ export const AFallenTeammatesBag: StoryObj<typeof meta> = {
 /** What the Pokémon of Generations 2 to 5 bring to a fight. */
 export const LaterGenerations: StoryObj<typeof meta> = {
   name: 'A disguise, a form, Sketch',
-  args: { laterGenerations: true },
+  args: { generations: 'later' },
   render: (args) => (
     <>
       <Table key={args.timer} {...args} />
@@ -331,6 +342,24 @@ export const LaterGenerations: StoryObj<typeof meta> = {
         Day or Rain Dance, and it takes its form with that form’s own picture and type, for as long as the weather lasts. Croquis has
         Sketch alone (decision 386): aimed at a Pokémon that has just used a move, it adds that move to its own and keeps Sketch; the
         new move is there to use from the next round, and stays on its sheet after the fight.
+      </Note>
+    </>
+  ),
+}
+
+/** What the Pokémon of Generations 6 to 9 bring to a fight, with their sprites from both sources. */
+export const NewestGenerations: StoryObj<typeof meta> = {
+  name: 'Generations 6 to 9, both sources of sprites',
+  args: { generations: 'newest' },
+  render: (args) => (
+    <>
+      <Table key={args.timer} {...args} />
+      <Note>
+        To be approved (decisions 388, 414, 416). Roi is a Kingambit and Vague a Palafin: Showdown has no animated Gen 5 sprite of
+        either from both sides, so theirs are the fan pack’s, converted. Lame is an Aegislash, Showdown’s own. All three should
+        stand on the painted bases at the sizes of Black and White’s screens, as the others do. Have Vague Run once: it becomes Hero
+        Form, its picture at once and “underwent a heroic transformation!” with the next round. Lame changes form as it attacks
+        and as it shields. Roi grows stronger for each of its line that is down.
       </Note>
     </>
   ),

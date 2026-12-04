@@ -3,7 +3,7 @@ import { STAT_IDS, computeStats } from '../../game-rules/stats'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
 import { PokemonSprite, StatRow, TypeLabel } from '../../ui'
-import type { CreationDraft } from '../creation/draft'
+import { type CreationDraft, draftPokemon } from '../creation/draft'
 
 /** What the facts beside the Pokémon are: its species' base stats, or its stats at its level. */
 export type BuildView = 'base' | 'stats'
@@ -28,7 +28,7 @@ const BASE_STAT_MAX = 255
  * Pokédex's own top screen, decision 288.)
  */
 export function BuildPreview({ pack, draft, level, view, language, text, levelText }: BuildPreviewProps) {
-  const species = draft.species ? pack.species[draft.species] : undefined
+  const species = draftPokemon(draft, pack)
   if (!species) {
     return (
       <div className="dn-preview dn-preview--empty">

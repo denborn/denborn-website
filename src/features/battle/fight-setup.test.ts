@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DenbornBattle } from '../../battle/denborn-battle'
-import { newcomer } from '../../domain/test-pack'
+import { progressPack } from '../../domain/progress-pack'
+import { newcomer, testPack } from '../../domain/test-pack'
 import type { CharacterDocument } from '../../shared/schema/character'
 import type { Encounter, Enemy } from '../../shared/schema/encounter'
 import { fightSetup, seedFrom } from './fight-setup'
@@ -29,6 +30,13 @@ const encounter = (...enemies: Enemy[]): Encounter => ({ id: 'encounter-0001', n
 const SEED = '1,2,3,4'
 
 describe('the battle an encounter makes', () => {
+  it('names to the engine the female form of a female of a species split by gender (decision 409)', () => {
+    const launch = fightSetup(encounter(foe('enemy-one-001', { species: 'sparkcat', gender: 'F' })), [hero('hero-one-0001', { species: 'sparkcat', gender: 'F' }), hero('hero-two-0001', { species: 'sparkcat', gender: 'M' })], SEED, progressPack)
+    if (!launch.ok) throw new Error('No launch')
+    expect(launch.setup.players.map((combatant) => combatant.species)).toEqual(['sparkcatf', 'sparkcat'])
+    expect(launch.setup.enemies.map((combatant) => combatant.species)).toEqual(['sparkcatf'])
+  })
+
   it('puts on the line, in the party\'s order, the characters who can fight; the downed and the dead sit out (decision 51)', () => {
     const party = [
       hero('hero-one-0001'),
@@ -36,7 +44,7 @@ describe('the battle an encounter makes', () => {
       hero('hero-two-0001'),
       hero('hero-dead-001', { hp: 0, condition: { state: 'dead' } }),
     ]
-    const launch = fightSetup(encounter(foe('enemy-one-001'), foe('enemy-two-001')), party, SEED)
+    const launch = fightSetup(encounter(foe('enemy-one-001'), foe('enemy-two-001')), party, SEED, testPack)
     expect(launch).toMatchObject({ ok: true, fighting: ['hero-one-0001', 'hero-two-0001'], sittingOut: ['hero-down-001', 'hero-dead-001'] })
     if (!launch.ok) return
     expect(launch.setup.players.map((combatant) => combatant.id)).toEqual(['hero-one-0001', 'hero-two-0001'])
@@ -45,14 +53,14 @@ describe('the battle an encounter makes', () => {
 
   it('is not made when nobody can fight, or when two on the field could not be told apart', () => {
     const down = hero('hero-down-001', { hp: 0, condition: { state: 'downed', stacks: 1 } })
-    expect(fightSetup(encounter(foe('enemy-one-001')), [down], SEED)).toEqual({ ok: false, problem: 'nobody-can-fight' })
-    expect(fightSetup(encounter(foe('enemy-one-001')), [], SEED)).toEqual({ ok: false, problem: 'nobody-can-fight' })
-    expect(fightSetup(encounter(foe('same-id-00001')), [hero('same-id-00001')], SEED)).toEqual({ ok: false, problem: 'same-id' })
+    expect(fightSetup(encounter(foe('enemy-one-001')), [down], SEED, testPack)).toEqual({ ok: false, problem: 'nobody-can-fight' })
+    expect(fightSetup(encounter(foe('enemy-one-001')), [], SEED, testPack)).toEqual({ ok: false, problem: 'nobody-can-fight' })
+    expect(fightSetup(encounter(foe('same-id-00001')), [hero('same-id-00001')], SEED, testPack)).toEqual({ ok: false, problem: 'same-id' })
   })
 
   it('brings a character in as it stands, and an enemy whole (decision 58)', () => {
     const worn = hero('hero-one-0001', { hp: 7, status: 'par', heldItem: 'charcoal', moves: [{ id: 'tackle', ppUps: 1, pp: 3 }] })
-    const launch = fightSetup(encounter(foe('enemy-one-001', { heldItem: 'leftovers', agony: true })), [worn], SEED)
+    const launch = fightSetup(encounter(foe('enemy-one-001', { heldItem: 'leftovers', agony: true })), [worn], SEED, testPack)
     if (!launch.ok) throw new Error(launch.problem)
     const battle = DenbornBattle.start(launch.setup)
 
@@ -63,12 +71,12 @@ describe('the battle an encounter makes', () => {
     // Players' Pokémon always go through Agony; an enemy only when the game master said so.
     expect(launch.setup.players.map((combatant) => combatant.agony)).toEqual([true])
     expect(launch.setup.enemies.map((combatant) => combatant.agony)).toEqual([true])
-    expect(fightSetup(encounter(foe('enemy-one-001')), [worn], SEED)).toMatchObject({ setup: { enemies: [{ agony: false }] } })
+    expect(fightSetup(encounter(foe('enemy-one-001')), [worn], SEED, testPack)).toMatchObject({ setup: { enemies: [{ agony: false }] } })
   })
 
   it('starts a character whose campaign makes natures neutral with no stat moved', () => {
-    const plain = fightSetup(encounter(foe('enemy-one-001')), [{ ...hero('hero-one-0001'), nature: undefined }], SEED)
-    const hasty = fightSetup(encounter(foe('enemy-one-001')), [hero('hero-one-0001', { nature: 'hasty' })], SEED)
+    const plain = fightSetup(encounter(foe('enemy-one-001')), [{ ...hero('hero-one-0001'), nature: undefined }], SEED, testPack)
+    const hasty = fightSetup(encounter(foe('enemy-one-001')), [hero('hero-one-0001', { nature: 'hasty' })], SEED, testPack)
     if (!plain.ok || !hasty.ok) throw new Error('The battle was not made')
     const order = (launch: typeof plain) => DenbornBattle.start(launch.setup).turnOrder({})
     // Level 20 Pikachu against level 12 Geodude: faster either way; what matters is that the engine takes both.

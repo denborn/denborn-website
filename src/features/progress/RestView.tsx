@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react'
 import type { DataPack } from '../../data/types'
+import { pokemonNow } from '../../domain/pokemon-now'
 import { MOVES_MAX, type Reselection, movesOpenTo } from '../../domain/rest'
 import { maxPp } from '../../game-rules/pp'
 import { useLanguage, useMessages } from '../../i18n'
@@ -35,7 +36,7 @@ export function RestView({ pack, character, resting, rules, notes, busy, done, o
   const language = useLanguage()
   const messages = useMessages()
   const text = messages.progress.rest
-  const species = pack.species[character.species]
+  const species = pokemonNow(pack, character.species, character.gender)
   const knows = character.moves.map((slot) => slot.id)
   const all = rules ? movesOpenTo(character, rules, pack) : undefined
   // The moves it knows come first, in their order on its sheet: what is chosen is in sight before the long list of what could be.

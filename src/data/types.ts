@@ -19,7 +19,7 @@ export interface Localized {
 
 export type Gender = 'M' | 'F' | 'N'
 
-/** One thing an evolution asks for (decisions 7 and 379 to 382). */
+/** One thing an evolution asks for (decisions 7, 379 to 382 and 396 to 408). */
 export type EvolutionNeed =
   /** The level from which the evolution is offered. */
   | { need: 'level'; level: number }
@@ -31,6 +31,16 @@ export type EvolutionNeed =
   | { need: 'stats'; attack: 'above' | 'below' | 'equal' }
   /** A species another member of the session's party is. */
   | { need: 'teammate'; species: string }
+  /** A move of this type among the character's own, the type as a species' or a move's (`Fairy`). */
+  | { need: 'moveType'; type: string }
+  /** Another member of the session's party of this type. */
+  | { need: 'teammateType'; type: string }
+  /** One of these items from the character's own Bag, the one its player picks, which the evolution spends. */
+  | { need: 'anyItem'; items: string[] }
+  /** Pokédollars of the character's own, which the evolution spends. */
+  | { need: 'money'; amount: number }
+  /** A move the character has used itself so many times in fights, as its sheet counts them. */
+  | { need: 'moveUses'; move: string; uses: number }
 
 export interface Evolution {
   to: string
@@ -86,12 +96,8 @@ export interface SpriteSource {
   spriteFile?: string
 }
 
-/**
- * A form a Pokémon takes inside a fight and nowhere else (decision 383): one
- * its Ability or a move brings. A fight shows it, with its own picture, types
- * and stats; nobody is created as one, and it goes by its species' name.
- */
-export interface FormData extends SpriteSource {
+/** What every form has: a form is not a species, and goes by its species' name and number. */
+interface FormBase extends SpriteSource {
   /** The species it is a form of, whose National Pokédex number it has. */
   of: string
   num: number
@@ -99,6 +105,32 @@ export interface FormData extends SpriteSource {
   baseStats: Record<StatId, number>
   spriteFile: string
 }
+
+/**
+ * A form a Pokémon takes inside a fight and nowhere else (decision 383): one
+ * its Ability or a move brings, or the fight itself. A fight shows it, with
+ * its own picture, types and stats; nobody is created as one.
+ */
+export interface FightFormData extends FormBase {
+  kind: 'fight'
+}
+
+/**
+ * The female form of a species the engine splits by gender (decision 409):
+ * a female of that species is this form, with its own Abilities, stats and
+ * moves. It follows the gender and is never chosen; its pictures are its
+ * species' female ones.
+ */
+export interface GenderFormData extends FormBase {
+  kind: 'gender'
+  gender: 'F'
+  abilities: string[]
+  hiddenAbility?: string
+  /** Its moves with those of its species' earlier stages. */
+  learnset: LearnsetEntry[]
+}
+
+export type FormData = FightFormData | GenderFormData
 
 export interface MoveData {
   id: string
@@ -170,7 +202,7 @@ export interface DataPack {
     pokeapi: string
   }
   species: Record<string, SpeciesData>
-  /** The forms the species take inside a fight, by the form's own id. */
+  /** The forms of the species, by the form's own id: those a fight brings, and the female ones (decisions 383 and 409). */
   forms: Record<string, FormData>
   moves: Record<string, MoveData>
   abilities: Record<string, AbilityData>

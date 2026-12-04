@@ -7,11 +7,15 @@ import type { DataPack } from '../data/types.ts'
 import { MAX_LEVEL, expForLevel, levelForExp } from '../game-rules/exp.ts'
 import type { CharacterDocument, MoveSlot } from '../shared/schema/character.ts'
 import type { ItemStack } from '../shared/schema/common.ts'
+import { COUNTED_MOVES_MAX, MOVE_USES_MAX } from '../shared/schema/common.ts'
 import { maxHpOf } from './character-check.ts'
+import { countedMoves } from './evolution.ts'
 
 /** How a fight left one Pokémon. */
 export interface FightLeft {
   hp: number
+  /** Its maximum HP in the fight, which a form taken there may have changed (decision 413). */
+  maxHp: number
   /** The engine's word for its status condition; empty when it has none. */
   status: string
   downed: boolean
@@ -24,11 +28,38 @@ export interface FightLeft {
   sketched?: readonly string[] | undefined
   /** True when the item it held was eaten or used up. */
   itemSpent: boolean
+  /** The moves it used itself in the fight, and how many times each (decisions 397 and 398). */
+  moveUses?: Readonly<Record<string, number>> | undefined
 }
 
 const STATUSES = ['psn', 'tox', 'brn', 'par', 'slp', 'frz'] as const
 /** The most Pokédollars a sheet holds (the saved form's own limit). */
 export const MONEY_MAX = 999_999_999
+
+/**
+ * Its HP once the fight is over, against its sheet's own maximum. A form the
+ * fight brought with another maximum is gone, and the damage it took stays
+ * (decision 413): never below 1 for one still standing.
+ */
+function hpAfter(character: CharacterDocument, left: FightLeft, pack: DataPack): number {
+  const sheet = maxHpOf(character, pack)
+  if (sheet === undefined || left.maxHp === sheet) return left.hp
+  return Math.min(sheet, Math.max(1, sheet - (left.maxHp - left.hp)))
+}
+
+/**
+ * Its uses of the moves an evolution counts, once the fight's are added
+ * (decisions 397 and 398): the others are not kept. Those it had first, in
+ * their order, then the new ones.
+ */
+function usesAfter(character: CharacterDocument, left: FightLeft, pack: DataPack): { move: string; uses: number }[] {
+  const counted = countedMoves(pack)
+  const uses = new Map((character.moveUses ?? []).map((kept) => [kept.move, kept.uses]))
+  for (const [move, times] of Object.entries(left.moveUses ?? {})) {
+    if (counted.has(move) && times > 0) uses.set(move, Math.min(MOVE_USES_MAX, (uses.get(move) ?? 0) + times))
+  }
+  return [...uses].map(([move, times]) => ({ move, uses: times })).slice(0, COUNTED_MOVES_MAX)
+}
 
 /** Its moves once the fight is over: each with the PP left to it, and, when its Sketch copied any, the list the fight ended with. */
 function movesAfter(character: CharacterDocument, left: FightLeft): MoveSlot[] {
@@ -40,19 +71,21 @@ function movesAfter(character: CharacterDocument, left: FightLeft): MoveSlot[] {
 
 /**
  * The character as the fight left it: its HP, PP and status stay as they
- * are; a downed character stays downed with its stacks, a dead one is dead;
+ * are, its HP on its sheet's maximum; a downed character stays downed with its stacks, a dead one is dead;
  * an item eaten or used up is gone, while one knocked off, stolen or swapped
  * is back in its holder's hands; its bag is what the fight left of it. What
  * its Sketch copied is its own from then on (decision 386): its moves are
- * those the fight left it with, and each copy is one it may choose again.
+ * those the fight left it with, and each copy is one it may choose again. Its
+ * uses of a move an evolution counts are added to its sheet's (decisions 397
+ * and 398).
  */
-export function afterFight(character: CharacterDocument, left: FightLeft, bag: readonly ItemStack[]): CharacterDocument {
+export function afterFight(character: CharacterDocument, left: FightLeft, bag: readonly ItemStack[], pack: DataPack): CharacterDocument {
   const status = STATUSES.find((known) => known === left.status)
   const fallen = left.dead || left.downed
   const next: CharacterDocument = {
     ...character,
     revision: character.revision + 1,
-    hp: fallen ? 0 : left.hp,
+    hp: fallen ? 0 : hpAfter(character, left, pack),
     condition: left.dead ? { state: 'dead' } : left.downed ? { state: 'downed', stacks: Math.min(3, Math.max(1, left.stacks)) } : { state: 'standing' },
     moves: movesAfter(character, left),
     bag: bag.map((stack) => ({ ...stack })),
@@ -63,6 +96,8 @@ export function afterFight(character: CharacterDocument, left: FightLeft, bag: r
   if (left.itemSpent) delete next.heldItem
   const copied = left.sketched ?? []
   if (copied.length > 0) next.sketched = [...new Set([...(character.sketched ?? []), ...copied])]
+  const uses = usesAfter(character, left, pack)
+  if (uses.length > 0) next.moveUses = uses
   return next
 }
 

@@ -11,6 +11,7 @@ import { type TrainingProblem, checkTraining } from '../game-rules/training.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
 import { movesOpenFor } from './campaign-moves.ts'
 import { repeated } from './repeated.ts'
+import { pokemonNow } from './pokemon-now.ts'
 
 /** What a character and an enemy have in common. */
 export interface Build {
@@ -52,7 +53,7 @@ export function checkBuild(build: Build, rules: CampaignRules, pack: DataPack): 
   if (build.heldItem !== undefined && !pack.items[build.heldItem]?.holdable) problems.push({ kind: 'held-item' })
 
   // Everything below needs the species.
-  const species = pack.species[build.species]
+  const species = pokemonNow(pack, build.species, build.gender)
   if (!species) return [...problems, { kind: 'unknown-species' }]
   if (!species.genders.includes(build.gender)) problems.push({ kind: 'gender' })
   if (!species.abilities.includes(build.ability)) problems.push({ kind: 'ability' })

@@ -11,7 +11,9 @@
 import type { DataPack, Gender } from '../../data/types.ts'
 import { movesOpenFor } from '../../domain/campaign-moves.ts'
 import { type CreationProblem, checkCreation, maxHpOf } from '../../domain/character-check.ts'
+import { abilityAfterEvolving } from '../../domain/evolution.ts'
 import { type PackId, packOffered } from '../../domain/item-packs.ts'
+import { type PokemonNow, pokemonNow } from '../../domain/pokemon-now.ts'
 import { ATTRIBUTE_CAP, type AttributeId, type AttributePoints, CREATION_MIN, attributeTally, splitAttributes } from '../../game-rules/attributes.ts'
 import { expForLevel } from '../../game-rules/exp.ts'
 import { MOVES_MAX } from '../../game-rules/moves.ts'
@@ -89,9 +91,18 @@ export function attributeCeiling(attributes: AttributePoints, attribute: Attribu
   return value
 }
 
+/**
+ * The Pokémon chosen, as it is (decision 409): a female of a species the
+ * engine splits by gender is its female form. Before a sex is chosen, its
+ * species.
+ */
+export function draftPokemon(draft: Pick<CreationDraft, 'species' | 'gender'>, pack: DataPack): PokemonNow | undefined {
+  return draft.species ? pokemonNow(pack, draft.species, draft.gender ?? 'N') : undefined
+}
+
 /** The moves the Pokémon may choose from, under the campaign's rules, at its starting level. */
 export function movesOffered(draft: CreationDraft, { pack, rules }: CreationContext): string[] {
-  const species = draft.species ? pack.species[draft.species] : undefined
+  const species = draftPokemon(draft, pack)
   return species ? movesOpenFor(species, rules.startingLevel, rules, pack).filter((move) => move in pack.moves) : []
 }
 
@@ -103,7 +114,7 @@ export interface RolePick {
 }
 
 export function rolePick(draft: CreationDraft, role: RoleId, context: CreationContext): RolePick {
-  const species = draft.species ? context.pack.species[draft.species] : undefined
+  const species = draftPokemon(draft, context.pack)
   const moves = species && context.rules.roles.includes(role) ? rolePreset(ROLES[role], species.types[0] ?? '') : []
   const missing = moves.filter((move) => !draft.moves.includes(move))
   const offered = movesOffered(draft, context)
@@ -137,16 +148,26 @@ export function choose(draft: CreationDraft, choice: DraftChoice, context: Creat
       const gender = onlyGender ?? (draft.gender && species.genders.includes(draft.gender) ? draft.gender : undefined)
       if (gender) next.gender = gender
       else delete next.gender
-      // The Ability chosen before, where the species can have it; else the species' first (decision 304).
-      const ability = draft.ability && species.abilities.includes(draft.ability) ? draft.ability : species.abilities[0]
+      // The Ability chosen before, where the Pokémon can have it; else its first (decision 304).
+      const abilities = draftPokemon(next, pack)?.abilities ?? species.abilities
+      const ability = draft.ability && abilities.includes(draft.ability) ? draft.ability : abilities[0]
       if (ability) next.ability = ability
       else delete next.ability
       return next
     }
     case 'nickname':
       return { ...draft, nickname: choice.nickname }
-    case 'gender':
-      return { ...draft, gender: choice.gender }
+    case 'gender': {
+      // A female of a species the engine splits by gender is another Pokémon (decision 409): its Ability keeps its place,
+      // and a move it can no longer have is dropped.
+      const next: CreationDraft = { ...draft, gender: choice.gender }
+      const before = draftPokemon(draft, pack)
+      const after = draftPokemon(next, pack)
+      if (before && after && draft.ability) next.ability = abilityAfterEvolving(draft.ability, before, after)
+      const offered = new Set(movesOffered(next, context))
+      next.moves = draft.moves.filter((move) => offered.has(move))
+      return next
+    }
     case 'nature':
       return { ...draft, nature: choice.nature }
     case 'ability':
@@ -216,7 +237,7 @@ export interface IdentityProblems {
 /** What is still needed to say who the Pokémon is: its name and sex, its nature and Ability. An empty object means nothing is. Creation asks for them over two steps, an enemy's editor on one. */
 export function identityProblems(draft: CreationDraft, { pack, rules }: CreationContext): IdentityProblems {
   const problems: IdentityProblems = {}
-  const species = draft.species ? pack.species[draft.species] : undefined
+  const species = draftPokemon(draft, pack)
   const nickname = checkNickname(tidyNickname(draft.nickname))
   if (nickname) problems.nickname = nickname
   if (!draft.gender || !species?.genders.includes(draft.gender)) problems.gender = true

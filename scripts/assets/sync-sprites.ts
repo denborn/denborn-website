@@ -10,7 +10,11 @@
  *   node scripts/assets/sync-sprites.ts --pin-backdrops         rebuild the backdrop lock alone
  *
  * Pokémon sprites, Pokémon icons, item icons, type and category icons come
- * from Pokémon Showdown. Icons of items Showdown does not have come from
+ * from Pokémon Showdown. A Pokémon of Generations 6 to 9 that Showdown's
+ * animated Gen 5 set lacks from either side takes the fan pack's (decision
+ * 388), converted when the sprites are pinned and, in every other run, taken
+ * from the archive of them attached to a release of this repository (decision
+ * 417). Icons of items Showdown does not have come from
  * PokéAPI's sprite repository, at a pinned commit. A fight's backgrounds are
  * Showdown's battle backdrops, the ones src/data/battle-backdrops.ts lists
  * (decision 246); the title screen's plain is one of them (decision 204), and
@@ -19,16 +23,21 @@
  * after the sprite lock, and pinning a backdrop must not make every device
  * fetch the sprites again.
  */
-import { stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { mkdir, stat, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { Dex } from '@pkmn/dex'
 import { BACKDROP_FOLDER, backdropFiles } from '../../src/data/battle-backdrops.ts'
 import { readBagTable } from '../data/lib/bag-table.ts'
-import { NotFoundError, ROOT, ensureFile, inBatches, readJson, writeJson } from '../data/lib/pinned.ts'
+import type { FightFormRuling } from '../data/lib/forms.ts'
+import { NotFoundError, ROOT, ensureFile, inBatches, readJson, sha256, writeJson } from '../data/lib/pinned.ts'
 import { playableFightForms, playableSpecies } from '../data/lib/roster.ts'
+import { generationSixNeeds } from './lib/pack-needs.ts'
+import { type PackLock, ensurePackFiles, releaseUrl, writeReleaseArchive } from './lib/pack-release.ts'
+import { type PackForms, convertPack } from './lib/pack-sprites.ts'
 
 const LOCK_PATH = join(ROOT, 'data-sources/sprites.lock.json')
 const BACKDROP_LOCK_PATH = join(ROOT, 'data-sources/backdrops.lock.json')
+const RULINGS_PATH = join(ROOT, 'data-sources/rulings.json')
 const OUT = join(ROOT, 'public/sprites')
 const SHOWDOWN = 'https://play.pokemonshowdown.com/sprites'
 /** The backdrops the app shows, served under public/sprites/fx/: a fight's backgrounds, among them the title's plain and the den's inside. */
@@ -49,6 +58,8 @@ export interface SpriteLock {
     credit: string
     files: Record<string, string>
   }
+  /** The fan pack's converted sprites (decisions 388 and 417). */
+  pack: PackLock
 }
 
 export interface BackdropLock {
@@ -67,7 +78,8 @@ const pokeapiBase = `https://raw.githubusercontent.com/${lock.pokeapi.repository
 const playable = playableSpecies()
 /** The names of the battle sprites' files: a species' is its id; a form's is its own (decision 383), never worked out from its id. */
 const speciesFiles = playable.map((entry) => entry.id)
-const formFiles = playableFightForms(playable).map((form) => form.spriteFile)
+const ruledForms = (await readJson<{ fightForms?: Record<string, FightFormRuling> }>(RULINGS_PATH)).fightForms ?? {}
+const formFiles = playableFightForms(playable, ruledForms).map((form) => form.spriteFile)
 
 /** Files that must exist. Type labels are not among them: the app draws its own, in both languages (decision 85). */
 const required = [
@@ -104,13 +116,21 @@ async function fetchAll(base: string, paths: readonly string[], known: Record<st
 if (pin) {
   const needed = await fetchAll(SHOWDOWN, required, {}, '')
   if (needed.missing.length) throw new Error(`Showdown does not serve: ${needed.missing.join(', ')}`)
-  // Battle sprites: Gen 5 animated first; Showdown's "ani" set for a Pokémon that has none (spec, section 6).
+  // Battle sprites: Gen 5 animated first; then, for a Pokémon of Generations 6 to 9, the fan pack's (decision 388); for an
+  // earlier one, Showdown's "ani" set (spec, section 6).
+  const later = generationSixNeeds(playable, ruledForms)
+  const laterFiles = new Set(later.map((need) => need.file))
+  const fromPack: string[] = []
   const battleFiles: Record<string, string> = {}
   let withFemale = 0
   const fallbacks: string[] = []
   await inBatches([...speciesFiles, ...formFiles], 6, async (file) => {
     let set = 'gen5ani'
     let sprites = await fetchAll(SHOWDOWN, pair(set, file), {}, '')
+    if (sprites.missing.length && laterFiles.has(file)) {
+      fromPack.push(file)
+      return
+    }
     if (sprites.missing.length) {
       set = 'ani'
       sprites = await fetchAll(SHOWDOWN, pair(set, file), {}, '')
@@ -126,6 +146,19 @@ if (pin) {
     }
   })
   if (fallbacks.length) console.log(`Using the "ani" set for: ${fallbacks.join(', ')}`)
+  // The pack's: those Showdown lacks, with their female pictures or forms, which come from where their Pokémon's do.
+  const packNeeds = later.filter((need) => fromPack.includes(need.file) || (need.female && fromPack.includes(need.species)))
+  const packForms = await readJson<PackForms>(join(ROOT, 'data-sources/pack-forms.json'))
+  const converted = await convertPack(packNeeds, packForms, { ...lock.pack.archives, folder: join(ROOT, lock.pack.archives.folder) })
+  if (converted.problems.length) throw new Error(`The pack's sprites cannot be converted:\n  - ${converted.problems.join('\n  - ')}`)
+  for (const [path, bytes] of converted.files) {
+    await mkdir(dirname(join(OUT, path)), { recursive: true })
+    await writeFile(join(OUT, path), bytes)
+  }
+  lock.pack.files = Object.fromEntries([...converted.files].map(([path, bytes]) => [path, sha256(bytes)]))
+  lock.pack.battleBytes = [...converted.files.values()].reduce((total, bytes) => total + bytes.length, 0)
+  if (converted.files.size > 0) lock.pack.release = await writeReleaseArchive(converted.files)
+  else delete lock.pack.release
   const icons = await fetchAll(pokeapiBase, pokeapiItems, {}, 'pokeapi')
   if (icons.missing.length) console.warn(`PokéAPI has no icon for: ${icons.missing.join(', ')}`)
   lock.showdown.files = { ...needed.found, ...battleFiles }
@@ -137,13 +170,19 @@ if (pin) {
   console.log(
     `Pinned ${Object.keys(lock.showdown.files).length} Showdown files (${withFemale} Pokémon with a female sprite, ${(lock.showdown.battleBytes / 1_048_576).toFixed(1)} MB of battle sprites) and ${Object.keys(lock.pokeapi.files).length} PokéAPI icons`,
   )
+  if (lock.pack.release) {
+    console.log(`Converted ${converted.files.size} sprites from the pack (${((lock.pack.battleBytes ?? 0) / 1_048_576).toFixed(1)} MB) into .cache/sprite-packs/converted/${lock.pack.release.asset}.`)
+    console.log(`Before the cloud builds this, attach it to the release: gh release create ${lock.pack.release.tag} --repo ${lock.pack.release.repository} --title "Converted sprites of the fan pack" .cache/sprite-packs/converted/${lock.pack.release.asset}`)
+    console.log(`(or, if the release exists: gh release upload ${lock.pack.release.tag} --repo ${lock.pack.release.repository} .cache/sprite-packs/converted/${lock.pack.release.asset}); it is fetched from ${releaseUrl(lock.pack.release)}`)
+  }
 } else {
-  const pinned = (file: string): boolean => ['gen5ani', 'ani'].some((set) => pair(set, file).every((path) => path in lock.showdown.files))
+  const pinned = (file: string): boolean => ['gen5ani', 'ani'].some((set) => pair(set, file).every((path) => path in lock.showdown.files || path in lock.pack.files))
   const absent = [...required.filter((path) => !(path in lock.showdown.files)), ...[...speciesFiles, ...formFiles].filter((file) => !pinned(file)).map((file) => `a battle sprite for ${file}`)]
   if (absent.length) throw new Error(`data-sources/sprites.lock.json lacks: ${absent.join(', ')}. Run with --pin after reviewing.`)
   await fetchAll(SHOWDOWN, Object.keys(lock.showdown.files), lock.showdown.files, '')
   await fetchAll(pokeapiBase, Object.keys(lock.pokeapi.files), lock.pokeapi.files, 'pokeapi')
-  console.log(`Sprites ready: ${Object.keys(lock.showdown.files).length + Object.keys(lock.pokeapi.files).length} files checked against the lock`)
+  const packed = await ensurePackFiles(lock.pack, OUT)
+  console.log(`Sprites ready: ${Object.keys(lock.showdown.files).length + Object.keys(lock.pokeapi.files).length + packed} files checked against the lock`)
 }
 
 if (pinBackdrops) {

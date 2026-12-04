@@ -14,7 +14,7 @@ export interface CreditLink {
 }
 
 /** Those credited, in the order they are read. */
-export const CREDIT_IDS = ['pokemon', 'showdown', 'pokeapi', 'corpus', 'checked', 'missingno', 'bases', 'hud', 'sheets', 'font'] as const
+export const CREDIT_IDS = ['pokemon', 'showdown', 'pack', 'pokeapi', 'corpus', 'checked', 'missingno', 'bases', 'hud', 'sheets', 'font'] as const
 export type CreditId = (typeof CREDIT_IDS)[number]
 
 export const CREDIT_LINKS: Readonly<Record<CreditId, readonly CreditLink[]>> = {
@@ -23,6 +23,13 @@ export const CREDIT_LINKS: Readonly<Record<CreditId, readonly CreditLink[]>> = {
     { name: 'Pokémon Showdown', url: 'https://github.com/smogon/pokemon-showdown' },
     { name: 'smogon/sprites', url: 'https://github.com/smogon/sprites' },
     { name: '@pkmn', url: 'https://github.com/pkmn/ps' },
+  ],
+  // The sprites of Generations 6 to 9 Showdown has no animated Gen 5 sprite of (decision 388); the Generation 6 project asks for a link back to it.
+  pack: [
+    { name: 'Animated Pokemon System', url: 'https://eeveeexpo.com/resources/1544' },
+    { name: 'X / Y Sprite Project', url: 'https://www.smogon.com/forums/threads/x-y-sprite-project.3486712/' },
+    { name: 'Sun / Moon Sprite Project', url: 'https://www.smogon.com/forums/threads/sun-moon-sprite-project.3577711/' },
+    { name: 'Smogon Sprite Project', url: 'https://www.smogon.com/forums/threads/smogon-sprite-project.3647722/' },
   ],
   pokeapi: [{ name: 'PokéAPI', url: 'https://pokeapi.co/' }],
   corpus: [{ name: 'Poké Corpus', url: 'https://github.com/abcboy101/poke-corpus' }],
@@ -39,6 +46,11 @@ export const CREDIT_LINKS: Readonly<Record<CreditId, readonly CreditLink[]>> = {
   sheets: [{ name: 'The Spriters Resource', url: 'https://www.spriters-resource.com/' }],
   font: [{ name: 'VT323', url: 'https://fonts.google.com/specimen/VT323' }],
 }
+
+/** The contributors of the Spanish plugin "Sprites Animados" the pack's animations come from, as the pack's own credits name them. */
+export const PACK_ANIMATORS = [
+  'Tenshi of War', 'DPertierra', 'Skyflyer', 'Hellfire_raptor', 'Antiant', 'AshnixsLaw', 'AyanoCloud', 'Azrita', 'BR0DE0', 'Caruban', 'Creobnil', 'DanEx', 'Diegotoon20', 'dimbly', 'ekurepu', 'Ebaru', 'EricLostie', 'Falcon7', 'Federico97_ez', 'Fleimer_', 'Franark122k', 'Hellfire0raptor', 'HM100', 'HyperactiveFlummi', 'iametrine', 'Involuntary-Twitch', 'ItsYugen', 'jinta', 'justnyxnow', 'KingOfThe-X-Roads', 'kiriaura', 'Legitimate Username', 'localghost', 'lucasomi', 'MallowOut', 'mangalos810', 'MCH4R1Z4RD', 'N-Kin', 'NoelleMBrooks', 'Noobiess', 'Nolo33', 'OldSoulja', 'OmegalingYT', 'PKMarioG', 'PomPomKing', 'Poki Papillon', 'PumpkinPastel', 'RetroNC', 'RadicalCharizard', 'seleccion', 'SelenaArmorclaw', 'SkidMarc25', 'Snivy101', 'Sopita_Yorita', 'SoulWardenInfinity', 'TheAetherPlayer', 'TheCynicalPoet', 'Typhlito', 'uppababy',
+] as const
 
 /** Who ripped the sprite sheets the look was studied on, as each sheet credits them. */
 export const SHEET_RIPPERS = ['Ploaj', 'Floofy Panthar', 'MarioSMentor', 'DeepBlue PacificWaves', 'GameMaster12', 'PikachuMazzinga', 'Ikard', 'redblueyellow', 'lavistardust', 'Xtreme1992'] as const

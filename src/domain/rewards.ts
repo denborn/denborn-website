@@ -3,7 +3,7 @@
  * it in before the game master awards it (decisions 4, 130, 131 and 134):
  * the game rules' formulas (game-rules/rewards.ts) fed from the game data.
  */
-import type { DataPack } from '../data/types.ts'
+import type { DataPack, EvolutionNeed } from '../data/types.ts'
 import { expFor, moneyFor } from '../game-rules/rewards.ts'
 import type { CharacterDocument } from '../shared/schema/character.ts'
 import type { Encounter } from '../shared/schema/encounter.ts'
@@ -16,15 +16,18 @@ export interface RewardDefaults {
   money: number
 }
 
+/** What an evolution may ask for that it spends: holding such an evolution back keeps what it would have cost. */
+const SPENT: ReadonlySet<EvolutionNeed['need']> = new Set(['item', 'anyItem', 'money'])
+
 /**
  * Whether a character's level has reached the one at which it evolves by
  * level, while it has not evolved (decision 131). An evolution that spends an
- * item, or asks for no level, counts for nothing: holding one back costs the
- * character nothing it could have had by its level alone.
+ * item or Pokédollars, or asks for no level, counts for nothing: holding one
+ * back costs the character nothing it could have had by its level alone.
  */
 function couldEvolve(character: CharacterDocument, pack: DataPack): boolean {
-  const kinds = (offer: EvolutionOffer): string[] => offer.needs.map((need) => need.need)
-  return evolutionOffers(character, pack).some((offer) => offer.missing.length === 0 && kinds(offer).includes('level') && !kinds(offer).includes('item'))
+  const kinds = (offer: EvolutionOffer): EvolutionNeed['need'][] => offer.needs.map((need) => need.need)
+  return evolutionOffers(character, pack).some((offer) => offer.missing.length === 0 && kinds(offer).includes('level') && !kinds(offer).some((kind) => SPENT.has(kind)))
 }
 
 /** The rewards of an encounter for the characters given: those the game master counts as having taken part. */

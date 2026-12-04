@@ -6,6 +6,7 @@
  * this gives.
  */
 import type { DataPack, Gender, NatureData, SpeciesData } from '../../data/types.ts'
+import { pokemonNow } from '../../domain/pokemon-now.ts'
 import type { SheetNumbers } from '../../domain/sheet.ts'
 import type { AttributePoints } from '../../game-rules/attributes.ts'
 import { expForLevel } from '../../game-rules/exp.ts'
@@ -13,7 +14,7 @@ import { type NatureEffect, STAT_IDS, type StatSpread, computeStats } from '../.
 import { tvOf } from '../../game-rules/training.ts'
 import type { Invitation } from '../../shared/codec/codes.ts'
 import type { CharacterDocument } from '../../shared/schema/character.ts'
-import { STEPS } from './draft.ts'
+import { STEPS, draftPokemon } from './draft.ts'
 import type { Flow } from './flow.ts'
 
 /** The top of the profile graph's scale: the highest base stat the games have. */
@@ -71,7 +72,7 @@ export function recapOf(flow: Flow, invitation: Invitation | undefined, pack: Da
   const { draft } = flow
   const rules = invitation?.rules
   const level = rules?.startingLevel
-  const species = draft.species && rules ? pack.species[draft.species] : undefined
+  const species = rules ? draftPokemon(draft, pack) : undefined
   const nature = rules?.natures === 'chosen' && draft.nature ? pack.natures[draft.nature] : undefined
   const been = (step: (typeof STEPS)[number]): boolean => STEPS.indexOf(flow.reached) >= STEPS.indexOf(step)
   return {
@@ -99,7 +100,7 @@ export function recapOf(flow: Flow, invitation: Invitation | undefined, pack: Da
 
 /** The top screen of a character's sheet: everything is known, its HP and condition with it. */
 export function recapOfCharacter(character: CharacterDocument, numbers: SheetNumbers, pack: DataPack): Recap {
-  const species = pack.species[character.species]
+  const species = pokemonNow(pack, character.species, character.gender)
   const nature = character.nature === undefined ? undefined : pack.natures[character.nature]
   return {
     campaign: character.campaign.name,

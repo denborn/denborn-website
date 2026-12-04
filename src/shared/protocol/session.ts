@@ -41,8 +41,13 @@ import { intent, intentRefusal, playerFight } from './battle.ts'
  * (decision 383), and an evolution may ask for more than a level or an item
  * (decisions 379 to 382): a device without these would drop what it was sent
  * and refuse what the other allows.
+ *
+ * 9: an evolution may ask for a move or a teammate of a type, one of several
+ * items, which the player names, Pokédollars, or a move used so many times,
+ * which a character counts (decisions 396 to 408): a device without these
+ * would drop the counts it was sent and refuse what the other allows.
  */
-export const SESSION_VERSION = 8
+export const SESSION_VERSION = 9
 
 /**
  * What a member asks to change of a sheet outside a fight (milestone 7):
@@ -52,7 +57,8 @@ export const SESSION_VERSION = 8
 export const sheetChange = z.discriminatedUnion('do', [
   /** Places points a level brought: where every total then stands (decision 8: none is ever lowered). */
   z.object({ do: z.literal('points'), ivs: statSpread(31), evs: statSpread(252), creation: attributePoints, gained: attributePoints }),
-  z.object({ do: z.literal('evolve'), to: dataId }),
+  /** Evolves; `spend` names which of several items the evolution spends, when the player picked one (decision 405). */
+  z.object({ do: z.literal('evolve'), to: dataId, spend: dataId.optional() }),
   /** The Ability and the moves chosen during a rest at a Pokémon Center. */
   z.object({ do: z.literal('reselect'), ability: dataId, moves: z.array(dataId).min(1).max(6) }),
   /** Uses an item on a character of the party; `from` names the downed or dead teammate whose Bag it comes from (decision 175). */

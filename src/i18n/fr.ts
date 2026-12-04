@@ -615,11 +615,18 @@ export const fr: Messages = {
       byMove: (move) => `Connaît\u00a0: ${move}`,
       byStats: { above: 'Attaque > Défense', below: 'Attaque < Défense', equal: 'Attaque = Défense' },
       byTeammate: (species) => `Dans l’équipe\u00a0: ${species}`,
+      byMoveType: (type) => `Connaît\u00a0: une capacité ${type}`,
+      byTeammateType: (type) => `Dans l’équipe\u00a0: un Pokémon ${type}`,
+      byAnyItem: (items) => `Avec\u00a0: ${items.join(' / ')}`,
+      byMoney: (amount) => `Avec\u00a0: ${amount} Pokédollars`,
+      byMoveUses: (move, done, uses) => `Utilisations de ${move}\u00a0: ${Math.min(done, uses)}/${uses}`,
       ready: 'Prêt.',
       needsLevel: (level) => `Pas encore\u00a0: il faut le niveau ${level}.`,
       needsItem: (item) => `Pas encore. Il faut dans son propre sac\u00a0: ${item}.`,
       question: (name, species) => `Faire évoluer ${name} en ${species}\u00a0?`,
       spends: (item) => `Consommé\u00a0: ${item} ×1.`,
+      spendsMoney: (amount) => `Dépensés\u00a0: ${amount} Pokédollars.`,
+      whichItem: 'Lequel utiliser\u00a0?',
       ability: (ability) => `Son talent sera ${ability}.`,
       movesLater: 'Ses capacités restent telles quelles\u00a0: les nouvelles se choisissent à son prochain repos.',
       yes: 'ÉVOLUER',
@@ -698,6 +705,11 @@ export const fr: Messages = {
       pokemon: {
         who: 'Nintendo, Creatures Inc. et GAME FREAK inc.',
         theirs: 'Pokémon\u00a0: les jeux, leurs Pokémon et leurs noms, leurs sprites et leurs icônes, leurs textes, et l’aspect de Pokémon Noir et Blanc d’après lequel cette application est redessinée. Tout cela est à eux\u00a0; Denborn n’est affilié ni à eux ni à The Pokémon Company.',
+      },
+      pack: {
+        who: 'Lucidious89 et les projets de sprites de Smogon',
+        theirs: (animators) =>
+          `Les sprites animés des Pokémon des générations 6 à 9 dont Showdown n’a pas\u00a0: «\u00a0Animated Pokemon System\u00a0», de Lucidious89 avec Regis, Rod, Kayzering et LcorpOfficial, d’après les images de tous les contributeurs des projets de sprites X / Y et Soleil / Lune de Smogon et du Smogon Sprite Project, animées pour le plugin espagnol «\u00a0Sprites Animados\u00a0» par ${animators}.`,
       },
       showdown: {
         who: 'L’équipe de Pokémon Showdown',

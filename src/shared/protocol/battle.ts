@@ -79,6 +79,8 @@ const combatant = z.object({
   moves: z.array(moveView).max(6),
   /** The moves its Sketch copied in this fight (decision 386). */
   sketched: z.array(dataId).max(SKETCHED_MAX).optional(),
+  /** The moves a player's Pokémon used itself in this fight, and how many times each (decisions 397 and 398). */
+  moveUses: z.record(dataId, whole(1, 9_999)).optional(),
 })
 
 /** Something in effect: its id in the engine, the turns it still lasts, its layers. */

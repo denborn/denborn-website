@@ -8,7 +8,7 @@ const drawn = Object.fromEntries(Object.entries(progressPack.species).map(([id, 
 const pack: DataPack = {
   ...progressPack,
   species: drawn,
-  forms: { sparklordstorm: { id: 'sparklordstorm', of: 'sparklord', num: 5, types: ['Electric'], baseStats: { hp: 1, atk: 1, def: 1, spa: 1, spd: 1, spe: 1 }, sprite: 'gen5ani', femaleSprite: false, spriteFile: 'sparklord-storm' } },
+  forms: { sparklordstorm: { kind: 'fight', id: 'sparklordstorm', of: 'sparklord', num: 5, types: ['Electric'], baseStats: { hp: 1, atk: 1, def: 1, spa: 1, spd: 1, spe: 1 }, sprite: 'gen5ani', femaleSprite: false, spriteFile: 'sparklord-storm' } },
 }
 const nothing: DeviceHoldings = { characters: [], enemies: [] }
 const both = (file: string): string[] => [`/sprites/gen5ani/${file}.gif`, `/sprites/gen5ani-back/${file}.gif`]

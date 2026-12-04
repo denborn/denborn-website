@@ -70,7 +70,7 @@ export const EnemySpecies: StoryObj = {
       <Editor prepared opened={{ at: 'enemy', id: 'enemy-onix-0001', field: 'species' }} />
       <Note>
         The Pokémon an enemy is (decision 141): any of the game data, whatever the campaign lets players create, in National Pokédex order,
-        found by name. With five generations in the game data (decision 378) the list is also narrowed by generation, with the very
+        found by name. With nine generations in the game data (decisions 378 and 387) the list is also narrowed by generation, with the very
         control a campaign’s own list of Pokémon has: ANY, or one generation. To be approved: this list was approved with its name field
         alone.
       </Note>

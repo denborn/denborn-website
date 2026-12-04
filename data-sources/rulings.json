@@ -1,5 +1,9 @@
 {
   "itemDescriptions": {
+    "blackaugurite": {
+      "en": "A glossy black stone that splits into sharp flakes. It lets Scyther evolve into Kleavor.",
+      "fr": "Une pierre noire et luisante qui se fend en éclats tranchants. Elle permet à Insécateur d’évoluer en Hachécateur."
+    },
     "deepseascale": {
       "en": "A scale that shines a faint pink. It lets Clamperl evolve into Gorebyss.",
       "fr": "Une écaille à la lueur rosée. Elle permet à Coquiperl d’évoluer en Rosabyss."
@@ -8,9 +12,21 @@
       "en": "A fang that gleams a sharp silver. It lets Clamperl evolve into Huntail.",
       "fr": "Un croc à l’éclat argenté. Il permet à Coquiperl d’évoluer en Serpang."
     },
+    "leaderscrest": {
+      "en": "A shard of an old blade, carried by the Bisharp that lead the others. It lets Bisharp evolve into Kingambit.",
+      "fr": "Un éclat de vieille lame, que portent les Scalproie à la tête des autres. Il permet à Scalproie d’évoluer en Scalpereur."
+    },
     "linkingcord": {
       "en": "A string full of a mysterious energy. It lets a Pokémon that would evolve by trade evolve.",
       "fr": "Un fil chargé d’une énergie mystérieuse. Il permet à un Pokémon qui évolue par échange d’évoluer."
+    },
+    "peatblock": {
+      "en": "A block of earth pressed from old plants. It lets Ursaring evolve into Ursaluna.",
+      "fr": "Un bloc de terre tassée, fait de vieilles plantes. Il permet à Ursaring d’évoluer en Ursaking."
+    },
+    "scrollofdarkness": {
+      "en": "A scroll that teaches the Single Strike Style. It lets Kubfu evolve into Urshifu.",
+      "fr": "Un rouleau qui enseigne le Style Poing Final. Il permet à Wushours d’évoluer en Shifours."
     },
     "soothebell": {
       "en": "A bell with a comforting chime. It lets a Pokémon that would evolve by friendship evolve.",
@@ -19,17 +35,65 @@
   },
   "evolutions": {
     "accelgor": {"decision": 382, "engine": "trade: with a Karrablast", "needs": [{"need": "item", "item": "linkingcord"}]},
+    "alcremie": {"decision": 404, "engine": "other: spin while holding a Sweet", "needs": [{"need": "anyItem", "items": ["strawberrysweet", "lovesweet", "berrysweet", "cloversweet", "flowersweet", "starsweet", "ribbonsweet"]}]},
+    "annihilape": {"decision": 397, "engine": "other: Use Rage Fist 20 times and level-up", "needs": [{"need": "moveUses", "move": "ragefist", "uses": 20}]},
+    "brambleghast": {"decision": 407, "engine": "other: Walk 1000 steps in Let's Go", "needs": [{"need": "item", "item": "soothebell"}]},
     "cascoon": {"decision": 382, "engine": "level 7", "needs": [{"need": "level", "level": 7}]},
     "escavalier": {"decision": 382, "engine": "trade: with a Shelmet", "needs": [{"need": "item", "item": "linkingcord"}]},
     "espeon": {"decision": 379, "engine": "levelFriendship: during the day", "needs": [{"need": "item", "item": "soothebell"}]},
+    "gholdengo": {"decision": 408, "engine": "other: Level up with 999 Coins in the bag", "needs": [{"need": "money", "amount": 999}]},
+    "goodra": {"decision": 402, "engine": "level 50: during rain", "needs": [{"need": "level", "level": 50}]},
     "hitmonchan": {"decision": 382, "engine": "level 20: with an Atk stat < its Def stat", "needs": [{"need": "level", "level": 20}, {"need": "stats", "attack": "below"}]},
     "hitmonlee": {"decision": 382, "engine": "level 20: with an Atk stat > its Def stat", "needs": [{"need": "level", "level": 20}, {"need": "stats", "attack": "above"}]},
     "hitmontop": {"decision": 382, "engine": "level 20: with an Atk stat equal to its Def stat", "needs": [{"need": "level", "level": 20}, {"need": "stats", "attack": "equal"}]},
+    "kingambit": {"decision": 399, "engine": "other: Defeat 3 Bisharp leading Pawniard and level-up", "needs": [{"need": "item", "item": "leaderscrest"}]},
+    "kleavor": {"decision": 400, "engine": "useItem Black Augurite: in Legends: Arceus or Legends: Z-A", "needs": [{"need": "item", "item": "blackaugurite"}]},
+    "lunala": {"decision": 403, "engine": "level 53", "needs": [{"need": "level", "level": 53}]},
+    "malamar": {"decision": 402, "engine": "level 30: with the console turned upside-down", "needs": [{"need": "level", "level": 30}]},
     "mantine": {"decision": 382, "engine": "levelExtra: with a Remoraid in party", "needs": [{"need": "teammate", "species": "remoraid"}]},
     "ninjask": {"decision": 382, "engine": "level 20", "needs": [{"need": "level", "level": 20}]},
+    "pangoro": {"decision": 401, "engine": "level 32: with a Dark-type in the party", "needs": [{"need": "level", "level": 32}, {"need": "teammateType", "type": "Dark"}]},
+    "pawmot": {"decision": 407, "engine": "other: walk 1000 steps in Let's Go", "needs": [{"need": "item", "item": "soothebell"}]},
     "probopass": {"decision": 382, "engine": "levelExtra: near a special magnetic field", "needs": [{"need": "item", "item": "thunderstone"}]},
+    "rabsca": {"decision": 407, "engine": "other: walk 1000 steps in Let's Go", "needs": [{"need": "item", "item": "soothebell"}]},
     "shedinja": {"decision": 382, "engine": "level 20", "needs": [{"need": "level", "level": 20}]},
     "silcoon": {"decision": 382, "engine": "level 7", "needs": [{"need": "level", "level": 7}]},
-    "umbreon": {"decision": 379, "engine": "levelFriendship: at night", "needs": [{"need": "item", "item": "soothebell"}]}
+    "solgaleo": {"decision": 403, "engine": "level 53", "needs": [{"need": "level", "level": 53}]},
+    "sylveon": {"decision": 396, "engine": "levelExtra: with a Fairy-type move and two levels of Affection", "needs": [{"need": "moveType", "type": "Fairy"}, {"need": "item", "item": "soothebell"}]},
+    "umbreon": {"decision": 379, "engine": "levelFriendship: at night", "needs": [{"need": "item", "item": "soothebell"}]},
+    "ursaluna": {"decision": 400, "engine": "useItem Peat Block: in Legends: Arceus when there's a full moon", "needs": [{"need": "item", "item": "peatblock"}]},
+    "urshifu": {"decision": 406, "engine": "other: Use a Scroll of Darkness", "needs": [{"need": "item", "item": "scrollofdarkness"}]},
+    "wyrdeer": {"decision": 397, "engine": "other: Use Agile style Psyshield Bash 20 times", "needs": [{"need": "moveUses", "move": "psyshieldbash", "uses": 20}]}
+  },
+  "learnsetAdditions": {
+    "stantler": {
+      "decision": 397,
+      "moves": [
+        {
+          "move": "psyshieldbash",
+          "level": 35
+        }
+      ]
+    }
+  },
+  "fightForms": {
+    "terapagosterastal": {
+      "decision": 383,
+      "why": "Tera Shift takes it as Terapagos enters; the engine's records name no Ability for it"
+    },
+    "zaciancrowned": {
+      "decision": 412,
+      "why": "The engine crowns Zacian holding the Rusted Sword as the fight starts"
+    },
+    "zamazentacrowned": {
+      "decision": 412,
+      "why": "The engine crowns Zamazenta holding the Rusted Shield as the fight starts"
+    }
+  },
+  "abilitiesLeftOut": {
+    "greninja": {
+      "decision": 411,
+      "ability": "battlebond"
+    }
   }
 }

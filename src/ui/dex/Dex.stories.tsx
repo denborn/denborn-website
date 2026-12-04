@@ -184,8 +184,8 @@ function NumbersStory() {
 
 const meta: Meta<Args> = {
   title: 'Components/Pokédex',
-  argTypes: { rows: { control: { type: 'select' }, options: [0, 3, 9, 151, 649] } },
-  args: { rows: 649 },
+  argTypes: { rows: { control: { type: 'select' }, options: [0, 3, 9, 151, 649, 1025] } },
+  args: { rows: 1025 },
 }
 export default meta
 

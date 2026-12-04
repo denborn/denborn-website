@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useRef, useState } from 'react'
 import { Battler, type BattlerHandle, type BattlerPose, CategoryIcon, ItemIconImage, PokemonIcon, PokemonSprite, Screen, TypeLabel } from '..'
+import spriteLock from '../../../data-sources/sprites.lock.json'
 import { Note, Phone, Section, useBattleText, useLocale, usePack } from './board'
 
 const ITEMS = ['potion', 'revive', 'fullrestore', 'linkingcord', 'leftovers', 'oranberry', 'ppup', 'firestone'] as const
@@ -166,6 +167,40 @@ function MissingStandIn() {
   )
 }
 
+/** The sprites the fan pack gives (decision 388), as the sprite lock pins them: front and back, in its own order. */
+const PACK_SPRITES = Object.keys(spriteLock.pack.files)
+  .filter((path) => path.startsWith('gen5ani/'))
+  .map((path) => path.slice('gen5ani/'.length, -'.gif'.length))
+
+/** Every sprite of the fan pack once, to be looked at one by one: the pack’s author calls its quality uneven. */
+function FanPack() {
+  return (
+    <Phone>
+      <Note>
+        To be approved, one by one (decision 388): the {PACK_SPRITES.length} battle sprites of Generations 6 to 9 that Showdown has no
+        animated Gen 5 sprite of from both sides, taken from the fan pack “Animated Pokemon System” and converted, front then back.
+        Each is cropped to the box its frames share, so that it stands on its picture’s bottom edge as Showdown’s do; a frame lasts
+        what the pack’s own plugin shows it for. A name ending in “-f” is a female form (decision 409); one with a hyphen otherwise
+        is a form a fight brings.
+      </Note>
+      <div className="sb-row sb-pad" style={{ flexWrap: 'wrap', gap: 12, alignItems: 'end' }}>
+        {PACK_SPRITES.map((file) => {
+          const looks = { id: file, sprite: 'gen5ani' as const, femaleSprite: false, spriteFile: file }
+          return (
+            <figure key={file} style={{ margin: 0, display: 'grid', justifyItems: 'center', gap: 4 }}>
+              <div style={{ display: 'flex', alignItems: 'end', gap: 4 }}>
+                <PokemonSprite species={looks} name={file} />
+                <PokemonSprite species={looks} name={file} back />
+              </div>
+              <figcaption style={{ fontSize: 11 }}>{file}</figcaption>
+            </figure>
+          )
+        })}
+      </div>
+    </Phone>
+  )
+}
+
 const meta = { title: 'Components/Sprites' } satisfies Meta
 export default meta
 
@@ -174,3 +209,5 @@ export const SpritesIcons: StoryObj = { render: () => <SpritesAndIcons /> }
 export const OnTheField: StoryObj = { render: () => <BattlerPoses /> }
 
 export const MissingNo: StoryObj = { render: () => <MissingStandIn /> }
+
+export const TheFanPack: StoryObj = { name: 'The fan pack’s sprites', render: () => <FanPack /> }

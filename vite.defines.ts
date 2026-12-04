@@ -17,8 +17,9 @@ const spritesLock = readFileSync(new URL('./data-sources/sprites.lock.json', imp
 
 /** The artwork's version: the lock file names every sprite with its checksum, so other artwork gives another value. */
 export const spritesVersion = createHash('sha256').update(spritesLock).digest('hex').slice(0, 12)
-/** What fetching every battle sprite costs a device (decision 385), as the lock recorded it when the artwork was pinned; 0 when it did not. */
-const spritesBytes = (JSON.parse(spritesLock.toString('utf8')) as { showdown: { battleBytes?: number } }).showdown.battleBytes ?? 0
+/** What fetching every battle sprite costs a device (decision 385), as the lock recorded it when the artwork was pinned, Showdown's and the pack's; 0 when it did not. */
+const pinnedBytes = JSON.parse(spritesLock.toString('utf8')) as { showdown: { battleBytes?: number }; pack?: { battleBytes?: number } }
+const spritesBytes = (pinnedBytes.showdown.battleBytes ?? 0) + (pinnedBytes.pack?.battleBytes ?? 0)
 
 export const appDefines = {
   __APP_VERSION__: JSON.stringify(pkg.version),

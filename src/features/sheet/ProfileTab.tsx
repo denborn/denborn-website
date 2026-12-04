@@ -1,3 +1,4 @@
+import { pokemonNow } from '../../domain/pokemon-now'
 import { ExpBar, ScrollingBlock, ScrollingText } from '../../ui'
 import { type SheetView, dayText, playTime } from './shown'
 
@@ -9,7 +10,7 @@ import { type SheetView, dayText, playTime } from './shown'
  */
 export function ProfileTab({ pack, character, numbers, language, messages, still }: SheetView & { still: boolean }) {
   const text = messages.sheet
-  const species = pack.species[character.species]
+  const species = pokemonNow(pack, character.species, character.gender)
   const ability = pack.abilities[character.ability]
   const hidden = species?.hiddenAbility === character.ability
   const { attributes, tv } = numbers.unplaced

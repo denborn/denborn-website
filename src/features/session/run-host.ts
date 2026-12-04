@@ -200,7 +200,7 @@ export function runHost(options: HostRunOptions): HostRun {
     remove: (peer) => void apply({ on: 'remove', peer }),
     refresh: (campaign) => void apply({ on: 'campaign', campaign }),
     launch: async (encounterId, launch = {}) => {
-      const made = launchFor(session, encounterId, seedFrom(random(8)), launch.only)
+      const made = launchFor(session, encounterId, seedFrom(random(8)), options.pack, launch.only)
       if (!made.ok) return made.problem
       let started: StartedBattle
       try {

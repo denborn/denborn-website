@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { DataPack } from '../data/types'
+import type { DataPack, EvolutionNeed } from '../data/types'
 import type { Encounter, Enemy } from '../shared/schema/encounter'
 import { encounter as encounterSchema } from '../shared/schema/encounter'
 import { checkEncounter, checkEnemy } from './encounter-check'
@@ -96,5 +96,15 @@ describe('what an encounter is worth', () => {
   it('counts a way of evolving that is not by level for nothing', () => {
     const byItem: DataPack = { ...testPack, species: { ...testPack.species, sparkmouse: { ...sparkmouse, evolutions: [{ to: 'stonegolem', needs: [{ need: 'item', item: 'rope' }] }] } } }
     expect(rewardDefaults(fight(), [hero('hero-item-01', 50)], byItem).exp).toEqual(rewardDefaults(fight(), [hero('hero-item-01', 50)], testPack).exp)
+  })
+
+  it('counts for nothing a way of evolving by level that spends one of several items or Pokédollars', () => {
+    const spending = (need: EvolutionNeed): DataPack => ({ ...testPack, species: { ...testPack.species, sparkmouse: { ...sparkmouse, evolutions: [{ to: 'stonegolem', needs: [{ need: 'level', level: 16 }, need] }] } } })
+    const rich = { ...hero('hero-rich-01', 50), money: 5000, bag: [{ item: 'potion', quantity: 1 }] }
+    const plain = rewardDefaults(fight(), [rich], testPack).exp
+    expect(rewardDefaults(fight(), [rich], spending({ need: 'money', amount: 999 })).exp).toEqual(plain)
+    expect(rewardDefaults(fight(), [rich], spending({ need: 'anyItem', items: ['potion'] })).exp).toEqual(plain)
+    // By level alone, the same character could have evolved: the bonus is there.
+    expect(rewardDefaults(fight(), [rich], evolving).exp['hero-rich-01']).toBeGreaterThan(plain['hero-rich-01'] ?? 0)
   })
 })

@@ -6,7 +6,7 @@
  */
 import { Dex, type Species } from '@pkmn/dex'
 import { LAST_GENERATION, lastNumberOf } from '../../../src/data/generations.ts'
-import { type FightForm, fightForms } from './forms.ts'
+import { type FightForm, type FightFormRuling, fightForms } from './forms.ts'
 
 /** The playable Pokémon, in National Pokédex order. */
 export function playableSpecies(): Species[] {
@@ -17,7 +17,7 @@ export function playableSpecies(): Species[] {
     .sort((a, b) => a.num - b.num)
 }
 
-/** The forms a fight brings of the playable Pokémon given. */
-export function playableFightForms(playable: readonly Species[]): FightForm<Species>[] {
-  return fightForms(Dex.species.all(), new Set(playable.map((entry) => entry.id)))
+/** The forms a fight brings of the playable Pokémon given, those the owner ruled in among them (decisions 383 and 412). */
+export function playableFightForms(playable: readonly Species[], ruled: Readonly<Record<string, FightFormRuling>>): FightForm<Species>[] {
+  return fightForms(Dex.species.all(), new Set(playable.map((entry) => entry.id)), ruled)
 }

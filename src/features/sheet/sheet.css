@@ -279,6 +279,15 @@
   height: calc(10 * var(--dn-u));
 }
 
+/* From eight evolutions (Eevee's, with Sylveon), closer still, in no more room than seven took: the page does not scroll (decision 296). */
+.dn-sheet-species--denser .dn-sheet-evolutions {
+  gap: calc(0.5 * var(--dn-u));
+}
+
+.dn-sheet-species--denser .dn-sheet-evolution {
+  height: calc(9 * var(--dn-u));
+}
+
 .dn-sheet-evolution {
   display: flex;
   align-items: center;

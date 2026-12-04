@@ -5,15 +5,16 @@
  * rules themselves, so that the file alone is enough to check it.
  */
 import { z } from 'zod'
-import { type ReadResult, SKETCHED_MAX, dataId, documentId, itemStack, readDocument, statSpread, whole } from './common.ts'
+import { COUNTED_MOVES_MAX, MOVE_USES_MAX, type ReadResult, SKETCHED_MAX, dataId, documentId, itemStack, readDocument, statSpread, whole } from './common.ts'
 import { campaignRules, rulesFromVersion1 } from './rules.ts'
 
 export const CHARACTER_KIND = 'denborn.character'
 /**
  * 2 since the rules have roles and move groups (decisions 310 and 315); 3 since a character keeps its creation date and its
- * time in sessions (decision 328); 4 since it keeps the moves it sketched (decision 386).
+ * time in sessions (decision 328); 4 since it keeps the moves it sketched (decision 386); 5 since it counts its uses of
+ * the moves an evolution asks to be used (decisions 397 and 398).
  */
-export const CHARACTER_SCHEMA_VERSION = 4
+export const CHARACTER_SCHEMA_VERSION = 5
 
 export const attributePoints = z.object({
   strength: whole(0, 95),
@@ -71,6 +72,11 @@ export const characterDocument = z.object({
    * what its species learns. A character that never sketched has none.
    */
   sketched: z.array(dataId).max(SKETCHED_MAX).optional(),
+  /**
+   * How many times it used itself, in fights, each move an evolution asks to be used (decisions 397 and 398): Rage Fist,
+   * Psyshield Bash. A character that never used one has none.
+   */
+  moveUses: z.array(z.object({ move: dataId, uses: whole(1, MOVE_USES_MAX) })).max(COUNTED_MOVES_MAX).optional(),
 
   /** One item, taken out of the bag while it is held. */
   heldItem: dataId.optional(),

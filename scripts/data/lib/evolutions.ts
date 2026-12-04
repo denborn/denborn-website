@@ -8,6 +8,8 @@
  * what the engine says. Pure: the records and the rulings are handed in.
  */
 import type { Evolution, EvolutionNeed, Gender } from '../../../src/data/types.ts'
+import { MONEY_MAX } from '../../../src/domain/after-fight.ts'
+import { MOVE_USES_MAX } from '../../../src/shared/schema/common.ts'
 import { toId } from './texts.ts'
 
 /** What the engine says of one evolution: what its record of the evolved Pokémon states. */
@@ -42,6 +44,50 @@ export interface MappedEvolutions {
   /** Each Pokémon's evolutions, by its id, in the order of the records. */
   bySource: Map<string, Evolution[]>
   problems: string[]
+}
+
+/** What a need of an evolution is checked against once the game data is built: what the Pokémon learns, and the data's own ids. */
+export interface NeedCheck {
+  /** The Pokémon that evolves: its English name, for the words, and the moves it learns. */
+  name: string
+  learnset: readonly { move: string }[]
+  /** The type of each move of the data, by id; the ids of its items, species and types (types by lower-case id). */
+  moveTypes: Readonly<Record<string, string>>
+  items: ReadonlySet<string>
+  species: ReadonlySet<string>
+  types: ReadonlySet<string>
+}
+
+/** Why a need of an evolution could never be met with this game data: an item, a Pokémon or a type it lacks, a move the Pokémon never learns. */
+export function needProblems(need: EvolutionNeed, check: NeedCheck): string[] {
+  const { name } = check
+  const learns = (move: (id: string) => boolean): boolean => check.learnset.some((known) => move(known.move))
+  switch (need.need) {
+    case 'level':
+    case 'stats':
+      return []
+    case 'item':
+      return check.items.has(need.item) ? [] : [`${name}: unknown evolution item ${need.item}`]
+    case 'anyItem':
+      return need.items.length === 0 ? [`${name} evolves by one of no items`] : need.items.filter((item) => !check.items.has(item)).map((item) => `${name}: unknown evolution item ${item}`)
+    // A move it can never have would be an evolution that never happens.
+    case 'move':
+      return learns((move) => move === need.move) ? [] : [`${name} evolves knowing the move "${need.move}", which it does not learn`]
+    case 'moveType':
+      if (!check.types.has(need.type.toLowerCase())) return [`${name} evolves knowing a move of the type "${need.type}", which the data does not have`]
+      return learns((move) => check.moveTypes[move] === need.type) ? [] : [`${name} evolves knowing a ${need.type} move, but learns none`]
+    case 'teammate':
+      return check.species.has(need.species) ? [] : [`${name} evolves beside "${need.species}", which is not in the pack`]
+    case 'teammateType':
+      return check.types.has(need.type.toLowerCase()) ? [] : [`${name} evolves beside a Pokémon of the type "${need.type}", which the data does not have`]
+    case 'money':
+      return Number.isInteger(need.amount) && need.amount >= 1 && need.amount <= MONEY_MAX ? [] : [`${name} evolves for ${need.amount} Pokédollars, which no sheet can spend`]
+    case 'moveUses': {
+      const problems = learns((move) => move === need.move) ? [] : [`${name} evolves after using the move "${need.move}", which it does not learn`]
+      const counted = Number.isInteger(need.uses) && need.uses >= 1 && need.uses <= MOVE_USES_MAX
+      return counted ? problems : [...problems, `${name} evolves after ${need.uses} uses of a move, which no sheet counts`]
+    }
+  }
 }
 
 /** The Linking Cord stands for a trade (decision 7), the Soothe Bell for friendship (decision 379). */

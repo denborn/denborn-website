@@ -68,10 +68,10 @@ export function fightersOf(fight: PlayerFight, party: readonly CharacterDocument
   const fighters = fight.combatants.map((now): Fighter => {
     const build = sheetOf(now.id)
     const own = build ? pack.species[build.species] : undefined
-    // A Pokémon that has fallen is itself again: the engine takes away its form, and what it had turned into, without a line.
-    const fallen = now.downed || now.dead
-    const form = fallen ? undefined : pack.forms[now.species]
-    const turnedInto: Looks | undefined = fallen ? undefined : (pack.species[now.species] ?? form)
+    // As the engine leaves it: a fall takes away, without a line, what it had turned into and a form such as Zen Mode, while a
+    // form that lasts the fight stays (Hero, the crowned ones, Terastal; DECISIONS.md 2.2).
+    const form = pack.forms[now.species]
+    const turnedInto: Looks | undefined = pack.species[now.species] ?? form
     const itself = { name: build?.nickname ?? own?.name[language] ?? now.species, species: turnedInto ?? own, gender: build?.gender ?? ('N' as const) }
     // A form of its own has its own base stats (decision 383); what it turned into by Transform does not change what its sheet works out.
     const baseStats = form && form.of === build?.species ? form.baseStats : own?.baseStats

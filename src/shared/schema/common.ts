@@ -27,6 +27,10 @@ export const itemStack = z.object({ item: dataId, quantity: whole(1, 999) })
 /** The most moves a Pokémon's Sketch is taken to have copied (decision 386): more than the games have moves. */
 export const SKETCHED_MAX = 1000
 
+/** The most uses of one move a sheet counts, and the most moves it counts them of (decisions 397 and 398): far beyond what an evolution asks. */
+export const MOVE_USES_MAX = 999
+export const COUNTED_MOVES_MAX = 50
+
 export type ItemStack = z.infer<typeof itemStack>
 
 /** What reading a saved document gives: the document, or why it cannot be used. */

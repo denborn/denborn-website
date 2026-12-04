@@ -1,11 +1,11 @@
 /**
  * The `denborn` data mod: Gen 9 with the few moves and Abilities whose own
- * code assumes the stock line layout or a bench replaced, and the one move the
- * owner ruled anew (Sketch).
+ * code assumes the stock line layout or a bench replaced, and those the owner
+ * ruled anew (Sketch, Supreme Overlord; Zero to Hero is in run.ts).
  *
  * Everything else is inherited from Gen 9 untouched.
  */
-import type { Battle, Pokemon } from '@pkmn/sim'
+import type { ActiveMove, Battle, Pokemon } from '@pkmn/sim'
 import { MOVES_MAX } from '../../game-rules/moves'
 import { isDirectlyOpposite } from '../../game-rules/reach'
 import { swapSlots } from './positions'
@@ -101,6 +101,57 @@ export const modData = {
         const from = spotOf(pokemon)
         const target = pokemon.side.foes().find((foe) => isDirectlyOpposite(from, spotOf(foe)))
         if (target) pokemon.transformInto(target, this.dex.abilities.get('imposter'))
+      },
+    },
+
+    /**
+     * Decision 415: Tatsugiri goes into a standing Dondozo beside it on its
+     * line, the earlier in line order of two, and stays there until that
+     * Dondozo is down. The engine's version takes the first ally of the line
+     * whoever it is, as in a double the only ally is beside it.
+     */
+    commander: {
+      inherit: true,
+      onUpdate(this: Battle, pokemon: Pokemon) {
+        // As the engine's: not between a Pokémon's entry and what its entry sets off.
+        if (this.queue.peek()?.choice === 'runSwitch') return
+        if (pokemon.baseSpecies.baseSpecies !== 'Tatsugiri') return
+        // Its standing allies only: one that fell has lost the volatile it had.
+        if (pokemon.getVolatile('commanding')) {
+          if (!pokemon.allies().some((ally) => ally.volatiles['commanded']?.source === pokemon)) pokemon.removeVolatile('commanding')
+          return
+        }
+        const dondozo = pokemon
+          .allies()
+          .filter((ally) => ally.baseSpecies.baseSpecies === 'Dondozo' && !ally.getVolatile('commanded') && pokemon.isAdjacent(ally))
+          .sort((a, b) => a.position - b.position)[0]
+        if (!dondozo) return
+        // As the engine's from here: its action this round is cancelled, and each takes its volatile.
+        this.queue.cancelAction(pokemon)
+        this.add('-activate', pokemon, 'ability: Commander', `[of] ${dondozo.toString()}`)
+        pokemon.addVolatile('commanding')
+        dondozo.addVolatile('commanded', pokemon)
+      },
+    },
+
+
+    /**
+     * Decision 416: at each of its moves, 10% more power for each ally of its
+     * line down or dead at that moment, at most five, with the games' message
+     * the first time it counts. The engine's version counts as its Pokémon
+     * enters, which in Denborn is when nobody has fallen yet.
+     */
+    supremeoverlord: {
+      inherit: true,
+      onStart() {},
+      onEnd() {},
+      onModifyMove(this: Battle, move: ActiveMove, pokemon: Pokemon) {
+        const fallen = Math.min(5, pokemon.side.pokemon.filter((ally) => ally !== pokemon && ally.fainted).length)
+        this.effectState.fallen = fallen
+        if (fallen > 0 && move.category !== 'Status' && !this.effectState.announced) {
+          this.add('-activate', pokemon, 'ability: Supreme Overlord')
+          this.effectState.announced = true
+        }
       },
     },
   },

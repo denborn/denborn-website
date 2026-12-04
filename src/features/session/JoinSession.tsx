@@ -2,7 +2,8 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { EVENT_ICONS, HUB_ICONS, itemSheetIcon } from '../../data/sprites'
 import type { DataPack, ItemIcon } from '../../data/types'
-import { type EvolutionContext, abilityAfterEvolving, evolutionOffers } from '../../domain/evolution'
+import { type EvolutionContext, abilityAfterEvolving, evolutionOffers, itemsToPick } from '../../domain/evolution'
+import { pokemonNow } from '../../domain/pokemon-now'
 import { pointsLeft } from '../../domain/level-up'
 import { PARTY_MAX } from '../../game-rules/party'
 import { useLanguage, useMessages } from '../../i18n'
@@ -173,7 +174,8 @@ export function JoinSession(props: JoinSessionProps) {
   const [choosing, setChoosing] = useState(false)
   const [reading, setReading] = useState<'rewards' | 'notice'>()
   /** The evolution being asked about: which one, once that is settled; `pick` while several can happen and none is picked. */
-  const [evolving, setEvolving] = useState<{ to: string } | 'pick'>()
+  // The evolution asked about, and which of several items it spends once the player has picked one (decision 405).
+  const [evolving, setEvolving] = useState<{ to: string; spend?: string } | 'pick'>()
   /** The evolution last asked of the game master's side, by the id its answer carries. */
   const [askedId, setAskedId] = useState<string>()
 
@@ -382,14 +384,26 @@ export function JoinSession(props: JoinSessionProps) {
     // The evolutions that can happen now, and the one being asked about with what it changes (decisions 169 and 178).
     const ready = mine ? readyEvolutions(mine, pack, beside) : []
     const offer = mine && evolving && evolving !== 'pick' && ready.includes(evolving.to) ? evolutionOffers(mine, pack, beside).find((one) => one.to === evolving.to) : undefined
-    const before = mine ? pack.species[mine.species] : undefined
-    const after = offer ? pack.species[offer.to] : undefined
+    // Each as it is: a female of a species the engine splits by gender is its female form (decision 409).
+    const before = mine ? pokemonNow(pack, mine.species, mine.gender) : undefined
+    const after = mine && offer ? pokemonNow(pack, offer.to, mine.gender) : undefined
     const abilityAfter = mine && before && after ? pack.abilities[abilityAfterEvolving(mine.ability, before, after)] : undefined
-    const spent = (offer?.needs ?? []).flatMap((need) => (need.need === 'item' ? [pack.items[need.item]?.name[language] ?? need.item] : []))
+    // Which of several items it spends: the player's pick (decision 405), or the only one its Bag holds.
+    const choices = mine && offer ? itemsToPick(mine, offer.needs) : []
+    const spend = evolving && evolving !== 'pick' ? evolving.spend : undefined
+    const picked = spend ?? (choices.length === 1 ? choices[0] : undefined)
+    const itemName = (item: string): string => pack.items[item]?.name[language] ?? item
+    const spent = (offer?.needs ?? []).flatMap((need) => {
+      if (need.need === 'item') return [messages.progress.evolve.spends(itemName(need.item))]
+      if (need.need === 'anyItem' && picked !== undefined) return [messages.progress.evolve.spends(itemName(picked))]
+      if (need.need === 'money') return [messages.progress.evolve.spendsMoney(need.amount)]
+      return []
+    })
     const picking = !asked && evolving === 'pick' && ready.length > 0
-    const confirming = !asked && offer !== undefined && after !== undefined
+    const pickingItem = !asked && offer !== undefined && picked === undefined && choices.length > 1
+    const confirming = !asked && offer !== undefined && after !== undefined && !pickingItem
     const refused = inState?.changed && inState.changed.id === askedId ? inState.changed.refused : undefined
-    const covered = asked || reading !== undefined || picking || confirming
+    const covered = asked || reading !== undefined || picking || pickingItem || confirming
     bottom = (
       // The session's own screen is inside the den, as the code and the choice were: the Pokédex is for a character's pages. After
       // the choice it comes under the den's light (decision 377).
@@ -507,6 +521,23 @@ export function JoinSession(props: JoinSessionProps) {
                 }
               />
               <Popup
+                open={pickingItem}
+                title={messages.progress.evolve.whichItem}
+                onEscape={() => setEvolving(undefined)}
+                keys={
+                  <>
+                    {choices.map((item) => (
+                      <OptionButton key={item} onClick={() => offer && setEvolving({ to: offer.to, spend: item })}>
+                        {itemName(item)}
+                      </OptionButton>
+                    ))}
+                    <OptionButton primary onClick={() => setEvolving(undefined)}>
+                      {text.no}
+                    </OptionButton>
+                  </>
+                }
+              />
+              <Popup
                 open={confirming}
                 title={after ? messages.progress.evolve.question(name, after.name[language]) : ''}
                 onEscape={() => setEvolving(undefined)}
@@ -514,7 +545,7 @@ export function JoinSession(props: JoinSessionProps) {
                   <>
                     <OptionButton
                       onClick={() => {
-                        if (offer) setAskedId(onChange({ do: 'evolve', to: offer.to }))
+                        if (offer) setAskedId(onChange({ do: 'evolve', to: offer.to, ...(spend === undefined ? {} : { spend }) }))
                         setEvolving(undefined)
                       }}
                     >
@@ -527,8 +558,8 @@ export function JoinSession(props: JoinSessionProps) {
                 }
               >
                 {abilityAfter && <p>{messages.progress.evolve.ability(abilityAfter.name[language])}</p>}
-                {spent.map((item) => (
-                  <p key={item}>{messages.progress.evolve.spends(item)}</p>
+                {spent.map((line) => (
+                  <p key={line}>{line}</p>
                 ))}
               </Popup>
             </>

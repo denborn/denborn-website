@@ -313,7 +313,7 @@ function sheetChanged(session: HostSession, own: CharacterDocument, change: Shee
       return one(withPointsPlaced(own, change, pack))
     case 'evolve':
       // The others of the party: an evolution may ask for one of them (decision 382).
-      return one(evolved(own, change.to, pack, { teammates: party.filter((member) => member.id !== own.id).map((member) => member.species) }))
+      return one(evolved(own, change.to, pack, { teammates: party.filter((member) => member.id !== own.id).map((member) => member.species) }, change.spend))
     case 'reselect': {
       // Ability and moves are chosen again during a rest, and at no other time (spec, section 3).
       const rules = session.campaign.rulesHistory.find((version) => version.version === own.campaign.rulesVersion)
@@ -363,7 +363,7 @@ function closed(session: HostSession, fight: Fight, awards: Readonly<Record<stri
   const fought = new Map(table.engine.combatants().filter((combatant) => combatant.side === 'players').map((combatant) => [combatant.id, combatant]))
   const settled = (character: CharacterDocument): CharacterDocument => {
     const view = fought.get(character.id)
-    const left = view ? afterFight(character, view, fight.bags[character.id] ?? character.bag) : character
+    const left = view ? afterFight(character, view, fight.bags[character.id] ?? character.bag, pack) : character
     const award = awards[character.id]
     return award ? awarded(left, award.exp, award.money, pack) : left
   }
@@ -503,12 +503,12 @@ export type SessionLaunch =
  * every member's character, or those of `only`, in the party's order. A
  * member who is away fights too: the game master chooses for them (decision 16).
  */
-export function launchFor(session: HostSession, encounterId: string, seed: string, only?: readonly string[]): SessionLaunch {
+export function launchFor(session: HostSession, encounterId: string, seed: string, pack: DataPack, only?: readonly string[]): SessionLaunch {
   if (session.fight) return { ok: false, problem: 'fight-on' }
   const encounter = session.campaign.encounters.find((kept) => kept.id === encounterId)
   if (!encounter) return { ok: false, problem: 'no-encounter' }
   const characters = session.party.map((member) => member.character).filter((character) => !only || only.includes(character.id))
-  const launch = fightSetup(encounter, characters, seed)
+  const launch = fightSetup(encounter, characters, seed, pack)
   if (!launch.ok) return launch
   const fighting = characters.filter((character) => launch.fighting.includes(character.id))
   return {

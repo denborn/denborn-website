@@ -92,7 +92,7 @@ export default meta
 export const InAPokedex: StoryObj<typeof meta> = { name: 'In a Pokédex' }
 
 /** Pokémon whose evolutions ask for more than a level, one for each way there is (decisions 379 to 382). */
-const EVOLVING = ['eevee', 'tyrogue', 'lickitung', 'mantyke', 'kirlia', 'nincada', 'clamperl', 'pichu'] as const
+const EVOLVING = ['eevee', 'tyrogue', 'lickitung', 'mantyke', 'kirlia', 'nincada', 'clamperl', 'pichu', 'primeape', 'stantler', 'pancham', 'milcery', 'gimmighoul', 'pawmo', 'bisharp', 'espurr'] as const
 
 interface EvolvingArgs {
   pokemon: (typeof EVOLVING)[number]
@@ -116,6 +116,9 @@ function Evolving({ pokemon, gender, width }: EvolvingArgs) {
     bag: spent ? [{ item: spent, quantity: 1 }] : [],
     hp: 1,
   }
+  // A move an evolution counts the uses of (decisions 397 and 398): seven of twenty done, to read on its line.
+  const counted = species.evolutions.flatMap((evolution) => evolution.needs.flatMap((need) => (need.need === 'moveUses' ? [{ move: need.move, uses: 7 }] : [])))
+  if (counted.length > 0) character.moveUses = counted
   delete character.status
   const numbers = sheetNumbers(character, pack)
   if (!numbers) return null
@@ -132,6 +135,10 @@ function Evolving({ pokemon, gender, width }: EvolvingArgs) {
         games evolve by friendship, the item the games want held); a move among its own; for Tyrogue, its own Attack against its Defense;
         for Mantyke, a Remoraid in the session’s party, which a sheet alone cannot know. A form only one gender takes is not listed for
         the other: set the gender below on Kirlia. Eevee has the most lines there are. The words are new: to be approved.
+        New with Generations 6 to 9, to be approved (decisions 396 to 408): Eevee’s Sylveon asks “Knows: a Fairy move” beside the
+        Soothe Bell; Pancham “In the party: a Dark Pokémon”, which a sheet alone cannot know; Milcery “With:” its seven Sweets, one to
+        pick; Gimmighoul “With: 999 Pokédollars”; Primeape and Stantler count the uses of their move, “Uses of Rage Fist: 7/20”. Set
+        the gender on Espurr: a female evolves into the female Meowstic (decision 409).
       </Note>
     </Phone>
   )

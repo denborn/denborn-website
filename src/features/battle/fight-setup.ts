@@ -4,6 +4,8 @@
  * carry over (decision 58). Enemies start every fight whole.
  */
 import type { BattleSetup, CombatantSetup } from '../../battle/contract'
+import type { DataPack } from '../../data/types'
+import { pokemonNow } from '../../domain/pokemon-now'
 import type { CharacterDocument } from '../../shared/schema/character'
 import type { Encounter, Enemy } from '../../shared/schema/encounter'
 
@@ -15,10 +17,13 @@ export function canFight(character: CharacterDocument): boolean {
   return character.condition.state === 'standing' && character.hp > 0
 }
 
-function ofCharacter(character: CharacterDocument): CombatantSetup {
+/** The engine plays a Pokémon by its form's name where it has one: a female of a species split by gender (decision 409). */
+const engineSpecies = (pack: DataPack, species: string, gender: CharacterDocument['gender']): string => pokemonNow(pack, species, gender)?.engineSpecies ?? species
+
+function ofCharacter(character: CharacterDocument, pack: DataPack): CombatantSetup {
   return {
     id: character.id,
-    species: character.species,
+    species: engineSpecies(pack, character.species, character.gender),
     level: character.level,
     gender: character.gender,
     ability: character.ability,
@@ -34,10 +39,10 @@ function ofCharacter(character: CharacterDocument): CombatantSetup {
   }
 }
 
-function ofEnemy(enemy: Enemy): CombatantSetup {
+function ofEnemy(enemy: Enemy, pack: DataPack): CombatantSetup {
   return {
     id: enemy.id,
-    species: enemy.species,
+    species: engineSpecies(pack, enemy.species, enemy.gender),
     level: enemy.level,
     gender: enemy.gender,
     ability: enemy.ability,
@@ -70,14 +75,14 @@ export type Launch =
  * The battle an encounter makes with these characters, in the order given:
  * that order is where they first stand on their line.
  */
-export function fightSetup(encounter: Encounter, party: readonly CharacterDocument[], seed: string): Launch {
+export function fightSetup(encounter: Encounter, party: readonly CharacterDocument[], seed: string, pack: DataPack): Launch {
   const fighters = party.filter(canFight)
   if (fighters.length === 0) return { ok: false, problem: 'nobody-can-fight' }
   const ids = [...fighters.map((character) => character.id), ...encounter.enemies.map((enemy) => enemy.id)]
   if (new Set(ids).size !== ids.length) return { ok: false, problem: 'same-id' }
   return {
     ok: true,
-    setup: { seed, players: fighters.map(ofCharacter), enemies: encounter.enemies.map(ofEnemy) },
+    setup: { seed, players: fighters.map((character) => ofCharacter(character, pack)), enemies: encounter.enemies.map((enemy) => ofEnemy(enemy, pack)) },
     fighting: fighters.map((character) => character.id),
     sittingOut: party.filter((character) => !canFight(character)).map((character) => character.id),
   }

@@ -4,7 +4,7 @@ import type { Messages } from '../../i18n/en'
 import { tidyNickname } from '../../game-rules/nickname'
 import type { CampaignRules } from '../../shared/schema/rules'
 import { OptionButton, Slot, TextField } from '../../ui'
-import type { CreationDraft, DraftChoice, IdentityProblems } from '../creation/draft'
+import { type CreationDraft, type DraftChoice, type IdentityProblems, draftPokemon } from '../creation/draft'
 
 export interface EnemyIdentityProps {
   pack: DataPack
@@ -23,7 +23,7 @@ const NEUTRAL_AT: Partial<Record<StatId, string>> = { atk: 'hardy', def: 'docile
 
 /** An enemy's name, gender, nature and Ability, on the screen its editor was approved with (decision 141): the share of each gender, and the games' table of natures. */
 export function EnemyIdentity({ pack, rules, draft, problems, language, text, onChoose }: EnemyIdentityProps) {
-  const species = draft.species ? pack.species[draft.species] : undefined
+  const species = draftPokemon(draft, pack)
   if (!species) return null
   // Nothing is called wrong before the player has typed anything.
   const nameProblem = draft.nickname === '' ? undefined : problems.nickname

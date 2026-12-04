@@ -9,6 +9,8 @@
 **Expand the supported Pokémon roster from the original Gen 1 species to all Pokémon species introduced through Generation 9**, using **Generation 9 battle rules** and retaining the entire V0 gameplay and infrastructure design.
 
 > Since decision 378 in `DECISIONS.md` (2026-12-02) the species of Generations 2 to 5 are already playable, in their base forms. What is left of this goal is the species of Generations 6 to 9, and the forms, which the owner said are to come: "for now base only, but know that soon all forms are going to be usable".
+>
+> Since decision 387 (2026-12-03, built 2026-12-04) the species of Generations 6 to 9 are playable too, in their base forms, with the four female forms that follow a female's gender (decision 409). What is left of this goal is the forms: [`FORMS_PLAN.md`](FORMS_PLAN.md).
 
 This is a **content and compatibility scale-up**, **not** authorization to invent a new combat system, leveling system, co-op skill tree, or GM workflow.
 

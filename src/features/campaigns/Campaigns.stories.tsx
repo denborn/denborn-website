@@ -81,7 +81,7 @@ export const PlayablePokemon: Story = {
       <Editor {...args} />
       <Note>
         The Pokémon players may create (decision 112): every Pokémon of the game data, ticked or not, in National Pokédex order. FILTERS
-        opens what narrows the list; with five generations in the game data (decision 378) the first of them is the generation a Pokémon
+        opens what narrows the list; with nine generations in the game data (decisions 378 and 387) the first of them is the generation a Pokémon
         was brought in by: ANY, or one of them, in the manner of the other filters. A filter only changes what is shown: KEEP ONLY THE
         SHOWN, ADD THE SHOWN and REMOVE THE SHOWN are what change the campaign (decision 129). For a campaign of the first two generations:
         GEN 1, KEEP ONLY THE SHOWN, then GEN 2, ADD THE SHOWN.

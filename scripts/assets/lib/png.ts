@@ -1,7 +1,8 @@
 /**
  * Reading and writing pictures for the scripts that cut the app's own
- * pictures out of larger ones. It reads the kinds of PNG the reference sheets
- * are (8 bits a channel, not interlaced: palette, grey, RGB or RGBA) and
+ * pictures out of larger ones, and that convert the fan pack's (decision
+ * 388). It reads the kinds of PNG those are (not interlaced; 8 bits a
+ * channel, palette, grey, RGB or RGBA; or a palette of 1, 2 or 4 bits) and
  * writes RGBA.
  */
 import { readFile, writeFile } from 'node:fs/promises'
@@ -33,11 +34,17 @@ function paeth(left: number, up: number, upLeft: number): number {
 }
 
 export async function readPng(path: string): Promise<Picture> {
-  const file = await readFile(path)
-  if (!SIGNATURE.every((byte, index) => file[index] === byte)) throw new Error(`${path} is not a PNG`)
+  return pngPicture(await readFile(path), path)
+}
+
+/** A PNG's picture from its bytes; `source` says which in an error. */
+export function pngPicture(bytes: Uint8Array, source: string): Picture {
+  const file = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  if (!SIGNATURE.every((byte, index) => file[index] === byte)) throw new Error(`${source} is not a PNG`)
   let width = 0
   let height = 0
   let kind = 0
+  let depth = 8
   let palette: Uint8Array | undefined
   let clear: Uint8Array | undefined
   const data: Uint8Array[] = []
@@ -49,31 +56,41 @@ export async function readPng(path: string): Promise<Picture> {
       width = body.readUInt32BE(0)
       height = body.readUInt32BE(4)
       kind = body[9] ?? 0
-      if (body[8] !== 8 || body[12] !== 0) throw new Error(`${path}: only PNGs of 8 bits a channel, not interlaced, are read`)
+      depth = body[8] ?? 0
+      const readable = depth === 8 || (kind === 3 && [1, 2, 4].includes(depth))
+      if (!readable || body[12] !== 0) throw new Error(`${source}: only PNGs of 8 bits a channel, or a palette of 1, 2 or 4 bits, not interlaced, are read`)
     } else if (type === 'PLTE') palette = body
     else if (type === 'tRNS') clear = body
     else if (type === 'IDAT') data.push(body)
     offset += length + 12
   }
   const channels = ({ 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 } as Record<number, number | undefined>)[kind]
-  if (!channels) throw new Error(`${path}: a PNG of colour type ${kind} is not read`)
+  if (!channels) throw new Error(`${source}: a PNG of colour type ${kind} is not read`)
   const packed = inflateSync(Buffer.concat(data))
-  const stride = width * channels
+  // A row's bytes; the filters work a whole pixel back, or one byte back for pixels smaller than a byte.
+  const stride = Math.ceil((width * channels * depth) / 8)
+  const step = Math.max(1, (channels * depth) / 8)
   const lines = new Uint8Array(height * stride)
   for (let y = 0; y < height; y++) {
     const filter = packed[y * (stride + 1)] ?? 0
     for (let x = 0; x < stride; x++) {
-      const left = x >= channels ? (lines[y * stride + x - channels] ?? 0) : 0
+      const left = x >= step ? (lines[y * stride + x - step] ?? 0) : 0
       const up = y > 0 ? (lines[(y - 1) * stride + x] ?? 0) : 0
-      const upLeft = y > 0 && x >= channels ? (lines[(y - 1) * stride + x - channels] ?? 0) : 0
+      const upLeft = y > 0 && x >= step ? (lines[(y - 1) * stride + x - step] ?? 0) : 0
       const guess = [0, left, up, (left + up) >> 1, paeth(left, up, upLeft)][filter] ?? 0
       lines[y * stride + x] = ((packed[y * (stride + 1) + 1 + x] ?? 0) + guess) & 255
     }
   }
   const pixels = new Uint8Array(width * height * 4)
+  /** A palette index of fewer than 8 bits, read from its row's bits, the highest first. */
+  const small = (index: number): number => {
+    const bit = (index % width) * depth
+    const byte = lines[Math.floor(index / width) * stride + (bit >> 3)] ?? 0
+    return (byte >> (8 - depth - (bit & 7))) & ((1 << depth) - 1)
+  }
   for (let index = 0; index < width * height; index++) {
     const at = (channel: number): number => lines[index * channels + channel] ?? 0
-    const first = at(0)
+    const first = depth < 8 ? small(index) : at(0)
     const colour: Rgba =
       kind === 3
         ? [palette?.[first * 3] ?? 0, palette?.[first * 3 + 1] ?? 0, palette?.[first * 3 + 2] ?? 0, clear?.[first] ?? 255]

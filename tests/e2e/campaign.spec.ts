@@ -94,9 +94,10 @@ test('the game master narrows a list of Pokémon to one generation: a campaign�
   await page.getByRole('button', { name: 'NEW', exact: true }).click()
   await page.getByRole('button', { name: 'ADD AN ENEMY' }).click()
   await page.getByRole('button', { name: /^Pokémon/ }).click()
-  const fifth = generation(5)
-  await page.getByRole('group', { name: 'Generation' }).getByRole('button', { name: 'GEN 5' }).click()
-  await expect(page.getByRole('button', { name: new RegExp(`^${fifth.first}`) })).toBeVisible()
+  // The last generation of the game data, the ninth (decision 387).
+  const ninth = generation(9)
+  await page.getByRole('group', { name: 'Generation' }).getByRole('button', { name: 'GEN 9' }).click()
+  await expect(page.getByRole('button', { name: new RegExp(`^${ninth.first}`) })).toBeVisible()
   await expect(page.getByRole('button', { name: new RegExp(`^${first.first}`) })).toHaveCount(0)
   await page.getByRole('group', { name: 'Generation' }).getByRole('button', { name: 'ANY' }).click()
   await expect(page.getByRole('button', { name: new RegExp(`^${first.first}`) })).toBeVisible()

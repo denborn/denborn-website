@@ -114,7 +114,7 @@ const OUTS: Record<string, Out> = {
 }
 
 interface JoinArgs {
-  step: 'code' | 'reaching' | 'hostAway' | 'choosing' | 'choosingNone' | 'asking' | 'waiting' | 'in' | 'inResting' | 'inRewarded' | 'inGranted' | 'inHostAway' | 'inLineDown' | 'out'
+  step: 'code' | 'reaching' | 'hostAway' | 'choosing' | 'choosingNone' | 'asking' | 'waiting' | 'in' | 'inResting' | 'inRewarded' | 'inGranted' | 'inHostAway' | 'inLineDown' | 'inEvolvingSweet' | 'inEvolvingMoney' | 'out'
   out: keyof typeof OUTS
 }
 
@@ -145,6 +145,13 @@ function Joining({ step: asked, out }: JoinArgs) {
       index === 1 ? { ...member, resting: true, character: { ...member.character, ivs: { ...fresh, spe: 12 }, evs: { ...fresh, spe: 30 }, attributes: { ...member.character.attributes, gained: { ...member.character.attributes.gained, strength: 4 } } } } : member,
     ),
   }
+  // The player's own character ready to evolve in one of the new ways (decisions 404, 405 and 408).
+  const evolving = (changes: Partial<CharacterDocument>): Party => ({
+    ...party,
+    members: members.map((member, index) => (index === 1 ? { ...member, character: { ...member.character, ...changes } } : member)),
+  })
+  const sweets = evolving({ species: 'milcery', level: 30, bag: [{ item: 'strawberrysweet', quantity: 1 }, { item: 'lovesweet', quantity: 2 }] })
+  const coins = evolving({ species: 'gimmighoul', level: 20, money: 1500 })
   const states: Record<JoinArgs['step'], GuestState | undefined> = {
     code: undefined,
     reaching: { at: 'reaching' },
@@ -165,6 +172,8 @@ function Joining({ step: asked, out }: JoinArgs) {
     },
     inHostAway: { at: 'in', party, linked: true, hostThere: false },
     inLineDown: { at: 'in', party, linked: false, hostThere: true },
+    inEvolvingSweet: { at: 'in', party: sweets, linked: true, hostThere: true },
+    inEvolvingMoney: { at: 'in', party: coins, linked: true, hostThere: true },
     out: { at: 'out', ...(OUTS[out] ?? { why: 'ended' }) },
   }
   const nothing = (): void => undefined
@@ -288,7 +297,7 @@ export const Host: StoryObj<HostArgs> = {
 export const Join: StoryObj<JoinArgs> = {
   args: { step: 'code', out: 'refusedFull' },
   argTypes: {
-    step: { control: 'select', options: ['code', 'reaching', 'hostAway', 'choosing', 'choosingNone', 'asking', 'waiting', 'in', 'inResting', 'inRewarded', 'inGranted', 'inHostAway', 'inLineDown', 'out'] },
+    step: { control: 'select', options: ['code', 'reaching', 'hostAway', 'choosing', 'choosingNone', 'asking', 'waiting', 'in', 'inResting', 'inRewarded', 'inGranted', 'inHostAway', 'inLineDown', 'inEvolvingSweet', 'inEvolvingMoney', 'out'] },
     out: { control: 'select', options: Object.keys(OUTS) },
   },
   render: (args) => (
@@ -307,7 +316,11 @@ export const Join: StoryObj<JoinArgs> = {
         (decision 377): the box shrinks away, the den’s light pours down the bottom screen in squares, and breaks up onto the hub,
         which is inside the den as the code and the choice were, and no screen of the Pokédex. “in”: the party round the den and the hub below
         (the strip with the player’s Pokédollars beside the time, decision 371; the options, EXIT SESSION last and red in their
-        strip, decision 372); “inResting”, “inRewarded” and “inGranted” drop an event into the opening over the options; “inHostAway” and “inLineDown” say so there. With <code>step</code> on “out”, set <code>out</code> to read each way of
+        strip, decision 372); “inResting”, “inRewarded” and “inGranted” drop an event into the opening over the options; “inHostAway” and “inLineDown” say so there.
+        New, to be approved: “inEvolvingSweet”, the player’s Milcery holds a Strawberry Sweet and two Love Sweets; open EVOLVE, and before
+        the question comes “Which one will it use?” with one key a Sweet and NOT NOW (decision 405), then the question says which is
+        used up. “inEvolvingMoney”, a Gimmighoul with 1,500 Pokédollars: the question says “Spent: 999 Pokédollars.” (decision 408).
+        With <code>step</code> on “out”, set <code>out</code> to read each way of
         being out: what is wrong with a code is said under its cells, the session closed has its own popup, every other way a popup
         with BACK and TRY AGAIN.
       </Note>

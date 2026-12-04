@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { expForLevel } from '../game-rules/exp'
 import type { CharacterDocument } from '../shared/schema/character'
 import { checkCharacter, maxHpOf } from './character-check'
-import { type EvolutionContext, abilityAfterEvolving, evolutionOffers, evolved } from './evolution'
+import { type EvolutionContext, abilityAfterEvolving, evolutionOffers, evolved, itemsToPick } from './evolution'
 import { progressPack } from './progress-pack'
 import { newcomer, testRules } from './test-pack'
 
@@ -109,6 +109,62 @@ describe('evolving', () => {
     expect(evolved(pup(), 'sparktwin', progressPack)).toEqual({ ok: false, problem: 'teammate' })
     expect(evolved(at(50), 'sparklord', progressPack)).toEqual({ ok: false, problem: 'no-such-evolution' })
     expect(evolved(rat(), 'nowhere', progressPack)).toEqual({ ok: false, problem: 'no-such-evolution' })
+  })
+})
+
+describe('the needs of decisions 396 to 408', () => {
+  const kit = (changes: Partial<CharacterDocument> = {}): CharacterDocument => at(changes.level ?? 5, { species: 'sparkkit', money: 0, ...changes })
+  const glitter = { id: 'glitter', ppUps: 0, pp: 15 }
+  const candies = (red: number, blue: number) => [...(red ? [{ item: 'candyred', quantity: red }] : []), ...(blue ? [{ item: 'candyblue', quantity: blue }] : [])]
+
+  it('wait for a move of the type among its own, and spend the item beside it but not the move', () => {
+    const bell = [{ item: 'bell', quantity: 1 }]
+    expect(ready(kit({ bag: bell }))).not.toContain('sparkfay')
+    expect(ready(kit({ moves: [glitter] }))).not.toContain('sparkfay')
+    const knowing = kit({ moves: [glitter], bag: bell })
+    expect(ready(knowing)).toContain('sparkfay')
+    expect(evolved(knowing, 'sparkfay', progressPack)).toMatchObject({ ok: true, character: { species: 'sparkfay', moves: [glitter], bag: [] } })
+    expect(evolved(kit({ bag: bell }), 'sparkfay', progressPack)).toEqual({ ok: false, problem: 'moveType' })
+  })
+
+  it('ask the session\'s party for a teammate of the type, which nobody has outside a session, and spend nothing', () => {
+    expect(ready(kit({ level: 32 }))).not.toContain('sparkshade')
+    expect(ready(kit({ level: 32 }), { teammates: ['stonegolem'] })).not.toContain('sparkshade')
+    expect(ready(kit({ level: 31 }), { teammates: ['shadegolem'] })).not.toContain('sparkshade')
+    expect(ready(kit({ level: 32 }), { teammates: ['stonegolem', 'shadegolem'] })).toContain('sparkshade')
+    const grown = kit({ level: 32 })
+    expect(evolved(grown, 'sparkshade', progressPack, { teammates: ['shadegolem'] })).toMatchObject({ ok: true, character: { species: 'sparkshade', bag: grown.bag, money: grown.money } })
+    expect(evolved(kit({ level: 32 }), 'sparkshade', progressPack)).toEqual({ ok: false, problem: 'teammateType' })
+  })
+
+  it('spend one of several items: the only one its Bag holds, or the one its player picks (decision 405)', () => {
+    expect(ready(kit())).not.toContain('sparkcake')
+    expect(itemsToPick(kit({ bag: candies(0, 2) }), [{ need: 'anyItem', items: ['candyred', 'candyblue'] }])).toEqual(['candyblue'])
+    expect(evolved(kit({ bag: candies(0, 2) }), 'sparkcake', progressPack)).toMatchObject({ ok: true, character: { species: 'sparkcake', bag: candies(0, 1) } })
+    // Both: which is spent is the player's to say, and only one it holds.
+    const both = kit({ bag: candies(1, 1) })
+    expect(itemsToPick(both, [{ need: 'anyItem', items: ['candyred', 'candyblue'] }])).toEqual(['candyred', 'candyblue'])
+    expect(evolved(both, 'sparkcake', progressPack)).toEqual({ ok: false, problem: 'item' })
+    expect(evolved(both, 'sparkcake', progressPack, undefined, 'candyblue')).toMatchObject({ ok: true, character: { bag: candies(1, 0) } })
+    expect(evolved(kit({ bag: candies(1, 0) }), 'sparkcake', progressPack, undefined, 'candyblue')).toEqual({ ok: false, problem: 'item' })
+    expect(evolved(kit({ bag: candies(1, 0) }), 'sparkcake', progressPack, undefined, 'bell')).toEqual({ ok: false, problem: 'item' })
+  })
+
+  it('wait for a move used so many times, as its sheet counts the uses, and spend nothing', () => {
+    expect(ready(kit())).not.toContain('sparkfist')
+    expect(ready(kit({ moveUses: [{ move: 'spark', uses: 19 }] }))).not.toContain('sparkfist')
+    expect(ready(kit({ moveUses: [{ move: 'tackle', uses: 99 }] }))).not.toContain('sparkfist')
+    const counted = kit({ moveUses: [{ move: 'spark', uses: 20 }] })
+    expect(ready(counted)).toContain('sparkfist')
+    expect(evolved(counted, 'sparkfist', progressPack)).toMatchObject({ ok: true, character: { species: 'sparkfist', moveUses: counted.moveUses, bag: counted.bag } })
+    expect(evolved(kit(), 'sparkfist', progressPack)).toEqual({ ok: false, problem: 'moveUses' })
+  })
+
+  it('spend its own Pokédollars, and wait while it has fewer', () => {
+    expect(ready(kit({ money: 998 }))).not.toContain('sparkgold')
+    expect(evolved(kit({ money: 998 }), 'sparkgold', progressPack)).toEqual({ ok: false, problem: 'money' })
+    expect(evolved(kit({ money: 999 }), 'sparkgold', progressPack)).toMatchObject({ ok: true, character: { species: 'sparkgold', money: 0 } })
+    expect(evolved(kit({ money: 1500 }), 'sparkgold', progressPack)).toMatchObject({ ok: true, character: { money: 501 } })
   })
 })
 

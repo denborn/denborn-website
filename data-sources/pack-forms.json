@@ -1,0 +1,36 @@
+{
+  "about": "Which picture of the fan pack 'Animated Pokemon System' is which Pokémon (decision 388). The pack names its files by Pokémon Essentials' own id and form number: NAME for form 0, NAME_n for form n, NAME_female for a female picture. Form 0 is not always the form the engine plays: each file listed here is read for a Showdown sprite name whose Essentials form is not form 0, with the form's name as the pinned Essentials data gives it, and the build checks that name before converting. Every other Pokémon is form 0, and the build stops when Showdown's name of its form and Essentials' name of form 0 disagree. Never a guessed number.",
+  "essentials": {
+    "repository": "Maruno17/pokemon-essentials",
+    "note": "The pack's own meta.txt says 'Essentials = 21.1': Generations 1 to 8 follow tag v21.1. Generation 9 is not in v21.1; tag v22 has it, and the pictures it names were looked at.",
+    "tags": {
+      "v21.1": {
+        "commit": "ea7b5d56d2436591160983c4e641a2ceee2d875a",
+        "files": {
+          "PBS/pokemon.txt": "77574c51b9f61584bc4327afa06e4ab305cde59c7bc1bcf8a524344799a10899",
+          "PBS/pokemon_forms.txt": "348160d8b202253902e997f36e7ad80e5f2f0210c8ec5e8637f3c92edd6ea3ce"
+        }
+      },
+      "v22": {
+        "commit": "44bb2d253f4129f9fe57c39555d38f83b8e74863",
+        "files": {
+          "PBS/pokemon.txt": "689ec1f890da322bf70d87056a025bf8de88b871a2f7974765164bf6be76a2d9",
+          "PBS/pokemon_forms.txt": "8dcc8b185c18816ab23f13a1fff3ff6ae4823805e0b8e6b8900aaf219bc62bb2"
+        }
+      }
+    }
+  },
+  "files": {
+    "xerneas": {"essentials": "v21.1", "name": "XERNEAS", "form": 1, "formName": "Active Mode", "picture": "XERNEAS_1"},
+    "pumpkaboo": {"essentials": "v21.1", "name": "PUMPKABOO", "form": 1, "formName": "Average Size", "picture": "PUMPKABOO", "note": "The pack has no picture of its own for this form: Essentials shows form 0's, and so does this."},
+    "gourgeist": {"essentials": "v21.1", "name": "GOURGEIST", "form": 1, "formName": "Average Size", "picture": "GOURGEIST", "note": "The pack has no picture of its own for this form: Essentials shows form 0's, and so does this."},
+    "meowstic-f": {"essentials": "v21.1", "name": "MEOWSTIC", "form": 1, "formName": "Female", "picture": "MEOWSTIC_1"},
+    "zygarde-complete": {"essentials": "v21.1", "name": "ZYGARDE", "form": 2, "formName": "Complete Forme", "picture": "ZYGARDE_2"},
+    "cramorant-gulping": {"essentials": "v21.1", "name": "CRAMORANT", "form": 1, "formName": "Gulping Form", "picture": "CRAMORANT_1"},
+    "cramorant-gorging": {"essentials": "v21.1", "name": "CRAMORANT", "form": 2, "formName": "Gorging Form", "picture": "CRAMORANT_2"},
+    "maushold": {"essentials": "v22", "name": "MAUSHOLD", "form": 1, "formName": "Family of Three", "picture": "MAUSHOLD_1"},
+    "oinkologne-f": {"essentials": "v22", "name": "OINKOLOGNE", "form": 1, "formName": "Female", "picture": "OINKOLOGNE_1"},
+    "palafin-hero": {"essentials": "v22", "name": "PALAFIN", "form": 1, "formName": "Hero Form", "picture": "PALAFIN_1"},
+    "terapagos-terastal": {"essentials": "v22", "name": "TERAPAGOS", "form": 1, "formName": "Terastal Form", "picture": "TERAPAGOS_1"}
+  }
+}

@@ -167,6 +167,8 @@ export type Refusal =
   | 'not-allies'
   | 'downed-ally'
   | 'cannot-run'
+  /** Tatsugiri inside a Dondozo and that Dondozo stay where they are (decision 415). */
+  | 'commanding'
   | 'cannot-switch'
   | 'no-such-ask'
   | 'not-ready'
@@ -316,6 +318,7 @@ function lock(fight: Fight, author: Author, who: CombatantView, choice: Choice, 
 function run(fight: Fight, who: CombatantView, other: CombatantView, context: FightContext): FightStep {
   if (who.downed || who.dead) return refusal(fight, 'cannot-run')
   if (other.downed) return refusal(fight, 'downed-ally')
+  if ([who, other].some((combatant) => combatant.volatiles.includes('commanding') || combatant.volatiles.includes('commanded'))) return refusal(fight, 'commanding')
   // A dead ally's slot is free, and the game master moves the enemies as one hand: nobody is left to ask.
   if (other.dead || who.side === 'enemies') return swapped(fight, who.id, other.id, context)
   return done(asked(fight, { kind: 'run', from: who.id, to: other.id }))

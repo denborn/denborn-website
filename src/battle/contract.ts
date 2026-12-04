@@ -117,6 +117,8 @@ export interface CombatantView {
   moves: MoveView[]
   /** The moves its Sketch copied in this fight, in order (decision 386): they are its own to learn from then on, the ones it has since lost too. */
   sketched?: string[]
+  /** For a player's Pokémon, the moves it used itself in this fight and how many times each (decisions 397 and 398). */
+  moveUses?: Record<string, number>
 }
 
 /** Something in effect: a weather, a screen, what sits on a Pokémon. */

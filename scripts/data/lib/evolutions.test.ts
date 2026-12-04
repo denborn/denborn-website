@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { type EvolutionRecord, type EvolutionRuling, engineWords, mapEvolutions } from './evolutions.ts'
+import type { EvolutionNeed } from '../../../src/data/types.ts'
+import { type EvolutionRecord, type EvolutionRuling, type NeedCheck, engineWords, mapEvolutions, needProblems } from './evolutions.ts'
 
 /** A made-up record of "pup" evolving into the Pokémon named. */
 const record = (to: string, part: Partial<EvolutionRecord> = {}): EvolutionRecord => ({ from: 'pup', to, fromName: 'Pup', toName: to, ...part })
@@ -96,5 +97,48 @@ describe('a ruling', () => {
   it('on an evolution the general rules cover, or on none at all, is a problem', () => {
     expect(needsOf([plain], { hound: ruling(plain, [{ need: 'level', level: 1 }]) }).problems).toHaveLength(1)
     expect(needsOf([plain], { nobody: { decision: 1, engine: 'level 5', needs: [] } }).problems).toHaveLength(1)
+  })
+})
+
+describe('what an evolution asks for, against the game data', () => {
+  const check: NeedCheck = {
+    name: 'Pup',
+    learnset: [{ move: 'bite' }, { move: 'glitter' }],
+    moveTypes: { bite: 'Shadow', glitter: 'Sparkle', roar: 'Normal' },
+    items: new Set(['stone', 'candyred', 'candyblue']),
+    species: new Set(['pup', 'golem']),
+    types: new Set(['normal', 'shadow', 'sparkle']),
+  }
+  const problems = (need: EvolutionNeed): number => needProblems(need, check).length
+
+  it('is met by what the data has and the Pokémon learns', () => {
+    const fine: EvolutionNeed[] = [
+      { need: 'level', level: 16 },
+      { need: 'stats', attack: 'above' },
+      { need: 'item', item: 'stone' },
+      { need: 'anyItem', items: ['candyred', 'candyblue'] },
+      { need: 'move', move: 'bite' },
+      { need: 'moveType', type: 'Sparkle' },
+      { need: 'teammate', species: 'golem' },
+      { need: 'teammateType', type: 'Shadow' },
+      { need: 'money', amount: 999 },
+      { need: 'moveUses', move: 'glitter', uses: 20 },
+    ]
+    expect(fine.map(problems)).toEqual(fine.map(() => 0))
+  })
+
+  it('stops the build on an item, a Pokémon or a type the data lacks, on a move it never learns, and on Pokédollars no sheet holds', () => {
+    expect(problems({ need: 'item', item: 'rope' })).toBe(1)
+    expect(problems({ need: 'anyItem', items: ['candyred', 'rope', 'twine'] })).toBe(2)
+    expect(problems({ need: 'anyItem', items: [] })).toBe(1)
+    expect(problems({ need: 'move', move: 'roar' })).toBe(1)
+    // A type the data has, but no move of it the Pokémon learns: it would never evolve.
+    expect(problems({ need: 'moveType', type: 'Normal' })).toBe(1)
+    expect(problems({ need: 'moveType', type: 'Ghostly' })).toBe(1)
+    expect(problems({ need: 'teammate', species: 'nobody' })).toBe(1)
+    expect(problems({ need: 'teammateType', type: 'Ghostly' })).toBe(1)
+    expect([0, -5, 1.5, 1_000_000_000].map((amount) => problems({ need: 'money', amount }))).toEqual([1, 1, 1, 1])
+    expect(problems({ need: 'moveUses', move: 'roar', uses: 20 })).toBe(1)
+    expect([0, 1000, 2.5].map((uses) => problems({ need: 'moveUses', move: 'bite', uses }))).toEqual([1, 1, 1])
   })
 })

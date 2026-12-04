@@ -18,6 +18,7 @@ import type { CampaignRules } from '../shared/schema/rules.ts'
 import { type BuildProblem, checkBuild } from './build-check.ts'
 import { packsOffered } from './item-packs.ts'
 import { repeated } from './repeated.ts'
+import { pokemonNow } from './pokemon-now.ts'
 
 export type CharacterProblem =
   | BuildProblem
@@ -46,7 +47,7 @@ export type CreationProblem =
 
 /** The character's six stats as its sheet gives them, or nothing when its species or nature is unknown. */
 export function statsOf(character: CharacterDocument, pack: DataPack): StatSpread | undefined {
-  const species = pack.species[character.species]
+  const species = pokemonNow(pack, character.species, character.gender)
   const nature = character.nature === undefined ? {} : pack.natures[character.nature]
   if (!species || !nature) return undefined
   return computeStats({ baseStats: species.baseStats, fixedHp: species.maxHp, ivs: character.ivs, evs: character.evs, level: character.level, nature })

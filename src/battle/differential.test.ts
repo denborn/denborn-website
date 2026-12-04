@@ -257,6 +257,39 @@ describe('two against two is the engine\'s Doubles', () => {
         { name: 'E2', species: 'Manectric', ability: 'Minus', moves: ['thunderbolt', 'flamethrower', 'thunderwave', 'snarl', 'protect', 'voltswitch'] },
       ],
     ],
+    // Pokémon of Generations 6 to 9, with forms a fight brings, what a fall sets off, an item used up, and Dragon Darts, which
+    // two against two leaves as the engine has it (decision 418). Not here: Commander, Zero to Hero and Supreme Overlord, which
+    // Denborn plays its own way on purpose (decisions 414 to 416).
+    [
+      [
+        { name: 'P1', species: 'Aegislash', ability: 'Stance Change', moves: ['shadowball', 'kingsshield', 'sacredsword', 'shadowsneak', 'ironhead', 'swordsdance'] },
+        { name: 'P2', species: 'Sylveon', ability: 'Pixilate', moves: ['hypervoice', 'moonblast', 'wish', 'protect', 'calmmind', 'shadowball'] },
+      ],
+      [
+        { name: 'E1', species: 'Mimikyu', ability: 'Disguise', moves: ['playrough', 'shadowclaw', 'swordsdance', 'shadowsneak', 'trickroom', 'drainpunch'] },
+        { name: 'E2', species: 'Toxapex', ability: 'Regenerator', moves: ['scald', 'toxic', 'recover', 'haze', 'protect', 'banefulbunker'] },
+      ],
+    ],
+    [
+      [
+        { name: 'P1', species: 'Dragapult', ability: 'Clear Body', moves: ['dragondarts', 'shadowball', 'uturn', 'willowisp', 'protect', 'thunderbolt'] },
+        { name: 'P2', species: 'Grimmsnarl', ability: 'Prankster', moves: ['spiritbreak', 'thunderwave', 'reflect', 'lightscreen', 'fakeout', 'suckerpunch'] },
+      ],
+      [
+        { name: 'E1', species: 'Eiscue', ability: 'Ice Face', moves: ['iciclecrash', 'bellydrum', 'liquidation', 'protect', 'iceshard', 'zenheadbutt'] },
+        { name: 'E2', species: 'Morpeko', ability: 'Hunger Switch', moves: ['aurawheel', 'protect', 'partingshot', 'seedbomb', 'fakeout', 'rapidspin'] },
+      ],
+    ],
+    [
+      [
+        { name: 'P1', species: 'Garganacl', ability: 'Purifying Salt', moves: ['saltcure', 'recover', 'protect', 'stealthrock', 'bodypress', 'irondefense'] },
+        { name: 'P2', species: 'Armarouge', ability: 'Flash Fire', moves: ['armorcannon', 'psychic', 'trickroom', 'wideguard', 'energyball', 'aurasphere'] },
+      ],
+      [
+        { name: 'E1', species: 'Annihilape', ability: 'Defiant', moves: ['ragefist', 'drainpunch', 'bulkup', 'protect', 'finalgambit', 'gunkshot'] },
+        { name: 'E2', species: 'Great Tusk', ability: 'Protosynthesis', item: 'Booster Energy', moves: ['headlongrush', 'closecombat', 'icespinner', 'rapidspin', 'knockoff', 'protect'] },
+      ],
+    ],
   ]
 
   it('plays the same battle, line for line, to the end', () => {

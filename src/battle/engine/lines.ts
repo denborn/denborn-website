@@ -81,6 +81,29 @@ export const pokemonOverrides = {
     return side.active[Math.abs(targetLoc) - 1]
   },
 
+  /**
+   * Engine: Pokemon.getSmartTargets (Dragon Darts). Changed: the second dart
+   * goes to a neighbour of the target the user can reach, the left one first;
+   * with none, both hit the target (decision 418). The engine's takes the
+   * target's first neighbour wherever it stands, as in a double the target's
+   * ally is always within reach.
+   */
+  getSmartTargets(this: Pokemon, target: Pokemon, move: ActiveMove): Pokemon[] {
+    const second = target
+      .adjacentAllies()
+      .filter((ally) => ally !== this && ally.hp > 0 && this.isAdjacent(ally))
+      .sort((a, b) => a.position - b.position)[0]
+    if (!second) {
+      move.smartTarget = false
+      return [target]
+    }
+    if (!target.hp) {
+      move.smartTarget = false
+      return [second]
+    }
+    return [target, second]
+  },
+
   /** Engine: Pokemon.getMoveTargets. Changed: spread moves and chosen targets keep downed Pokémon. */
   getMoveTargets(this: Pokemon, move: ActiveMove, target: Pokemon): MoveTargets {
     const battle = this.battle

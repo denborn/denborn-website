@@ -28,8 +28,25 @@ export interface CombatantState {
   allySwitch: [string, string][]
   /** The moves its Sketch copied in this fight, in order, those it has since lost among them (decision 386). */
   sketched: string[]
+  /** The moves it used itself in this fight, and how many times each (decisions 397 and 398). */
+  used: Record<string, number>
+  /**
+   * The moves the fight renamed as it started, by the engine's id of the new one: the crowned Zacian's Iron Head is
+   * Behemoth Blade (decisions 412 and 419). The PP it started with were the sheet's move's; what it spends comes off them.
+   */
+  renamed: Record<string, RenamedMove>
   /** Its Ability's and item's own state at the moment it went down, to pick up from on revival. */
   resume: ResumeState | null
+}
+
+export interface RenamedMove {
+  /** The sheet's move it stands for. */
+  sheetMove: string
+  /** That move's PP as the fight began, and its maximum. */
+  carried: number
+  maxPp: number
+  /** The PP the renamed move started with. */
+  start: number
 }
 
 export interface ResumeState {
@@ -52,6 +69,8 @@ export function newCombatantState(id: string, agony: boolean): CombatantState {
     bag: null,
     allySwitch: [],
     sketched: [],
+    used: {},
+    renamed: {},
     resume: null,
   }
 }

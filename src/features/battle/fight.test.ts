@@ -394,6 +394,16 @@ describe('Run: trading places', () => {
     expect(game.fight().takenBack).toEqual([])
   })
 
+  it('is refused to Tatsugiri inside a Dondozo, to that Dondozo, and to whoever would move either (decision 415)', () => {
+    const game = table(
+      [player('zo', 'Dondozo', ['tackle'], { ability: 'Unaware' }), player('tat', 'Tatsugiri', ['tackle'], { ability: 'Commander' }), player('bob', 'Snorlax', ['tackle'])],
+      [enemy('foe', 'Jolteon', ['tackle'])],
+    )
+    expect(game.say({ player: 'tat' }, { do: 'run', who: 'tat', with: 'bob' }).refused).toBe('commanding')
+    expect(game.say({ player: 'zo' }, { do: 'run', who: 'zo', with: 'bob' }).refused).toBe('commanding')
+    expect(game.say({ player: 'bob' }, { do: 'run', who: 'bob', with: 'tat' }).refused).toBe('commanding')
+  })
+
   it('needs nobody\'s leave for a dead ally\'s slot, is refused with a downed ally, and is not for a downed Pokémon', () => {
     // Ann goes down in round 1 and loses her last Agony stack in round 3.
     const game = table(

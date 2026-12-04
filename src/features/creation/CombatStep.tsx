@@ -6,7 +6,7 @@ import { ArrowButton, ScrollingBlock } from '../../ui'
 import { DexKey, DexPage, Tray } from '../../ui/dex'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
 import type { StepChrome } from './Creation'
-import type { CreationDraft, DraftChoice } from './draft'
+import { type CreationDraft, type DraftChoice, draftPokemon } from './draft'
 
 export interface CombatStepProps {
   pack: DataPack
@@ -27,7 +27,7 @@ export function CombatStep({ pack, language, messages, chrome, draft, onChoose }
   const words = text.identity
   const still = usePrefersReducedMotion()
   const [about, setAbout] = useState(false)
-  const species = draft.species ? pack.species[draft.species] : undefined
+  const species = draftPokemon(draft, pack)
   if (!species) return null
   const ability = draft.ability ? pack.abilities[draft.ability] : undefined
 

@@ -87,8 +87,8 @@ describe('the Pokémon of a fight as the screens draw them', () => {
     expect(itself?.behind).toBeUndefined()
   })
 
-  it('shows a form a fight brought with its own picture, types and stats, until the Pokémon falls (decision 383)', () => {
-    const sunny = { id: 'sparkmousesunny', of: 'sparkmouse', num: 3, types: ['Fire'], baseStats: { hp: 35, atk: 55, def: 140, spa: 50, spd: 50, spe: 90 }, sprite: 'gen5ani' as const, femaleSprite: false, spriteFile: 'sparkmouse-sunny' }
+  it('shows a form a fight brought with its own picture, types and stats, while the engine says it has it (decision 383)', () => {
+    const sunny = { kind: 'fight' as const, id: 'sparkmousesunny', of: 'sparkmouse', num: 3, types: ['Fire'], baseStats: { hp: 35, atk: 55, def: 140, spa: 50, spd: 50, spe: 90 }, sprite: 'gen5ani' as const, femaleSprite: false, spriteFile: 'sparkmouse-sunny' }
     const pack = { ...testPack, forms: { sparkmousesunny: sunny } }
     const party = [newcomer({ id: 'hero-a', level: 20 })]
     const [plain] = fightersOf(fight([on('hero-a', 'players', 0)]), party, pack, 'en')
@@ -101,10 +101,13 @@ describe('the Pokémon of a fight as the screens draw them', () => {
     const [rock] = fightersOf(fight([on('foe-1', 'enemies', 0, { species: 'stonegolem' })], [sheet('foe-1')]), [], pack, 'en')
     expect(copy?.species?.id).toBe('sparkmousesunny')
     expect(copy?.stats).toEqual(rock?.stats)
-    // Down, it is itself again: the engine takes its form away without a line.
-    const [fallen] = fightersOf(fight([on('hero-a', 'players', 0, { species: 'sparkmousesunny', hp: 0, downed: true, stacks: 3 })]), party, pack, 'en')
+    // Down, it is as the engine leaves it: itself again once its form is taken away, still in a form that lasts the fight.
+    const [fallen] = fightersOf(fight([on('hero-a', 'players', 0, { hp: 0, downed: true, stacks: 3 })]), party, pack, 'en')
     expect(fallen?.species?.id).toBe('sparkmouse')
     expect(fallen?.stats).toEqual(plain?.stats)
+    const [lasting] = fightersOf(fight([on('hero-a', 'players', 0, { species: 'sparkmousesunny', hp: 0, downed: true, stacks: 3 })]), party, pack, 'en')
+    expect(lasting?.species?.id).toBe('sparkmousesunny')
+    expect(lasting?.stats).toEqual(formed?.stats)
   })
 
   it('marks a Pokémon that carries stat changes, or an effect the games have a name for', () => {

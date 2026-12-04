@@ -6,7 +6,7 @@
  * builds, including when it rebuilds a battle from a snapshot, so a restored
  * battle gets the same overrides as long as the format is registered first.
  */
-import { Dex } from '@pkmn/sim'
+import { Dex, toID } from '@pkmn/sim'
 import type { Battle, Pokemon } from '@pkmn/sim'
 import { FORMAT_ID, FORMAT_NAME, MOD_ID } from '../versions'
 import { agonyActionOverrides, agonyBattleOverrides, agonyHandlers } from './agony'
@@ -14,9 +14,11 @@ import { bagHandlers } from './bag'
 import { battleTargetingOverrides, pokemonOverrides } from './lines'
 import { lockActionOverrides } from './locks'
 import { modData } from './mod'
-import { newCombatantState } from './state'
+import { runHandlers } from './run'
+import { newCombatantState, stateOf } from './state'
 import { waitHandlers } from './turn'
 import { turnOrderOverrides } from './turn-order'
+import { useCountOverrides } from './uses'
 
 /** What the adapter attaches to each Pokémon's set for the battle's setup. Plain data. */
 export interface SetExtras {
@@ -65,6 +67,22 @@ function prepare(battle: Battle, pokemon: Pokemon): void {
 }
 
 /**
+ * The crowned Zacian's Iron Head is Behemoth Blade for the fight, at full PP in the engine (decision 412). Its PP are
+ * the sheet's move's, at most its own maximum, and what it spends comes off them (decision 419).
+ */
+function carryRenamedMoves(battle: Battle, pokemon: Pokemon): void {
+  const extras = extrasOf(pokemon)
+  for (const [index, slot] of pokemon.baseMoveSlots.entries()) {
+    const sheetMove = toID(pokemon.set.moves[index] ?? '')
+    if (sheetMove === '' || sheetMove === slot.id) continue
+    const maxPp = battle.calculatePP(battle.dex.moves.get(sheetMove), extras.ppUps[index] ?? 0)
+    const carried = Math.max(0, Math.min(extras.pp[index] ?? maxPp, maxPp))
+    slot.pp = Math.min(carried, slot.maxpp)
+    stateOf(pokemon).renamed[slot.id] = { sheetMove, carried, maxPp, start: slot.pp }
+  }
+}
+
+/**
  * Gives a Pokémon the status condition it carries into the battle.
  *
  * The engine's own Pokemon.setStatus refuses a Pokémon that has not entered
@@ -91,8 +109,16 @@ const format = {
   ruleset: [],
 
   battle: { ...battleTargetingOverrides, ...agonyBattleOverrides, ...turnOrderOverrides },
-  pokemon: pokemonOverrides,
+  pokemon: { ...pokemonOverrides, ...useCountOverrides },
   actions: { ...agonyActionOverrides, ...lockActionOverrides },
+
+  /**
+   * Runs once the engine has given each Pokémon what its species takes at the start, before anyone enters (Zacian and
+   * Zamazenta crowned): a move the engine renamed then starts with the PP its sheet's move had, at most its own.
+   */
+  onBattleStart(this: Battle) {
+    for (const pokemon of this.getAllPokemon()) carryRenamedMoves(this, pokemon)
+  },
 
   /** Runs once, before any Pokémon enters: each line becomes as long as its own team. */
   onBegin(this: Battle) {
@@ -107,6 +133,7 @@ const format = {
   ...agonyHandlers,
   ...bagHandlers,
   ...waitHandlers,
+  ...runHandlers,
 }
 
 /** Registers the mod and the format. Safe to call any number of times. */

@@ -33,10 +33,13 @@ function withEvolutions(species: string, pack: DataPack): string[] {
   return line
 }
 
+/** The forms a fight brings (decision 383): a female form is drawn with its species' female pictures (decision 409). */
+const fightFormsOf = (pack: DataPack): SpriteSource[] => Object.values(pack.forms).filter((form) => form.kind === 'fight')
+
 /** A species and the forms a fight brings of it (decision 383): what one Pokémon of it may look like. */
 function withFightForms(species: string, pack: DataPack): SpriteSource[] {
   const own = pack.species[species]
-  return own ? [own, ...Object.values(pack.forms).filter((form) => form.of === species)] : []
+  return own ? [own, ...Object.values(pack.forms).filter((form) => form.kind === 'fight' && form.of === species)] : []
 }
 
 /**
@@ -58,6 +61,6 @@ export function spritesToKeep(pack: DataPack, holdings: DeviceHoldings, everythi
   }
   for (const character of holdings.characters) inFights(character, withEvolutions(character.species, pack))
   for (const enemy of holdings.enemies) inFights(enemy, [enemy.species])
-  if (everything) for (const url of battleSpriteUrls([...Object.values(pack.species), ...Object.values(pack.forms)])) urls.add(url)
+  if (everything) for (const url of battleSpriteUrls([...Object.values(pack.species), ...fightFormsOf(pack)])) urls.add(url)
   return [...urls]
 }
