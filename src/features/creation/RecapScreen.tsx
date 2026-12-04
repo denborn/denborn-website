@@ -25,6 +25,9 @@ const PROFILE_CORNERS: readonly StatId[] = ['hp', 'spa', 'spd', 'spe', 'def', 'a
 /** The graph's radius, in DS pixels: what the screen leaves between the attributes and the nature. */
 const PROFILE_RADIUS = 40
 
+/** The plate the Pokémon stands on, in DS pixels: `.dn-recap__stage`, as wide as its column, less the band under it. */
+const RECAP_ROOM = { width: 98, height: 104 }
+
 export interface RecapScreenProps {
   pack: DataPack
   recap: Recap
@@ -95,7 +98,7 @@ export function RecapScreen({ pack, recap, language, messages, arrive = false, w
                   exit={{ y: '115%', transition: { duration: DURATION.quick, ease: EASE.in } }}
                 >
                   {/* A Pokémon downed or dead stands still, as on the list of characters. */}
-                  <PokemonSprite species={species} name={species.name[language]} female={recap.gender === 'F'} frozen={fallen} decorative />
+                  <PokemonSprite species={species} name={species.name[language]} female={recap.gender === 'F'} frozen={fallen} room={RECAP_ROOM} exact decorative />
                 </motion.span>
               )}
             </AnimatePresence>

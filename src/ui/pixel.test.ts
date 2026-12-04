@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fitScale, snapScale } from './pixel'
+import { boxScale, fitScale, snapScale } from './pixel'
 
 describe('sprite scale', () => {
   it('keeps the size asked for when it already falls on whole device pixels', () => {
@@ -32,5 +32,13 @@ describe('a drawing that may not be wider than a width', () => {
 
   it('is drawn smaller when it would be wider: as wide as it may be', () => {
     expect(fitScale(0.8, 54, 27) * 54).toBe(27)
+  })
+})
+
+describe('a drawing kept inside its box', () => {
+  it('keeps its scale when it fits, and is drawn smaller by its larger side when it does not, its proportions kept', () => {
+    expect(boxScale(1, { width: 80, height: 60 }, { width: 96, height: 96 })).toBe(1)
+    expect(boxScale(1, { width: 192, height: 120 }, { width: 96, height: 96 })).toBe(0.5)
+    expect(boxScale(2, { width: 40, height: 120 }, { width: 120, height: 120 })).toBe(1)
   })
 })

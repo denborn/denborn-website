@@ -357,6 +357,8 @@ function SpriteFigure(props: FigureProps) {
               <span className="dn-showcase__sprite" style={{ left: -half, translate: `0 ${-pose.lift * pixel}px` }}>
                 <span className={`dn-showcase__look${pose.mirrored ? ' dn-showcase__look--mirrored' : ''}`}>
                   <PokemonSprite
+                    // Fitted to its room here, by showcasePixel, from its own size.
+                    room="own"
                     species={member.species}
                     name={member.name}
                     female={member.female}

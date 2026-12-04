@@ -7,7 +7,7 @@ import type { Intent } from '../../shared/protocol/battle'
 import type { CharacterDocument } from '../../shared/schema/character'
 import { OptionButton } from '../../ui'
 import { Note, Phone, usePack } from '../../ui/stories/board'
-import { sampleQuarry } from '../encounters/samples'
+import { sampleEnemy, sampleQuarry } from '../encounters/samples'
 import { BattleScreen } from './BattleScreen'
 import { rewardDefaults } from '../../domain/rewards'
 import { GmBattle } from './GmBattle'
@@ -32,7 +32,7 @@ interface LocalTable {
  * With `carrierDown`, Mousse carries the party's Revive and has already gone down when the board opens.
  */
 /** Who fights on the board: the first 151, Pokémon of Generations 2 to 5, of Generations 6 to 9, or in forms. */
-type Roster = 'first' | 'later' | 'newest' | 'forms'
+type Roster = 'first' | 'later' | 'newest' | 'forms' | 'large'
 
 function openTable(pack: DataPack, timerSeconds: number, carrierDown = false, generations: Roster = 'first'): LocalTable {
   const rules = sampleRules(pack, 2, 2, 4)
@@ -65,7 +65,18 @@ function openTable(pack: DataPack, timerSeconds: number, carrierDown = false, ge
         sampleHero(pack, rules, 'hero-mousse-0001', 'ivysaur', 16, 'Mousse', ['leechseed', 'razorleaf', 'sleeppowder', 'growth']),
       ]
   const party = carrierDown ? heroes.map((hero) => (hero.nickname === 'Mousse' ? { ...hero, hp: 1, bag: [{ item: 'revive', quantity: 1 }, { item: 'potion', quantity: 2 }] } : hero)) : heroes
-  const encounter = sampleQuarry(pack, rules)
+  // The largest pictures face the party: a front picture larger than Black and White's box is drawn smaller to fit in it.
+  const encounter =
+    generations === 'large'
+      ? {
+          ...sampleQuarry(pack, rules),
+          enemies: [
+            sampleEnemy(pack, rules, 'enemy-kleavor-01', 'kleavor', 30, 'minion', false),
+            sampleEnemy(pack, rules, 'enemy-koraidon-1', 'koraidon', 30, 'boss', true),
+            sampleEnemy(pack, rules, 'enemy-yveltal-01', 'yveltal', 30, 'minion', false),
+          ],
+        }
+      : sampleQuarry(pack, rules)
   const launch = fightSetup(encounter, party, '11,22,33,44', pack)
   if (!launch.ok) throw new Error(`The board's fight could not be made: ${launch.problem}`)
   const engine = DenbornBattle.start(launch.setup)
@@ -366,6 +377,22 @@ export const Forms: StoryObj<typeof meta> = {
         form’s. Dieu is an Arceus holding a Flame Plate: it fights as Fire Arceus, which the plate gives and its sheet does not keep.
         Daruma is a Galarian Darmanitan with Zen Mode: once under half its HP it takes Galarian Zen Mode, the form a fight brings of
         its form, with its own picture.
+      </Note>
+    </>
+  ),
+}
+
+/** The largest pictures of the game data, facing the party: drawn no larger than Black and White's largest. */
+export const LargePictures: StoryObj<typeof meta> = {
+  name: 'Large pictures',
+  args: { generations: 'large' },
+  render: (args) => (
+    <>
+      <Table key={args.timer} {...args} />
+      <Note>
+        Kleavor, Koraidon and Yveltal face the party, their pictures from the fan pack. No Pokémon’s picture is drawn larger than the largest
+        of Black and White’s own, 153 by 119 of its pixels at its scale (Lugia’s width, the height of Braviary’s back): Koraidon’s, 156 by
+        130, is drawn a tenth smaller. Black and White’s own all fit, and are drawn as before.
       </Note>
     </>
   ),

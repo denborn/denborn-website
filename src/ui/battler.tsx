@@ -4,6 +4,7 @@ import { battleSpriteUrl } from '../data/sprites'
 import type { SpriteSource } from '../data/types'
 import { useDsUnit, usePixelScale } from './Screen'
 import { centreShift } from './footprint'
+import { boxScale, gen5Box } from './pixel'
 import { DURATION, EASE, HOLD } from './motion'
 import { usePrefersReducedMotion } from './reduced-motion'
 import { useSpriteFeet } from './sprite-shadow'
@@ -60,8 +61,9 @@ export function Battler({ species, name, side, female = false, pose = 'standing'
   const entry = enterFrom === 'side' ? -toward : enterFrom === 'left' ? -1 : 1
   // Where its feet are on its picture, read from the picture itself as the list of characters reads it: until it is read, it stands on the picture's middle.
   const back = side === 'player'
-  const pixel = usePixelScale(scale)
   const feet = useSpriteFeet(species, { back, female })
+  // Drawn no larger than Black and White's box, as its sprite is: a larger picture is shifted at the size it is drawn.
+  const pixel = usePixelScale(feet ? boxScale(scale, feet, gen5Box(scale)) : scale)
   // MissingNo., which stands in for a sprite that is not there, is drawn the other way round when seen from behind.
   const mirrored = back && battleSpriteUrl(species, { back, female }) === undefined
   const aside = feet ? centreShift(feet.feet, feet.width, mirrored) * pixel : 0

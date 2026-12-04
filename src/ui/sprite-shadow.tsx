@@ -5,7 +5,7 @@ import { useScreenMetrics } from './Screen'
 import { type Footprint, footprintOf, shadowOf } from './footprint'
 
 /** What is read of a sprite: where its feet are and how wide it is, in its own pixels; `null` when nothing of it can be read. */
-export type SpriteFeet = { feet: Footprint; width: number } | null
+export type SpriteFeet = { feet: Footprint; width: number; height: number } | null
 type Read = SpriteFeet
 
 /** Each sprite read once, by its picture, for the visit. */
@@ -27,7 +27,7 @@ function readSprite(url: string): Promise<Read> {
       context.drawImage(image, 0, 0)
       const { data, width, height } = context.getImageData(0, 0, canvas.width, canvas.height)
       const feet = footprintOf((x, y) => data[(y * width + x) * 4 + 3] ?? 0, width, height)
-      resolve(feet ? { feet, width } : null)
+      resolve(feet ? { feet, width, height } : null)
     }
     image.onerror = () => {
       if (image.src.endsWith(MISSING_SPRITE_URL)) resolve(null)

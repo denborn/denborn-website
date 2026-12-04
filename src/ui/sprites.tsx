@@ -12,7 +12,8 @@ import {
   pokemonIconCell,
 } from '../data/sprites'
 import type { ItemIcon, SpriteSource } from '../data/types'
-import { useDsUnit, usePixelScale } from './Screen'
+import { boxScale, gen5Box, snapScale } from './pixel'
+import { useDsUnit, usePixelScale, useScreenMetrics } from './Screen'
 import { usePrefersReducedMotion } from './reduced-motion'
 
 export interface PokemonSpriteProps extends BattleSpriteOptions {
@@ -27,6 +28,14 @@ export interface PokemonSpriteProps extends BattleSpriteOptions {
   decorative?: boolean
   /** Called with the picture's own size, in its own pixels, once it is there to show: MissingNo.'s when it stands in. */
   onSize?: (size: { width: number; height: number }) => void
+  /**
+   * The room it is drawn in, in DS pixels: a picture too large for it is drawn smaller to fit, never cut. Left out, the
+   * largest of Black and White's own sprites at its scale (`GEN5_SPRITE_BOX`), which theirs all fit; `own`, its own size
+   * whatever it is, for a caller that fits it itself.
+   */
+  room?: { width: number; height: number } | 'own' | undefined
+  /** Drawn at its exact size rather than on whole device pixels, its pixels then not all one width: for a box it must stay inside. */
+  exact?: boolean
 }
 
 /**
@@ -37,8 +46,8 @@ export interface PokemonSpriteProps extends BattleSpriteOptions {
  * for a Pokémon seen from behind (decision 188); the name it is read out by
  * stays the Pokémon's own.
  */
-export function PokemonSprite({ species, name, scale = 1, frozen = false, decorative = false, back, female, onSize }: PokemonSpriteProps) {
-  const factor = usePixelScale(scale)
+export function PokemonSprite({ species, name, scale = 1, frozen = false, decorative = false, back, female, onSize, room, exact = false }: PokemonSpriteProps) {
+  const { unit, ratio } = useScreenMetrics()
   const still = usePrefersReducedMotion() || frozen
   const options: BattleSpriteOptions = {}
   if (back !== undefined) options.back = back
@@ -53,6 +62,9 @@ export function PokemonSprite({ species, name, scale = 1, frozen = false, decora
   // Remembered per file, so that a change of sprite never shows the old one's size.
   const [loaded, setLoaded] = useState<{ url: string; width: number; height: number } | null>(null)
   const size = loaded?.url === url ? loaded : null
+  const box = room === 'own' ? undefined : (room ?? gen5Box(scale))
+  const fitted = size && box ? boxScale(scale, size, box) : scale
+  const factor = exact ? fitted * unit : snapScale(fitted, unit, ratio)
 
   // A GIF cannot be paused: to hold it still, its current frame is copied to a canvas shown in its place.
   useEffect(() => {
@@ -66,10 +78,10 @@ export function PokemonSprite({ species, name, scale = 1, frozen = false, decora
   if (failed.includes(MISSING_SPRITE_URL)) {
     return <span className="dn-sprite dn-sprite--missing">{name}</span>
   }
-  const box: CSSProperties = size ? { width: size.width * factor, height: size.height * factor } : { visibility: 'hidden' }
+  const drawn: CSSProperties = size ? { width: size.width * factor, height: size.height * factor } : { visibility: 'hidden' }
   const fill: CSSProperties = { width: '100%', height: '100%' }
   return (
-    <span className={`dn-sprite${standIn && back ? ' dn-sprite--mirrored' : ''}`} style={box} role={decorative ? undefined : 'img'} aria-label={decorative ? undefined : name}>
+    <span className={`dn-sprite${standIn && back ? ' dn-sprite--mirrored' : ''}`} style={drawn} role={decorative ? undefined : 'img'} aria-label={decorative ? undefined : name}>
       <img
         ref={image}
         className="dn-sprite"

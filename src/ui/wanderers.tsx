@@ -94,6 +94,8 @@ export function Denizen({ member, spritePixel, measure, onMeasure, frozen, right
           <span key={each} className="dn-denizen__sprite" style={{ left: -half, display: each === view ? undefined : 'none', visibility: evolving ? 'hidden' : undefined }}>
             <span className={`dn-denizen__look${mirrored ? ' dn-denizen__look--mirrored' : ''}`}>
               <PokemonSprite
+                // Its own size: the plain lays it out from the size it reports.
+                room="own"
                 species={member.species}
                 name={member.name}
                 female={member.female}
@@ -114,6 +116,8 @@ export function Denizen({ member, spritePixel, measure, onMeasure, frozen, right
         <span className={`dn-denizen__evolving${evolving.frame.white ? ' dn-denizen__evolving--white' : ''}`} style={{ scale: String(evolving.frame.size) }}>
           <span className={`dn-denizen__look${(away ? !right : right) ? ' dn-denizen__look--mirrored' : ''}`}>
             <PokemonSprite
+              // Its own size: the plain lays it out from the size it reports.
+              room="own"
               species={evolving.frame.shows === 'old' ? evolving.from : member.species}
               name={member.name}
               female={member.female}
