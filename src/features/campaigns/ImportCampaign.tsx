@@ -87,7 +87,7 @@ export function ImportCampaign({ read, textOfFile, onKeep, onOpen, onBack }: Imp
           <Found incoming={step.incoming} notKept={step.notKept} onKeep={keep} onOpen={onOpen} />
         )}
         <div className="dn-foot">
-          <OptionButton onClick={step.at === 'ask' ? onBack : () => setStep({ at: 'ask' })}>{messages.nav.back}</OptionButton>
+          <OptionButton data-sound="back" onClick={step.at === 'ask' ? onBack : () => setStep({ at: 'ask' })}>{messages.nav.back}</OptionButton>
         </div>
       </Screen>
     </DualScreen>

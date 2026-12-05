@@ -76,7 +76,7 @@ export function CharacterList({ pack, entries, kept, shown, onShow, onBack, onNe
           )}
           foot={
             <>
-              <OptionButton onClick={onBack}>{messages.nav.back}</OptionButton>
+              <OptionButton onClick={onBack} data-sound="back">{messages.nav.back}</OptionButton>
               <OptionButton primary onClick={onNew}>
                 {text.new}
               </OptionButton>

@@ -42,6 +42,8 @@ export interface HostScreenProps {
   onGrant: (character: string) => void
   /** Opens the forms the game master may offer a character of the party (decision 389). */
   onOfferForms?: ((character: string) => void) | undefined
+  /** Opens the game master's music for the players (decision 456), where the build kept sounds. */
+  onMusic?: (() => void) | undefined
   /** Something done that is worth saying, such as a sheet just changed by hand. */
   said?: string | undefined
   onEnd: () => void
@@ -55,7 +57,7 @@ export interface HostScreenProps {
  * letters with its QR code on the top screen, the link to copy, then who is
  * asking to come in, who is in, and the campaign's encounters (decision 143).
  */
-export function HostScreen({ pack, session, code, origin, line, notice, onEncounter, onLaunch, launching, noLaunch, fight, stale, onApprove, onDecline, onRemove, onRest, onGrant, onOfferForms, said, onEnd, onCopy, onBack }: HostScreenProps) {
+export function HostScreen({ pack, session, code, origin, line, notice, onEncounter, onLaunch, launching, noLaunch, fight, stale, onApprove, onDecline, onRemove, onRest, onGrant, onOfferForms, onMusic, said, onEnd, onCopy, onBack }: HostScreenProps) {
   const language = useLanguage()
   const messages = useMessages()
   const text = messages.session.host
@@ -193,7 +195,7 @@ export function HostScreen({ pack, session, code, origin, line, notice, onEncoun
             <>
               <p className="dn-note">{text.fightOn(fight.name)}</p>
               <div className="dn-row">
-                <OptionButton primary onClick={fight.onBack}>
+                <OptionButton data-sound="back" primary onClick={fight.onBack}>
                   {text.toFight}
                 </OptionButton>
               </div>
@@ -244,7 +246,8 @@ export function HostScreen({ pack, session, code, origin, line, notice, onEncoun
             </>
           ) : (
             <>
-              <OptionButton onClick={onBack}>{messages.nav.back}</OptionButton>
+              <OptionButton onClick={onBack} data-sound="back">{messages.nav.back}</OptionButton>
+              {onMusic && <OptionButton onClick={onMusic}>{text.music.open}</OptionButton>}
               <OptionButton onClick={() => setEnding(true)}>{text.end}</OptionButton>
             </>
           )}

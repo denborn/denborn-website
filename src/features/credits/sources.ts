@@ -14,7 +14,7 @@ export interface CreditLink {
 }
 
 /** Those credited, in the order they are read. */
-export const CREDIT_IDS = ['pokemon', 'showdown', 'pack', 'pokeapi', 'corpus', 'checked', 'missingno', 'bases', 'hud', 'sheets', 'font'] as const
+export const CREDIT_IDS = ['pokemon', 'showdown', 'pack', 'essentials', 'animations', 'menuMusic', 'pokeapi', 'corpus', 'checked', 'missingno', 'bases', 'hud', 'sheets', 'font'] as const
 export type CreditId = (typeof CREDIT_IDS)[number]
 
 export const CREDIT_LINKS: Readonly<Record<CreditId, readonly CreditLink[]>> = {
@@ -30,6 +30,15 @@ export const CREDIT_LINKS: Readonly<Record<CreditId, readonly CreditLink[]>> = {
     { name: 'X / Y Sprite Project', url: 'https://www.smogon.com/forums/threads/x-y-sprite-project.3486712/' },
     { name: 'Sun / Moon Sprite Project', url: 'https://www.smogon.com/forums/threads/sun-moon-sprite-project.3577711/' },
     { name: 'Smogon Sprite Project', url: 'https://www.smogon.com/forums/threads/smogon-sprite-project.3647722/' },
+  ],
+  // The interface's sounds, a hit's and a fall's (decisions 449 and 450).
+  essentials: [{ name: 'Pokémon Essentials', url: 'https://eeveeexpo.com/essentials/' }],
+  // A stat's sounds (decision 450).
+  animations: [{ name: 'Gen 9 Move Animation Project', url: 'https://eeveeexpo.com/resources/1480' }],
+  // The menu's music (decision 458): CC BY-SA 4.0 asks for its licence to be linked.
+  menuMusic: [
+    { name: '8-Bit Fantasy & Adventure Music Pack', url: 'https://xdeviruchi.itch.io/8-bit-fantasy-adventure-music-pack' },
+    { name: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
   ],
   pokeapi: [{ name: 'PokéAPI', url: 'https://pokeapi.co/' }],
   corpus: [{ name: 'Poké Corpus', url: 'https://github.com/abcboy101/poke-corpus' }],

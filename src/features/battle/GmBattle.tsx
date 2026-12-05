@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { DataPack } from '../../data/types'
+import type { MusicPick } from '../../shared/protocol/session'
 import type { CharacterDocument } from '../../shared/schema/character'
 import { Battle } from './Battle'
 import type { FightCommand, TableView } from './fight'
@@ -22,6 +23,10 @@ export interface GmBattleProps {
   sessionLabel: string
   /** How long the relay took to answer the last check of the game master's line, in milliseconds. */
   latency?: number | undefined
+  /** The game master's own pick for this fight's music, when there is one (decision 456). */
+  music?: MusicPick | undefined
+  /** Opens the game master's music for this fight. */
+  onMusic?: (() => void) | undefined
 }
 
 /**
@@ -30,7 +35,7 @@ export interface GmBattleProps {
  * master asks is a command, carried out at once on this very device, which is
  * the fight's one authority: a refusal is known as soon as it is asked.
  */
-export function GmBattle({ pack, table, party, away, onCommand, onEnd, onSession, sessionLabel, latency }: GmBattleProps) {
+export function GmBattle({ pack, table, party, away, onCommand, onEnd, onSession, sessionLabel, latency, music, onMusic }: GmBattleProps) {
   // The last command's refusal, for the round it was given in: said until the next command.
   const [last, setLast] = useState<{ round: number; refused: boolean }>({ round: table.round, refused: false })
   const carry = (command: FightCommand): boolean => {
@@ -43,12 +48,13 @@ export function GmBattle({ pack, table, party, away, onCommand, onEnd, onSession
       pack={pack}
       fight={table}
       party={party}
-      seat={{ role: 'gm', table, away, onCommand: carry, onEnd, onSession, sessionLabel }}
+      seat={{ role: 'gm', table, away, onCommand: carry, onEnd, onSession, sessionLabel, onMusic }}
       playable={playedByGm(table.combatants, away)}
       onAsk={(who: string, what: SeatAsk) => carry(toCommand(what, who))}
       pending={false}
       refused={last.round === table.round && last.refused}
       latency={latency}
+      music={music}
     />
   )
 }

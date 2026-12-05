@@ -270,7 +270,7 @@ export function CampaignEditor({ pack, campaign, rule, onRule, newId, onSave, or
                 ) : undefined
               }
             >
-              <OptionButton onClick={onBack}>{messages.nav.back}</OptionButton>
+              <OptionButton onClick={onBack} data-sound="back">{messages.nav.back}</OptionButton>
               <OptionButton primary disabled={!changed || gaps.length > 0 || problems.length > 0} onClick={save}>
                 {text.save}
               </OptionButton>

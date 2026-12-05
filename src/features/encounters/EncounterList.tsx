@@ -49,7 +49,7 @@ export function EncounterList({ campaign, encounters, onBack, onNew, onOpen }: E
           </ul>
         </div>
         <div className="dn-foot">
-          <OptionButton onClick={onBack}>{messages.nav.back}</OptionButton>
+          <OptionButton onClick={onBack} data-sound="back">{messages.nav.back}</OptionButton>
           <OptionButton primary onClick={onNew}>
             {text.new}
           </OptionButton>

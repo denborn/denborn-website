@@ -46,6 +46,8 @@ export interface TitleSceneProps {
   at?: TitlePhase
   /** The storm's bolts and flashes. Without them it is rain alone: the den behind another page (decision 217). */
   lightning?: boolean
+  /** A bolt strikes: told at each flash, for its thunder to be heard (decision 459). */
+  onStrike?: (() => void) | undefined
   /** The characters on the plain (decision 225): the living walk round the den, the dead rise in its light. */
   cast?: readonly CastMember[]
   /**
@@ -137,7 +139,7 @@ interface Strike {
  * light comes back once the one evolving has jumped off the den.
  */
 export function TitleScene(props: TitleSceneProps) {
-  const { intro, still, onStorm, at, lightning = true, cast = NOBODY, light: colour = 'den', transfer, onLanded, onSwallowed, children } = props
+  const { intro, still, onStorm, onStrike, at, lightning = true, cast = NOBODY, light: colour = 'den', transfer, onLanded, onSwallowed, children } = props
   const { weather = 'rain', sky, stage, evolution, onEvolved, ground, cover } = props
   const reduced = usePrefersReducedMotion()
   const { unit, ratio } = useScreenMetrics()
@@ -153,6 +155,10 @@ export function TitleScene(props: TitleSceneProps) {
   if (turned.colour !== colour) setTurned({ colour, startled: turned.startled + (colour === 'transfer' ? 1 : 0) })
 
   // The latest callback, so that a new one from the screen above does not restart the step under way.
+  const struck = useRef(onStrike)
+  useEffect(() => {
+    struck.current = onStrike
+  })
   const stormed = useRef(onStorm)
   useEffect(() => {
     stormed.current = onStorm
@@ -191,6 +197,7 @@ export function TitleScene(props: TitleSceneProps) {
     const flash = (onDen: boolean) => {
       const bolt = onDen ? boltOnto(Math.random, sky, TITLE_DEN.middle) : boltPath(Math.random, sky, TITLE_DEN.light)
       setStrike((before) => ({ id: (before?.id ?? 0) + 1, bolt }))
+      struck.current?.()
     }
     const loop = () => {
       const next = nextStrike(Math.random)

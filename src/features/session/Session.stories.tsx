@@ -47,9 +47,11 @@ interface HostArgs {
   dead: boolean
   /** The first member is a Wash Rotom, in a campaign where forms change on the game master's offer (decision 389). */
   forms: boolean
+  /** The game master's MUSIC key (decision 456): on the board until the owner approves it. */
+  music: boolean
 }
 
-function Hosting({ line, party, stale, dead, forms }: HostArgs) {
+function Hosting({ line, party, stale, dead, forms, music }: HostArgs) {
   const pack = usePack()
   const [braise, volt, mousse, ombre, galet] = heroes(pack)
   const first = forms && braise ? { ...braise, species: 'rotom', form: 'rotomwash', ability: 'levitate', gender: 'N' as const, nickname: 'Lessive' } : braise
@@ -91,6 +93,7 @@ function Hosting({ line, party, stale, dead, forms }: HostArgs) {
         }}
         onGrant={() => undefined}
         onOfferForms={forms ? () => undefined : undefined}
+        onMusic={music ? () => undefined : undefined}
         onEnd={() => undefined}
         onEncounter={() => undefined}
         onLaunch={() => undefined}
@@ -278,7 +281,7 @@ export default meta
 
 /** The game master hosting: the join code, who asks to come in, who is in. */
 export const Host: StoryObj<HostArgs> = {
-  args: { line: 'up', party: 3, stale: false, dead: false, forms: false },
+  args: { line: 'up', party: 3, stale: false, dead: false, forms: false, music: false },
   argTypes: {
     line: { control: 'select', options: ['connecting', 'up', 'down', 'replaced', 'notHost', 'update', 'ended'] },
     party: { control: { type: 'range', min: 0, max: 3, step: 1 } },
@@ -299,6 +302,8 @@ export const Host: StoryObj<HostArgs> = {
         Wash Rotom first in the party, in a campaign where forms change on the game master’s offer: its row then has FORMS, shown only there and
         for a Pokémon that has a form to change into, which opens the forms
         to offer its player (see Screens/Progress → Forms in a session).
+        Set <code>music</code> to add MUSIC between BACK and END THE SESSION, which opens the game master’s music (see Screens/Sound → The
+        game master’s music); the app shows it where the build kept sounds.
       </Note>
     </>
   ),

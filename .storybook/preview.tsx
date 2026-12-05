@@ -4,7 +4,11 @@ import { Suspense, useEffect } from 'react'
 import '../src/ui/styles.css'
 import './preview.css'
 import { setLanguage } from '../src/i18n'
+import { sound } from '../src/sound/sound'
 import { type Locale, LocaleContext } from '../src/ui/stories/board'
+
+// The board is heard as the app is: a first tap starts its sound, and every key is heard (decision 440).
+sound.start()
 
 /** The app's own screens read the app's language: the toolbar's choice is passed on to it. */
 function AppLanguage({ locale }: { locale: Locale }) {

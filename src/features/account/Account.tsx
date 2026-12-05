@@ -27,7 +27,7 @@ export function Account({ onBack }: AccountProps) {
           <p className="dn-note">{text.soon}</p>
         </div>
         <div className="dn-foot">
-          <OptionButton onClick={onBack}>{messages.nav.back}</OptionButton>
+          <OptionButton onClick={onBack} data-sound="back">{messages.nav.back}</OptionButton>
         </div>
       </Screen>
     </DualScreen>

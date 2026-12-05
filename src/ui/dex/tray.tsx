@@ -1,5 +1,6 @@
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'motion/react'
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from 'react'
+import { sound } from '../../sound/sound'
 import { DURATION, EASE } from '../motion'
 
 export interface TrayProps {
@@ -55,6 +56,8 @@ function TrayBox({ title, closeLabel, onClose, foot, keys, covered = false, chil
   useEffect(() => {
     if (!present && opener.current?.isConnected) opener.current.focus({ preventScroll: true })
   }, [present])
+  // Heard as it comes and as it goes (decision 440).
+  useEffect(() => sound.cue({ cue: present ? 'open' : 'close' }), [present])
 
   const key = (event: KeyboardEvent<HTMLDialogElement>): void => {
     if (event.key === 'Escape') {

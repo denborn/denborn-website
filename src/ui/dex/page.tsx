@@ -83,7 +83,7 @@ export function StepBar<Id extends string>({ label, steps, current, onStep, back
   const Bar = tabs ? 'div' : 'nav'
   return (
     <Bar className={`dn-dex-steps${tabs ? ' dn-dex-steps--tabs' : ''}`} aria-label={tabs ? undefined : label}>
-      <button type="button" className="dn-dex-back" aria-label={back.label} onClick={back.onBack} />
+      <button type="button" className="dn-dex-back" aria-label={back.label} data-sound="back" onClick={back.onBack} />
       <ol ref={list} className="dn-dex-steps__list" role={tabs ? 'tablist' : undefined} aria-label={tabs ? label : undefined}>
         {steps.map((step, index) => (
           <li key={step.id} role={tabs ? 'presentation' : undefined}>

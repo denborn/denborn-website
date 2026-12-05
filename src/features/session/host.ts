@@ -21,7 +21,7 @@ import { reselected, rested } from '../../domain/rest.ts'
 import { type RewardDefaults, rewardDefaults } from '../../domain/rewards.ts'
 import { PARTY_MAX } from '../../game-rules/party.ts'
 import type { Intent } from '../../shared/protocol/battle.ts'
-import { type Granted, type HostMessage, type Party, type Refusal, type SheetChange, decodeGuestMessage } from '../../shared/protocol/session.ts'
+import { type Granted, type HostMessage, type Party, type Refusal, type SessionMusic, type SheetChange, decodeGuestMessage, withoutFightPick } from '../../shared/protocol/session.ts'
 import type { CampaignDocument } from '../../shared/schema/campaign.ts'
 import type { CampaignRules } from '../../shared/schema/rules.ts'
 import type { CharacterDocument } from '../../shared/schema/character.ts'
@@ -69,6 +69,8 @@ export interface HostSession {
    * spends the offer, staying as it is too; the next fight takes it back.
    */
   formsOffered?: Readonly<Record<string, readonly (string | null)[]>>
+  /** The game master's music for the players (decision 456): told with every party, and by itself when it changes. */
+  music?: SessionMusic | undefined
 }
 
 /** What a fight in progress needs beside the session: the engine that plays it, and the game master's clock. */
@@ -112,6 +114,8 @@ export type HostEvent =
   | { on: 'grant'; character: string; grant: Grant }
   /** The game master offers one character of the party the forms it may change into, once, where the campaign does not let them change freely (decision 389). */
   | { on: 'offerForms'; character: string; forms: readonly (string | null)[] }
+  /** The game master picks the music, for the session or for the fight being played (decision 456). */
+  | { on: 'music'; pick: NonNullable<SessionMusic['session']>; during: 'session' | 'fight' }
 
 export interface HostStep {
   session: HostSession
@@ -170,7 +174,9 @@ function formsOf(session: HostSession, character: CharacterDocument): 'free' | r
 
 /** The party, told to every member whose device is there. */
 function tellParty(session: HostSession): HostStep['send'] {
-  return session.party.filter((member) => member.present).map((member) => ({ to: [member.peer], message: { t: 'party', party: partyFor(session, member) } }))
+  return session.party
+    .filter((member) => member.present)
+    .map((member) => ({ to: [member.peer], message: { t: 'party', party: partyFor(session, member), ...(session.music ? { music: session.music } : {}) } }))
 }
 
 const refuse = (session: HostSession, peer: string, reason: Refusal): HostStep => ({ session, send: [{ to: [peer], message: { t: 'refused', reason } }] })
@@ -251,7 +257,8 @@ function stepped(session: HostSession, event: HostEvent, pack: DataPack, table: 
       return heard(session, event.from, event.body, pack, table)
     case 'launched': {
       if (session.fight || !table) return { session, send: [] }
-      const fighting: HostSession = { ...session, fight: openFight(event.start, contextOf(session, pack, table)), intents: {}, resting: [], formsOffered: {} }
+      // A pick for the fight before is not this one's: it starts with what plays by itself (decision 455).
+      const fighting: HostSession = { ...session, fight: openFight(event.start, contextOf(session, pack, table)), intents: {}, resting: [], formsOffered: {}, music: withoutFightPick(session.music) }
       // A fight ends every rest and takes back every offer of forms (decision 389): nobody chooses again once it has begun. The party
       // is told when one was open.
       const open = (session.resting?.length ?? 0) > 0 || Object.keys(session.formsOffered ?? {}).length > 0
@@ -268,7 +275,14 @@ function stepped(session: HostSession, event: HostEvent, pack: DataPack, table: 
     case 'resumed':
       return session.fight || !table ? { session, send: [] } : { session: { ...session, fight: event.fight, intents: {} }, send: [] }
     case 'closeFight':
-      return session.fight && table ? closed(session, session.fight, event.awards, pack, table) : { session, send: [] }
+      // The fight's pick ends with it: the session's music comes back (decision 455).
+      return session.fight && table ? closed({ ...session, music: withoutFightPick(session.music) }, session.fight, event.awards, pack, table) : { session, send: [] }
+    case 'music': {
+      if (event.during === 'fight' && !session.fight) return { session, send: [], refused: 'no-fight' }
+      const music: SessionMusic = { ...session.music, [event.during]: event.pick }
+      const there = session.party.filter((member) => member.present).map((member) => member.peer)
+      return { session: { ...session, music }, send: there.length > 0 ? [{ to: there, message: { t: 'music', music } }] : [] }
+    }
     case 'rest': {
       const member = session.party.find((entry) => entry.character.id === event.character)
       if (session.fight || !member) return { session, send: [], refused: session.fight ? 'fight-on' : 'unknown-character' }

@@ -311,6 +311,21 @@ Rules:
 
 Type labels are not artwork: the app draws them (`TypeLabel`), so they can be in French. Paths are built only by `src/data/sprites.ts`, from what the data pack, the sprite lock and the backdrop lock say exists; a name is never guessed. Since decision 385 a device fetches ahead only the sprites of what it plays (its characters with all they may become, its encounters' enemies), and all 2,292 (95.5 MB) only when its user picks EVERY SPRITE in the Options; any other is fetched the first time it is shown, and kept. Order of fallback for a battle sprite: Gen 5 animated, then Showdown's `ani` set (Generations 1 to 5) or the converted pack's (6 to 9), then MissingNo. (`public/missingno.gif`, 45 × 50, animated; decisions 181 and 185 to 188), which also stands in while a device has not fetched a sprite yet; it is mirrored for a Pokémon seen from behind, and read out by the Pokémon's own name. Only if MissingNo. itself cannot be shown is the name shown as text.
 
+### Sound (decisions 440 to 460)
+
+Sound is presentation: it never decides or delays anything, and whatever a sound says is also shown. One module plays it (`src/sound/`); a screen says what happened and the table answers.
+
+| What | Heard as | From |
+|---|---|---|
+| A key pressed; a key that goes back (`data-sound="back"`); the cursor (a wheel's row passing, a carousel's arrow); a popup or a tray opening and closing; a refusal | The games' decision, cancel, cursor, menu open and close, buzzer | Pokémon Essentials v22 |
+| A hit, by how well it landed; a fall (its cry lowered, then the faint); a stat up or down | The games' sounds | Essentials; the fan project's StatUp and StatDown |
+| A Pokémon coming onto a fight's scene, or falling | Its cry | Showdown's cries |
+| A rest, a level reached, an item received, an evolution | The games' jingles, the music paused for them | The Black and White soundtrack |
+| The title's storm, on the title and the home | Rain and thunder made in code, 8-bit style | The app |
+| The menu and every screen outside a session; a session; a fight; a won fight; an evolution | The menu's music; the game master's pick or the session's own; their fight pick or Vs. Wild Pokémon; the victory; the evolution | xDeviruchi; the soundtracks and Showdown's themes |
+
+The status bar of a session's hub and a fight shows in its middle the music's volume as a speaker of one, two or three bars, then what plays (`TopStrip` `music`): the speaker first, so that it stays put whatever the name's length, and slashed across in the HP bar's red when the music is not heard (`SpeakerMark`, decisions 461 and 463). It is Denborn's own, eleven DS pixels by seven, drawn in the strip's quieter colour, since the games show no volume. The Options set one mute and four volumes, 0 to 10, with the kit's number field. Nothing plays before the first tap, and a phone's silent switch silences it.
+
 ## 8. Accessibility
 
 Every screen built on the kit must hold to this. The kit's own pieces were checked in a browser on 2026-11-14 (reduced motion, keyboard focus, target sizes); a full audit with real assistive technology is part of the release milestone.

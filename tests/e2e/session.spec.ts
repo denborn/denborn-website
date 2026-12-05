@@ -34,6 +34,27 @@ test('a player joins a session with its code, is let in, and stays in while the 
   await expect(gm.getByText('Party: 1 of 6')).toBeVisible()
 })
 
+test('the game master picks the music on a wheel of their own, and the player’s status bar says what plays (decision 456)', async ({ page: gm }) => {
+  const { player, code } = await table(gm)
+  await ask(player, code)
+  await waiting(player)
+  await gm.getByRole('group', { name: 'Volt' }).getByRole('button', { name: 'LET IN' }).click()
+  await inSession(player)
+
+  // SILENCE, brought to the middle of the wheel by typing it there, then played for everyone.
+  await gm.getByRole('button', { name: 'MUSIC', exact: true }).click()
+  await gm.getByRole('listbox', { name: 'Tracks' }).focus()
+  await gm.keyboard.type('silence')
+  await expect(gm.getByRole('option', { name: /^SILENCE/, selected: true })).toBeVisible()
+  await gm.getByRole('button', { name: 'PLAY', exact: true }).click()
+  await expect(gm.getByText('Playing: silence')).toBeVisible()
+  await expect(player.getByRole('img', { name: 'Music: silence' })).toBeVisible()
+
+  // Back to the session's screen it was opened from.
+  await gm.getByRole('button', { name: 'Back to the session', exact: true }).click()
+  await expect(gm.locator('.dn-join__code')).toHaveText(code)
+})
+
 test('a player sent away may ask again, a request may be refused, and ending the session lets everyone go', async ({ page: gm }) => {
   const { player, code } = await table(gm)
   await ask(player, code)

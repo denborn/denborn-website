@@ -78,7 +78,7 @@ export function RewardsScreen({ pack, encounter, outcome, party, defaults, onAwa
           <TextField label={text.money} value={money} onChange={setMoney} inputMode="numeric" autoComplete="off" invalid={each === undefined} {...(each === undefined ? { hint: text.notWhole } : {})} />
         </div>
         <div className="dn-foot">
-          <OptionButton onClick={onBack}>{messages.battle.back}</OptionButton>
+          <OptionButton data-sound="back" onClick={onBack}>{messages.battle.back}</OptionButton>
           <OptionButton
             primary
             disabled={!ready}

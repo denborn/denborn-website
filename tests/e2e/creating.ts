@@ -106,7 +106,8 @@ export async function createPikachu(page: Page, nickname: string, itemPack = 'Sa
   await expectStep(page, 'Item pack')
   await expect(next).toBeDisabled()
   await page.getByRole('listbox', { name: 'Item packs' }).focus()
-  await page.keyboard.type(itemPack)
+  // As a keyboard types it: a printed apostrophe is no key, and would reach the wheel as no letter at all.
+  await page.keyboard.type(itemPack.replaceAll('’', "'"))
   await expect(page.getByRole('option', { name: itemPack, exact: true, selected: true })).toBeVisible()
   await page.getByRole('button', { name: 'SELECT', exact: true }).click()
   await next.click()

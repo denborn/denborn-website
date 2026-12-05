@@ -70,7 +70,7 @@ export function PacksRule({ pack, itemPacks, problems, onChange, language, text 
       />
       <StacksEditor pack={pack} stacks={current.items} onChange={(items) => change(open, { ...current, items })} most={ITEMS_MAX} language={language} text={text} />
       <div className="dn-row">
-        <OptionButton onClick={() => setOpen(undefined)}>{text.backToPacks}</OptionButton>
+        <OptionButton data-sound="back" onClick={() => setOpen(undefined)}>{text.backToPacks}</OptionButton>
         <OptionButton
           onClick={() => {
             onChange(itemPacks.filter((_, at) => at !== open))

@@ -50,6 +50,10 @@ import { intent, intentRefusal, playerFight } from './battle.ts'
  * 10: a character keeps a form, and changes it outside a fight, freely or on
  * the game master's offer (decisions 389, 436 and 441): a device without these
  * would drop the form it was sent and could not ask for one.
+ *
+ * The game master's music (decision 456) came without a new version: it is
+ * presentation, and a device that does not know it skips the message and the
+ * field, hears its own music, and loses nothing it needs.
  */
 export const SESSION_VERSION = 10
 
@@ -177,6 +181,23 @@ export const granted = z.object({
 
 export type Granted = z.infer<typeof granted>
 
+/** A track's id: where it comes from, then its name ("bw.pokemon-center"). */
+const TRACK_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$/
+/** A track of the game master's wheel, or its SILENCE (decision 456). A device that does not have the track plays what it would without a pick. */
+export const musicPick = z.custom<'silence' | `${string}.${string}`>((value) => typeof value === 'string' && value.length <= 80 && (value === 'silence' || TRACK_ID.test(value)))
+/** The game master's music for the players (decisions 455 and 456): for the session, and for the fight being played. None picked, what plays by itself. */
+export type MusicPick = z.infer<typeof musicPick>
+export const sessionMusic = z.object({ session: musicPick.optional(), fight: musicPick.optional() })
+export type SessionMusic = z.infer<typeof sessionMusic>
+
+/** The music without its fight's pick: a pick for a fight lasts as long as the fight. */
+export function withoutFightPick(music: SessionMusic | undefined): SessionMusic | undefined {
+  if (music?.fight === undefined) return music
+  const rest = { ...music }
+  delete rest.fight
+  return rest
+}
+
 /** Why a change asked of a sheet was not made: a word of the rules, for the screen to put into words. */
 export const changeRefusal = z.string().min(1).max(40)
 
@@ -197,7 +218,7 @@ export const hostMessage = z.discriminatedUnion('t', [
    * with the fight being played when one is on. A party told without a fight
    * means none is on.
    */
-  z.object({ t: z.literal('party'), party, fight: playerFight.optional() }),
+  z.object({ t: z.literal('party'), party, fight: playerFight.optional(), music: sessionMusic.optional() }),
   /** The game master took the player out of the session (decision 123). */
   z.object({ t: z.literal('removed') }),
   /** The fight as it now stands, between two changes of the party; nothing once it is over and closed. */
@@ -210,6 +231,8 @@ export const hostMessage = z.discriminatedUnion('t', [
   z.object({ t: z.literal('changeAnswer'), id: documentId, refused: changeRefusal.optional() }),
   /** The game master gave the member's character something, or took something from it. Its copy follows with the party. */
   z.object({ t: z.literal('granted'), granted }),
+  /** The game master picked the music, for the session or the fight (decision 456). It also goes with every party. */
+  z.object({ t: z.literal('music'), music: sessionMusic }),
 ])
 
 export type HostMessage = z.infer<typeof hostMessage>

@@ -5,6 +5,7 @@ import { sheetNumbers } from '../../domain/sheet'
 import { useLanguage, useMessages } from '../../i18n'
 import type { Party, SheetChange } from '../../shared/protocol/session'
 import type { CampaignRules } from '../../shared/schema/rules'
+import { sound } from '../../sound/sound'
 import { DualScreen, OptionButton, Screen, StepHeader } from '../../ui'
 import { SessionBag } from '../session/SessionBag'
 import { Portrait } from '../sheet/Portrait'
@@ -45,17 +46,22 @@ export function ProgressScreen({ pack, party, view, rules, changed, unreachable,
   const text = messages.progress
   /** The last change asked from this screen, and what to say once it is made. */
   const [asked, setAsked] = useState<{ id: string; said: string }>()
+  const answer = asked && changed?.id === asked.id ? changed : undefined
   // A form changed goes back to the hub, where the den plays it (decisions 375 and 436).
   const formChanged = view === 'form' && asked !== undefined && changed?.id === asked.id && changed.refused === undefined
   useEffect(() => {
     if (formChanged) onBack()
   }, [formChanged, onBack])
+  // A change the game master's side refused is heard as the games' buzzer (decision 440).
+  const refusedNow = answer?.refused !== undefined
+  useEffect(() => {
+    if (refusedNow) sound.cue({ cue: 'refused' })
+  }, [refusedNow])
   const member = party.members.find((entry) => entry.character.id === party.you)
   if (!member) return null
   const mine = member.character
   const numbers = sheetNumbers(mine, pack)
 
-  const answer = asked && changed?.id === asked.id ? changed : undefined
   // A request the game master's side cannot hear is not waited for: it is asked again once it can.
   if (asked && !answer && unreachable !== undefined) setAsked(undefined)
   const pending = asked !== undefined && !answer
@@ -151,7 +157,7 @@ export function ProgressScreen({ pack, party, view, rules, changed, unreachable,
             </p>
           </div>
           <ViewFoot said={undefined}>
-            <OptionButton onClick={onBack}>{messages.nav.back}</OptionButton>
+            <OptionButton data-sound="back" onClick={onBack}>{messages.nav.back}</OptionButton>
           </ViewFoot>
         </Screen>
       </DualScreen>

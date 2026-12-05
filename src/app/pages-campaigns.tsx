@@ -20,7 +20,9 @@ import { DEN, DenScreen } from '../features/home/DenScreen'
 import { FormOfferScreen } from '../features/progress/FormOfferScreen'
 import { GrantScreen } from '../features/progress/GrantScreen'
 import { HostScreen } from '../features/session/HostScreen'
+import { MusicScreen, wheelTracks } from '../features/session/MusicScreen'
 import { useMessages } from '../i18n'
+import { useSoundList } from '../sound/list'
 import { saveToDevice, textOfPickedFile } from '../storage/browser'
 import { campaignFile, storedCampaignFile } from '../storage/files'
 import { newId } from '../storage/ids'
@@ -121,7 +123,7 @@ function CampaignUnavailable({ message, onSaveFile, onRemove }: CampaignUnavaila
           )}
         </div>
         <div className="dn-foot">
-          <OptionButton onClick={() => void navigate('/campaigns')}>{messages.nav.back}</OptionButton>
+          <OptionButton data-sound="back" onClick={() => void navigate('/campaigns')}>{messages.nav.back}</OptionButton>
         </div>
       </Screen>
     </DualScreen>
@@ -209,6 +211,7 @@ export function HostSessionPage() {
   const [formsOfferedTo, setFormsOfferedTo] = useState<string>()
   /** During a fight: whether its end, with its rewards, is being set. */
   const [ending, setEnding] = useState(false)
+  const soundList = useSoundList()
   const entry = library.campaigns().find((stored) => stored.id === id)
   const campaign = entry?.read.ok ? entry.read.value : undefined
   usePageTitle(campaign?.name ?? messages.campaigns.title)
@@ -243,6 +246,21 @@ export function HostSessionPage() {
       />
     )
   }
+  // The game master's music for the players (decision 456): the session's, or the fight's while one is on.
+  const musicFor = search.get('music') === 'fight' && table ? 'fight' : search.get('music') === 'session' ? 'session' : undefined
+  if (musicFor && soundList) {
+    return (
+      <MusicScreen
+        tracks={wheelTracks(soundList)}
+        playing={musicFor === 'fight' ? (session.music?.fight ?? soundList.defaults.wild) : (session.music?.session ?? soundList.defaults.session)}
+        fight={musicFor === 'fight'}
+        onPlay={(pick) => {
+          hosting.music(pick, musicFor)
+        }}
+        onBack={() => goBack(() => setSearch({}, { replace: true }))}
+      />
+    )
+  }
   if (table && !sessionShown) {
     const there = new Set(session.party.filter((member) => member.present).map((member) => member.character.id))
     return (
@@ -257,6 +275,8 @@ export function HostSessionPage() {
         onSession={() => setSessionShown(true)}
         sessionLabel={messages.session.host.toSession}
         latency={hosted.latency}
+        music={session.music?.fight}
+        onMusic={soundList ? () => setSearch({ music: 'fight' }) : undefined}
       />
     )
   }
@@ -328,6 +348,8 @@ export function HostSessionPage() {
         setFormsOfferedTo(undefined)
         setSearch({ forms: character })
       }}
+      // Only where the build kept sounds: without them there is nothing to pick from.
+      onMusic={soundList ? () => setSearch({ music: 'session' }) : undefined}
       said={
         granted !== undefined ? messages.progress.gm.granted(granted) : formsOfferedTo !== undefined ? messages.progress.formOffer.offered(formsOfferedTo) : undefined
       }

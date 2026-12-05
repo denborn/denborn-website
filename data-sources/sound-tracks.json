@@ -1,0 +1,518 @@
+{
+  "$comment": "The tracks Denborn plays (decisions 445, 446, 447, 451, 455, 460): the official soundtracks' originals on archive.org, cut at their loop when pinned, and Pokémon Showdown's battle themes. The list is the owner's, chosen on the board; ids are where a track comes from, then its name. Showdown's loop figures are its own, in milliseconds (battle-animations.ts, MIT), measured again when pinned.",
+  "soundtracks": {
+    "bw": {
+      "item": "pkmn-black-white-soundtrack",
+      "title": "Pokémon Black & Pokémon White: Super Music Collection"
+    },
+    "b2w2": {
+      "item": "pkmn-bw2-soundtrack",
+      "title": "Pokémon Black 2 & Pokémon White 2: Super Music Collection"
+    }
+  },
+  "defaults": {
+    "session": "bw.pokemon-center",
+    "wild": "bw.battle-wild-pokemon",
+    "victory": "bw.victory-wild-pokemon",
+    "evolution": "bw.evolution",
+    "menu": "menu.mysterious-dungeon"
+  },
+  "menuName": "Mysterious Dungeon",
+  "tracks": [
+    {
+      "id": "bw.nuvema-town",
+      "name": "Nuvema Town",
+      "from": "bw",
+      "file": "Disc 1/07 - Nuvema Town.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.accumula-town",
+      "name": "Accumula Town",
+      "from": "bw",
+      "file": "Disc 1/18 - Accumula Town.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.striaton-city",
+      "name": "Striaton City",
+      "from": "bw",
+      "file": "Disc 1/32 - Striaton City.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.driftveil-city",
+      "name": "Driftveil City",
+      "from": "bw",
+      "file": "Disc 2/02 - Driftveil City.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.icirrus-city",
+      "name": "Icirrus City",
+      "from": "bw",
+      "file": "Disc 2/14 - Icirrus City.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.undella-town-summer",
+      "name": "Undella Town (Summer)",
+      "from": "bw",
+      "file": "Disc 3/56 - Undella Town (Summer).flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.lacunosa-town",
+      "name": "Lacunosa Town",
+      "from": "bw",
+      "file": "Disc 4/05 - Lacunosa Town.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.route-1",
+      "name": "Route 1",
+      "from": "bw",
+      "file": "Disc 1/14 - Route 1.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.route-6-spring",
+      "name": "Route 6 (Spring)",
+      "from": "bw",
+      "file": "Disc 2/04 - Route 6 (Spring).flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.route-10",
+      "name": "Route 10",
+      "from": "bw",
+      "file": "Disc 2/26 - Route 10.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.route-12-spring",
+      "name": "Route 12 (Spring)",
+      "from": "bw",
+      "file": "Disc 3/39 - Route 12 (Spring).flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.skyarrow-bridge",
+      "name": "Skyarrow Bridge",
+      "from": "bw",
+      "file": "Disc 1/52 - Skyarrow Bridge.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.pokemon-center",
+      "name": "Pokémon Center",
+      "from": "bw",
+      "file": "Disc 1/20 - Pokémon Center.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.dreamyard",
+      "name": "Dreamyard",
+      "from": "bw",
+      "file": "Disc 1/34 - Dreamyard.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.chargestone-cave",
+      "name": "Chargestone Cave",
+      "from": "bw",
+      "file": "Disc 2/08 - Chargestone Cave.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.relic-castle",
+      "name": "Relic Castle",
+      "from": "bw",
+      "file": "Disc 2/19 - Relic Castle.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.dragonspiral-tower",
+      "name": "Dragonspiral Tower",
+      "from": "bw",
+      "file": "Disc 2/15 - Dragonspiral Tower.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.lostlorn-forest",
+      "name": "Lostlorn Forest",
+      "from": "bw",
+      "file": "Disc 3/59 - Lostlorn Forest.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.abyssal-ruins",
+      "name": "Abyssal Ruins",
+      "from": "bw",
+      "file": "Disc 4/02 - Abyssal Ruins.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.victory-road",
+      "name": "Victory Road",
+      "from": "bw",
+      "file": "Disc 2/27 - Victory Road.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.ns-castle",
+      "name": "N's Castle",
+      "from": "bw",
+      "file": "Disc 2/34 - N's Castle.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.farewell",
+      "name": "Farewell",
+      "from": "bw",
+      "file": "Disc 2/44 - Farewell.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.theres-trouble",
+      "name": "There's Trouble!",
+      "from": "bw",
+      "file": "Disc 1/42 - There's Trouble!.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.team-plasma-appears",
+      "name": "Team Plasma Appears!",
+      "from": "bw",
+      "file": "Disc 1/35 - Team Plasma Appears!.flac",
+      "role": "mood"
+    },
+    {
+      "id": "b2w2.floccesy-town",
+      "name": "Floccesy Town",
+      "from": "b2w2",
+      "file": "Disc 1/09 - Floccesy Town.flac",
+      "role": "mood"
+    },
+    {
+      "id": "b2w2.lentimas-town",
+      "name": "Lentimas Town",
+      "from": "b2w2",
+      "file": "Disc 2/25 - Lentimas Town.flac",
+      "role": "mood"
+    },
+    {
+      "id": "b2w2.route-19-spring",
+      "name": "Route 19 (Spring)",
+      "from": "b2w2",
+      "file": "Disc 1/06 - Route 19 (Spring).flac",
+      "role": "mood"
+    },
+    {
+      "id": "b2w2.route-23",
+      "name": "Route 23",
+      "from": "b2w2",
+      "file": "Disc 3/10 - Route 23.flac",
+      "role": "mood"
+    },
+    {
+      "id": "b2w2.castelia-sewers",
+      "name": "Castelia Sewers",
+      "from": "b2w2",
+      "file": "Disc 1/35 - Castelia Sewers.flac",
+      "role": "mood"
+    },
+    {
+      "id": "b2w2.strange-house",
+      "name": "Strange House",
+      "from": "b2w2",
+      "file": "Disc 2/29 - Strange House.flac",
+      "role": "mood"
+    },
+    {
+      "id": "b2w2.reversal-mountain-black",
+      "name": "Reversal Mountain (Black)",
+      "from": "b2w2",
+      "file": "Disc 2/27 - Reversal Mountain (Black).flac",
+      "role": "mood"
+    },
+    {
+      "id": "b2w2.frozen-city",
+      "name": "Frozen City",
+      "from": "b2w2",
+      "file": "Disc 2/33 - Frozen City.flac",
+      "role": "mood"
+    },
+    {
+      "id": "b2w2.pokestar-studios-sorrow",
+      "name": "Pokéstar Studios: Sorrow",
+      "from": "b2w2",
+      "file": "Disc 1/27 - Pokéstar Studios - Sorrow.flac",
+      "role": "mood"
+    },
+    {
+      "id": "b2w2.pokestar-studios-fear",
+      "name": "Pokéstar Studios: Fear",
+      "from": "b2w2",
+      "file": "Disc 1/30 - Pokéstar Studios - Fear.flac",
+      "role": "mood"
+    },
+    {
+      "id": "bw.battle-wild-pokemon",
+      "name": "Battle! (Wild Pokémon)",
+      "from": "bw",
+      "file": "Disc 1/15 - Battle! (Wild Pokémon).flac",
+      "role": "battle"
+    },
+    {
+      "id": "bw.battle-strong-wild-pokemon",
+      "name": "Battle! (Strong Wild Pokémon)",
+      "from": "bw",
+      "file": "Disc 3/60 - Battle! (Strong Wild Pokémon).flac",
+      "role": "battle"
+    },
+    {
+      "id": "bw.battle-legendary-pokemon",
+      "name": "Battle! (Legendary Pokémon)",
+      "from": "bw",
+      "file": "Disc 3/36 - Battle! (Legendary Pokémon).flac",
+      "role": "battle"
+    },
+    {
+      "id": "bw.battle-gym-leader",
+      "name": "Battle! (Gym Leader)",
+      "from": "bw",
+      "file": "Disc 1/46 - Battle! (Gym Leader).flac",
+      "role": "battle"
+    },
+    {
+      "id": "bw.battle-elite-four",
+      "name": "Battle! (Elite Four)",
+      "from": "bw",
+      "file": "Disc 2/30 - Battle! (Elite Four).flac",
+      "role": "battle"
+    },
+    {
+      "id": "bw.battle-n",
+      "name": "Battle! (N)",
+      "from": "bw",
+      "file": "Disc 1/61 - Battle! (N).flac",
+      "role": "battle"
+    },
+    {
+      "id": "bw.battle-champion",
+      "name": "Battle! (Champion)",
+      "from": "bw",
+      "file": "Disc 4/17 - Battle! (Champion).flac",
+      "role": "battle"
+    },
+    {
+      "id": "bw.battle-reshiram-zekrom",
+      "name": "Battle! (Reshiram/Zekrom)",
+      "from": "bw",
+      "file": "Disc 2/40 - Battle! (Reshiram-Zekrom).flac",
+      "role": "battle"
+    },
+    {
+      "id": "bw.battle-ghetsis",
+      "name": "Battle! (Ghetsis)",
+      "from": "bw",
+      "file": "Disc 2/43 - Battle! (Ghetsis).flac",
+      "role": "battle"
+    },
+    {
+      "id": "b2w2.battle-regirock-regice-registeel",
+      "name": "Battle! (Regirock/Regice/Registeel)",
+      "from": "b2w2",
+      "file": "Disc 2/16 - Battle! (Regirock-Regice-Registeel).flac",
+      "role": "battle"
+    },
+    {
+      "id": "b2w2.battle-black-kyurem-white-kyurem",
+      "name": "Battle! (Black Kyurem/White Kyurem)",
+      "from": "b2w2",
+      "file": "Disc 3/08 - Battle! (Black Kyurem-White Kyurem).flac",
+      "role": "battle"
+    },
+    {
+      "id": "bw.victory-wild-pokemon",
+      "name": "Victory! (Wild Pokémon)",
+      "from": "bw",
+      "file": "Disc 1/16 - Victory! (Wild Pokémon).flac",
+      "role": "victory"
+    },
+    {
+      "id": "bw.evolution",
+      "name": "Evolution",
+      "from": "bw",
+      "file": "Disc 1/38 - Evolution.flac",
+      "role": "evolution"
+    },
+    {
+      "id": "bw.pokemon-healed",
+      "name": "Pokémon Healed",
+      "from": "bw",
+      "file": "Disc 1/21 - Pokémon Healed.flac",
+      "role": "jingle",
+      "jingle": "healed"
+    },
+    {
+      "id": "bw.level-up",
+      "name": "Level Up!",
+      "from": "bw",
+      "file": "Disc 1/17 - Level Up!.flac",
+      "role": "jingle",
+      "jingle": "levelUp"
+    },
+    {
+      "id": "bw.obtained-an-item",
+      "name": "Obtained an Item!",
+      "from": "bw",
+      "file": "Disc 1/31 - Obtained an Item!.flac",
+      "role": "jingle",
+      "jingle": "item"
+    },
+    {
+      "id": "bw.congratulations-your-pokemon-evolved",
+      "name": "Congratulations! Your Pokémon Evolved!",
+      "from": "bw",
+      "file": "Disc 1/39 - Congratulations! Your Pokémon Evolved!.flac",
+      "role": "jingle",
+      "jingle": "evolved"
+    }
+  ],
+  "showdown": [
+    {
+      "id": "showdown.bw-trainer",
+      "file": "bw-trainer.mp3",
+      "name": "Battle! (Trainer)",
+      "game": "Black and White",
+      "role": "battle",
+      "loopMs": {
+        "start": 14629,
+        "end": 110109
+      }
+    },
+    {
+      "id": "showdown.bw-rival",
+      "file": "bw-rival.mp3",
+      "name": "Battle! (Cheren/Bianca)",
+      "game": "Black and White",
+      "role": "battle",
+      "loopMs": {
+        "start": 19180,
+        "end": 57373
+      }
+    },
+    {
+      "id": "showdown.bw-subway-trainer",
+      "file": "bw-subway-trainer.mp3",
+      "name": "Battle! (Battle Subway Trainer)",
+      "game": "Black and White",
+      "role": "battle",
+      "loopMs": {
+        "start": 15503,
+        "end": 110984
+      }
+    },
+    {
+      "id": "showdown.bw2-rival",
+      "file": "bw2-rival.mp3",
+      "name": "Battle! (Rival)",
+      "game": "Black 2 and White 2",
+      "role": "battle",
+      "loopMs": {
+        "start": 7152,
+        "end": 68708
+      }
+    },
+    {
+      "id": "showdown.bw2-kanto-gym-leader",
+      "file": "bw2-kanto-gym-leader.mp3",
+      "name": "Battle! (Gym Leader - Kanto)",
+      "game": "Black 2 and White 2",
+      "role": "battle",
+      "loopMs": {
+        "start": 14626,
+        "end": 58986
+      }
+    },
+    {
+      "id": "showdown.bw2-homika-dogars",
+      "file": "bw2-homika-dogars.mp3",
+      "name": "Virbank Gym",
+      "game": "Black 2 and White 2",
+      "role": "battle",
+      "loopMs": {
+        "start": 1661,
+        "end": 68131
+      }
+    },
+    {
+      "id": "showdown.dpp-trainer",
+      "file": "dpp-trainer.mp3",
+      "name": "Battle! (Trainer)",
+      "game": "Diamond, Pearl and Platinum",
+      "role": "battle",
+      "loopMs": {
+        "start": 13440,
+        "end": 96959
+      }
+    },
+    {
+      "id": "showdown.dpp-rival",
+      "file": "dpp-rival.mp3",
+      "name": "Battle! (Rival)",
+      "game": "Diamond, Pearl and Platinum",
+      "role": "battle",
+      "loopMs": {
+        "start": 13888,
+        "end": 66352
+      }
+    },
+    {
+      "id": "showdown.hgss-johto-trainer",
+      "file": "hgss-johto-trainer.mp3",
+      "name": "Battle! (Trainer - Johto)",
+      "game": "HeartGold and SoulSilver",
+      "role": "battle",
+      "loopMs": {
+        "start": 23731,
+        "end": 125086
+      }
+    },
+    {
+      "id": "showdown.hgss-kanto-trainer",
+      "file": "hgss-kanto-trainer.mp3",
+      "name": "Battle! (Trainer - Kanto)",
+      "game": "HeartGold and SoulSilver",
+      "role": "battle",
+      "loopMs": {
+        "start": 13003,
+        "end": 94656
+      }
+    },
+    {
+      "id": "showdown.colosseum-miror-b",
+      "file": "colosseum-miror-b.mp3",
+      "name": "Miror B.'s Retro Groove",
+      "game": "Colosseum",
+      "role": "battle",
+      "loopMs": {
+        "start": 896,
+        "end": 47462
+      }
+    },
+    {
+      "id": "showdown.xd-miror-b",
+      "file": "xd-miror-b.mp3",
+      "name": "Miror B. Battle",
+      "game": "XD: Gale of Darkness",
+      "role": "battle",
+      "loopMs": {
+        "start": 9000,
+        "end": 57815
+      }
+    }
+  ]
+}

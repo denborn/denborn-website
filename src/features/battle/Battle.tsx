@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useId, useMemo, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { MoveChoice } from '../../battle/contract'
 import { sceneArt } from '../../data/battle-scene'
 import { iconCellOf } from '../../data/sprites'
@@ -7,7 +7,9 @@ import { useBattleText } from '../../data/use-battle-text'
 import type { LineSide } from '../../game-rules/reach'
 import { useLanguage, useMessages } from '../../i18n'
 import type { PlayerFight } from '../../shared/protocol/battle'
+import type { MusicPick } from '../../shared/protocol/session'
 import type { CharacterDocument } from '../../shared/schema/character'
+import { sound, useMusicPlace } from '../../sound/sound'
 import {
   AbilityBand,
   BattlePlate,
@@ -48,6 +50,7 @@ import { effectsOf, groundOf } from './effects'
 import type { Choice, FightCommand, TableView } from './fight'
 import { type Fighter, clockText, fightersOf, reaches } from './fighters'
 import { type OrderEntry, orderBars } from './order-bar'
+import { roundCues } from './round-cues'
 import { type Step, type Telling, abilityShownAt, sentence, standingAfter } from './round-script'
 import { type SceneAsk, sceneFocus, sceneFollowing } from './scene-focus'
 import { NEAR_LINE, type SeatAsk, extrasStep, nextToPlay } from './seat'
@@ -68,6 +71,8 @@ export interface GmSide {
   /** Goes to the rest of the session, and what that way is called. */
   onSession: () => void
   sessionLabel: string
+  /** Opens the game master's music for this fight (decision 456). */
+  onMusic?: (() => void) | undefined
 }
 
 export interface BattleProps {
@@ -90,6 +95,8 @@ export interface BattleProps {
   notice?: string | undefined
   /** How long the relay took to answer the last check of this device's line, in milliseconds. */
   latency?: number | undefined
+  /** The game master's pick for this fight's music, when there is one (decision 456). */
+  music?: MusicPick | undefined
 }
 
 type Locked = PlayerFight['locked'][string]
@@ -140,7 +147,7 @@ function cueOf(motion: Step['motion'], id: string, beat: string): BattlerCue | u
  * `onAsk`, for what was chosen. What it shows changes when the game master's
  * side of the session says so.
  */
-export function Battle({ pack, fight, party, seat, playable, onAsk, pending, refused, notice, latency }: BattleProps) {
+export function Battle({ pack, fight, party, seat, playable, onAsk, pending, refused, notice, latency, music }: BattleProps) {
   const language = useLanguage()
   const own = useId()
   const messages = useMessages()
@@ -345,6 +352,29 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
   }
   /** The two on the scene: the plan frames them. */
   const onScene = [scene.near, scene.far].flatMap((fighter) => fighter?.id ?? [])
+
+  // --- The fight's sounds (decision 439) ---------------------------------------------------------------------------------------
+  // Each step's as it is told, once: the hit as it lands, a fall, a stat. And as the fight begins, the cries of the two on the
+  // scene, the far one first, as a wild Pokémon appears and the player's comes out in the games.
+  const cues = useMemo(() => roundCues(fight.last, script), [fight.last, script])
+  const heardAt = useRef<string | undefined>(undefined)
+  const entrance = useRef(fight.last.round === 0 ? [scene.far?.id, scene.near?.id] : [])
+  useEffect(() => {
+    const at = `${fight.last.round} ${told}`
+    if (heardAt.current === at) return
+    heardAt.current = at
+    const cries = entrance.current.flatMap((id) => cues.entered.filter((one) => one.id === id))
+    entrance.current = []
+    for (const one of cries) sound.cue({ cue: 'cry', species: one.species, lowered: false })
+    if (playing) for (const cue of cues.atStep.get(told) ?? []) sound.cue(cue)
+  }, [fight.last.round, told, playing, cues])
+  // What was asked and refused is heard as the games' buzzer (decision 440).
+  useEffect(() => {
+    if (refused) sound.cue({ cue: 'refused' })
+  }, [refused])
+  // Its music: Vs. Wild Pokémon, and once this device shows the end, the victory's, or none for a fight not won (decision 455).
+  const end = !playing && fight.outcome ? (fight.outcome === 'players' ? 'won' : 'lost') : undefined
+  useMusicPlace({ at: 'session', fight: { ...(music ? { pick: music } : {}), ...(end ? { end } : {}) } })
   /** The plan, the far line above the near one as on the scene. `offered` says who can be picked, when someone is being picked. */
   const plan = (offered: ((fighter: Fighter) => boolean) | undefined, onSelect: (fighter: Fighter) => void, between: ReactNode, foot: ReactNode): ReactNode => (
     <FieldPlan
@@ -369,7 +399,7 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
       <p className="dn-field__hint">{hint}</p>,
       <>
         {foot ?? <span />}
-        <OptionButton onClick={() => show(HOME)}>{battle.back}</OptionButton>
+        <OptionButton data-sound="back" onClick={() => show(HOME)}>{battle.back}</OptionButton>
       </>,
     )
 
@@ -455,7 +485,7 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
               {text.change}
             </OptionButton>
           ) : canChoose ? (
-            <OptionButton onClick={() => show(HOME)}>{battle.back}</OptionButton>
+            <OptionButton data-sound="back" onClick={() => show(HOME)}>{battle.back}</OptionButton>
           ) : (
             <span />
           )}
@@ -707,7 +737,7 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
               )}
               <div className="dn-roster__foot">
                 <span />
-                <OptionButton onClick={() => show(HOME)}>{battle.back}</OptionButton>
+                <OptionButton data-sound="back" onClick={() => show(HOME)}>{battle.back}</OptionButton>
               </div>
             </div>
           ),
@@ -756,7 +786,7 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
               </ul>
               <div className="dn-roster__foot">
                 <span />
-                <OptionButton onClick={() => show(HOME)}>{battle.back}</OptionButton>
+                <OptionButton data-sound="back" onClick={() => show(HOME)}>{battle.back}</OptionButton>
               </div>
             </div>
           ),
@@ -821,7 +851,7 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
               <OptionButton primary={effects.length > 0} onClick={() => show({ at: 'effects' })}>
                 {words.more} · {effects.length}
               </OptionButton>
-              <OptionButton onClick={() => show(HOME)}>{battle.back}</OptionButton>
+              <OptionButton data-sound="back" onClick={() => show(HOME)}>{battle.back}</OptionButton>
             </>,
           ),
         }
@@ -831,7 +861,7 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
           kind: 'menu',
           content: (
             <FieldEffects effects={effects} label={words.effects} empty={words.noEffects}>
-              <OptionButton onClick={() => show({ at: 'field' })}>{battle.back}</OptionButton>
+              <OptionButton data-sound="back" onClick={() => show({ at: 'field' })}>{battle.back}</OptionButton>
             </FieldEffects>
           ),
         }
@@ -873,6 +903,7 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
               onEnd={gm.onEnd}
               onSession={gm.onSession}
               sessionLabel={gm.sessionLabel}
+              onMusic={gm.onMusic}
               onBack={() => show(HOME)}
             />
           ),

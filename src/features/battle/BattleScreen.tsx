@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { DataPack } from '../../data/types'
 import type { Intent, PlayerFight } from '../../shared/protocol/battle'
+import type { MusicPick } from '../../shared/protocol/session'
 import type { CharacterDocument } from '../../shared/schema/character'
 import { Battle } from './Battle'
 import { type SeatAsk, toIntent } from './seat'
@@ -19,6 +20,8 @@ export interface BattleScreenProps {
   notice?: string | undefined
   /** How long the relay took to answer the last check of this device's line, in milliseconds. */
   latency?: number | undefined
+  /** The game master's pick for this fight's music, when there is one (decision 456). */
+  music?: MusicPick | undefined
   onIntent: (intent: Intent) => void
 }
 
@@ -28,7 +31,7 @@ export interface BattleScreenProps {
  * intent; nothing is taken for done before the game master's side answers,
  * and nothing more is asked meanwhile.
  */
-export function BattleScreen({ pack, fight, party, me, answer, notice, latency, onIntent }: BattleScreenProps) {
+export function BattleScreen({ pack, fight, party, me, answer, notice, latency, music, onIntent }: BattleScreenProps) {
   // The last answer the player has been told about: a refusal is said until the next thing they ask.
   const [heard, setHeard] = useState<BattleScreenProps['answer']>()
   // What was asked and not yet answered: nothing more is asked meanwhile.
@@ -58,6 +61,7 @@ export function BattleScreen({ pack, fight, party, me, answer, notice, latency, 
       refused={answer?.refused !== undefined && heard !== answer}
       notice={notice}
       latency={latency}
+      music={music}
     />
   )
 }

@@ -11,7 +11,7 @@ import type { Grant } from '../../domain/grants.ts'
 import type { RewardDefaults } from '../../domain/rewards.ts'
 import { type RelayLink, type RelayLinkOptions, openRelayLink, roomUrl } from '../../network/relay-link.ts'
 import { CLOSED } from '../../shared/protocol/relay.ts'
-import { encodeMessage } from '../../shared/protocol/session.ts'
+import { type SessionMusic, encodeMessage, withoutFightPick } from '../../shared/protocol/session.ts'
 import type { CampaignDocument } from '../../shared/schema/campaign.ts'
 import type { Hosting } from '../../storage/session-keys.ts'
 import { seedFrom } from '../battle/fight-setup.ts'
@@ -56,6 +56,8 @@ export interface HostRunOptions {
   onCharacters: (characters: CampaignDocument['characters']) => void
   /** Who is in the party changed. To be remembered for the next visit. */
   onMembers: (members: Hosting['members']) => void
+  /** The music picked changed (decision 456): to be kept with the hosting. */
+  onMusic?: (music: NonNullable<Hosting['music']>) => void
   /** Opens the line. The real one by default; a test passes its own. */
   open?: (options: RelayLinkOptions) => RelayLink
   /** Starts a battle. By default the real engine, which is downloaded then: only a game master who launches a fight needs it. */
@@ -103,6 +105,8 @@ export interface HostRun {
   grant(character: string, grant: Grant): string | undefined
   /** Offers one character of the party the forms it may change into, once (decision 389). Gives back why it did nothing, when it did not. */
   offerForms(character: string, forms: readonly (string | null)[]): string | undefined
+  /** Picks the music for the session, or for the fight being played (decision 456). Gives back why it did nothing, when it did not. */
+  music(pick: NonNullable<SessionMusic['session']>, during: 'session' | 'fight'): string | undefined
   /** Ends the session for everyone: the code stops working. */
   end(): void
   /** Leaves the hosting without ending it: players wait, and the session can be taken up again. */
@@ -132,7 +136,8 @@ async function restoreRealBattle(snapshot: BattleSnapshot): Promise<StartedBattl
 export function runHost(options: HostRunOptions): HostRun {
   const now = options.now ?? Date.now
   const random = options.random ?? ((length: number) => crypto.getRandomValues(new Uint8Array(length)))
-  let session = openSession(options.campaign, options.hosting.members)
+  // The music picked before a reload plays on; the pick of a fight ended with it.
+  let session: HostSession = { ...openSession(options.campaign, options.hosting.members), music: withoutFightPick(options.hosting.music) }
   let line: HostLine = 'connecting'
   /** The engine playing the fight, while one is on. */
   let engine: StartedBattle | undefined
@@ -153,6 +158,7 @@ export function runHost(options: HostRunOptions): HostRun {
     // The copies of the characters are this session's to write; the rest of the campaign belongs to other screens.
     if (event.on !== 'campaign' && session.campaign.characters !== before.campaign.characters) options.onCharacters(session.campaign.characters)
     if (JSON.stringify(membersOf(session)) !== JSON.stringify(membersOf(before))) options.onMembers(membersOf(session))
+    if (session.music && session.music !== before.music) options.onMusic?.(session.music)
     // Kept after everything that changes it, so that a page that closes loses nothing of the fight. Over, it is kept no more.
     if (session.fight !== before.fight) {
       if (session.fight && engine) options.onFight?.({ fight: session.fight, battle: engine.snapshot() })
@@ -237,6 +243,7 @@ export function runHost(options: HostRunOptions): HostRun {
     rest: (character) => apply({ on: 'rest', character }).refused,
     grant: (character, grant) => apply({ on: 'grant', character, grant }).refused,
     offerForms: (character, forms) => apply({ on: 'offerForms', character, forms }).refused,
+    music: (pick, during) => apply({ on: 'music', pick, during }).refused,
     end: () => {
       // Said to the relay when it can be heard; either way this device hosts that room no more.
       link.send({ t: 'end' })

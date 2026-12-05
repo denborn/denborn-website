@@ -20,6 +20,7 @@ import { type GuestRun, runGuest } from '../features/session/run-guest'
 import { useLanguage, useMessages } from '../i18n'
 import { joinCodeIn } from '../shared/protocol/room-code'
 import type { Party } from '../shared/protocol/session'
+import { useMusicPlace } from '../sound/sound'
 import { saveToDevice } from '../storage/browser'
 import { characterFile } from '../storage/files'
 import { useGoBack } from './go-back'
@@ -107,6 +108,9 @@ export function JoinSessionPage() {
   // Time in sessions runs while the character is in the session and this device's line is up, the screen on or off (decision 328).
   useSessionClock(state?.at === 'in' ? state.party.you : undefined, state?.at === 'in' && state.linked)
   const fighting = state?.at === 'in' && state.fight !== undefined
+  // While in the session, its music plays: the game master's pick, else the session's own (decisions 454 and 456).
+  const picked = state?.at === 'in' ? state.music?.session : undefined
+  useMusicPlace(state?.at === 'in' ? { at: 'session', ...(picked ? { pick: picked } : {}) } : undefined)
   /** What the player opened for their character between two fights (milestone 7), or from the hub (decision 360). */
   const progress = PROGRESS_VIEWS.find((view) => view === search.get('open'))
   const hubView = HUB_VIEWS.find((view) => view === search.get('open'))
@@ -155,6 +159,7 @@ export function JoinSessionPage() {
         answer={state.answer}
         notice={!state.linked ? messages.session.join.lineDown : !state.hostThere ? messages.session.join.hostGone : undefined}
         latency={latency?.visit === visit ? latency.milliseconds : undefined}
+        music={state.music?.fight}
         onIntent={(intent) => run.current?.intend(intent)}
       />
     )

@@ -78,7 +78,7 @@ export function JoinCode({ typed, onTyped, held, problem, canScan, onJoin, onSca
           {said}
         </p>
         <div className="dn-foot dn-foot--even">
-          <OptionButton onClick={onBack}>{messages.nav.back}</OptionButton>
+          <OptionButton onClick={onBack} data-sound="back">{messages.nav.back}</OptionButton>
           <OptionButton primary submit disabled={held || !isFull(typed)}>
             {text.join}
           </OptionButton>

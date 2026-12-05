@@ -37,7 +37,7 @@ export function SheetUnavailable({ problem, onBack, onSaveFile, onRemove }: Shee
           )}
         </div>
         <div className="dn-foot">
-          <OptionButton onClick={onBack}>{messages.nav.back}</OptionButton>
+          <OptionButton onClick={onBack} data-sound="back">{messages.nav.back}</OptionButton>
         </div>
       </Screen>
     </DualScreen>

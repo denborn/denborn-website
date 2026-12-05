@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import type { DataPack } from '../../data/types'
 import { pokemonNow } from '../../domain/pokemon-now'
 import { MOVES_MAX, type Reselection, movesOpenTo } from '../../domain/rest'
@@ -6,6 +6,7 @@ import { maxPp } from '../../game-rules/pp'
 import { useLanguage, useMessages } from '../../i18n'
 import type { CharacterDocument } from '../../shared/schema/character'
 import type { CampaignRules } from '../../shared/schema/rules'
+import { sound } from '../../sound/sound'
 import { CategoryIcon, OptionButton, Slot, TypeLabel } from '../../ui'
 import { ViewFoot } from './ViewFoot'
 
@@ -36,6 +37,8 @@ export function RestView({ pack, character, resting, rules, notes, busy, done, o
   const language = useLanguage()
   const messages = useMessages()
   const text = messages.progress.rest
+  // Healed, as at the games' counter: their jingle as the rest opens (decision 447).
+  useEffect(() => sound.cue({ cue: 'jingle', jingle: 'healed' }), [])
   const species = pokemonNow(pack, character)
   const knows = character.moves.map((slot) => slot.id)
   const all = rules ? movesOpenTo(character, rules, pack) : undefined
@@ -52,7 +55,7 @@ export function RestView({ pack, character, resting, rules, notes, busy, done, o
       <>
         <div className="dn-stack">{!done && <p className="dn-note">{text.over}</p>}</div>
         <ViewFoot said={notes}>
-          <OptionButton onClick={onBack}>{messages.nav.back}</OptionButton>
+          <OptionButton onClick={onBack} data-sound="back">{messages.nav.back}</OptionButton>
         </ViewFoot>
       </>
     )
@@ -123,7 +126,7 @@ export function RestView({ pack, character, resting, rules, notes, busy, done, o
         )}
       </div>
       <ViewFoot said={notes}>
-        <OptionButton onClick={onBack}>{messages.nav.back}</OptionButton>
+        <OptionButton onClick={onBack} data-sound="back">{messages.nav.back}</OptionButton>
         <OptionButton primary disabled={busy || moves.length === 0} onClick={() => onChoose({ ability, moves })}>
           {text.confirm}
         </OptionButton>

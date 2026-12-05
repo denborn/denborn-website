@@ -12,6 +12,7 @@ import { StepHeader } from '../../ui/forms'
 import { DEN, DenScreen } from '../home/DenScreen'
 import { SPRITES_KEPT, setSpritesKept, useSpritesKept } from './sprites-kept'
 import { TEXT_SPEEDS, setTextSpeed, useTextSpeed } from './text-speed'
+import { SoundChoices } from './SoundChoices'
 import { TITLE_ANIMATIONS, setTitleAnimation, useTitleAnimation } from './title-animation'
 
 type RelayCheck = { state: 'idle' } | { state: 'checking' } | { state: 'ok'; ms: number } | { state: 'failed' }
@@ -154,7 +155,7 @@ export function Options({ offline, onCredits, onBack }: OptionsProps) {
           </div>
         </div>
         <div className="dn-foot">
-          <OptionButton onClick={onBack}>{t.nav.back}</OptionButton>
+          <OptionButton onClick={onBack} data-sound="back">{t.nav.back}</OptionButton>
         </div>
       </Screen>
     </DualScreen>
@@ -162,9 +163,10 @@ export function Options({ offline, onCredits, onBack }: OptionsProps) {
 }
 
 /**
- * The device's own choices: the language, the speed of a fight's text, and
- * whether the title screen moves. The Options have them, and so has a session
- * (decision 360), where nothing else of the Options is offered.
+ * The device's own choices: the language, the speed of a fight's text,
+ * whether the title screen moves, and its sound (decision 442). The Options
+ * have them, and so has a session (decision 360), where nothing else of the
+ * Options is offered.
  */
 export function DeviceChoices() {
   const t = useMessages()
@@ -207,6 +209,8 @@ export function DeviceChoices() {
           ))}
         </div>
       </div>
+
+      <SoundChoices />
     </>
   )
 }

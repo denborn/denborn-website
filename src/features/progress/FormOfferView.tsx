@@ -61,7 +61,7 @@ export function FormOfferView({ pack, character, offers, onOffer, onBack }: Form
         </div>
       </div>
       <ViewFoot said={undefined}>
-        <OptionButton onClick={onBack}>{messages.nav.back}</OptionButton>
+        <OptionButton onClick={onBack} data-sound="back">{messages.nav.back}</OptionButton>
         <OptionButton primary disabled={ticked.length === 0} onClick={() => onOffer(ticked)}>
           {text.offer}
         </OptionButton>

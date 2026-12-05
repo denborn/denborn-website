@@ -1,6 +1,7 @@
 import { type MotionValue, motion, useMotionValue, useMotionValueEvent, useTransform } from 'motion/react'
 import { type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react'
 import { plain } from '../../shared/text/plain'
+import { sound } from '../../sound/sound'
 import { useDsUnit } from '../Screen'
 import { usePrefersReducedMotion } from '../reduced-motion'
 import { type WheelSize, jumpBefore, nearestRow, poseOf, rowAt, rowByKey, rowByName, rowOnRail, rowsDrawn, thumbOf, turnOf } from './wheel-math'
@@ -42,6 +43,9 @@ const TYPED_FOR_MS = 600
 const DRAG_FROM = 4
 /** How many of the rows it told its owner the wheel remembers, to know them when they come back. */
 const TOLD_MOST = 32
+/** The least time between two ticks of the wheel, and how long it is quiet as it opens, in milliseconds. */
+const TICK_EVERY_MS = 50
+const QUIET_AT_FIRST_MS = 250
 
 /**
  * A list on a wheel (decision 290): the row in the middle is the one chosen,
@@ -125,6 +129,23 @@ export function Wheel<Item extends WheelItem>({ label, items, centred, onCentre,
 
   // Its owner is told the row in the middle as soon as it is another, and the row it rests on once the browser says the
   // scroll has ended, or a moment after its last move.
+  // The games tick as each row passes the middle, and sound the pick (decision 440): a tick at most every so often, so that a
+  // flick does not rattle, and none while the wheel first comes to the row it opens on.
+  const ticked = useRef(Infinity)
+  useEffect(() => {
+    ticked.current = performance.now() + QUIET_AT_FIRST_MS
+  }, [])
+  const tick = (): void => {
+    const now = performance.now()
+    if (now - ticked.current < TICK_EVERY_MS) return
+    ticked.current = now
+    sound.cue({ cue: 'cursor' })
+  }
+  const pick = (id: string): void => {
+    if (!onPick) return
+    sound.cue({ cue: 'pick' })
+    onPick(id)
+  }
   const rest = useRef<ReturnType<typeof setTimeout>>(undefined)
   const latest = useRef({ items, centred, onCentre, onRest })
   useEffect(() => {
@@ -149,6 +170,7 @@ export function Wheel<Item extends WheelItem>({ label, items, centred, onCentre,
       // No more than a wheel's worth is remembered: an owner that does not give back what it is told must not make this grow.
       told.current = [...told.current.slice(-TOLD_MOST), at.id]
       known.onCentre(at.id)
+      tick()
     }
     clearTimeout(rest.current)
     rest.current = setTimeout(rested, REST_AFTER_MS)
@@ -158,7 +180,7 @@ export function Wheel<Item extends WheelItem>({ label, items, centred, onCentre,
   const press = (index: number): void => {
     const at = items[index]
     if (!at) return
-    if (index === nearestRow(turner.current?.scrollTop ?? 0, pitch, count)) onPick?.(at.id)
+    if (index === nearestRow(turner.current?.scrollTop ?? 0, pitch, count)) pick(at.id)
     else goTo(index)
   }
 
@@ -213,7 +235,7 @@ export function Wheel<Item extends WheelItem>({ label, items, centred, onCentre,
       const at = items[from]
       if (!at) return
       event.preventDefault()
-      onPick?.(at.id)
+      pick(at.id)
       return
     }
     const byKey = rowByKey(event.key, from, count, size)

@@ -10,6 +10,7 @@ import { GRANTED_ITEMS_MAX } from '../../shared/protocol/session'
 import type { CharacterDocument } from '../../shared/schema/character'
 import type { ItemStack } from '../../shared/schema/common'
 import { wholeTyped } from '../../shared/text/plain'
+import { sound } from '../../sound/sound'
 import { DualScreen, OptionButton, Screen, StepHeader, TextField } from '../../ui'
 import { StacksEditor } from '../campaigns/StacksEditor'
 import { Portrait } from '../sheet/Portrait'
@@ -99,7 +100,7 @@ export function GrantScreen({ pack, character, onGrant, onDone }: GrantScreenPro
           )}
         </div>
         <div className="dn-foot">
-          <OptionButton onClick={() => onDone(false)}>{messages.nav.back}</OptionButton>
+          <OptionButton data-sound="back" onClick={() => onDone(false)}>{messages.nav.back}</OptionButton>
           <OptionButton
             primary
             disabled={!changes || tooMany}
@@ -107,6 +108,8 @@ export function GrantScreen({ pack, character, onGrant, onDone }: GrantScreenPro
               if (given === undefined || purse === undefined) return
               const problem = onGrant({ exp: given, money: purse - character.money, items })
               setRefused(problem)
+              // Refused: the games' buzzer, in place of the key's own sound (decision 440).
+              if (problem !== undefined) sound.cue({ cue: 'refused' })
               if (problem === undefined) onDone(true)
             }}
           >

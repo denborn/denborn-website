@@ -1,7 +1,8 @@
 /**
  * What a device keeps to find its place in a live session again (decision
  * 122): for a game master, the room's code, the secret that makes the room
- * theirs, and who is in the party; for a player, the token that makes them
+ * theirs, who is in the party and the music picked for it (decision 456);
+ * for a player, the token that makes them
  * the same player to the game master, and the character they brought.
  *
  * These never leave the device except towards the relay. Like everything in
@@ -11,6 +12,7 @@
 import { z } from 'zod'
 import { toBase64Url } from '../shared/codec/packing.ts'
 import { isValidRoomCode, makeRoomCode } from '../shared/protocol/room-code.ts'
+import { sessionMusic } from '../shared/protocol/session.ts'
 import { documentId } from '../shared/schema/common.ts'
 import type { KeyValue } from './library.ts'
 
@@ -25,7 +27,7 @@ const secret = z.string().regex(/^[A-Za-z0-9_-]{22,64}$/)
 
 /** A member of the party as the game master's device remembers it: the player's device and the character it brought. */
 const member = z.object({ peer: z.string().regex(/^[0-9a-f]{16}$/), character: documentId })
-const hosting = z.object({ code: z.string().refine(isValidRoomCode), secret, members: z.array(member).max(32).default([]) })
+const hosting = z.object({ code: z.string().refine(isValidRoomCode), secret, members: z.array(member).max(32).default([]), music: sessionMusic.optional() })
 const seat = z.object({ token: secret, character: documentId.optional() })
 
 /** A game master's hold on a room. */
@@ -38,6 +40,8 @@ export interface SessionKeys {
   hostingOf(campaignId: string): Hosting
   /** Remembers who is in the party, so that a game master whose page reloads finds everyone again. */
   keepMembers(campaignId: string, members: Hosting['members']): void
+  /** Remembers the music picked, so that a game master whose page reloads plays it on. */
+  keepMusic(campaignId: string, music: NonNullable<Hosting['music']>): void
   /** Forgets a campaign's room, once its session is ended: the next one gets a new code. */
   forgetHosting(campaignId: string): void
   /** The place a device has in a room: the one it had, or a new one. One place per room, whichever character it brings (decision 119). */
@@ -80,6 +84,7 @@ export function openSessionKeys(storage: KeyValue, random: (length: number) => U
   return {
     hostingOf,
     keepMembers: (campaignId, members) => void keep(HOSTING + campaignId, { ...hostingOf(campaignId), members }),
+    keepMusic: (campaignId, music) => void keep(HOSTING + campaignId, { ...hostingOf(campaignId), music }),
     forgetHosting: (campaignId) => storage.removeItem(HOSTING + campaignId),
     seatAt,
     bring: (code, character) => keep(SEATS + code, { token: seatAt(code).token, ...(character ? { character } : {}) }),

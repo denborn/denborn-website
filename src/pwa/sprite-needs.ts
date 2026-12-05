@@ -50,6 +50,17 @@ function looksOf(pokemon: KeptPokemon, pack: DataPack): SpriteSource[] {
 }
 
 /**
+ * Every look the Pokémon a device keeps may show, in order: its characters
+ * with all they may become, then the enemies of its encounters; each with
+ * whether it is a female's. What its sprites are kept for, and its cries
+ * (decision 457).
+ */
+export function looksKept(pack: DataPack, holdings: DeviceHoldings): { looks: SpriteSource; female: boolean }[] {
+  const lineOf = (pokemon: KeptPokemon, line: readonly KeptPokemon[]) => line.flatMap((one) => looksOf(one, pack)).map((looks) => ({ looks, female: pokemon.gender === 'F' }))
+  return [...holdings.characters.flatMap((character) => lineOf(character, withEvolutions(character, pack))), ...holdings.enemies.flatMap((enemy) => lineOf(enemy, [enemy]))]
+}
+
+/**
  * The sprites a device is to keep, in the order they are fetched: its
  * characters with all they may become, from the front and from behind, then
  * the enemies of its encounters. With `everything`, every other sprite of the
@@ -60,14 +71,10 @@ export function spritesToKeep(pack: DataPack, holdings: DeviceHoldings, everythi
   const add = (url: string | undefined): void => {
     if (url) urls.add(url)
   }
-  /** In a fight a Pokémon is seen from the front by those it faces and from behind by its own side, in its own gender's picture. */
-  const inFights = (pokemon: KeptPokemon, line: readonly KeptPokemon[]): void => {
-    for (const looks of line.flatMap((one) => looksOf(one, pack))) {
-      for (const back of [false, true]) add(battleSpriteUrl(looks, { back, female: pokemon.gender === 'F' }))
-    }
+  // In a fight a Pokémon is seen from the front by those it faces and from behind by its own side, in its own gender's picture.
+  for (const { looks, female } of looksKept(pack, holdings)) {
+    for (const back of [false, true]) add(battleSpriteUrl(looks, { back, female }))
   }
-  for (const character of holdings.characters) inFights(character, withEvolutions(character, pack))
-  for (const enemy of holdings.enemies) inFights(enemy, [enemy])
   // Every picture there is: each species and each form but the female ones, which are drawn with their species' (decision 409).
   if (everything) for (const url of battleSpriteUrls([...Object.values(pack.species), ...Object.values(pack.forms).filter((form) => form.kind !== 'gender')])) urls.add(url)
   return [...urls]

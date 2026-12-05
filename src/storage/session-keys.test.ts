@@ -74,6 +74,25 @@ describe('the party a game master’s device remembers', () => {
   })
 })
 
+describe('the music a game master’s device remembers (decision 456)', () => {
+  it('comes back with the room on the next visit, beside the party', () => {
+    const storage = memoryStorage()
+    const members = [{ peer: '0123456789abcdef', character: 'hero-ann-0001' }]
+    keys(storage).keepMembers('campaign-0001', members)
+    keys(storage).keepMusic('campaign-0001', { session: 'bw.route-1' })
+    expect(keys(storage).hostingOf('campaign-0001')).toMatchObject({ members, music: { session: 'bw.route-1' } })
+    keys(storage).keepMembers('campaign-0001', [])
+    expect(keys(storage).hostingOf('campaign-0001').music).toEqual({ session: 'bw.route-1' })
+  })
+
+  it('is none for a room kept before there was music', () => {
+    const storage = memoryStorage()
+    const { code, secret, members } = keys(storage).hostingOf('campaign-0001')
+    storage.setItem('denborn/hosting/campaign-0001', JSON.stringify({ code, secret, members }))
+    expect(keys(storage).hostingOf('campaign-0001')).toEqual({ code, secret, members })
+  })
+})
+
 describe('a storage that refuses to keep anything', () => {
   it('still gives a hold and a place that serve for the visit', () => {
     const refusing: KeyValue = { ...memoryStorage(), setItem: () => { throw new Error('refused') } }

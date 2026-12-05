@@ -4548,6 +4548,37 @@ button.dn-roster__row:active:not(:disabled) {
   margin-left: auto;
 }
 
+/* What plays, in the middle (decision 444): it takes the room left, the speaker first, where it stays whatever the name's length
+   (decision 461), then the name, giving way first and going by. */
+.dn-topstrip__music {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: flex-start;
+  gap: calc(3 * var(--dn-u));
+  min-width: 0;
+  color: var(--dn-text);
+}
+
+.dn-topstrip__track {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* The music's volume as a speaker (decision 461): Denborn's own, on the DS's pixels, eleven by seven, in the strip's quieter colour. */
+.dn-speaker {
+  flex: none;
+  width: calc(11 * var(--dn-u));
+  height: calc(7 * var(--dn-u));
+  fill: var(--dn-text-muted);
+}
+
+/* The slash across a speaker not heard: the red of a poor ping, so that it shows on the speaker it crosses. */
+.dn-speaker__slash {
+  fill: var(--dn-hp-low);
+}
+
 .dn-topstrip__money,
 .dn-topstrip__ping,
 .dn-topstrip__battery {

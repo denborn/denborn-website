@@ -12,8 +12,10 @@ import type { RewardDefaults } from '../domain/rewards'
 import type { FightCommand } from '../features/battle/fight'
 import type { LaunchRefusal } from '../features/session/host'
 import { type HostRun, type HostView, type KeptFight, runHost } from '../features/session/run-host'
+import type { MusicPick } from '../shared/protocol/session'
 import { sameValue } from '../shared/same-value'
 import type { CampaignDocument } from '../shared/schema/campaign'
+import { sound } from '../sound/sound'
 import type { WriteResult } from '../storage/library'
 import { useLibrary } from './library-store'
 import { browserStorage } from '../storage/browser'
@@ -61,6 +63,8 @@ interface HostingState {
   grant: (character: string, grant: Grant) => string | undefined
   /** Offers a character of the party the forms it may change into, once (decision 389); gives back why it did nothing, when it did not. */
   offerForms: (character: string, forms: readonly (string | null)[]) => string | undefined
+  /** Picks the music for the session, or for the fight being played (decision 456). */
+  music: (pick: MusicPick, during: 'session' | 'fight') => string | undefined
   /** A fight that cannot be taken up again is started again from its beginning, or ended with nothing changed (decision 139). */
   settleStale: (how: 'restart' | 'end') => void
   /** Ends the session for everyone: its code stops working, and the next session gets another. */
@@ -111,6 +115,7 @@ export const useHosting = create<HostingState>((set, get) => ({
         set({ hosted: next })
       },
       onMembers: (members) => sessionKeys.keepMembers(campaignId, members),
+      onMusic: (music) => sessionKeys.keepMusic(campaignId, music),
       // The fight is kept after everything that changes it, and forgotten once it is over.
       onFight: (fight) => {
         const hosted = get().hosted
@@ -172,6 +177,7 @@ export const useHosting = create<HostingState>((set, get) => ({
   rest: (character) => run?.rest(character),
   grant: (character, grant) => run?.grant(character, grant),
   offerForms: (character, forms) => run?.offerForms(character, forms),
+  music: (pick, during) => run?.music(pick, during),
   settleStale: (how) => {
     const hosted = get().hosted
     if (!hosted?.stale) return
@@ -193,3 +199,16 @@ export const useHosting = create<HostingState>((set, get) => ({
     set({ hosted: undefined })
   },
 }))
+
+// While a session is hosted from this device it goes on on every page (decision 143), and so does its music, the game master's
+// pick or the session's own (decision 456).
+let releaseMusic: (() => void) | undefined
+let claimed: string | undefined
+useHosting.subscribe(({ hosted }) => {
+  const pick = hosted?.view.session.music?.session
+  const now = hosted ? (pick ?? '') : undefined
+  if (now === claimed) return
+  claimed = now
+  releaseMusic?.()
+  releaseMusic = hosted ? sound.claimMusic({ at: 'session', ...(pick ? { pick } : {}) }) : undefined
+})

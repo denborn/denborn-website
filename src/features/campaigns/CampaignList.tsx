@@ -56,7 +56,7 @@ export function CampaignList({ entries, onBack, onNew, onImport, onOpen }: Campa
           </ul>
         </div>
         <div className="dn-foot">
-          <OptionButton onClick={onBack}>{messages.nav.back}</OptionButton>
+          <OptionButton onClick={onBack} data-sound="back">{messages.nav.back}</OptionButton>
           <OptionButton onClick={onImport}>{text.importing.entry}</OptionButton>
           <OptionButton primary onClick={onNew}>
             {text.new}

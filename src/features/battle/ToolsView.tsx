@@ -26,6 +26,8 @@ export interface ToolsViewProps {
   onEnd: () => void
   onSession: () => void
   sessionLabel: string
+  /** Opens the game master's music for this fight (decision 456). */
+  onMusic?: (() => void) | undefined
   onBack: () => void
 }
 
@@ -42,11 +44,12 @@ const TIMER_MAX = 300
  * last round as it was told, and the ways out: playing a round nobody has a
  * choice in, ending the encounter, the rest of the session.
  */
-export function ToolsView({ table, fighters, away, wording, left, effects, played, onCommand, onPick, onEnd, onSession, sessionLabel, onBack }: ToolsViewProps) {
+export function ToolsView({ table, fighters, away, wording, left, effects, played, onCommand, onPick, onEnd, onSession, sessionLabel, onMusic, onBack }: ToolsViewProps) {
   const messages = useMessages()
   const battle = messages.battle
   const text = battle.console
   const choosing = battle.choosing
+  const musicWord = messages.session.host.music.open
   const { timer } = table
   const foes = fighters.filter((fighter) => fighter.side === 'enemies')
   const allies = fighters.filter((fighter) => fighter.side === 'players')
@@ -157,10 +160,11 @@ export function ToolsView({ table, fighters, away, wording, left, effects, playe
         </div>
         <div className="dn-row">
           <OptionButton onClick={onSession}>{sessionLabel}</OptionButton>
+          {onMusic && <OptionButton onClick={onMusic}>{musicWord}</OptionButton>}
         </div>
       </div>
       <div className="dn-foot">
-        <OptionButton primary onClick={onBack}>
+        <OptionButton data-sound="back" primary onClick={onBack}>
           {battle.back}
         </OptionButton>
       </div>

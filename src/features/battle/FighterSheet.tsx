@@ -99,7 +99,7 @@ export function FighterSheet({ pack, fighter, language, messages, onBack, childr
       </ul>
       <span className="dn-card__back">
         {children}
-        <OptionButton onClick={onBack}>{battle.back}</OptionButton>
+        <OptionButton data-sound="back" onClick={onBack}>{battle.back}</OptionButton>
       </span>
     </div>
   )

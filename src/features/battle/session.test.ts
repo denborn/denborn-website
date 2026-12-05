@@ -12,7 +12,7 @@ import { maxHpOf } from '../../domain/character-check'
 import { move, newcomer, species, testPack, testRules } from '../../domain/test-pack'
 import type { RelayLink, RelayLinkOptions } from '../../network/relay-link'
 import type { Intent } from '../../shared/protocol/battle'
-import { type HostMessage, encodeMessage } from '../../shared/protocol/session'
+import { type HostMessage, type SessionMusic, encodeMessage } from '../../shared/protocol/session'
 import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
 import type { CharacterDocument } from '../../shared/schema/character'
 import type { Encounter } from '../../shared/schema/encounter'
@@ -85,11 +85,11 @@ function table(options: { timerSeconds?: number; bob?: CharacterDocument } = {})
   const battles: string[] = []
 
   /** What the game master's side handed over to be kept: the characters' copies, who is in the party, the fight. */
-  const kept: { characters: CampaignDocument['characters']; members: { peer: string; character: string }[]; fights: (KeptFight | undefined)[]; copies: Record<string, CharacterDocument[]> } = { characters: [], members: [], fights: [], copies: {} }
+  const kept: { characters: CampaignDocument['characters']; members: { peer: string; character: string }[]; fights: (KeptFight | undefined)[]; copies: Record<string, CharacterDocument[]>; music?: SessionMusic } = { characters: [], members: [], fights: [], copies: {} }
   const hostWith = (remembered: boolean, restoreBattle?: HostRunOptions['restoreBattle']) => runHost({
     campaign: remembered ? { ...campaign, characters: kept.characters } : campaign,
     pack,
-    hosting: { code: 'ABCDEF', secret: 'host-secret-0123456789abcdef', members: remembered ? kept.members : [] },
+    hosting: { code: 'ABCDEF', secret: 'host-secret-0123456789abcdef', members: remembered ? kept.members : [], ...(remembered && kept.music ? { music: kept.music } : {}) },
     origin: 'https://denborn.test',
     onChange: () => undefined,
     onCharacters: (characters) => {
@@ -97,6 +97,9 @@ function table(options: { timerSeconds?: number; bob?: CharacterDocument } = {})
     },
     onMembers: (members) => {
       kept.members = members
+    },
+    onMusic: (music) => {
+      kept.music = music
     },
     onFight: (fight) => kept.fights.push(fight),
     ...(restoreBattle ? { restoreBattle } : {}),
@@ -185,6 +188,8 @@ function table(options: { timerSeconds?: number; bob?: CharacterDocument } = {})
       /** What became of the last change it asked of a sheet, and what the game master last gave or took. */
       changed: () => member()?.changed,
       granted: () => member()?.granted,
+      /** The game master's music as this device was last told it. */
+      music: () => member()?.music,
       /** The copies of its character the device was given to keep, in order. */
       copies: () => kept.copies[peer] ?? [],
       /** Something the device sent arrives a second time: the last thing by default, or the one `back` before the end. */
@@ -581,5 +586,53 @@ describe('a character\'s progress during a session (milestone 7)', () => {
     expect(bob.party()?.members[0]?.character.level).toBe(after?.level)
     ann.run.grantedRead()
     expect(ann.granted()).toBeUndefined()
+  })
+})
+
+describe('the game master’s music (decision 456)', () => {
+  it('reaches every player there, and a player who comes back gets it with the party', () => {
+    const { gm, ann, bob } = table()
+    expect(gm().music('bw.chargestone-cave', 'session')).toBeUndefined()
+    expect(ann.music()).toEqual({ session: 'bw.chargestone-cave' })
+    bob.drops()
+    gm().music('silence', 'session')
+    expect(bob.music()).toEqual({ session: 'bw.chargestone-cave' })
+    bob.returns()
+    expect(bob.music()).toEqual({ session: 'silence' })
+  })
+
+  it('picks a fight’s music only while one is on, and drops it when the fight is closed', async () => {
+    const { gm, ann, launch, view } = table()
+    gm().music('bw.route-1', 'session')
+    expect(gm().music('bw.battle-gym-leader', 'fight')).toBe('no-fight')
+    await launch()
+    gm().music('bw.battle-gym-leader', 'fight')
+    expect(ann.music()).toEqual({ session: 'bw.route-1', fight: 'bw.battle-gym-leader' })
+    gm().closeFight({})
+    expect(view().session.music).toEqual({ session: 'bw.route-1' })
+    expect(ann.music()).toEqual({ session: 'bw.route-1' })
+  })
+
+  it('starts each fight with no pick of the one before', async () => {
+    const { gm, launch, view } = table()
+    await launch()
+    gm().music('bw.battle-gym-leader', 'fight')
+    gm().closeFight({})
+    await launch()
+    expect(view().session.music?.fight).toBeUndefined()
+  })
+
+  it('plays on after the game master’s page reloads', () => {
+    const { gm, reopen, view } = table()
+    gm().music('bw.dreamyard', 'session')
+    reopen()
+    expect(view().session.music).toEqual({ session: 'bw.dreamyard' })
+  })
+
+  it('cannot be set by a player’s device', () => {
+    const { toHost, ann } = table()
+    // Sent by the game master's side only: a player's device cannot set it, and a malformed one is not heard.
+    toHost('peer-ann', encodeMessage({ t: 'music', music: { session: 'bw.dreamyard' } } as unknown as HostMessage))
+    expect(ann.music()).toBeUndefined()
   })
 })

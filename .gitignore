@@ -20,6 +20,7 @@
 # artwork that is not ours: never committed (see CREDITS.md)
 /tmp
 /public/sprites
+/public/sounds
 
 # generated at build time from the pinned sources
 /src/data/generated

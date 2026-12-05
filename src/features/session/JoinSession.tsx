@@ -1,5 +1,5 @@
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useEffectEvent, useState } from 'react'
 import { EVENT_ICONS, HUB_ICONS, itemSheetIcon } from '../../data/sprites'
 import type { DataPack, ItemIcon } from '../../data/types'
 import { type EvolutionContext, type EvolutionOffer, abilityAfterEvolving, evolutionOffers, evolvedInto, itemsToPick } from '../../domain/evolution'
@@ -12,6 +12,7 @@ import type { Invitation } from '../../shared/codec/codes'
 import { joinCodeIn } from '../../shared/protocol/room-code'
 import type { Party, SheetChange } from '../../shared/protocol/session'
 import type { CharacterDocument } from '../../shared/schema/character'
+import { sound, useMusicPlace } from '../../sound/sound'
 import { DenInside, DualScreen, OptionButton, PokemonIcon, PokemonSprite, Popup, Screen, StepHeader, WaitingDots } from '../../ui'
 import { useBurst } from '../../ui/burst-cover'
 import { useHour } from '../../ui/device'
@@ -238,6 +239,24 @@ export function JoinSession(props: JoinSessionProps) {
   // Drawn as it was: in its form and its gender's picture.
   const evolvingFrom = show ? pokemonNow(pack, show.from) : undefined
 
+  // --- What the session plays (decisions 440 and 447) --------------------------
+  // The games' evolution music while the den plays an evolution; their jingle as it is said, the music paused for it.
+  useMusicPlace(show && showHow === 'evolved' && message?.serial !== show.serial ? { at: 'session', evolving: true } : undefined)
+  useEffect(() => {
+    if (saidSerial !== undefined && showHow === 'evolved') sound.cue({ cue: 'jingle', jingle: 'evolved' })
+  }, [saidSerial, showHow])
+  // A level reached or an item received, as what was awarded or given is read: the games' jingle for it.
+  const jingleFor = useEffectEvent((opened: 'rewards' | 'notice') => {
+    const kept = state?.at === 'in' ? state : undefined
+    const level = opened === 'rewards' ? kept?.rewards?.level : kept?.granted?.level
+    const received = opened === 'notice' && (kept?.granted?.items ?? []).some((item) => item.quantity > 0)
+    if (level) sound.cue({ cue: 'jingle', jingle: 'levelUp' })
+    else if (received) sound.cue({ cue: 'jingle', jingle: 'item' })
+  })
+  useEffect(() => {
+    if (reading) jingleFor(reading)
+  }, [reading])
+
   // Who is on the plain: nobody while a code is asked; whoever this device brings once it has asked; the whole party once in.
   const waits = view.bottom.at === 'room' && view.bottom.popup?.kind === 'waiting'
   const cast = calling ? [] : party ? castOfCharacters(party.members.map((member) => member.character), pack) : waits && brought ? castOfCharacters([brought], pack) : []
@@ -254,7 +273,7 @@ export function JoinSession(props: JoinSessionProps) {
             {text.reaching}
           </p>
         )}
-        <Popup open={slow} unasked title={text.reaching} onEscape={onLeave} keys={<OptionButton onClick={onLeave}>{messages.nav.back}</OptionButton>} />
+        <Popup open={slow} unasked title={text.reaching} onEscape={onLeave} keys={<OptionButton onClick={onLeave} data-sound="back">{messages.nav.back}</OptionButton>} />
       </Screen>
     )
   } else if (view.bottom.at === 'code' && codeView === 'scan' && !view.bottom.held && camera) {
@@ -339,7 +358,7 @@ export function JoinSession(props: JoinSessionProps) {
             }
             foot={
               <>
-                <OptionButton onClick={onLeave}>{messages.nav.back}</OptionButton>
+                <OptionButton onClick={onLeave} data-sound="back">{messages.nav.back}</OptionButton>
                 {/* Asked only once the game master's side has said which campaign is played: a choice made while the session is
                     still being reached again would not be heard. */}
                 {current && (
@@ -373,7 +392,7 @@ export function JoinSession(props: JoinSessionProps) {
           <DeviceChoices />
         </div>
         <div className="dn-foot">
-          <OptionButton onClick={() => setChoosing(false)}>{messages.nav.back}</OptionButton>
+          <OptionButton data-sound="back" onClick={() => setChoosing(false)}>{messages.nav.back}</OptionButton>
         </div>
       </Screen>
     )
@@ -729,7 +748,7 @@ function RoomPopup({ popup, words, onCancel, onLeave, onAgain, onHome }: RoomPop
         onEscape={onCancel}
         keys={<OptionButton onClick={onCancel}>{text.cancel}</OptionButton>}
       />
-      <Popup open={popup?.kind === 'hostAway'} unasked title={text.hostAway} onEscape={onLeave} keys={<OptionButton onClick={onLeave}>{messages.nav.back}</OptionButton>} />
+      <Popup open={popup?.kind === 'hostAway'} unasked title={text.hostAway} onEscape={onLeave} keys={<OptionButton onClick={onLeave} data-sound="back">{messages.nav.back}</OptionButton>} />
       <Popup
         open={popup?.kind === 'closed'}
         unasked
@@ -748,7 +767,7 @@ function RoomPopup({ popup, words, onCancel, onLeave, onAgain, onHome }: RoomPop
         onEscape={onHome}
         keys={
           <>
-            <OptionButton onClick={onHome}>{messages.nav.back}</OptionButton>
+            <OptionButton onClick={onHome} data-sound="back">{messages.nav.back}</OptionButton>
             <OptionButton primary onClick={onAgain}>
               {text.again}
             </OptionButton>

@@ -38,7 +38,9 @@ export default defineConfig({
         // The first stage of working offline (decision 181): the app, the game data, the icon sheets and the
         // battle engine. Workbox's defaults skip images and anything over 2 MiB, which would leave the engine out.
         // (The plugin adds the web manifest itself.)
-        globPatterns: ['**/*.{js,css,html,wasm,json,svg,png,gif,woff2}'],
+        // The sounds that come with the app (decision 457): the interface's, a fight's, the jingles and the menu's music. The cries and the
+        // other music are the page's to keep (src/sound/sound-store.ts).
+        globPatterns: ['**/*.{js,css,html,wasm,json,svg,png,gif,woff2}', 'sounds/precache/*.{wav,mp3}'],
         // The second stage: the battle sprites are not part of the install. The page fetches those of what the device
         // plays in the background, into a cache of their own (src/pwa/sprite-cache.ts, decision 385); this route serves
         // them from it, and keeps there any other sprite the first time it is shown. A form nothing animates has a

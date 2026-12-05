@@ -74,7 +74,7 @@ export function MoveGroupsRule({ pack, groups, problems, onChange, language, mes
       {empty && <p className="dn-note dn-note--error">{text.groupProblem.empty}</p>}
       <MovesEditor pack={pack} chosen={current.moves} onChange={(moves) => change(open, { ...current, moves })} count={text.groupChosen} language={language} messages={messages} />
       <div className="dn-row">
-        <OptionButton onClick={() => setOpen(undefined)}>{text.backToGroups}</OptionButton>
+        <OptionButton data-sound="back" onClick={() => setOpen(undefined)}>{text.backToGroups}</OptionButton>
         <OptionButton
           onClick={() => {
             onChange(groups.filter((_, at) => at !== open))

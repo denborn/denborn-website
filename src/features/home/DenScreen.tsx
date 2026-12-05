@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect } from 'react'
+import { sound } from '../../sound/sound'
 // From the kit's own files, not its one door (src/ui/index.ts): what every visit starts from brings only the pieces it shows.
 import { Screen } from '../../ui/Screen'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
@@ -69,17 +70,29 @@ export interface DenScreenProps {
  * session is joined its light is red, and once it is reached the den is dry,
  * lit by the hour, the party round it (decisions 357, 358 and 360).
  */
+const thunder = (): void => sound.cue({ cue: 'thunder' })
+
 export function DenScreen(props: DenScreenProps) {
   const { label, intro = false, lightning = false, animated, onStorm, title, cast, light, transfer, onLanded, onSwallowed, children } = props
   const { weather, sky, stage, evolution, onEvolved, ground, cover } = props
   const reduced = usePrefersReducedMotion()
   const chosen = useTitleAnimation() === 'on'
+  const still = reduced || !(animated ?? chosen)
+  // The storm of the title and the home is heard (decision 459): its rain while it falls, a thunder at each bolt. The den behind
+  // another page, which has no lightning, stays silent.
+  const storm = lightning && !still
+  useEffect(() => {
+    if (!storm) return
+    sound.rain(true)
+    return () => sound.rain(false)
+  }, [storm])
   return (
     <Screen kind="scene" label={label}>
       <TitleScene
         intro={intro}
-        still={reduced || !(animated ?? chosen)}
+        still={still}
         lightning={lightning}
+        onStrike={storm ? thunder : undefined}
         {...(onStorm ? { onStorm } : {})}
         {...(cast ? { cast } : {})}
         {...(light ? { light } : {})}

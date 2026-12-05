@@ -265,7 +265,7 @@ export function EncounterEditor({ pack, rules, encounter, view, onView, newId, o
                 ) : undefined
               }
             >
-              <OptionButton onClick={onBack}>{messages.nav.back}</OptionButton>
+              <OptionButton onClick={onBack} data-sound="back">{messages.nav.back}</OptionButton>
               <OptionButton primary disabled={!changed || !state.ready} onClick={save}>
                 {text.save}
               </OptionButton>

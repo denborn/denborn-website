@@ -155,7 +155,7 @@ export function ImportCharacter({ pack, arrivedWith, cast, readFile, readCode, t
             looking={coming ? undefined : text.looking}
             foot={
               <>
-                <OptionButton onClick={back}>{text.stop}</OptionButton>
+                <OptionButton data-sound="back" onClick={back}>{text.stop}</OptionButton>
                 <OptionButton primary disabled>
                   {text.entry}
                 </OptionButton>
@@ -282,7 +282,7 @@ function WaysIn({ text, back, problem, coming, canScan, link, onLinkChange, onFi
           <p key="nothing" className="dn-note" />
         )}
         <div className="dn-foot dn-foot--even">
-          <OptionButton onClick={onBack}>{back}</OptionButton>
+          <OptionButton onClick={onBack} data-sound="back">{back}</OptionButton>
           <OptionButton primary disabled>
             {text.entry}
           </OptionButton>
@@ -346,7 +346,7 @@ function Found({ incoming, serial, told, notKept, held, still, messages, onKeep,
           {incoming.otherGameData && <span className="dn-note--error"> {messages.sheet.otherData}</span>}
         </p>
         <div className="dn-foot dn-foot--even">
-          <OptionButton disabled={held} onClick={onBack}>
+          <OptionButton disabled={held} onClick={onBack} data-sound="back">
             {messages.nav.back}
           </OptionButton>
           {standing === 'new' ? (

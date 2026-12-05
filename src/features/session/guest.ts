@@ -13,7 +13,7 @@ import { sameSheet } from '../../domain/play-record.ts'
 import type { Invitation } from '../../shared/codec/codes.ts'
 import type { Intent, PlayerFight } from '../../shared/protocol/battle.ts'
 import { CLOSED } from '../../shared/protocol/relay.ts'
-import { type Granted, type GuestMessage, type Party, type Refusal, type Rewards, type SheetChange, decodeHostMessage } from '../../shared/protocol/session.ts'
+import { type Granted, type GuestMessage, type Party, type Refusal, type Rewards, type SessionMusic, type SheetChange, decodeHostMessage, withoutFightPick } from '../../shared/protocol/session.ts'
 import type { CharacterDocument } from '../../shared/schema/character.ts'
 
 /** Why a player is out of a session for good, until they ask again. */
@@ -64,6 +64,8 @@ export type GuestState =
       changed?: { id: string; refused?: string }
       /** What the game master last gave the player's character or took from it, until the player has read it. */
       granted?: Granted
+      /** The game master's music (decision 456): what this device plays, at its own volume. */
+      music?: SessionMusic
     }
   | ({ at: 'out' } & Out)
 
@@ -118,8 +120,11 @@ function reaching(state: GuestState, mine: Mine): GuestStep {
   if (state.at !== 'in') return { state: { at: 'asking' }, send: [ask] }
   // A member stays a member, and keeps on screen what it last knew. What the game master says from now on is news,
   // whatever its number: they may have started the session over, and count from the beginning again.
-  const { party, fight, rewards, granted } = state
-  return { state: { at: 'in', party, linked: true, hostThere: true, ...(fight ? { fight } : {}), ...(rewards ? { rewards } : {}), ...(granted ? { granted } : {}) }, send: [ask] }
+  const { party, fight, rewards, granted, music } = state
+  return {
+    state: { at: 'in', party, linked: true, hostThere: true, ...(fight ? { fight } : {}), ...(rewards ? { rewards } : {}), ...(granted ? { granted } : {}), ...(music ? { music } : {}) },
+    send: [ask],
+  }
 }
 
 const stay = (state: GuestState): GuestStep => ({ state, send: [] })
@@ -168,7 +173,12 @@ export function guestStep(state: GuestState, event: GuestEvent, mine: Mine): Gue
         if (state.at !== 'in') return stay(state)
         const next = { ...state }
         if (message.fight) next.fight = message.fight
-        else delete next.fight
+        else {
+          delete next.fight
+          // The fight's pick ends with it (decision 455).
+          const music = withoutFightPick(next.music)
+          if (music) next.music = music
+        }
         return stay(next)
       }
       if (message.t === 'intentAnswer') {
@@ -181,6 +191,7 @@ export function guestStep(state: GuestState, event: GuestEvent, mine: Mine): Gue
         return stay({ ...state, changed: { id: message.id, ...(message.refused ? { refused: message.refused } : {}) } })
       }
       if (message.t === 'granted') return stay(state.at === 'in' ? { ...state, granted: message.granted } : state)
+      if (message.t === 'music') return stay(state.at === 'in' ? { ...state, music: message.music } : state)
       // An older state of the party that arrives late changes nothing.
       if (state.at === 'in' && state.heard !== undefined && message.party.revision < state.heard) return stay(state)
       const counted = message.party.members.find((member) => member.character.id === message.party.you)?.character
@@ -196,6 +207,8 @@ export function guestStep(state: GuestState, event: GuestEvent, mine: Mine): Gue
         ...(state.at === 'in' && state.rewards ? { rewards: state.rewards } : {}),
         ...(state.at === 'in' && state.changed ? { changed: state.changed } : {}),
         ...(state.at === 'in' && state.granted ? { granted: state.granted } : {}),
+        // The music goes with the party; a game master's app that does not know it leaves the last one heard.
+        ...(message.music ? { music: message.music } : state.at === 'in' && state.music ? { music: state.music } : {}),
       }
       const brought = mine.character ? bare(mine.character) : undefined
       // A copy that differs only in its play record changes nothing on the sheet (decision 328): the device's own record is kept.

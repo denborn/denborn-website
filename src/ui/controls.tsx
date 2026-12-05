@@ -150,7 +150,8 @@ export interface ArrowButtonProps extends Omit<ButtonProps, 'children'> {
 
 /** The games' small arrow, pointing left for the previous one and right for the next; with nothing to go to it keeps its place, unseen. */
 export function ArrowButton({ way, label, ...rest }: ArrowButtonProps) {
-  return <button type="button" className={`dn-arrow dn-arrow--${way}`} aria-label={rest.disabled ? undefined : label} {...rest} />
+  // Stepping through choices is the games' cursor, not a decision (decision 440).
+  return <button type="button" className={`dn-arrow dn-arrow--${way}`} aria-label={rest.disabled ? undefined : label} data-sound="cursor" {...rest} />
 }
 
 export type CommandId = 'fight' | 'bag' | 'switch' | 'run'

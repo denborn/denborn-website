@@ -57,6 +57,13 @@ export const en = {
     titleAnimation: 'Title screen animation',
     titleAnimationHint: 'The rain and the lightning of the den. Off, the scene stays still.',
     titleAnimations: { on: 'ON', off: 'OFF' },
+    /** The device's sound (decisions 440 and 442): everything muted at once, then a volume for each kind, from 0 to 10. */
+    sound: 'Sound',
+    soundHint: 'Nothing plays before the first tap. Each volume goes from 0 to 10.',
+    muteAll: 'MUTE ALL',
+    volumes: { music: 'MUSIC', effects: 'EFFECTS', cries: 'CRIES', interface: 'INTERFACE' },
+    quieter: { music: 'Music quieter', effects: 'Effects quieter', cries: 'Cries quieter', interface: 'Interface quieter' },
+    louder: { music: 'Music louder', effects: 'Effects louder', cries: 'Cries louder', interface: 'Interface louder' },
   },
   characters: {
     title: 'Characters',
@@ -447,6 +454,19 @@ export const en = {
   /** A live session: the game master hosts, players join (decisions 119 to 124). */
   session: {
     host: {
+      /** The game master's music for the players (decisions 455 and 456): a wheel of its own. */
+      music: {
+        open: 'MUSIC',
+        title: 'Music',
+        fightTitle: 'Music of the fight',
+        list: 'Tracks',
+        silence: 'SILENCE',
+        battle: 'BATTLE',
+        play: 'PLAY',
+        playing: (name: string) => `Playing: ${name}`,
+        playingSilence: 'Playing: silence',
+        lit: 'playing',
+      },
       start: 'HOST A SESSION',
       resume: (code: string) => `BACK TO THE SESSION (${code})`,
       running: 'A session of this campaign is being hosted from this device. It goes on while you look at other screens.',
@@ -798,17 +818,20 @@ export const en = {
     entries: {
       pokemon: {
         who: 'Nintendo, Creatures Inc. and GAME FREAK inc.',
-        theirs: 'Pokémon: the games, their Pokémon and their names, their sprites and icons, their texts, and the look of Pokémon Black and White that this app is redrawn after. All of it is theirs; Denborn is not affiliated with them or with The Pokémon Company.',
+        theirs: 'Pokémon: the games, their Pokémon and their names, their sprites and icons, their texts, their music and sounds, and the look of Pokémon Black and White that this app is redrawn after. All of it is theirs; Denborn is not affiliated with them or with The Pokémon Company.',
       },
       showdown: {
         who: 'The Pokémon Showdown team',
-        theirs: 'Smogon and its many contributors: the battle simulator every fight runs on, its game data, the collection of sprites and icons, and the way a fight is told line by line. The backgrounds a fight is drawn on, among them the meadow of the first screen and the cave inside the den, are its battle backdrops, drawn by Kyle Dove.',
+        theirs: 'Smogon and its many contributors: the battle simulator every fight runs on, its game data, the collection of sprites and icons, the cries and battle themes it keeps, and the way a fight is told line by line. The backgrounds a fight is drawn on, among them the meadow of the first screen and the cave inside the den, are its battle backdrops, drawn by Kyle Dove.',
       },
       pack: {
         who: 'Lucidious89 and the Smogon sprite projects',
         theirs: (animators: string) =>
           `The animated sprites of the Pokémon of Generations 6 to 9 that Showdown has none of: “Animated Pokemon System”, by Lucidious89 with Regis, Rod, Kayzering and LcorpOfficial, from the pictures of all the contributors to the Smogon X / Y and Sun / Moon sprite projects and to the Smogon Sprite Project, animated for the Spanish plugin “Sprites Animados” by ${animators}.`,
       },
+      essentials: { who: 'The Pokémon Essentials team', theirs: 'The sounds of a press, the cursor, going back, a refusal, a menu opening and closing, a hit and a fall.' },
+      animations: { who: 'KRLW890, Nut0066 and the Gen 9 Move Animation Project', theirs: 'With Toxillian, QuahogTheCreator, Lcorp and Shashu-Greninja, on StCooler’s Gen 8 Animation Project and the Pokémon Reborn team’s work: the sounds of a stat going up and going down.' },
+      menuMusic: { who: 'xDeviruchi', theirs: '“Mysterious Dungeon”, from the 8-Bit Fantasy & Adventure Music Pack (2021), under CC BY-SA 4.0: the menu’s music, a moment of its end put before it and of its start after it, so that it loops without a gap.' },
       pokeapi: { who: 'The PokéAPI contributors', theirs: 'The list of Bag items, the French names, and the icons of the items Showdown does not have.' },
       corpus: { who: 'abcboy101 and the Poké Corpus contributors', theirs: 'The games’ text kept line by line in every language: where the battle messages, in English and French, are read from.' },
       checked: { who: 'Serebii and PokémonDB', theirs: 'Where the values of the Bag items were checked, and Serebii’s screenshots of the games.' },
@@ -1339,6 +1362,11 @@ export const en = {
       },
       battery: (percent: number) => `${percent}%`,
       batteryLabel: (percent: number, charging: boolean) => (charging ? `Battery: ${percent}%, charging` : `Battery: ${percent}%`),
+      /** What plays, and how loud the music is (decision 444). */
+      silence: 'SILENCE',
+      musicLabel: (name: string, volume: number) => `Music: ${name}, volume ${volume} of 10`,
+      mutedLabel: (name: string) => `Music: ${name}, all sound muted`,
+      silenceLabel: 'Music: silence',
     },
     agony: 'AGN',
     agonyLabel: (stacks: number, of: number) => `Agonizing, ${stacks} of ${of} left`,

@@ -160,6 +160,7 @@ Use **Gen 9 Pokémon** as the battle calculation reference: combat stats, types,
 - Use Showdown Pokémon icons and **actual item sprites** (`itemicons`) and type/category assets. **Do not substitute generic application iconography** when a Pokémon-style icon is applicable; if an asset is unavailable, preserve a readable fallback without inventing art.
 - Bundle/version chosen sprite assets with the PWA where feasible rather than hotlinking on each encounter; handle missing entries deterministically.
 - Copyright/licensing: simulator **code** licensing and sprite **artwork** permissions are separate. Smogon's sprite repository states that Pokémon sprite art belongs to its respective rights holders and certain community Gen 5-style sprites have additional unsettled permissions. Distribution needs rights review.
+- **Sound** (added 2026-12-04, decision 440, which replaces decision 22 "Sound: None in V0"): sound is on; the Options mute everything and set four volumes (decision 442); the games' music, cries and sounds, the menu's own music, the game master's music for the players. What each kind is and where it comes from: decisions 439 and 442 to 460 in `DECISIONS.md`, built after `tasks/SOUND_PLAN.md`.
 
 ## 7. Platform, storage, networking — CONFIRMED + constraints
 

@@ -6,10 +6,13 @@ import { DEN, DenScreen } from '../features/home/DenScreen'
 import { LoadingScreen } from '../features/home/LoadingScreen'
 import { useSpritesKept } from '../features/options/sprites-kept'
 import { useMessages } from '../i18n'
+import { criesToKeep } from '../pwa/cry-needs'
 import { spritesToKeep } from '../pwa/sprite-needs'
+import { useCryKeeper } from '../pwa/use-cry-keeper'
 import { useOfflineStatus } from '../pwa/use-offline-status'
 import { decodeCreationCode } from '../shared/codec/codes'
 import { joinCodeIn } from '../shared/protocol/room-code'
+import { loadSoundList } from '../sound/list'
 // From the kit's own files, not its one door (src/ui/index.ts): what every visit starts from brings only the pieces it shows.
 import { DualScreen, DualScreenFrame } from '../ui/DualScreen'
 import { Screen } from '../ui/Screen'
@@ -158,6 +161,11 @@ function OfflineProvider({ children }: { children: ReactNode }) {
     const pack = await loadDataPack()
     return spritesToKeep(pack, holdingsOf(useLibrary.getState()), kept === 'all')
   }
+  // The cries are kept ahead as the sprites are, for the same Pokémon (decision 457).
+  useCryKeeper({
+    urls: async () => criesToKeep(await loadDataPack(), holdingsOf(useLibrary.getState()), (await loadSoundList()).cries),
+    version: writes,
+  })
   return <OfflineContext value={useOfflineStatus({ urls, version: `${writes} ${kept}` })}>{children}</OfflineContext>
 }
 

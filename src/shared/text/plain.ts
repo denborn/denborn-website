@@ -1,8 +1,12 @@
-/** A text as a search compares it: without accents or capitals, so that "Mélofée" is found by "melo". */
+/**
+ * A text as a search compares it: without accents or capitals, so that "Mélofée" is found by "melo", and with the
+ * keyboard's apostrophe for the printed one, so that "Sac d’aventurier" is found by "sac d'a".
+ */
 export function plain(text: string): string {
   return text
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
+    .replace(/[‘’ʼ]/g, "'")
     .toLowerCase()
 }
 

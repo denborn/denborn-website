@@ -55,6 +55,12 @@ export const fr: Messages = {
     titleAnimation: 'Animation de l’écran titre',
     titleAnimationHint: 'La pluie et les éclairs de la tanière. Sur NON, la scène reste immobile.',
     titleAnimations: { on: 'OUI', off: 'NON' },
+    sound: 'Son',
+    soundHint: 'Rien ne joue avant le premier toucher. Chaque volume va de 0 à 10.',
+    muteAll: 'TOUT COUPER',
+    volumes: { music: 'MUSIQUE', effects: 'EFFETS', cries: 'CRIS', interface: 'INTERFACE' },
+    quieter: { music: 'Musique moins forte', effects: 'Effets moins forts', cries: 'Cris moins forts', interface: 'Interface moins forte' },
+    louder: { music: 'Musique plus forte', effects: 'Effets plus forts', cries: 'Cris plus forts', interface: 'Interface plus forte' },
   },
   characters: {
     title: 'Personnages',
@@ -424,6 +430,18 @@ export const fr: Messages = {
   },
   session: {
     host: {
+      music: {
+        open: 'MUSIQUE',
+        title: 'Musique',
+        fightTitle: 'Musique du combat',
+        list: 'Morceaux',
+        silence: 'SILENCE',
+        battle: 'COMBAT',
+        play: 'JOUER',
+        playing: (name) => `En cours\u00a0: ${name}`,
+        playingSilence: 'En cours\u00a0: silence',
+        lit: 'en cours',
+      },
       start: 'OUVRIR UNE SESSION',
       resume: (code) => `RETOUR À LA SESSION (${code})`,
       running: 'Une session de cette campagne est ouverte depuis cet appareil. Elle continue pendant que vous regardez d’autres écrans.',
@@ -748,7 +766,7 @@ export const fr: Messages = {
     entries: {
       pokemon: {
         who: 'Nintendo, Creatures Inc. et GAME FREAK inc.',
-        theirs: 'Pokémon\u00a0: les jeux, leurs Pokémon et leurs noms, leurs sprites et leurs icônes, leurs textes, et l’aspect de Pokémon Noir et Blanc d’après lequel cette application est redessinée. Tout cela est à eux\u00a0; Denborn n’est affilié ni à eux ni à The Pokémon Company.',
+        theirs: 'Pokémon\u00a0: les jeux, leurs Pokémon et leurs noms, leurs sprites et leurs icônes, leurs textes, leur musique et leurs sons, et l’aspect de Pokémon Noir et Blanc d’après lequel cette application est redessinée. Tout cela est à eux\u00a0; Denborn n’est affilié ni à eux ni à The Pokémon Company.',
       },
       pack: {
         who: 'Lucidious89 et les projets de sprites de Smogon',
@@ -757,8 +775,11 @@ export const fr: Messages = {
       },
       showdown: {
         who: 'L’équipe de Pokémon Showdown',
-        theirs: 'Smogon et ses nombreux contributeurs\u00a0: le simulateur sur lequel tourne chaque combat, ses données de jeu, la collection de sprites et d’icônes, et la façon dont un combat est raconté ligne par ligne. Les arrière-plans sur lesquels un combat est dessiné, dont la prairie du premier écran et la grotte à l’intérieur de la tanière, sont ses décors de combat, dessinés par Kyle Dove.',
+        theirs: 'Smogon et ses nombreux contributeurs\u00a0: le simulateur sur lequel tourne chaque combat, ses données de jeu, la collection de sprites et d’icônes, les cris et les thèmes de combat qu’il garde, et la façon dont un combat est raconté ligne par ligne. Les arrière-plans sur lesquels un combat est dessiné, dont la prairie du premier écran et la grotte à l’intérieur de la tanière, sont ses décors de combat, dessinés par Kyle Dove.',
       },
+      essentials: { who: 'L’équipe de Pokémon Essentials', theirs: 'Les sons d’une touche, du curseur, d’un retour, d’un refus, d’un menu qui s’ouvre et se ferme, d’un coup et d’une chute.' },
+      animations: { who: 'KRLW890, Nut0066 et le Gen 9 Move Animation Project', theirs: 'Avec Toxillian, QuahogTheCreator, Lcorp et Shashu-Greninja, d’après le Gen 8 Animation Project de StCooler et le travail de l’équipe de Pokémon Reborn\u00a0: les sons d’une statistique qui monte et qui baisse.' },
+      menuMusic: { who: 'xDeviruchi', theirs: '«\u00a0Mysterious Dungeon\u00a0», du 8-Bit Fantasy & Adventure Music Pack (2021), sous licence CC BY-SA 4.0\u00a0: la musique du menu, un instant de sa fin placé avant elle et de son début après elle, pour qu’elle boucle sans blanc.' },
       pokeapi: { who: 'Les contributeurs de PokéAPI', theirs: 'La liste des objets du sac, les noms français et les icônes des objets que Showdown n’a pas.' },
       corpus: { who: 'abcboy101 et les contributeurs de Poké Corpus', theirs: 'Le texte des jeux conservé ligne par ligne dans chaque langue\u00a0: c’est de là que viennent les messages de combat, en anglais et en français.' },
       checked: { who: 'Serebii et PokémonDB', theirs: 'Là où les valeurs des objets du sac ont été vérifiées, et les captures d’écran des jeux publiées par Serebii.' },
@@ -1249,6 +1270,10 @@ export const fr: Messages = {
       },
       battery: (percent) => `${percent}\u00a0%`,
       batteryLabel: (percent, charging) => (charging ? `Batterie\u00a0: ${percent}\u00a0%, en charge` : `Batterie\u00a0: ${percent}\u00a0%`),
+      silence: 'SILENCE',
+      musicLabel: (name, volume) => `Musique\u00a0: ${name}, volume ${volume} sur 10`,
+      mutedLabel: (name) => `Musique\u00a0: ${name}, tout le son coupé`,
+      silenceLabel: 'Musique\u00a0: silence',
     },
     agony: 'AGN',
     agonyLabel: (stacks, of) => `Agonise, ${stacks} sur ${of} restants`,
