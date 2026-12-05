@@ -101,6 +101,8 @@ export interface HostRun {
   rest(character: string): string | undefined
   /** Gives one character of the party items, Pokédollars or EXP, or takes items or Pokédollars from it. Gives back why it did nothing, when it did not. */
   grant(character: string, grant: Grant): string | undefined
+  /** Offers one character of the party the forms it may change into, once (decision 389). Gives back why it did nothing, when it did not. */
+  offerForms(character: string, forms: readonly (string | null)[]): string | undefined
   /** Ends the session for everyone: the code stops working. */
   end(): void
   /** Leaves the hosting without ending it: players wait, and the session can be taken up again. */
@@ -234,6 +236,7 @@ export function runHost(options: HostRunOptions): HostRun {
     closeFight: (awards) => void apply({ on: 'closeFight', awards }),
     rest: (character) => apply({ on: 'rest', character }).refused,
     grant: (character, grant) => apply({ on: 'grant', character, grant }).refused,
+    offerForms: (character, forms) => apply({ on: 'offerForms', character, forms }).refused,
     end: () => {
       // Said to the relay when it can be heard; either way this device hosts that room no more.
       link.send({ t: 'end' })

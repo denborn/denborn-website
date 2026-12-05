@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { pointsLeft } from '../../domain/level-up'
+import { formsPack } from '../../domain/forms-pack'
 import { progressPack } from '../../domain/progress-pack'
 import { newcomer } from '../../domain/test-pack'
 import { expForLevel } from '../../game-rules/exp'
@@ -39,12 +40,21 @@ describe('the options of a session’s hub', () => {
     // A dead character does not evolve.
     expect(hubOptions({ ...at(20), hp: 0, condition: { state: 'dead' } }, progressPack)).not.toContain('evolve')
   })
+
+  it('has FORM only while forms change freely and it has a form to change into (decision 436)', () => {
+    expect(hubOptions(at(5), formsPack, { teammates: [] }, 'free')).toContain('form')
+    // Offered by the game master, the forms are an event; with no form to change into, nothing.
+    expect(hubOptions(at(5), formsPack, { teammates: [] }, ['sparkmousewash'])).not.toContain('form')
+    expect(hubOptions(at(5), formsPack, { teammates: [] }, undefined)).not.toContain('form')
+    expect(hubOptions(at(5, { species: 'stonegolem', gender: 'N', ability: 'sturdy' }), formsPack, { teammates: [] }, 'free')).not.toContain('form')
+    expect(hubOptions({ ...at(5), hp: 0, condition: { state: 'dead' } }, formsPack, { teammates: [] }, 'free')).not.toContain('form')
+  })
 })
 
 describe('what the game master set off', () => {
-  it('is offered a rest first, then what an encounter gave, then what was given or taken by hand', () => {
-    expect(hubEvents({ resting: true, rewards: true, notice: true })).toEqual(['rest', 'rewards', 'notice'])
-    expect(hubEvents({ resting: false, rewards: true, notice: false })).toEqual(['rewards'])
-    expect(hubEvents({ resting: false, rewards: false, notice: false })).toEqual([])
+  it('is offered a rest first, then the forms offered, then what an encounter gave, then what was given or taken by hand', () => {
+    expect(hubEvents({ resting: true, formsOffered: true, rewards: true, notice: true })).toEqual(['rest', 'forms', 'rewards', 'notice'])
+    expect(hubEvents({ resting: false, formsOffered: false, rewards: true, notice: false })).toEqual(['rewards'])
+    expect(hubEvents({ resting: false, formsOffered: false, rewards: false, notice: false })).toEqual([])
   })
 })

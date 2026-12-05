@@ -1,9 +1,6 @@
 import type { Messages } from '../../i18n/en'
+import { FORMS_RULES, type FormsRuling } from '../../shared/schema/rules'
 import { Slot } from '../../ui'
-
-/** Whether forms change freely in a session, or on the game master's offer (decision 389). */
-export const FORMS_RULES = ['free', 'offered'] as const
-export type FormsRuling = (typeof FORMS_RULES)[number]
 
 export interface FormsRuleProps {
   chosen: FormsRuling
@@ -14,7 +11,6 @@ export interface FormsRuleProps {
 /**
  * The campaign's rule on forms (decision 389): a form that can be changed
  * changes freely, the campaign's default, or only on the game master's offer.
- * On the board until the owner rules on it; then a rule of the campaign.
  */
 export function FormsRule({ chosen, onChange, messages }: FormsRuleProps) {
   const text = messages.campaigns.forms

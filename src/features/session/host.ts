@@ -11,6 +11,7 @@ import type { BattleSetup } from '../../battle/contract.ts'
 import type { DataPack } from '../../data/types.ts'
 import { afterFight, awarded } from '../../domain/after-fight.ts'
 import { evolved } from '../../domain/evolution.ts'
+import { formChangeOffers, formChanged } from '../../domain/form-change.ts'
 import { type Grant, granted } from '../../domain/grants.ts'
 import { withHeldItem, withItemUsed, withItemsTaken } from '../../domain/items.ts'
 import { withPointsPlaced } from '../../domain/level-up.ts'
@@ -22,6 +23,7 @@ import { PARTY_MAX } from '../../game-rules/party.ts'
 import type { Intent } from '../../shared/protocol/battle.ts'
 import { type Granted, type HostMessage, type Party, type Refusal, type SheetChange, decodeGuestMessage } from '../../shared/protocol/session.ts'
 import type { CampaignDocument } from '../../shared/schema/campaign.ts'
+import type { CampaignRules } from '../../shared/schema/rules.ts'
 import type { CharacterDocument } from '../../shared/schema/character.ts'
 import { type LaunchProblem, fightSetup } from '../battle/fight-setup.ts'
 import { type Fight, type FightCommand, type FightContext, type FightEngine, type FightStart, type TableView, fightStep, openFight, partyView, tableView } from '../battle/fight.ts'
@@ -62,6 +64,11 @@ export interface HostSession {
   resting?: readonly string[]
   /** The last changes made to a sheet for each player's device, like the intents. */
   changes?: Readonly<Record<string, readonly string[]>>
+  /**
+   * The forms the game master offered, by character, once each (decision 389): a form, or `null` for its species' own. A choice
+   * spends the offer, staying as it is too; the next fight takes it back.
+   */
+  formsOffered?: Readonly<Record<string, readonly (string | null)[]>>
 }
 
 /** What a fight in progress needs beside the session: the engine that plays it, and the game master's clock. */
@@ -103,6 +110,8 @@ export type HostEvent =
   | { on: 'rest'; character: string }
   /** The game master gives one character of the party items, Pokédollars or EXP, or takes items or Pokédollars from it (decisions 5 and 170). */
   | { on: 'grant'; character: string; grant: Grant }
+  /** The game master offers one character of the party the forms it may change into, once, where the campaign does not let them change freely (decision 389). */
+  | { on: 'offerForms'; character: string; forms: readonly (string | null)[] }
 
 export interface HostStep {
   session: HostSession
@@ -141,8 +150,22 @@ export function partyFor(session: HostSession, member: Member): Party {
     revision: session.revision,
     campaign: { id: session.campaign.id, name: session.campaign.name },
     you: member.character.id,
-    members: session.party.map(({ character, present }) => ({ character, present, resting: session.resting?.includes(character.id) ?? false })),
+    members: session.party.map(({ character, present }) => {
+      const forms = formsOf(session, character)
+      return { character, present, resting: session.resting?.includes(character.id) ?? false, ...(forms ? { forms: forms === 'free' ? forms : [...forms] } : {}) }
+    }),
   }
+}
+
+/** The rules a character was made under, of its campaign's history. */
+function rulesOf(session: HostSession, character: CharacterDocument): CampaignRules | undefined {
+  return session.campaign.rulesHistory.find((version) => version.version === character.campaign.rulesVersion)
+}
+
+/** How a character's form may change now (decision 389): freely by its campaign's rules, or as the game master offered; nothing else. */
+function formsOf(session: HostSession, character: CharacterDocument): 'free' | readonly (string | null)[] | undefined {
+  if (rulesOf(session, character)?.forms === 'free') return 'free'
+  return session.formsOffered?.[character.id]
 }
 
 /** The party, told to every member whose device is there. */
@@ -228,9 +251,11 @@ function stepped(session: HostSession, event: HostEvent, pack: DataPack, table: 
       return heard(session, event.from, event.body, pack, table)
     case 'launched': {
       if (session.fight || !table) return { session, send: [] }
-      const fighting: HostSession = { ...session, fight: openFight(event.start, contextOf(session, pack, table)), intents: {}, resting: [] }
-      // A fight ends every rest: nobody chooses moves again once it has begun. The party is told when a rest was open.
-      return session.resting?.length ? changed(fighting) : { session: fighting, send: [] }
+      const fighting: HostSession = { ...session, fight: openFight(event.start, contextOf(session, pack, table)), intents: {}, resting: [], formsOffered: {} }
+      // A fight ends every rest and takes back every offer of forms (decision 389): nobody chooses again once it has begun. The party
+      // is told when one was open.
+      const open = (session.resting?.length ?? 0) > 0 || Object.keys(session.formsOffered ?? {}).length > 0
+      return open ? changed(fighting) : { session: fighting, send: [] }
     }
     case 'fight': {
       if (!session.fight || !table) return { session, send: [], refused: 'no-fight' }
@@ -251,6 +276,16 @@ function stepped(session: HostSession, event: HostEvent, pack: DataPack, table: 
       if (!result.ok) return { session, send: [], refused: result.problem }
       // The rest is open until its player has chosen, or the next fight begins.
       return changed({ ...withCopies(session, [result.character]), resting: [...new Set([...(session.resting ?? []), event.character])] })
+    }
+    case 'offerForms': {
+      const member = session.party.find((entry) => entry.character.id === event.character)
+      if (session.fight || !member) return { session, send: [], refused: session.fight ? 'fight-on' : 'unknown-character' }
+      // Only forms it may be changed into now, each once; a fusion's partner may come later (decision 393).
+      const teammates = session.party.filter((other) => other !== member).map((other) => other.character)
+      const offers = formChangeOffers(member.character, pack, { teammates }).map((offer) => offer.form ?? null)
+      const forms = [...new Set(event.forms)].filter((form) => offers.includes(form))
+      if (forms.length === 0) return { session, send: [], refused: member.character.condition.state === 'dead' ? 'dead' : 'no-such-form' }
+      return changed({ ...session, formsOffered: { ...session.formsOffered, [member.character.id]: forms } })
     }
     case 'grant': {
       const member = session.party.find((entry) => entry.character.id === event.character)
@@ -293,6 +328,11 @@ function stepped(session: HostSession, event: HostEvent, pack: DataPack, table: 
   }
 }
 
+/** The offers of forms but the one made to a character. */
+function spent(offers: HostSession['formsOffered'], character: string): HostSession['formsOffered'] {
+  return offers && Object.fromEntries(Object.entries(offers).filter(([id]) => id !== character))
+}
+
 /** The session with these copies of characters in the place of those it had, in the party and in the campaign. */
 function withCopies(session: HostSession, copies: readonly CharacterDocument[]): HostSession {
   const newer = (character: CharacterDocument): CharacterDocument => copies.find((copy) => copy.id === character.id) ?? character
@@ -326,6 +366,18 @@ function sheetChanged(session: HostSession, own: CharacterDocument, change: Shee
       return several(withItemsTaken(party, { taker: own.id, from: change.from, item: change.item, quantity: change.quantity }))
     case 'hold':
       return one(withHeldItem(own, change.item, pack))
+    case 'form': {
+      // Freely where the campaign lets forms change, else only into a form the game master offered (decisions 389 and 436).
+      const rules = rulesOf(session, own)
+      const forms = formsOf(session, own)
+      if (!rules || !forms) return { ok: false, problem: 'not-offered' }
+      const to = change.to ?? undefined
+      if (forms !== 'free' && !forms.includes(change.to)) {
+        // Staying as it is answers an offer too: it spends it, and changes nothing.
+        return to === own.form ? { ok: true, characters: [own] } : { ok: false, problem: 'not-offered' }
+      }
+      return one(formChanged(own, { to, learn: change.learn }, pack, { teammates: party.filter((member) => member.id !== own.id), rules }))
+    }
   }
 }
 
@@ -347,9 +399,10 @@ function asked(session: HostSession, peer: string, message: { id: string; change
   if (!valid) return { session, send: answer('invalid') }
 
   const changes = { ...session.changes, [peer]: [...made, message.id].slice(-INTENTS_REMEMBERED) }
-  // A rest is over once its player has chosen.
+  // A rest is over once its player has chosen; an offer of forms once one is picked, staying as it is too.
   const resting = message.change.do === 'reselect' ? (session.resting ?? []).filter((id) => id !== member.character.id) : session.resting
-  const next = { ...withCopies(session, result.characters), changes, ...(resting ? { resting } : {}) }
+  const formsOffered = message.change.do === 'form' ? spent(session.formsOffered, member.character.id) : session.formsOffered
+  const next = { ...withCopies(session, result.characters), changes, ...(resting ? { resting } : {}), ...(formsOffered ? { formsOffered } : {}) }
   return changed(next, answer())
 }
 

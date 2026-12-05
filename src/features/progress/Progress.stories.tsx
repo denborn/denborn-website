@@ -227,7 +227,7 @@ interface FormsArgs {
 /** Where the board's walk is: the game master ticking forms, or the player's hub, with the forms offered if any. */
 type FormsStep = { at: 'gm' } | { at: 'hub'; offered: readonly (string | undefined)[] | undefined }
 
-/** A form changed in a session, played on the board by the domain's own change: on the board until it is wired. */
+/** A form changed in a session, played on the board by the domain's own change, as the game master's side makes it. */
 function FormsInASession({ who, partner, campaign }: FormsArgs) {
   const pack = usePack()
   const language = useLanguage()
@@ -389,7 +389,7 @@ function FormsInASession({ who, partner, campaign }: FormsArgs) {
 
 /** A form changed in a session: from the silhouette, on a wheel of every form, after ARE YOU SURE? */
 export const FormsInASessionStory: StoryObj<FormsArgs> = {
-  name: 'To decide: forms in a session',
+  name: 'Forms in a session',
   args: { who: 'rotom', partner: false, campaign: 'free' },
   argTypes: { who: { control: 'inline-radio', options: ['rotom', 'kyurem'] }, partner: { control: 'boolean' }, campaign: { control: 'inline-radio', options: ['free', 'offered'] } },
   render: (args) => (

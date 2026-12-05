@@ -49,8 +49,6 @@ export interface EncounterEditorProps {
   onUnsaved?: (unsaved: boolean) => void
   /** Given while the game master is leaving with changes not saved: the two answers to "leave without saving?". */
   leaving?: { stay: () => void; leave: () => void } | undefined
-  /** Offers an enemy's forms, fused ones too (decisions 389 and 431): on the board until the owner rules on it. */
-  forms?: boolean | undefined
 }
 
 const NAME_MAX = 60
@@ -67,7 +65,7 @@ const FOUND_MAX = 20
  * level, plus what only an enemy has: its class and what happens to it at 0
  * HP.
  */
-export function EncounterEditor({ pack, rules, encounter, view, onView, newId, onSave, onRemove, onBack, onUnsaved, leaving, forms }: EncounterEditorProps) {
+export function EncounterEditor({ pack, rules, encounter, view, onView, newId, onSave, onRemove, onBack, onUnsaved, leaving }: EncounterEditorProps) {
   const language = useLanguage()
   const messages = useMessages()
   const text = messages.encounters
@@ -165,7 +163,7 @@ export function EncounterEditor({ pack, rules, encounter, view, onView, newId, o
           </Part>
         ) : opened && view.at === 'enemy' && view.field ? (
           <Part done={text.done} onDone={() => onView({ at: 'enemy', id: opened.id })}>
-            <EnemyFieldScreen field={view.field} enemy={opened} pack={pack} rules={rules} language={language} messages={messages} forms={forms} onChange={(changes) => setEnemy(opened.id, changes)} />
+            <EnemyFieldScreen field={view.field} enemy={opened} pack={pack} rules={rules} language={language} messages={messages} onChange={(changes) => setEnemy(opened.id, changes)} />
           </Part>
         ) : opened ? (
           <Part done={text.done} onDone={() => onView({ at: 'hub' })}>
@@ -384,7 +382,7 @@ function EnemyPage({ enemy, state, pack, rules, language, messages, onOpen }: En
 }
 
 /** One thing of one enemy, opened by itself. What a character's creation has a screen for uses that very screen. */
-function EnemyFieldScreen({ field, enemy, pack, rules, language, messages, forms, onChange }: EnemyPartProps & { field: EnemyField; forms: boolean | undefined; onChange: (changes: Partial<EnemyDraft>) => void }) {
+function EnemyFieldScreen({ field, enemy, pack, rules, language, messages, onChange }: EnemyPartProps & { field: EnemyField; onChange: (changes: Partial<EnemyDraft>) => void }) {
   const text = messages.encounters.enemy
   const creation = messages.creation
   const context = enemyContext(rules, pack, enemy.level)
@@ -404,7 +402,7 @@ function EnemyFieldScreen({ field, enemy, pack, rules, language, messages, forms
           filterText={messages.campaigns.species}
           onChoose={(species) => send({ choose: 'species', species })}
           // The game master's enemies may be fused forms: no partner is asked of an enemy (decision 431).
-          onChooseForm={forms ? (form) => send({ choose: 'form', form }) : undefined}
+          onChooseForm={(form) => send({ choose: 'form', form })}
         />
       )
     case 'level':

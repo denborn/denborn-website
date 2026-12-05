@@ -32,6 +32,18 @@ describe('a creation code', () => {
     expect(decodeCreationCode(`dnr1.${pack([...fields.slice(0, 3), rules])}`, species)).toEqual({ ok: true, value: invite })
   })
 
+  it('carries the rule on forms (decision 389)', () => {
+    const offered: Invitation = { ...invite, rules: testRules({ forms: 'offered' }) }
+    expect(decodeCreationCode(encodeCreationCode(offered, species), species)).toEqual({ ok: true, value: offered })
+  })
+
+  it('of the second format, made before the rule on forms, lets forms change freely, as they did', () => {
+    const offered: Invitation = { ...invite, rules: testRules({ forms: 'offered' }) }
+    const fields = unpack(encodeCreationCode(offered, species).replace(/^dnr\d+\./, ''), 100_000) as unknown[]
+    const rules = (fields[3] as unknown[]).slice(0, 10)
+    expect(decodeCreationCode(`dnr2.${pack([...fields.slice(0, 3), rules])}`, species)).toEqual({ ok: true, value: { ...offered, rules: testRules({ forms: 'free' }) } })
+  })
+
   it('naming a role this app does not know is refused as damaged', () => {
     const fields = unpack(encodeCreationCode(invite, species).replace(/^dnr\d+\./, ''), 100_000) as unknown[]
     const rules = [...(fields[3] as unknown[]).slice(0, 8), 2 ** 12, []]

@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { usePack } from '../data/use-pack'
+import { formChangeOffers } from '../domain/form-change'
 import { GmBattle } from '../features/battle/GmBattle'
 import { RewardsScreen } from '../features/battle/RewardsScreen'
 import { CampaignEditor, RULE_IDS, type RuleId } from '../features/campaigns/CampaignEditor'
@@ -16,6 +17,7 @@ import { ENEMY_FIELDS, EncounterEditor, type EncounterView, type EnemyField } fr
 import { EncounterList } from '../features/encounters/EncounterList'
 import { withEncounter, withoutEncounter } from '../features/encounters/encounter-draft'
 import { DEN, DenScreen } from '../features/home/DenScreen'
+import { FormOfferScreen } from '../features/progress/FormOfferScreen'
 import { GrantScreen } from '../features/progress/GrantScreen'
 import { HostScreen } from '../features/session/HostScreen'
 import { useMessages } from '../i18n'
@@ -203,6 +205,8 @@ export function HostSessionPage() {
   const [sessionShown, setSessionShown] = useState(false)
   /** The character whose sheet the game master last changed by hand: said once back on the session's screen. */
   const [granted, setGranted] = useState<string>()
+  /** The character whose player was just offered forms (decision 389), said on the session's screen. */
+  const [formsOfferedTo, setFormsOfferedTo] = useState<string>()
   /** During a fight: whether its end, with its rewards, is being set. */
   const [ending, setEnding] = useState(false)
   const entry = library.campaigns().find((stored) => stored.id === id)
@@ -256,6 +260,24 @@ export function HostSessionPage() {
       />
     )
   }
+  // The forms the game master offers a character of the party have a screen of their own, outside a fight (decision 389).
+  const offering = table ? undefined : session.party.find((member) => member.character.id === search.get('forms'))
+  if (offering) {
+    const done = (): void => goBack(() => setSearch({}, { replace: true }))
+    return (
+      <FormOfferScreen
+        key={offering.character.id}
+        pack={pack}
+        character={offering.character}
+        offers={formChangeOffers(offering.character, pack, { teammates: session.party.filter((other) => other !== offering).map((other) => other.character) })}
+        onOffer={(forms) => {
+          if (hosting.offerForms(offering.character.id, forms.map((form) => form ?? null)) === undefined) setFormsOfferedTo(offering.character.nickname)
+          done()
+        }}
+        onBack={done}
+      />
+    )
+  }
   // What the game master gives a character of the party or takes from it has a screen of its own, outside a fight.
   const receiving = table ? undefined : session.party.find((member) => member.character.id === search.get('grant'))?.character
   if (receiving) {
@@ -298,9 +320,17 @@ export function HostSessionPage() {
       }}
       onGrant={(character) => {
         setGranted(undefined)
+        setFormsOfferedTo(undefined)
         setSearch({ grant: character })
       }}
-      said={granted === undefined ? undefined : messages.progress.gm.granted(granted)}
+      onOfferForms={(character) => {
+        setGranted(undefined)
+        setFormsOfferedTo(undefined)
+        setSearch({ forms: character })
+      }}
+      said={
+        granted !== undefined ? messages.progress.gm.granted(granted) : formsOfferedTo !== undefined ? messages.progress.formOffer.offered(formsOfferedTo) : undefined
+      }
       onEnd={() => {
         hosting.end()
         void navigate(`/campaigns/${id}`)

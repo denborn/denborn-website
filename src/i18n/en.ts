@@ -215,6 +215,7 @@ export const en = {
       commonMoves: 'Common moves',
       moveGroups: 'Move groups',
       itemPacks: 'Item packs',
+      forms: 'Forms',
     },
     toChoose: 'TO CHOOSE',
     toAdd: 'TO ADD',
@@ -231,7 +232,7 @@ export const en = {
       chosen: { name: 'Each player chooses', hint: 'Each player picks a nature: one stat a tenth higher and one a tenth lower, or neither.' },
       neutral: { name: 'All neutral', hint: 'No nature: every Pokémon’s stats are what its level and TV make them.' },
     },
-    /** Whether forms change freely in a session, or on the game master's offer (decision 389): on the board until the owner rules on it. */
+    /** Whether forms change freely in a session, or on the game master's offer (decision 389). */
     forms: {
       title: 'Forms',
       hint: 'A form that can be changed (Rotom’s, the Therian forms, Kyurem’s fusions), outside a fight. A form an item or a move gives follows them whatever is chosen here.',
@@ -578,11 +579,11 @@ export const en = {
       next: 'The next option',
       all: 'All the options',
       events: 'What the game master set off',
-      options: { bag: 'BAG', points: 'LEVEL UP', evolve: 'EVOLVE', sheet: 'SHEET', team: 'PARTY', exit: 'EXIT SESSION', options: 'OPTIONS' },
-      event: { rest: 'POKÉMON CENTER', rewards: 'REWARDS', notice: 'NOTICE' },
+      options: { bag: 'BAG', points: 'LEVEL UP', evolve: 'EVOLVE', form: 'FORM', sheet: 'SHEET', team: 'PARTY', exit: 'EXIT SESSION', options: 'OPTIONS' },
+      event: { rest: 'POKÉMON CENTER', forms: 'FORMS', rewards: 'REWARDS', notice: 'NOTICE' },
       /** Said on the den once a character has evolved (decision 366). */
       evolved: (name: string) => `${name} has evolved!`,
-      /** Said on the den once a character has changed form (decisions 375 and 389): on the board until the owner rules on it. */
+      /** Said on the den once a character has changed form (decisions 375 and 389). */
       formChanged: (name: string) => `${name} has changed form!`,
       /** The way back to the hub from a screen it opened. */
       back: 'Back to the session',
@@ -638,6 +639,8 @@ export const en = {
       down: 'A Pokémon that is down cannot do this.',
       dead: 'A dead Pokémon cannot do this: only a revival item brings it back.',
       invalid: 'The campaign’s rules do not allow this.',
+      'not-offered': 'Its form changes only when the game master offers it.',
+      'partner-missing': 'Its partner is no longer in the party.',
       other: 'This could not be done.',
     },
     points: {
@@ -725,7 +728,7 @@ export const en = {
       done: 'Its Ability and its moves are set. The rest is over.',
       over: 'It is not resting. The game master starts a rest.',
     },
-    /** A form changed outside a fight (decisions 389, 391, 434 and 436): on the board until it is wired. */
+    /** A form changed outside a fight (decisions 389, 391, 434 and 436). */
     form: {
       title: (name: string) => `${name}: form`,
       forms: 'Forms',
@@ -746,7 +749,7 @@ export const en = {
       no: 'NO',
       done: (name: string) => `${name} has changed form!`,
     },
-    /** The game master offering forms to one character (decision 389): on the board until the owner rules on it. */
+    /** The game master offering forms to one character (decision 389). */
     formOffer: {
       title: (name: string) => `Offer forms: ${name}`,
       intro: 'Tick the forms its player may change it into, once. Its player may also stay as it is. A fight starting takes the offer back.',

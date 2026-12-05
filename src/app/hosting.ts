@@ -59,6 +59,8 @@ interface HostingState {
   rest: (character: string) => string | undefined
   /** Gives a character of the party items, Pokédollars or EXP, or takes from it; gives back why it did nothing, when it did not. */
   grant: (character: string, grant: Grant) => string | undefined
+  /** Offers a character of the party the forms it may change into, once (decision 389); gives back why it did nothing, when it did not. */
+  offerForms: (character: string, forms: readonly (string | null)[]) => string | undefined
   /** A fight that cannot be taken up again is started again from its beginning, or ended with nothing changed (decision 139). */
   settleStale: (how: 'restart' | 'end') => void
   /** Ends the session for everyone: its code stops working, and the next session gets another. */
@@ -169,6 +171,7 @@ export const useHosting = create<HostingState>((set, get) => ({
   closeFight: (awards) => run?.closeFight(awards),
   rest: (character) => run?.rest(character),
   grant: (character, grant) => run?.grant(character, grant),
+  offerForms: (character, forms) => run?.offerForms(character, forms),
   settleStale: (how) => {
     const hosted = get().hosted
     if (!hosted?.stale) return

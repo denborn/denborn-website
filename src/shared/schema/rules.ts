@@ -11,6 +11,10 @@ import { dataId, itemStack, whole } from './common.ts'
 export const STARTING_MONEY_MAX = 9_999_999
 
 /** A set of items a player may start with: the player picks one pack at creation. */
+/** How forms change in a session (decision 389): freely, or on the game master's offer. */
+export const FORMS_RULES = ['free', 'offered'] as const
+export type FormsRuling = (typeof FORMS_RULES)[number]
+
 export const itemPack = z.object({
   name: z.string().min(1).max(40),
   items: z.array(itemStack).max(100),
@@ -46,6 +50,11 @@ export const campaignRules = z
     roles: z.array(z.enum(ROLE_IDS)).max(ROLE_IDS.length),
     /** The game master's own packs; the roles that are on add theirs. */
     itemPacks: z.array(itemPack).max(50),
+    /**
+     * Whether a form that can be changed changes freely in a session, or only on the game master's offer (decision 389):
+     * freely by default, for a new campaign and every one made before.
+     */
+    forms: z.enum(FORMS_RULES).default('free'),
   })
   // A player must have a pack to pick at creation: one of the game master's, or one of a role.
   .refine((rules) => rules.itemPacks.length > 0 || rules.roles.length > 0, { message: 'No item pack to pick from', path: ['itemPacks'] })

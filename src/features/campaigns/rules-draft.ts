@@ -36,6 +36,8 @@ export interface RulesDraft {
   /** The roles on, in their own order. */
   roles: readonly RoleId[]
   itemPacks: readonly ItemPack[]
+  /** Whether forms change freely in a session, the default, or on the game master's offer (decision 389). */
+  forms: CampaignRules['forms']
 }
 
 /** The roles with one turned on or off, in their own order whatever the order of the taps. */
@@ -79,6 +81,7 @@ export function newDraft(pack: DataPack): RulesDraft {
     moveGroups: [],
     roles: [...ROLE_IDS],
     itemPacks: [],
+    forms: 'free',
   }
 }
 
@@ -97,6 +100,7 @@ export function draftOf(campaign: CampaignDocument, pack: DataPack): RulesDraft 
     moveGroups: rules.moveGroups,
     roles: rules.roles,
     itemPacks: rules.itemPacks,
+    forms: rules.forms,
   }
 }
 
@@ -137,6 +141,7 @@ function rulesOf(draft: RulesDraft, pack: DataPack): Omit<CampaignRules, 'versio
     moveGroups: draft.moveGroups.map((group) => ({ name: group.name.trim(), moves: [...group.moves] })),
     roles: ROLE_IDS.filter((role) => draft.roles.includes(role)),
     itemPacks: draft.itemPacks.map((itemPack) => ({ name: itemPack.name.trim(), items: itemPack.items.map((stack) => ({ ...stack })) })),
+    forms: draft.forms,
   }
 }
 

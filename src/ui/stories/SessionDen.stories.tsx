@@ -224,7 +224,7 @@ function Evolving() {
   )
 }
 
-/** A Wash Rotom of the party changes into Heat Rotom, played as an evolution is: on the board until the owner rules on it. */
+/** A Wash Rotom of the party changes into Heat Rotom, played as an evolution is. */
 function ChangingForm() {
   const pack = usePack()
   const cast = useParty(4)
@@ -239,11 +239,11 @@ function ChangingForm() {
   return (
     <Phone>
       <Note>
-        <strong>To decide: a character changes form on the den (decisions 375 and 389).</strong> A form changed outside a fight is played as an
+        A character changes form on the den (decisions 375 and 436). A form changed outside a fight is played as an
         evolution is, the same moment from end to end: the den’s light goes out, the one changing jumps up over it, turns to a white shape that
         goes back and forth between its two forms, and comes down in its new one. Only the words differ: “Lessive has changed form!”. In the app
         it is played for a form changed from the hub, and for one a fight left behind (a frozen Sky Shaymin back in its Land Forme, decision
-        393). The app does not play it until the owner rules.
+        393).
       </Note>
       <div className="sb-tools">
         <button type="button" onClick={() => setChanged(changed + 1)}>
@@ -280,4 +280,4 @@ export const ReachingASession: StoryObj = { name: 'Reaching: the burst', render:
 export const TheWaitingRoom: StoryObj = { name: 'The waiting room, by the hour', render: () => <WaitingRoom /> }
 export const ACharacterEvolves: StoryObj = { name: 'A character evolves', render: () => <Evolving /> }
 export const ThePartyRoundTheDen: StoryObj = { name: 'The party round the den', render: () => <Party /> }
-export const ACharacterChangesForm: StoryObj = { name: 'To decide: a character changes form', render: () => <ChangingForm /> }
+export const ACharacterChangesForm: StoryObj = { name: 'A character changes form', render: () => <ChangingForm /> }

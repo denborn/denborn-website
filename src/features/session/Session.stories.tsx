@@ -45,7 +45,7 @@ interface HostArgs {
   stale: boolean
   /** The third member is dead: what REST says for it (decision 173). */
   dead: boolean
-  /** The first member is a Wash Rotom, and the game master may offer it forms (decision 389): on the board until the owner rules on it. */
+  /** The first member is a Wash Rotom, in a campaign where forms change on the game master's offer (decision 389). */
   forms: boolean
 }
 
@@ -55,7 +55,8 @@ function Hosting({ line, party, stale, dead, forms }: HostArgs) {
   const first = forms && braise ? { ...braise, species: 'rotom', form: 'rotomwash', ability: 'levitate', gender: 'N' as const, nickname: 'Lessive' } : braise
   const all = [first, volt, mousse && dead ? { ...mousse, hp: 0, condition: { state: 'dead' as const } } : mousse].filter((character) => character !== undefined)
   const [session, setSession] = useState<HostSession>(() => ({
-    campaign: campaign(pack),
+    // Forms changed on the game master's offer, where the board asks for FORMS.
+    campaign: forms ? { ...campaign(pack), rulesHistory: campaign(pack).rulesHistory.map((rules) => ({ ...rules, forms: 'offered' as const })) } : campaign(pack),
     revision: 3,
     party: all.slice(0, party).map((character, index) => ({ peer: `peer-${index}`, character, present: index !== 1 })),
     requests: [
@@ -294,9 +295,10 @@ export const Host: StoryObj<HostArgs> = {
         <code>line</code> to see what is said when the connection is not there. Set <code>stale</code> to see a fight that was kept before the app
         closed and cannot be taken up again (decision 139), with its two ways out. A tap on a member also opens REST, which starts a rest at
         a Pokémon Center for that character (decision 11) and says what it did, and GIVE OR TAKE (see Screens/Progress → Give Or Take). Set{' '}
-        <code>dead</code> to see what REST says for a dead character (decision 173). <strong>To decide:</strong> set <code>forms</code> to put a
-        Wash Rotom first in the party: its row then has FORMS, shown only for a Pokémon that has a form to change into, which opens the forms
-        to offer its player (see Screens/Progress → To decide: forms in a session).
+        <code>dead</code> to see what REST says for a dead character (decision 173). Set <code>forms</code> to put a
+        Wash Rotom first in the party, in a campaign where forms change on the game master’s offer: its row then has FORMS, shown only there and
+        for a Pokémon that has a form to change into, which opens the forms
+        to offer its player (see Screens/Progress → Forms in a session).
       </Note>
     </>
   ),

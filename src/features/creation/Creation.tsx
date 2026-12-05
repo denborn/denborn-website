@@ -42,8 +42,6 @@ export interface CreationProps {
   onLink: (text: string) => CampaignLinkRead
   /** Goes to a campaign's steps, or back to choosing one. */
   onCampaign: (campaignId: string | undefined) => void
-  /** Offers the forms at the species step, by the silhouette (decision 389): on the board until the owner rules on it. */
-  forms?: boolean | undefined
   /** Leaves the Pokédex to make a new campaign, to come back with it (decision 299). */
   onNewCampaign: () => void
   /** Leaves the Pokédex. */
@@ -67,7 +65,7 @@ export interface StepChrome {
  * Nothing chosen is lost by going back, or by choosing the same campaign
  * again.
  */
-export function Creation({ pack, invitations, campaignId, campaignLocked, arrivedWith, newId, camera, forms, onLink, onCampaign, onNewCampaign, onLeave, onCreate }: CreationProps) {
+export function Creation({ pack, invitations, campaignId, campaignLocked, arrivedWith, newId, camera, onLink, onCampaign, onNewCampaign, onLeave, onCreate }: CreationProps) {
   const language = useLanguage()
   const messages = useMessages()
   const text = messages.creation
@@ -134,18 +132,14 @@ export function Creation({ pack, invitations, campaignId, campaignLocked, arrive
           rules={context.rules}
           draft={flow.draft}
           onChoose={(species) => choose({ choose: 'species', species })}
-          forms={
-            forms
-              ? {
-                  // A player creates no fused form: there is no party at creation (decision 431).
-                  fusions: false,
-                  onChoose: (species, form) => {
-                    choose({ choose: 'species', species })
-                    choose({ choose: 'form', form })
-                  },
-                }
-              : undefined
-          }
+          // The forms, by the silhouette (decisions 389 and 436); a player creates no fused form: there is no party at creation (decision 431).
+          forms={{
+            fusions: false,
+            onChoose: (species, form) => {
+              choose({ choose: 'species', species })
+              choose({ choose: 'form', form })
+            },
+          }}
         />
       ),
     identity: () => context && <IdentityStep {...shared} rules={context.rules} draft={flow.draft} onChoose={choose} />,

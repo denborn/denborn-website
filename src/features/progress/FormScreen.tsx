@@ -22,6 +22,10 @@ export interface FormScreenProps {
   /** The game master offered them, once: picking its own look stays as it is, which spends the offer (decision 389). */
   offered: boolean
   context: FormChangeContext
+  /** True while nothing can be asked: a change asked is waited for, or the game master's side cannot be reached. */
+  busy?: boolean | undefined
+  /** Where the last request stands, said along the keys: asked, or why not. */
+  said?: { text: string; problem: boolean } | undefined
   onChoose: (choice: FormChoice) => void
   onStay: () => void
   onBack: () => void
@@ -47,7 +51,7 @@ type Step = { at: 'wheel' } | { at: 'sure'; look: string | undefined } | { at: '
  * the player picks which move it replaces, or not to learn it, as the games
  * ask. The change is checked here as the game master's side will check it.
  */
-export function FormScreen({ pack, character, offers, offered, context, onChoose, onStay, onBack }: FormScreenProps) {
+export function FormScreen({ pack, character, offers, offered, context, busy = false, said: told, onChoose, onStay, onBack }: FormScreenProps) {
   const language = useLanguage()
   const messages = useMessages()
   const text = messages.progress.form
@@ -119,7 +123,9 @@ export function FormScreen({ pack, character, offers, offered, context, onChoose
   const then = sheetNumbers(preview, pack)
   const pictured = pokemonOf(rested)
   const shown = pokemonOf(looked)
-  const said = note(looked)
+  // What the last request became comes first; else what the form in the middle lacks.
+  const lacking = note(looked)
+  const said = told ?? (lacking === undefined ? undefined : { text: lacking, problem: true })
 
   const finish = (look: string | undefined, learn: readonly MoveTaken[]): void => {
     setStep({ at: 'wheel' })
@@ -160,11 +166,11 @@ export function FormScreen({ pack, character, offers, offered, context, onChoose
           covered={step.at !== 'wheel'}
           foot={
             <>
-              <p className={`dn-dex-foot__said${said ? ' dn-dex-foot__said--problem' : ''}`} role="status">
-                {said}
+              <p className={`dn-dex-foot__said${said?.problem ? ' dn-dex-foot__said--problem' : ''}`} role="status">
+                {said?.text}
               </p>
               <span className="dn-dex-foot__end">
-                <DexKey shape="go" disabled={!takes(looked)} onClick={() => takes(looked) && setStep({ at: 'sure', look: looked })}>
+                <DexKey shape="go" disabled={busy || !takes(looked)} onClick={() => !busy && takes(looked) && setStep({ at: 'sure', look: looked })}>
                   {messages.creation.dex.ok}
                 </DexKey>
               </span>
@@ -191,7 +197,7 @@ export function FormScreen({ pack, character, offers, offered, context, onChoose
               centred={idOf(looked)}
               onCentre={(id) => setLooked(lookOf(id))}
               onRest={(id) => setRested(lookOf(id))}
-              onPick={(id) => takes(lookOf(id)) && setStep({ at: 'sure', look: lookOf(id) })}
+              onPick={(id) => !busy && takes(lookOf(id)) && setStep({ at: 'sure', look: lookOf(id) })}
               size={WHEEL}
               rail
               empty={text.forms}

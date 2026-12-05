@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { formsPack } from '../../domain/forms-pack'
 import { progressPack } from '../../domain/progress-pack'
 import { newcomer, testPack, testRules } from '../../domain/test-pack'
 import { PARTY_MAX } from '../../game-rules/party'
-import { type GuestMessage, encodeMessage } from '../../shared/protocol/session'
+import { type GuestMessage, type Party, encodeMessage } from '../../shared/protocol/session'
 import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
 import type { CharacterDocument } from '../../shared/schema/character'
-import { type HostEvent, type HostSession, hostStep, openSession } from './host'
+import { type HostEvent, type HostSession, type HostStep, hostStep, openSession } from './host'
 
 const campaign = (changes: Partial<CampaignDocument> = {}): CampaignDocument => ({
   kind: 'denborn.campaign',
@@ -242,5 +243,68 @@ describe('a change asked of a sheet (milestone 7)', () => {
     const step = hostStep(dead, { on: 'rest', character: 'hero-ann' }, progressPack)
     expect(step).toMatchObject({ refused: 'dead', send: [] })
     expect(step.session).toEqual(dead)
+  })
+})
+
+describe('a form changed in a session (decisions 389 and 436)', () => {
+  const rulesFor = (forms: 'free' | 'offered') => testRules({ species: ['sparkmouse', 'stonegolem'], forms })
+  const change = (id: string, to: string | null, learn: { move: string; replacing?: string }[] = []): HostEvent =>
+    from('ann', encodeMessage({ t: 'change', id, change: { do: 'form', to, learn } }))
+  /** Ann's mouse in a party, its campaign's forms changing freely or on the game master's offer. */
+  function party(forms: 'free' | 'offered') {
+    let session = openSession(campaign({ rulesHistory: [rulesFor(forms)] }))
+    const sent: HostStep['send'] = []
+    const step = (...events: HostEvent[]): void => {
+      for (const event of events) {
+        const next = hostStep(session, event, formsPack)
+        session = next.session
+        sent.push(...next.send)
+      }
+    }
+    step(from('ann', asks(hero('hero-ann'))), { on: 'approve', peer: 'ann', keep: 'theirs' })
+    const told = (): Party['members'][number] | undefined => sent.flatMap((one) => (one.message.t === 'party' ? [one.message.party] : [])).at(-1)?.members[0]
+    const answer = () => sent.flatMap((one) => (one.message.t === 'changeAnswer' ? [one.message] : [])).at(-1)
+    const ann = () => session.party[0]?.character
+    return { step, told, answer, ann, refused: (event: HostEvent) => hostStep(session, event, formsPack).refused }
+  }
+
+  it('is free where the campaign lets forms change freely, the party telling it so', () => {
+    const { step, told, answer, ann } = party('free')
+    step(change('change-0001', 'sparkmousewash', [{ move: 'megabolt' }]))
+    expect(answer()).toEqual({ t: 'changeAnswer', id: 'change-0001' })
+    expect(ann()).toMatchObject({ form: 'sparkmousewash' })
+    expect(ann()?.moves.map((slot) => slot.id)).toContain('megabolt')
+    expect(told()?.forms).toBe('free')
+  })
+
+  it('waits for the game master\'s offer elsewhere, takes only a form offered, and is spent by one choice', () => {
+    const { step, told, answer, ann } = party('offered')
+    step(change('change-0001', 'sparkmousewash'))
+    expect(answer()).toMatchObject({ refused: 'not-offered' })
+    step({ on: 'offerForms', character: 'hero-ann', forms: ['sparkmousewash'] })
+    expect(told()?.forms).toEqual(['sparkmousewash'])
+    step(change('change-0002', 'sparkmousefused'))
+    expect(answer()).toMatchObject({ refused: 'not-offered' })
+    step(change('change-0003', 'sparkmousewash'))
+    expect(answer()).toEqual({ t: 'changeAnswer', id: 'change-0003' })
+    expect(ann()).toMatchObject({ form: 'sparkmousewash' })
+    expect(told()?.forms).toBeUndefined()
+  })
+
+  it('takes staying as it is as an answer to the offer: nothing changes, and the offer is spent', () => {
+    const { step, told, answer, ann } = party('offered')
+    step({ on: 'offerForms', character: 'hero-ann', forms: ['sparkmousewash'] })
+    const before = ann()
+    step(change('change-0001', null))
+    expect(answer()).toEqual({ t: 'changeAnswer', id: 'change-0001' })
+    expect(ann()).toEqual(before)
+    expect(told()?.forms).toBeUndefined()
+  })
+
+  it('offers only forms it may be changed into, and says why it offered nothing', () => {
+    const { refused } = party('offered')
+    expect(refused({ on: 'offerForms', character: 'hero-nobody', forms: ['sparkmousewash'] })).toBe('unknown-character')
+    expect(refused({ on: 'offerForms', character: 'hero-ann', forms: ['sparkmousenorth'] })).toBe('no-such-form')
+    expect(refused({ on: 'offerForms', character: 'hero-ann', forms: ['sparkmousewash', 'sparkmousefused'] })).toBeUndefined()
   })
 })

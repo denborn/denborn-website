@@ -20,6 +20,8 @@ const SAID_AS: Readonly<Record<string, Sentence>> = {
   down: 'down',
   dead: 'dead',
   invalid: 'invalid',
+  'not-offered': 'not-offered',
+  'partner-missing': 'partner-missing',
 }
 
 export function refusalWords(text: Messages['progress']['refused'], refused: string): string {

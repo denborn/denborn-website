@@ -1,6 +1,6 @@
 # Forms — plan
 
-**Status (2026-12-04):** the game data's forms, forms for life and of looks through evolving, forms an item or a move gives, and forms in a fight are **built**; creation's silhouette, an enemy's forms and changing a form in a session are **on the board**, awaiting the owner's rulings before they are wired (`DECISIONS.md` section 4, "The forms"). The owner asked for it on 2026-12-03 (decisions 389 to 395 in [`DECISIONS.md`](../DECISIONS.md)); rulings 421 to 435 came while building.
+**Status (2026-12-05):** **built and switched on**: every form in the game data, creation's silhouette, an enemy's forms, forms an item or a move gives, forms in a fight, and changing a form in a session, freely or on the game master's offer (decision 464). The owner asked for it on 2026-12-03 (decisions 389 to 395 in [`DECISIONS.md`](../DECISIONS.md)); rulings 421 to 436, 441 and 464 came while building.
 **Assumes:** Generations 6 to 9 are in ([`GENERATIONS_6_9_PLAN.md`](GENERATIONS_6_9_PLAN.md), decision 387). If they are not, stop and say so.
 **Figures:** measured on 2026-12-03 on `@pkmn/dex` 0.10.12 and on Showdown's sprite folders, exactly for the forms of the first 649 Pokémon and roughly for the others. Measure again, for all nine generations, before relying on one.
 

@@ -19,6 +19,7 @@ import { PaperSheet } from '../features/sheet/PaperSheet'
 import { type GuestRun, runGuest } from '../features/session/run-guest'
 import { useLanguage, useMessages } from '../i18n'
 import { joinCodeIn } from '../shared/protocol/room-code'
+import type { Party } from '../shared/protocol/session'
 import { saveToDevice } from '../storage/browser'
 import { characterFile } from '../storage/files'
 import { useGoBack } from './go-back'
@@ -47,6 +48,10 @@ export function JoinSessionPage() {
   const [stand, setStand] = useState<{ visit: string; state: GuestState; seated: string | undefined }>()
   /** The character the player chose during a visit, or that none is chosen any more. */
   const [chose, setChose] = useState<{ visit: string; id: string | undefined }>()
+  // The party as the hub last told it, kept while another screen is open: what changed meanwhile, a form changed there among it, is
+  // played on the den when the hub comes back (decisions 375 and 436).
+  const [hubTold, setHubTold] = useState<{ visit: string; party: Party }>()
+  const told = useCallback((party: Party) => setHubTold((was) => (was?.visit === visit && was.party === party ? was : { visit, party })), [visit])
   /** The request is being taken back to choose again, not to leave: the next visit starts at once. */
   const choosingAgain = useRef(false)
   /** The one the party's wheel was left on: where it is again when the player comes back from that one's sheet (decision 370). */
@@ -235,6 +240,8 @@ export function JoinSessionPage() {
       brought={brought}
       latency={latency?.visit === visit ? latency.milliseconds : undefined}
       camera={(props) => <QrCamera {...props} />}
+      told={hubTold?.visit === visit ? hubTold.party : undefined}
+      onTold={told}
       leaving={
         blocked
           ? {

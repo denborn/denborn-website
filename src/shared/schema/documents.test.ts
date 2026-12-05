@@ -18,6 +18,12 @@ describe('reading a saved document', () => {
     expect(readCampaign(older)).toEqual({ ok: true, value: { ...campaign, characters: [], encounters: [] } })
   })
 
+  it('reads a campaign whose rules were saved before the rule on forms as one where forms change freely (decision 389)', () => {
+    const before: Partial<ReturnType<typeof testRules>> = testRules()
+    delete before.forms
+    expect(readCampaign({ ...campaign, rulesHistory: [before] })).toEqual({ ok: true, value: campaign })
+  })
+
   describe('of the first version, before roles and move groups', () => {
     // As the app wrote them then: rules without roles nor move groups.
     const firstRules: Partial<ReturnType<typeof testRules>> = testRules()

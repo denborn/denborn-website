@@ -1,17 +1,20 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { DataPack } from '../../data/types'
+import { formChangeOffers } from '../../domain/form-change'
 import { sheetNumbers } from '../../domain/sheet'
 import { useLanguage, useMessages } from '../../i18n'
 import type { Party, SheetChange } from '../../shared/protocol/session'
 import type { CampaignRules } from '../../shared/schema/rules'
-import { DualScreen, Screen, StepHeader } from '../../ui'
+import { DualScreen, OptionButton, Screen, StepHeader } from '../../ui'
 import { SessionBag } from '../session/SessionBag'
 import { Portrait } from '../sheet/Portrait'
+import { FormScreen } from './FormScreen'
 import { PointsScreen } from './PointsScreen'
 import { RestView } from './RestView'
+import { ViewFoot } from './ViewFoot'
 import { refusalWords } from './refusal'
 
-export const PROGRESS_VIEWS = ['points', 'bag', 'rest'] as const
+export const PROGRESS_VIEWS = ['points', 'bag', 'rest', 'form'] as const
 /** What a player does for their character between two fights on a screen of its own: place points, open the Bag, choose again during a rest. Evolving is asked from the hub (decision 366). */
 export type ProgressView = (typeof PROGRESS_VIEWS)[number]
 
@@ -42,6 +45,11 @@ export function ProgressScreen({ pack, party, view, rules, changed, unreachable,
   const text = messages.progress
   /** The last change asked from this screen, and what to say once it is made. */
   const [asked, setAsked] = useState<{ id: string; said: string }>()
+  // A form changed goes back to the hub, where the den plays it (decisions 375 and 436).
+  const formChanged = view === 'form' && asked !== undefined && changed?.id === asked.id && changed.refused === undefined
+  useEffect(() => {
+    if (formChanged) onBack()
+  }, [formChanged, onBack])
   const member = party.members.find((entry) => entry.character.id === party.you)
   if (!member) return null
   const mine = member.character
@@ -96,6 +104,58 @@ export function ProgressScreen({ pack, party, view, rules, changed, unreachable,
               ? { text: asked.said, problem: false }
               : undefined
     return <SessionBag pack={pack} characters={party.members.map((entry) => entry.character)} mine={mine} said={said} busy={busy} onAsk={ask} onBack={onBack} />
+  }
+  // A form changed in its own Pokédex (decisions 436 and 441): every form while the campaign lets them change freely, else those the
+  // game master offered and its own. It needs the rules its moves are known by.
+  if (view === 'form' && rules) {
+    const forms = member.forms
+    const teammates = party.members.filter((entry) => entry !== member).map((entry) => entry.character)
+    const every = formChangeOffers(mine, pack, { teammates })
+    const offers = Array.isArray(forms) ? every.filter((offer) => forms.includes(offer.form ?? null)) : forms === 'free' ? every : []
+    const said =
+      unreachable !== undefined
+        ? { text: unreachable, problem: false }
+        : pending
+          ? { text: text.asking, problem: false }
+          : answer?.refused !== undefined
+            ? { text: refusalWords(text.refused, answer.refused), problem: true }
+            : undefined
+    return (
+      <FormScreen
+        pack={pack}
+        character={mine}
+        offers={offers}
+        offered={Array.isArray(forms)}
+        context={{ teammates, rules }}
+        busy={busy}
+        said={said}
+        onChoose={(choice) => ask({ do: 'form', to: choice.to ?? null, learn: [...(choice.learn ?? [])] }, text.form.done(mine.nickname))}
+        onStay={() => ask({ do: 'form', to: mine.form ?? null, learn: [] }, text.form.done(mine.nickname))}
+        onBack={onBack}
+      />
+    )
+  }
+  // Without its campaign's rules, the moves it may know as another form cannot be told: the rules are asked for first.
+  if (view === 'form') {
+    const title = text.form.title(mine.nickname)
+    return (
+      <DualScreen>
+        <Screen kind="scene" label={mine.nickname}>
+          {numbers && <Portrait pack={pack} character={mine} numbers={numbers} language={language} messages={messages} />}
+        </Screen>
+        <Screen kind="menu" label={title} scrolls>
+          <StepHeader title={title} />
+          <div className="dn-stack">
+            <p className="dn-note dn-note--error" role="status">
+              {text.rest.noRules}
+            </p>
+          </div>
+          <ViewFoot said={undefined}>
+            <OptionButton onClick={onBack}>{messages.nav.back}</OptionButton>
+          </ViewFoot>
+        </Screen>
+      </DualScreen>
+    )
   }
   // What is left is the rest at a Pokémon Center.
   const title = text.rest.title(mine.nickname)

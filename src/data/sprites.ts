@@ -397,6 +397,8 @@ export const HUB_ICONS = {
   team: STEP_ICONS.species,
   exit: 118,
   options: 523,
+  // Drawn as the silhouette of another form (decision 436); the Shed Shell where it cannot be.
+  form: 437,
 } as const satisfies Record<string, number>
 
 /**

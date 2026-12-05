@@ -73,6 +73,7 @@ export function testRules(changes: Partial<CampaignRules> = {}): CampaignRules {
     startingLevel: 5,
     startingMoney: 500,
     natures: 'chosen',
+    forms: 'free',
     moveAccess: 'level-up',
     commonMoves: ['shared'],
     moveGroups: [],

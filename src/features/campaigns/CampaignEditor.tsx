@@ -9,6 +9,7 @@ import { STARTING_MONEY_MAX } from '../../shared/schema/rules'
 import type { WriteResult } from '../../storage/library'
 import { DualScreen, NumberField, OptionButton, PokemonSprite, QrCode, Screen, Slot, StepHeader, TextField } from '../../ui'
 import { ViewFoot } from '../progress/ViewFoot'
+import { FormsRule } from './FormsRule'
 import { MoveGroupsRule } from './MoveGroupsRule'
 import { MovesRule } from './MovesRule'
 import { PacksRule } from './PacksRule'
@@ -17,7 +18,7 @@ import { SpeciesRule } from './SpeciesRule'
 import { type Gap, type RulesDraft, campaignFrom, draftOf, hasChanges, newDraft, stateOf } from './rules-draft'
 
 /** The rules of a campaign, in the order its page lists them. */
-export const RULE_IDS = ['name', 'species', 'startingLevel', 'startingMoney', 'natures', 'moveAccess', 'roles', 'commonMoves', 'moveGroups', 'itemPacks'] as const
+export const RULE_IDS = ['name', 'species', 'startingLevel', 'startingMoney', 'natures', 'moveAccess', 'roles', 'commonMoves', 'moveGroups', 'itemPacks', 'forms'] as const
 export type RuleId = (typeof RULE_IDS)[number]
 
 export interface CampaignEditorProps {
@@ -114,6 +115,8 @@ export function CampaignEditor({ pack, campaign, rule, onRule, newId, onSave, or
       case 'itemPacks':
         if (problems.some((problem) => 'pack' in problem)) return pending(text.toFix)
         return isGap('itemPacks') ? pending(text.toAdd) : { value: draft.itemPacks.length === 0 ? text.none : String(draft.itemPacks.length) }
+      case 'forms':
+        return { value: text.forms[draft.forms].name }
     }
   }
 
@@ -183,6 +186,8 @@ export function CampaignEditor({ pack, campaign, rule, onRule, newId, onSave, or
         return <MoveGroupsRule pack={pack} groups={draft.moveGroups} problems={problems} onChange={(moveGroups) => set({ moveGroups })} language={language} messages={messages} />
       case 'itemPacks':
         return <PacksRule pack={pack} itemPacks={draft.itemPacks} problems={problems} onChange={(itemPacks) => set({ itemPacks })} language={language} text={text} />
+      case 'forms':
+        return <FormsRule chosen={draft.forms} onChange={(forms) => set({ forms })} messages={messages} />
     }
   }
 

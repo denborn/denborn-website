@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { EVENT_ICONS, HUB_ICONS, itemSheetIcon } from '../../data/sprites'
 import type { DataPack, ItemIcon } from '../../data/types'
 import { type EvolutionContext, type EvolutionOffer, abilityAfterEvolving, evolutionOffers, evolvedInto, itemsToPick } from '../../domain/evolution'
+import { formChangeOffers } from '../../domain/form-change'
 import { type PokemonHolder, pokemonNow } from '../../domain/pokemon-now'
 import { pointsLeft } from '../../domain/level-up'
 import { PARTY_MAX } from '../../game-rules/party'
@@ -11,7 +12,7 @@ import type { Invitation } from '../../shared/codec/codes'
 import { joinCodeIn } from '../../shared/protocol/room-code'
 import type { Party, SheetChange } from '../../shared/protocol/session'
 import type { CharacterDocument } from '../../shared/schema/character'
-import { DenInside, DualScreen, OptionButton, Popup, Screen, StepHeader, WaitingDots } from '../../ui'
+import { DenInside, DualScreen, OptionButton, PokemonIcon, PokemonSprite, Popup, Screen, StepHeader, WaitingDots } from '../../ui'
 import { useBurst } from '../../ui/burst-cover'
 import { useHour } from '../../ui/device'
 import { SHOW_LENGTH } from '../../ui/evolution-fx'
@@ -64,8 +65,13 @@ export interface JoinSessionProps {
   camera?: ((props: CameraProps) => ReactNode) | undefined
   /** Someone is leaving the page some other way than by the hub's own way out: the question is asked, with its two answers (decision 363). */
   leaving?: { stay: () => void; leave: () => void } | undefined
-  /** Plays on the den a form changed outside a fight, as an evolution is (decisions 375 and 389): on the board until the owner rules on it. */
-  formChanges?: boolean | undefined
+  /**
+   * The party as the hub last told it, before the page went to another screen (a form changed, points placed, a fight): what
+   * changed meanwhile is played on the den when the hub comes back (decisions 375 and 436). Nothing on a first visit.
+   */
+  told?: Party | undefined
+  /** The party the hub has told, for the page to give back as `told` when the hub comes back. */
+  onTold?: ((party: Party) => void) | undefined
   /** Reaches the session a code names. */
   onCode: (code: string) => void
   /** Asks to come in with a character. */
@@ -91,7 +97,10 @@ export interface JoinSessionProps {
 }
 
 /** The colour each event's key is lit in. */
-const EVENT_TONES: Record<HubEventId, HubEvent['tone']> = { rest: 'red', rewards: 'blue', notice: 'grey' }
+const EVENT_TONES: Record<HubEventId, HubEvent['tone']> = { rest: 'red', forms: 'blue', rewards: 'blue', notice: 'grey' }
+
+/** The room the silhouette of another form has on the hub's carousel, in DS pixels: as large as an option's icon there. */
+const SILHOUETTE_ROOM = { width: 48, height: 48 }
 
 /** What the bottom screen shows of the code: its cells, or the camera. */
 type CodeView = 'cells' | 'scan'
@@ -189,13 +198,17 @@ export function JoinSession(props: JoinSessionProps) {
 
   // --- An evolution, on the den (decisions 366 and 375) ------------------------
   // Whoever has another species than at the last telling of the party evolved: the den plays it, everyone on the plain in it.
-  const [told, setTold] = useState<Party>()
+  const [told, setTold] = useState<Party | undefined>(props.told)
+  const { onTold } = props
+  useEffect(() => {
+    if (told) onTold?.(told)
+  }, [told, onTold])
   // A form changed is played as an evolution is, and said otherwise.
   const [show, setShow] = useState<{ serial: number; id: string; from: PokemonHolder; name: string; how: 'evolved' | 'formChanged' }>()
   const [message, setMessage] = useState<{ serial: number; text: string }>()
   if (party && party !== told) {
     const [evolution] = evolvedBetween(told, party)
-    const [formChange] = props.formChanges ? formChangedBetween(told, party) : []
+    const [formChange] = formChangedBetween(told, party)
     const news = evolution ?? formChange
     setTold(party)
     if (news) {
@@ -370,20 +383,45 @@ export function JoinSession(props: JoinSessionProps) {
     // Who else is in the party: an evolution may ask for one of them (decision 382).
     const beside: EvolutionContext = { teammates: party && mine ? party.members.filter((member) => member.character.id !== mine.id).map((member) => member.character) : [] }
     // The way out is set apart from the others (decision 372).
+    // FORM and the forms offered are drawn as the silhouette of another form, as creation's is (decision 436).
+    const other = mine && formChangeOffers(mine, pack, beside)[0]
+    const shadow = mine && other && pokemonNow(pack, { species: mine.species, gender: mine.gender, form: other.form })
+    const silhouette = shadow && {
+      large: (
+        <span className="dn-silhouette">
+          <PokemonSprite species={shadow} name={shadow.name[language]} scale={0.5} room={SILHOUETTE_ROOM} exact frozen decorative />
+        </span>
+      ),
+      small: (
+        <span className="dn-silhouette">
+          <PokemonIcon num={shadow.iconCell} scale={0.5} />
+        </span>
+      ),
+    }
     const options: HubOption[] = mine
-      ? hubOptions(mine, pack, beside).map((id) => ({ id, name: hub.options[id], hint: hintOf(id, mine, pack, beside, language, messages), icon: itemSheetIcon(HUB_ICONS[id]), tone: id === 'exit' ? 'red' : undefined }))
+      ? hubOptions(mine, pack, beside, own.forms).map((id) => ({
+          id,
+          name: hub.options[id],
+          hint: hintOf(id, mine, pack, beside, language, messages),
+          icon: itemSheetIcon(HUB_ICONS[id]),
+          picture: id === 'form' ? silhouette : undefined,
+          tone: id === 'exit' ? 'red' : undefined,
+        }))
       : []
     // A rest has the Potion, which the data pack names: it is no cell of Showdown's sheet.
     const icons: Record<HubEventId, ItemIcon> = {
       rest: pack.items.potion?.icon ?? itemSheetIcon(EVENT_ICONS.notice),
+      forms: itemSheetIcon(HUB_ICONS.form),
       rewards: itemSheetIcon(EVENT_ICONS.rewards),
       notice: itemSheetIcon(EVENT_ICONS.notice),
     }
     const inState = state?.at === 'in' ? state : undefined
-    const events: HubEvent[] = hubEvents({ resting: own?.resting ?? false, rewards: inState?.rewards !== undefined, notice: inState?.granted !== undefined }).map((id) => ({
+    const offered = Array.isArray(own?.forms) && own.forms.length > 0
+    const events: HubEvent[] = hubEvents({ resting: own?.resting ?? false, formsOffered: offered, rewards: inState?.rewards !== undefined, notice: inState?.granted !== undefined }).map((id) => ({
       id,
       name: hub.event[id],
       icon: icons[id],
+      picture: id === 'forms' ? silhouette?.small : undefined,
       tone: EVENT_TONES[id],
     }))
     const name = mine?.nickname ?? ''
@@ -446,7 +484,7 @@ export function JoinSession(props: JoinSessionProps) {
             else if (id === 'options') setChoosing(true)
             else onOpen(id as HubOpens)
           }}
-          onEvent={(id) => (id === 'rest' ? onOpen('rest') : setReading(id === 'rewards' ? 'rewards' : 'notice'))}
+          onEvent={(id) => (id === 'rest' ? onOpen('rest') : id === 'forms' ? onOpen('form') : setReading(id === 'rewards' ? 'rewards' : 'notice'))}
           covered={covered}
           over={
             <>

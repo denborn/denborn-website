@@ -18,21 +18,22 @@ import { z } from 'zod'
 import { ROLE_IDS } from '../../game-rules/roles.ts'
 import { CHARACTER_KIND, CHARACTER_SCHEMA_VERSION, type CharacterDocument, characterDocument } from '../schema/character.ts'
 import { documentId } from '../schema/common.ts'
-import { type CampaignRules, campaignRules } from '../schema/rules.ts'
+import { type CampaignRules, FORMS_RULES, campaignRules } from '../schema/rules.ts'
 import { fromBase32, fromBase64Url, pack, toBase32, unpackBytes } from './packing.ts'
 import { maskToNumbers, numbersToMask } from './species-mask.ts'
 
 /**
  * Each kind of code has its own format number. Rules went to 2 with roles and
- * move groups (decisions 310 and 315); a role added later needs 3, since an
- * older app could not tell what it is. Characters went to 2 with their play
+ * move groups (decisions 310 and 315), and to 3 with the rule on forms
+ * (decision 389), one more field; a role added later needs 4, since an older
+ * app could not tell what it is. Characters went to 2 with their play
  * record (decision 328), two fields at the end, to 3 with the moves they
  * sketched (decision 386), one more, to 4 with their uses of the moves an
  * evolution counts (decisions 397 and 398), one more, and to 5 with their form
  * and what the evolutions of three forms count (decisions 389, 428 and 430),
  * three more.
  */
-const RULES_FORMAT = 2
+const RULES_FORMAT = 3
 const CHARACTER_FORMAT = 5
 const RULES_TAG = 'dnr'
 const CHARACTER_TAG = 'dnc'
@@ -118,6 +119,7 @@ function rulesToFields(rules: CampaignRules, species: SpeciesIndex): unknown[] {
     // The roles on, one bit each in their order.
     rules.roles.reduce((mask, role) => mask | (1 << ROLE_IDS.indexOf(role)), 0),
     rules.moveGroups.map((group) => [group.name, group.moves]),
+    FORMS_RULES.indexOf(rules.forms),
   ]
 }
 
@@ -134,7 +136,7 @@ function rolesOf(mask: unknown): unknown {
  */
 function fieldsToRules(fields: unknown, format: number, species: SpeciesIndex): { rules: unknown } | { unknownSpecies: number } {
   if (!Array.isArray(fields)) return { rules: undefined }
-  const [version, mask, startingLevel, startingMoney, natures, moveAccess, commonMoves, itemPacks, roles, moveGroups] = fields as unknown[]
+  const [version, mask, startingLevel, startingMoney, natures, moveAccess, commonMoves, itemPacks, roles, moveGroups, forms] = fields as unknown[]
   const numbers = typeof mask === 'string' ? maskToNumbers(mask) : undefined
   if (!numbers) return { rules: undefined }
   const byNumber = new Map(Object.values(species).map((entry) => [entry.num, entry.id]))
@@ -165,6 +167,8 @@ function fieldsToRules(fields: unknown, format: number, species: SpeciesIndex): 
               return { name, moves }
             })
           : moveGroups,
+    // A code made before the rule on forms has none: forms change freely, as they did (decision 389).
+    forms: format < 3 ? 'free' : FORMS_RULES[forms as number],
   }
   return { rules }
 }

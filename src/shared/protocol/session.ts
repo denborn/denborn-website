@@ -46,8 +46,12 @@ import { intent, intentRefusal, playerFight } from './battle.ts'
  * items, which the player names, Pokédollars, or a move used so many times,
  * which a character counts (decisions 396 to 408): a device without these
  * would drop the counts it was sent and refuse what the other allows.
+ *
+ * 10: a character keeps a form, and changes it outside a fight, freely or on
+ * the game master's offer (decisions 389, 436 and 441): a device without these
+ * would drop the form it was sent and could not ask for one.
  */
-export const SESSION_VERSION = 9
+export const SESSION_VERSION = 10
 
 /**
  * What a member asks to change of a sheet outside a fight (milestone 7):
@@ -67,6 +71,16 @@ export const sheetChange = z.discriminatedUnion('do', [
   z.object({ do: z.literal('take'), from: documentId, item: dataId, quantity: whole(1, 999) }),
   /** Holds an item of the Bag; with no item, holds nothing. */
   z.object({ do: z.literal('hold'), item: dataId.optional() }),
+  /**
+   * Changes its form outside a fight (decisions 389, 391 and 436): `to` is the form, `null` its species' own; each move the change
+   * teaches that it takes, into a free place or in the place of a move it keeps. The form it has already stays as it is: that
+   * spends the game master's offer too.
+   */
+  z.object({
+    do: z.literal('form'),
+    to: dataId.nullable(),
+    learn: z.array(z.object({ move: dataId, replacing: dataId.optional() })).max(6),
+  }),
 ])
 
 export type SheetChange = z.infer<typeof sheetChange>
@@ -118,6 +132,11 @@ const member = z.object({
   present: z.boolean(),
   /** Whether it is resting at a Pokémon Center: its player may choose its Ability and its moves again, once. */
   resting: z.boolean(),
+  /**
+   * How its form may change now (decision 389): `free` while its campaign lets forms change freely, or the forms the game master
+   * offered it, once (`null` its species' own). Nothing when it may not.
+   */
+  forms: z.union([z.literal('free'), z.array(dataId.nullable()).max(64)]).optional(),
 })
 
 /** The party as every member sees it. */

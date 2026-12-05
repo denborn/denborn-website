@@ -40,7 +40,7 @@ export interface HostScreenProps {
   onRest: (character: string) => string | undefined
   /** Opens what the game master gives a character of the party or takes from it (decisions 5 and 170). */
   onGrant: (character: string) => void
-  /** Opens the forms the game master may offer a character of the party (decision 389): on the board until the owner rules on it. */
+  /** Opens the forms the game master may offer a character of the party (decision 389). */
   onOfferForms?: ((character: string) => void) | undefined
   /** Something done that is worth saying, such as a sheet just changed by hand. */
   said?: string | undefined
@@ -70,6 +70,8 @@ export function HostScreen({ pack, session, code, origin, line, notice, onEncoun
   const link = joinLink(code, origin)
   const full = session.party.length >= PARTY_MAX
   // Its Pokémon as it is: in its form ("Wash Rotom").
+  // A campaign that lets forms change freely needs no offer: its players change them from the hub (decision 389).
+  const offersForms = (character: CharacterDocument): boolean => session.campaign.rulesHistory.find((version) => version.version === character.campaign.rulesVersion)?.forms === 'offered'
   const who = (character: CharacterDocument): string => text.who(pokemonNow(pack, character)?.name[language] ?? character.species, character.level)
   const icon = (character: CharacterDocument) => {
     const species = pokemonNow(pack, character)
@@ -150,8 +152,8 @@ export function HostScreen({ pack, session, code, origin, line, notice, onEncoun
                     <OptionButton disabled={fight !== undefined} onClick={() => onGrant(member.character.id)}>
                       {progress.grant}
                     </OptionButton>
-                    {/* Only for a Pokémon that has a form to change into. */}
-                    {onOfferForms && formChangeOffers(member.character, pack, { teammates: session.party.filter((other) => other !== member).map((other) => other.character) }).length > 0 && (
+                    {/* Where its campaign changes forms on the game master's offer, and for a Pokémon that has a form to change into. */}
+                    {onOfferForms && offersForms(member.character) && formChangeOffers(member.character, pack, { teammates: session.party.filter((other) => other !== member).map((other) => other.character) }).length > 0 && (
                       <OptionButton disabled={fight !== undefined} onClick={() => onOfferForms(member.character.id)}>
                         {messages.progress.formOffer.event}
                       </OptionButton>
