@@ -23,6 +23,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import type { SoundCue } from './cues'
 import { heardInFrame } from './frame-rule'
 import { type Gate, awaitsGesture, fateOf } from './gate'
+import { loadAnimationList } from '../animations/list'
 import { type ListedTrack, type SoundList, loadSoundList } from './list'
 import { type MusicChoice, type MusicPlace, SILENCE, type TrackId, musicNow } from './music'
 import { type Keeping, type SoundStore, browserSoundStore } from './sound-store'
@@ -35,6 +36,8 @@ export interface SoundDeps {
   /** The browser's audio, made at the first tap; nothing where there is none. */
   makeOut: () => AudioOut | undefined
   list: () => Promise<SoundList>
+  /** The sounds of a fight's animations, by their id: kept beside the animations (decision 467), not in the sounds' list. */
+  animationSounds: () => Promise<Readonly<Record<string, string>>>
   store: (versions: SoundList['versions']) => SoundStore
   /** Runs `run` once the cues of this frame have all been asked. */
   nextFrame: (run: () => void) => void
@@ -50,6 +53,8 @@ export interface Sound {
   /** Listens to the page: the first tap, every press, the page hidden and shown, the volumes. */
   start: () => void
   cue: (cue: SoundCue) => void
+  /** Decodes the sounds of animations about to play, by their id, so that each is heard on time (an animation's is heard only once decoded). */
+  prepare: (animationSounds: readonly string[]) => void
   /** Claims the music for a place; gives what lets it go. The last place claimed is heard. */
   claimMusic: (place: MusicPlace) => () => void
   /** The title's rain, heard while it falls (decision 459). */
@@ -63,6 +68,8 @@ export interface Sound {
 const LOWERED_RATE = 0.8
 /** How many decoded cries are kept at once: a fight names a dozen, a list of characters a few more. */
 const CRIES_KEPT = 64
+/** How many decoded sounds of animations are kept at once: a fight's moves and shared animations name a few dozen. */
+const ANIMATION_SOUNDS_KEPT = 160
 
 export function createSound(deps: SoundDeps): Sound {
   let out: AudioOut | undefined
@@ -81,20 +88,55 @@ export function createSound(deps: SoundDeps): Sound {
 
   // --- What is decoded --------------------------------------------------------
   const decoded = new Map<string, Promise<AudioBuffer>>()
-  /** A sound decoded. A music is decoded when it plays and let go after, the menu's too: only short sounds are kept decoded, the cries among them a few at a time. */
+  /** The sounds decoded already, by URL: an animation's is heard only from here. */
+  const ready = new Map<string, AudioBuffer>()
+  /** Lets the oldest go of the sounds of one folder past so many: cries, animations' sounds. */
+  const trim = (folder: string, kept: number): void => {
+    const held = [...decoded.keys()].filter((key) => key.includes(folder))
+    for (const oldest of held.slice(0, Math.max(0, held.length - kept))) {
+      decoded.delete(oldest)
+      ready.delete(oldest)
+    }
+  }
+  /** A sound decoded. A music is decoded when it plays and let go after, the menu's too: only short sounds are kept decoded, the cries and the animations' sounds a few at a time, the last used kept longest. */
   const bufferOf = async (url: string, keeping: Keeping, music = false): Promise<AudioBuffer> => {
     const kept = decoded.get(url)
-    if (kept) return kept
+    if (kept) {
+      decoded.delete(url)
+      decoded.set(url, kept)
+      return kept
+    }
     const audio = out
     if (!audio) throw new Error('no audio')
     const buffer = (await storeOf()).bytes(url, keeping).then((bytes) => audio.decode(bytes))
     if (!music) {
       decoded.set(url, buffer)
-      const cries = [...decoded.keys()].filter((key) => key.includes('/cries/'))
-      if (cries.length > CRIES_KEPT && cries[0]) decoded.delete(cries[0])
-      buffer.catch(() => decoded.delete(url))
+      trim('/cries/', CRIES_KEPT)
+      trim('/animations/', ANIMATION_SOUNDS_KEPT)
+      buffer.then(
+        (done) => {
+          if (decoded.get(url) === buffer) ready.set(url, done)
+        },
+        () => decoded.delete(url),
+      )
     }
     return buffer
+  }
+  let animationSounds: Promise<Readonly<Record<string, string>>> | undefined
+  const none: Readonly<Record<string, string>> = {}
+  const animationSoundUrl = async (id: string): Promise<string | undefined> => (await (animationSounds ??= deps.animationSounds().catch(() => none)))[id]
+  /** The animations' sounds asked for before the audio could decode: decoded once it can. */
+  let preparing: string[] = []
+  const prepare = (ids: readonly string[]): void => {
+    if (!out) {
+      preparing = [...new Set([...preparing, ...ids])]
+      return
+    }
+    for (const id of ids) {
+      void animationSoundUrl(id)
+        .then((url) => (url === undefined ? undefined : bufferOf(url, 'app')))
+        .catch(() => undefined)
+    }
   }
   const fileUrl = async (file: SoundFile): Promise<string> => (await listOf()).files[file]
 
@@ -183,6 +225,19 @@ export function createSound(deps: SoundDeps): Sound {
       if (url) out.play(await bufferOf(url, 'cries'), 'cries', { rate: ref.lowered ? LOWERED_RATE : 1 })
       return
     }
+    if ('animation' in ref) {
+      const url = await animationSoundUrl(ref.animation)
+      if (!url) return
+      const buffer = ready.get(url)
+      // Not decoded yet: it would be heard late, so it is not; it is decoded for the next time.
+      if (!buffer) {
+        void bufferOf(url, 'app').catch(() => undefined)
+        return
+      }
+      void bufferOf(url, 'app')
+      out.play(buffer, ref.kind, { rate: ref.pitch / 100, gain: ref.volume / 100 })
+      return
+    }
     out.play(await bufferOf(await fileUrl(ref.file), 'app'), ref.kind)
   }
 
@@ -212,6 +267,7 @@ export function createSound(deps: SoundDeps): Sound {
         weather()
       })
       void want().catch(() => undefined)
+      if (out) prepare(preparing.splice(0))
     }
     if (out && awaitsGesture(gate())) {
       resuming = out.resume().finally(() => {
@@ -248,6 +304,7 @@ export function createSound(deps: SoundDeps): Sound {
       if (frame.length === 0) deps.nextFrame(() => void flush())
       frame.push(cue)
     },
+    prepare,
     claimMusic: (place) => {
       const claim = { place }
       claims.push(claim)
@@ -275,6 +332,7 @@ export function createSound(deps: SoundDeps): Sound {
 export const sound: Sound = createSound({
   makeOut: createWebAudio,
   list: loadSoundList,
+  animationSounds: async () => (await loadAnimationList()).sounds,
   store: browserSoundStore,
   nextFrame: (run) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => run()) : setTimeout(run, 0)),
   choices: { get: soundChoices, subscribe: subscribeSoundChoices },

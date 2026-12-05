@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PlayerFight } from '../../shared/protocol/battle'
-import { type RoundScript, type Step, roundScript } from './round-script'
+import { type RoundScript, type Step, isAnimationOnly, roundScript } from './round-script'
 
 /** How long each step of a round stays, by the text speed chosen in the Options (decision 155). */
 export interface Pace {
@@ -30,8 +30,25 @@ export interface Playback {
  * that begins tells what happened as the Pokémon entered. Each step stays for
  * as long as the pace says, unless it is advanced or skipped.
  */
-export function usePlayback(last: PlayerFight['last'], say: (key: string) => string | undefined, pace: Pace): Playback {
-  const script = useMemo(() => roundScript(last, say), [last, say])
+/** The steps told: those that only play an animation are left out when animations are off (decisions 473 and 476). */
+export function scriptTold(script: RoundScript, animations: boolean): RoundScript {
+  return animations ? script : { ...script, steps: script.steps.filter((step) => !isAnimationOnly(step)) }
+}
+
+export function usePlayback(last: PlayerFight['last'], say: (key: string) => string | undefined, pace: Pace, lengthOf?: (step: Step, at: number) => number, animations = false): Playback {
+  // Whether animations play is taken as the round begins: a choice changed meanwhile changes the next round.
+  const [taken, setTaken] = useState({ round: last.round, animations })
+  let playsAnimations = taken.animations
+  if (taken.round !== last.round) {
+    playsAnimations = animations
+    setTaken({ round: last.round, animations })
+  }
+  const script = useMemo(() => scriptTold(roundScript(last, say), playsAnimations), [last, say, playsAnimations])
+  // How long a step's animation lasts is asked once, as the step begins (decision 470): it is held, not followed.
+  const length = useRef(lengthOf)
+  useEffect(() => {
+    length.current = lengthOf
+  })
   const [heard, setHeard] = useState(() => ({ round: last.round, steps: last.round === 0 ? 0 : Number.MAX_SAFE_INTEGER }))
   const told = heard.round === last.round ? heard.steps : 0
   const playing = told < script.steps.length
@@ -39,12 +56,14 @@ export function usePlayback(last: PlayerFight['last'], say: (key: string) => str
 
   useEffect(() => {
     if (!step) return
+    // An Ability's band only has to slide in: the sentence that follows is what is read. A step that only plays an animation lasts as long as it.
+    const read = isAnimationOnly(step) ? 0 : step.said && step.said.key !== 'ability' ? pace.saidMs : pace.quietMs
+    // A step with an animation lasts the longer of the two (decision 470).
     const next = setTimeout(
       () => {
         setHeard({ round: last.round, steps: told + 1 })
       },
-      // An Ability's band only has to slide in: the sentence that follows is what is read.
-      step.said && step.said.key !== 'ability' ? pace.saidMs : pace.quietMs,
+      Math.max(read, length.current?.(step, told) ?? 0),
     )
     return () => {
       clearTimeout(next)

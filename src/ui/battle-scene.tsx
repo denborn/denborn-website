@@ -6,7 +6,7 @@ import { AgonyBars, AgonyMark, type AgonyProps, GenderMark, HpBar } from './batt
 import { DURATION, EASE } from './motion'
 import { drawOwnPixels } from './own-pixels'
 import { usePrefersReducedMotion } from './reduced-motion'
-import { type Camera, CAMERA_HOME, HEAD_ROW, ROAM, SHOTS, type SceneGround, type SceneLayout, type SceneShot, type SceneSide, VANISHING_POINT, heldCamera, layerView, sceneLayout } from './scene-camera'
+import { type Camera, CAMERA_HOME, HEAD_ROW, ROAM, SHOTS, type SceneGround, type SceneLayout, type SceneShot, type SceneSide, VANISHING_POINT, coveringView, heldCamera, layerView, sceneLayout } from './scene-camera'
 import { skyAt } from './sky'
 
 /** The top of the message band on a fight's scene, in DS pixels. */
@@ -14,9 +14,16 @@ export const BAND_TOP = 146
 
 /** What the camera does to a layer, as a moving element takes it: a shift in CSS pixels and a size. */
 interface LayerMotion {
-  x: MotionValue<number>
-  y: MotionValue<number>
-  scale: MotionValue<number>
+  x: MotionValue<number> | number
+  y: MotionValue<number> | number
+  scale: MotionValue<number> | number
+}
+
+/** A layer as another camera puts it, frame by frame: a size about the vanishing point, then a shift in DS pixels. */
+export interface HeldLayer {
+  x: number
+  y: number
+  scale: number
 }
 
 /** A scene's layout, and its two layers as the camera now sees them. */
@@ -101,6 +108,8 @@ export interface SceneWorldProps {
   hour?: number | undefined
   /** What the camera does (decision 279). At rest when left out. */
   shot?: SceneShot
+  /** Where another camera holds the two layers instead, frame by frame: Black and White's, while one of its animations plays (decision 483). */
+  held?: Record<SceneSide, HeldLayer> | undefined
   /** Who stands on it: a `SceneSpot` for each side. */
   children?: ReactNode
 }
@@ -116,7 +125,7 @@ export interface SceneWorldProps {
  * Put first in a `scene` screen; with no picture to be had, the screen's own
  * sky and grass show.
  */
-export function SceneWorld({ backdrop, url, hour, shot = 'home', children }: SceneWorldProps) {
+export function SceneWorld({ backdrop, url, hour, shot = 'home', held, children }: SceneWorldProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const unit = useDsUnit()
   const { own, bases } = backdrop
@@ -137,12 +146,18 @@ export function SceneWorld({ backdrop, url, hour, shot = 'home', children }: Sce
   const far = useLayer(camera, 'far', layout, unit)
   const near = useLayer(camera, 'near', layout, unit)
   const origin = `${VANISHING_POINT.x * unit}px ${VANISHING_POINT.y * unit}px`
-  const world = useMemo<World>(() => ({ layout, layers: { far, near }, origin }), [layout, far, near, origin])
+  const world = useMemo<World>(() => {
+    const layer = (side: SceneSide): HeldLayer | undefined => held && { x: held[side].x * unit, y: held[side].y * unit, scale: held[side].scale }
+    return { layout, layers: { far: layer('far') ?? far, near: layer('near') ?? near }, origin }
+  }, [layout, far, near, origin, held, unit])
   const box = layout.backdrop
+  // Held by another camera, the background keeps covering the screen; the far Pokémon keeps that camera's place.
+  const covering = held && coveringView(held.far, box)
+  const backdropLayer = covering ? { x: covering.x * unit, y: covering.y * unit, scale: covering.scale } : world.layers.far
   const sky = skyAt(hour ?? Number.NaN)
   return (
     <WorldContext value={world}>
-      <motion.div className="dn-world" style={{ ...far, transformOrigin: origin }} aria-hidden="true">
+      <motion.div className="dn-world" style={{ ...backdropLayer, transformOrigin: origin }} aria-hidden="true">
         <canvas ref={canvas} className="dn-backdrop" width={width} height={height} style={{ left: box.left * unit, top: box.top * unit, width: box.width * unit, height: box.height * unit }} />
       </motion.div>
       {sky.veil && <div className={`dn-backdrop-sky dn-backdrop-sky--${sky.veil}`} style={{ opacity: sky.strength }} aria-hidden="true" />}

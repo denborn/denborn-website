@@ -34,6 +34,7 @@ import { type Zippable, unzipSync, zipSync } from 'fflate'
 import { LOOP_CROSSFADE } from '../../src/sound/music.ts'
 import { SOUND_FILES, type SoundFile } from '../../src/sound/table.ts'
 import { CACHE, ROOT, ensureFile, inBatches, readJson, sha256, writeJson } from '../data/lib/pinned.ts'
+import { FAN_ARCHIVE } from './lib/fan-project.ts'
 import { decodeMono, encodeMp3, encodeWav, wrapAround } from './lib/ffmpeg.ts'
 import { type FoundLoop, findLoop } from './lib/loop-finder.ts'
 import { type SampleLoop, type SoundLock, cryPath, soundFilePath, trackPath } from './lib/sound-lock.ts'
@@ -75,9 +76,9 @@ const ESSENTIALS = {
 }
 /** The fan "Gen 9 Move Animation Project" (decision 438), as measured on 2026-12-04: its StatUp and StatDown animations play these. */
 const FAN_PROJECT = {
-  archive: join(CACHE, 'effects-packs', 'gen9-move-animation-project-2024-08-09', 'Gen 9 Move Animation Project.zip'),
-  sha256: '931691c2e0b4b7817aa891aaa6653febdd7c7d0870dc657dad331f16752af24b',
-  folder: 'Audio/SE/Anim/',
+  archive: FAN_ARCHIVE.path,
+  sha256: FAN_ARCHIVE.sha256,
+  folder: FAN_ARCHIVE.sounds,
   files: { 'effects.statUp': 'PRSFX- Stat Up.wav', 'effects.statDown': 'PRSFX- Stat Down.wav' } satisfies Partial<Record<SoundFile, string>>,
 }
 /** xDeviruchi's "8-Bit Fantasy & Adventure Music Pack" (decision 458), which the owner downloads from https://xdeviruchi.itch.io/8-bit-fantasy-adventure-music-pack into this folder. */
@@ -283,7 +284,7 @@ async function stockSounds(source: { archive: string; sha256: string; folder: st
   }
 }
 await stockSounds(ESSENTIALS, 'Pokémon Essentials v22 (2026-11-21)')
-await stockSounds(FAN_PROJECT, 'Gen 9 Move Animation Project (2024-08-09)')
+await stockSounds(FAN_PROJECT, FAN_ARCHIVE.credit)
 
 // --- The menu's music (decision 458) -----------------------------------------
 

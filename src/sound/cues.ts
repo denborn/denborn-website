@@ -42,5 +42,10 @@ export type SoundCue =
   | { cue: 'jingle'; jingle: Jingle }
   /** A bolt struck the title screen (decision 459). */
   | { cue: 'thunder' }
+  /**
+   * A sound of a fight's animation (decision 438), by its id in the animations' list, at the animation's volume and
+   * pitch (percent, as Essentials gives them). It is heard only if it is decoded already: never late.
+   */
+  | { cue: 'animation'; sound: string; volume: number; pitch: number }
 
 export type CueName = SoundCue['cue']

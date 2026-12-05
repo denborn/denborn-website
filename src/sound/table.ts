@@ -39,6 +39,8 @@ export type SoundRef =
   | { kind: 'cries'; cry: string; lowered: boolean }
   /** Made in code (decision 459). */
   | { kind: 'effects'; made: 'thunder' }
+  /** A sound of a fight's animation, by its id in the animations' list (decision 438): its volume and pitch are the animation's. */
+  | { kind: 'effects'; animation: string; volume: number; pitch: number }
 
 const JINGLE_FILES = { healed: 'jingle.healed', levelUp: 'jingle.levelUp', item: 'jingle.item', evolved: 'jingle.evolved' } as const satisfies Record<string, SoundFile>
 const HIT_FILES = { normal: 'effects.hitNormal', super: 'effects.hitSuper', weak: 'effects.hitWeak' } as const satisfies Record<string, SoundFile>
@@ -72,5 +74,7 @@ export function soundOf(cue: SoundCue): SoundRef {
       return { kind: 'music', jingle: JINGLE_FILES[cue.jingle] }
     case 'thunder':
       return { kind: 'effects', made: 'thunder' }
+    case 'animation':
+      return { kind: 'effects', animation: cue.sound, volume: cue.volume, pitch: cue.pitch }
   }
 }

@@ -13,6 +13,7 @@ import { DEN, DenScreen } from '../home/DenScreen'
 import { SPRITES_KEPT, setSpritesKept, useSpritesKept } from './sprites-kept'
 import { TEXT_SPEEDS, setTextSpeed, useTextSpeed } from './text-speed'
 import { SoundChoices } from './SoundChoices'
+import { BATTLE_ANIMATIONS, setBattleAnimations, useBattleAnimations } from './battle-animations'
 import { TITLE_ANIMATIONS, setTitleAnimation, useTitleAnimation } from './title-animation'
 
 type RelayCheck = { state: 'idle' } | { state: 'checking' } | { state: 'ok'; ms: number } | { state: 'failed' }
@@ -164,7 +165,8 @@ export function Options({ offline, onCredits, onBack }: OptionsProps) {
 
 /**
  * The device's own choices: the language, the speed of a fight's text,
- * whether the title screen moves, and its sound (decision 442). The Options
+ * whether the title screen moves, whether a fight plays its animations
+ * (decision 443), and its sound (decision 442). The Options
  * have them, and so has a session (decision 360), where nothing else of the
  * Options is offered.
  */
@@ -210,7 +212,28 @@ export function DeviceChoices() {
         </div>
       </div>
 
+      <BattleAnimationsChoice />
+
       <SoundChoices />
     </>
+  )
+}
+
+/** The Battle scene choice (decisions 443, 476 and 481): whether a fight plays its animations. */
+export function BattleAnimationsChoice() {
+  const t = useMessages()
+  const animations = useBattleAnimations()
+  return (
+    <div role="radiogroup" aria-label={t.options.battleAnimations} className="dn-entry">
+      <span className="dn-label">{t.options.battleAnimations}</span>
+      <p className="dn-note">{t.options.battleAnimationsHint}</p>
+      <div className="dn-row">
+        {BATTLE_ANIMATIONS.map((choice) => (
+          <OptionButton key={choice} role="radio" aria-checked={animations === choice} onClick={() => setBattleAnimations(choice)}>
+            {t.options.battleAnimationChoices[choice]}
+          </OptionButton>
+        ))}
+      </div>
+    </div>
   )
 }

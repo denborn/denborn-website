@@ -91,6 +91,8 @@ export interface PlayedRound {
   before: CombatantView[]
   /** The weather the round began under, by the engine's id: the line that ends a weather does not name it. */
   weather?: string
+  /** The terrain the round began under, by the engine's id: what a round's end shows of it (decision 473). */
+  terrain?: string
 }
 
 export interface Fight {
@@ -456,6 +458,7 @@ function played(fight: Fight, context: FightContext): FightStep {
 
   const before = engine.combatants()
   const weather = engine.field().weather?.id
+  const terrain = engine.field().terrain?.id
   let result: RoundResult
   try {
     result = engine.resolveRound({ actions, extraMoves })
@@ -476,7 +479,7 @@ function played(fight: Fight, context: FightContext): FightStep {
     else bags = { ...bags, [owner]: oneLess(bags[owner] ?? [], event.item) }
   }
 
-  const last: PlayedRound = { round: fight.round, log: named(result.log, engine), events: result.events, before, ...(weather ? { weather } : {}) }
+  const last: PlayedRound = { round: fight.round, log: named(result.log, engine), events: result.events, before, ...(weather ? { weather } : {}), ...(terrain ? { terrain } : {}) }
   const next: Fight = {
     ...fight,
     round: engine.round,

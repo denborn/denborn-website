@@ -57,6 +57,9 @@ export const en = {
     titleAnimation: 'Title screen animation',
     titleAnimationHint: 'The rain and the lightning of the den. Off, the scene stays still.',
     titleAnimations: { on: 'ON', off: 'OFF' },
+    battleAnimations: 'Battle scene',
+    battleAnimationsHint: 'A fight’s animations and their sounds. Off, the text and the HP bars tell each round; cries, hits and falls are still heard, and a doll, a weather or a terrain still shows, standing still. A device that asks for less motion plays no animation, only its sounds.',
+    battleAnimationChoices: { on: 'ON', off: 'OFF' },
     /** The device's sound (decisions 440 and 442): everything muted at once, then a volume for each kind, from 0 to 10. */
     sound: 'Sound',
     soundHint: 'Nothing plays before the first tap. Each volume goes from 0 to 10.',
@@ -822,18 +825,23 @@ export const en = {
       },
       showdown: {
         who: 'The Pokémon Showdown team',
-        theirs: 'Smogon and its many contributors: the battle simulator every fight runs on, its game data, the collection of sprites and icons, the cries and battle themes it keeps, and the way a fight is told line by line. The backgrounds a fight is drawn on, among them the meadow of the first screen and the cave inside the den, are its battle backdrops, drawn by Kyle Dove.',
+        theirs: 'Smogon and its many contributors: the battle simulator every fight runs on, its game data, the collection of sprites and icons, the cries and battle themes it keeps, and the way a fight is told line by line. The backgrounds a fight is drawn on, among them the meadow of the first screen and the cave inside the den, are its battle backdrops, drawn by Kyle Dove. A weather and a terrain lie over a fight in its pictures, Substitute’s doll is the one it keeps, and the seven moves the fan project lacks are drawn as it draws them.',
       },
       pack: {
         who: 'Lucidious89 and the Smogon sprite projects',
         theirs: (animators: string) =>
           `The animated sprites of the Pokémon of Generations 6 to 9 that Showdown has none of: “Animated Pokemon System”, by Lucidious89 with Regis, Rod, Kayzering and LcorpOfficial, from the pictures of all the contributors to the Smogon X / Y and Sun / Moon sprite projects and to the Smogon Sprite Project, animated for the Spanish plugin “Sprites Animados” by ${animators}.`,
       },
-      essentials: { who: 'The Pokémon Essentials team', theirs: 'The sounds of a press, the cursor, going back, a refusal, a menu opening and closing, a hit and a fall.' },
-      animations: { who: 'KRLW890, Nut0066 and the Gen 9 Move Animation Project', theirs: 'With Toxillian, QuahogTheCreator, Lcorp and Shashu-Greninja, on StCooler’s Gen 8 Animation Project and the Pokémon Reborn team’s work: the sounds of a stat going up and going down.' },
+      essentials: { who: 'The Pokémon Essentials team', theirs: 'The sounds of a press, the cursor, going back, a refusal, a menu opening and closing, a hit and a fall; and the way a move’s animation is played, read in its scripts.' },
+      animations: {
+        who: 'KRLW890, Nut0066 and the Gen 9 Move Animation Project',
+        theirs:
+          'With Toxillian, QuahogTheCreator, Lcorp and Shashu-Greninja, on the Gen 8 Animation Project of StCooler with DarrylBD99, WolfPP, ardicoozer, riddlemeree and Drake Baku, and on the Pokémon Reborn team’s animations and sounds, with thanks to BellBlitzKing for his sound effects pack: a fight’s animations, every move’s and those of what takes hold or changes, with their sounds, and the sounds of a stat going up and going down.',
+      },
       menuMusic: { who: 'xDeviruchi', theirs: '“Mysterious Dungeon”, from the 8-Bit Fantasy & Adventure Music Pack (2021), under CC BY-SA 4.0: the menu’s music, a moment of its end put before it and of its start after it, so that it loops without a gap.' },
       pokeapi: { who: 'The PokéAPI contributors', theirs: 'The list of Bag items, the French names, and the icons of the items Showdown does not have.' },
       corpus: { who: 'abcboy101 and the Poké Corpus contributors', theirs: 'The games’ text kept line by line in every language: where the battle messages, in English and French, are read from.' },
+      decompilation: { who: 'The decompilation of Pokémon Black 2 and White 2', theirs: 'Where Black and White’s own animation of every move of Generations 1 to 5 is taken from, with its particles and backgrounds, and where the moves of Substitute’s doll and the battle camera were read.' },
       checked: { who: 'Serebii and PokémonDB', theirs: 'Where the values of the Bag items were checked, and Serebii’s screenshots of the games.' },
       missingno: { who: 'Pokemon-Ranger-Sumi', theirs: '“MissingNo. GIF” (2017): the MissingNo. shown in the place of a sprite that is not there.' },
       bases: { who: 'Tsuka', theirs: 'The rip of the battle bases of Pokémon HeartGold and SoulSilver, on The Spriters Resource: the grounds the characters stand on in their list.' },

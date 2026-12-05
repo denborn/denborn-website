@@ -1,6 +1,6 @@
 # A fight's effects — plan
 
-**Status:** planned, **not built**. The owner asked for it on 2026-12-04 (decisions 437 to 439 in [`DECISIONS.md`](../DECISIONS.md)).
+**Status:** built (2026-12-05) but for hazards, screens and rooms, which wait on the owner's references (decision 474); not shipped until the owner publishes the release `animations-1` (decision 477) and hears it on real phones. The owner asked for it on 2026-12-04 (decisions 437 to 439 in [`DECISIONS.md`](../DECISIONS.md)); section 4's questions were settled on 2026-12-05 as decisions 465 to 481, where this note and a decision differ, the decision wins. What was built and measured: `DECISIONS.md` section 3 ("A fight's animations") and section 5 ("A fight's animations, built"). The new code is named after *animations* (`src/animations/`), "effects" being already the fight's word for what is in effect.
 **Assumes:** sound is built ([`SOUND_PLAN.md`](SOUND_PLAN.md), decision 440). If it is not, stop and say so.
 **Figures:** measured on 2026-12-04 against the 831 moves of the game data. Measure again before relying on one.
 

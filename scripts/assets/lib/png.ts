@@ -38,7 +38,20 @@ export async function readPng(path: string): Promise<Picture> {
 }
 
 /** A PNG's picture from its bytes; `source` says which in an error. */
-export function pngPicture(bytes: Uint8Array, source: string): Picture {
+/** A PNG's rows, unfiltered, with what is needed to read its pixels. */
+interface Decoded {
+  width: number
+  height: number
+  kind: number
+  depth: number
+  channels: number
+  palette: Uint8Array | undefined
+  clear: Uint8Array | undefined
+  lines: Uint8Array
+  stride: number
+}
+
+function decode(bytes: Uint8Array, source: string): Decoded {
   const file = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   if (!SIGNATURE.every((byte, index) => file[index] === byte)) throw new Error(`${source} is not a PNG`)
   let width = 0
@@ -81,16 +94,24 @@ export function pngPicture(bytes: Uint8Array, source: string): Picture {
       lines[y * stride + x] = ((packed[y * (stride + 1) + 1 + x] ?? 0) + guess) & 255
     }
   }
+  return { width, height, kind, depth, channels, palette, clear, lines, stride }
+}
+
+/** A palette index of a pixel, read from its row's bits, the highest first, or its byte. */
+function indexAt({ width, depth, lines, stride, channels }: Decoded, index: number): number {
+  if (depth >= 8) return lines[index * channels] ?? 0
+  const bit = (index % width) * depth
+  const byte = lines[Math.floor(index / width) * stride + (bit >> 3)] ?? 0
+  return (byte >> (8 - depth - (bit & 7))) & ((1 << depth) - 1)
+}
+
+export function pngPicture(bytes: Uint8Array, source: string): Picture {
+  const decoded = decode(bytes, source)
+  const { width, height, kind, channels, palette, clear, lines } = decoded
   const pixels = new Uint8Array(width * height * 4)
-  /** A palette index of fewer than 8 bits, read from its row's bits, the highest first. */
-  const small = (index: number): number => {
-    const bit = (index % width) * depth
-    const byte = lines[Math.floor(index / width) * stride + (bit >> 3)] ?? 0
-    return (byte >> (8 - depth - (bit & 7))) & ((1 << depth) - 1)
-  }
   for (let index = 0; index < width * height; index++) {
     const at = (channel: number): number => lines[index * channels + channel] ?? 0
-    const first = depth < 8 ? small(index) : at(0)
+    const first = indexAt(decoded, index)
     const colour: Rgba =
       kind === 3
         ? [palette?.[first * 3] ?? 0, palette?.[first * 3 + 1] ?? 0, palette?.[first * 3 + 2] ?? 0, clear?.[first] ?? 255]
@@ -102,6 +123,15 @@ export function pngPicture(bytes: Uint8Array, source: string): Picture {
     pixels.set(colour, index * 4)
   }
   return { width, height, pixels }
+}
+
+/** A palette PNG's own indices, not the colours its palette gives them: for pictures whose palette is only a preview. */
+export function pngIndices(bytes: Uint8Array, source: string): { width: number; height: number; indices: Uint8Array } {
+  const decoded = decode(bytes, source)
+  if (decoded.kind !== 3) throw new Error(`${source} is not a palette PNG`)
+  const indices = new Uint8Array(decoded.width * decoded.height)
+  for (let index = 0; index < indices.length; index++) indices[index] = indexAt(decoded, index)
+  return { width: decoded.width, height: decoded.height, indices }
 }
 
 function chunk(type: string, body: Uint8Array): Buffer {
@@ -152,6 +182,21 @@ export function cut(picture: Picture, rect: Rect): Picture {
     out.pixels.set(picture.pixels.subarray(from, from + rect.width * 4), y * rect.width * 4)
   }
   return out
+}
+
+/** A picture cut down to what is seen of it: its rows and columns with no pixel that is not wholly clear. */
+export function trimmed(picture: Picture): Picture {
+  let [left, top, right, bottom] = [picture.width, picture.height, -1, -1]
+  for (let y = 0; y < picture.height; y++) {
+    for (let x = 0; x < picture.width; x++) {
+      if (pixelAt(picture, x, y)[3] === 0) continue
+      left = Math.min(left, x)
+      right = Math.max(right, x)
+      top = Math.min(top, y)
+      bottom = Math.max(bottom, y)
+    }
+  }
+  return right < 0 ? picture : cut(picture, { x: left, y: top, width: right - left + 1, height: bottom - top + 1 })
 }
 
 /** Puts a picture onto another, its top left corner at `x` and `y`. */

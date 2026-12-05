@@ -1,6 +1,6 @@
 import { crc32, deflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { pngBytes, pngPicture } from './png.ts'
+import { blank, pngBytes, pngPicture, setPixel, trimmed } from './png.ts'
 
 /** A made-up PNG of the header, palette, transparency and filtered rows given. */
 function png(width: number, height: number, depth: number, kind: number, rows: number[][], palette: number[] = [], clear: number[] = []): Uint8Array {
@@ -52,5 +52,15 @@ describe('a PNG read', () => {
 
   it('refuses a depth it does not read', () => {
     expect(() => pngPicture(png(1, 1, 16, 6, [[0, 0, 0, 0, 0, 0, 0, 0, 0]]), 'deep')).toThrow()
+  })
+
+  it('cuts a picture down to what is seen of it, and leaves one wholly clear as it is', () => {
+    const picture = blank(6, 5)
+    setPixel(picture, 2, 1, [10, 20, 30, 255])
+    setPixel(picture, 4, 3, [40, 50, 60, 1])
+    const seen = trimmed(picture)
+    expect([seen.width, seen.height]).toEqual([3, 3])
+    expect([...seen.pixels.subarray(0, 4)]).toEqual([10, 20, 30, 255])
+    expect(trimmed(blank(4, 4)).width).toBe(4)
   })
 })

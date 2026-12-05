@@ -183,6 +183,21 @@ export function heldCamera(camera: Camera, backdrop: Box): Camera {
   }
 }
 
+/**
+ * A layer another camera holds (Black and White's, decision 483), kept so that the background still covers the whole
+ * screen: no smaller than the screen asks, and shifted no further than the picture has room for.
+ */
+export function coveringView(view: LayerView, backdrop: Box): LayerView {
+  const scale = Math.max(view.scale, SCENE_SCREEN.width / backdrop.width, SCENE_SCREEN.height / backdrop.height)
+  /** Where an edge of the picture is once it has grown about the vanishing point, before the shift. */
+  const grown = (edge: number, about: number): number => about + (edge - about) * scale
+  const left = grown(backdrop.left, VANISHING_POINT.x)
+  const right = grown(backdrop.left + backdrop.width, VANISHING_POINT.x)
+  const top = grown(backdrop.top, VANISHING_POINT.y)
+  const bottom = grown(backdrop.top + backdrop.height, VANISHING_POINT.y)
+  return { x: clamp(view.x, SCENE_SCREEN.width - right, -left), y: clamp(view.y, SCENE_SCREEN.height - bottom, -top), scale }
+}
+
 /** A point of a side's layer, where the camera shows it on the screen. */
 export function seenAt(point: ScenePoint, camera: Camera, side: SceneSide): ScenePoint {
   const view = layerView(camera, side)

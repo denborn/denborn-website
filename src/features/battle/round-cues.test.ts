@@ -7,8 +7,8 @@ import { roundScript } from './round-script'
 
 type Combatant = PlayerFight['combatants'][number]
 
-/** A Pokémon as the round stood before it, with only what its sounds read of it. */
-const before = (id: string, species: string, disguisedAs?: string): Combatant => ({ id, species, ...(disguisedAs ? { disguisedAs } : {}) }) as Combatant
+/** A Pokémon as the round stood before it, with only what its sounds and its script read of it. */
+const before = (id: string, species: string, disguisedAs?: string): Combatant => ({ id, species, volatiles: [] as string[], ...(disguisedAs ? { disguisedAs } : {}) }) as Combatant
 
 /** The sounds of a round written by hand, in the engine's form, every message having its sentence. */
 function cuesOf(log: string[], standing: Combatant[] = []) {

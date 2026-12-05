@@ -43,6 +43,82 @@ export interface Step {
   masks?: Readonly<Record<string, string>>
   /** What the sprites do: the one acting lunges, the one hit recoils. */
   motion?: { attack?: string; hit?: string }
+  /** The animation this step plays, as the engine's lines tell it (decision 438); which one answers it and how it is drawn is src/animations/'s. */
+  animation?: StepAnimation
+  /** How the weather or the terrain changes at this step: its engine id as it comes, `null` as it goes (decision 473). */
+  field?: FieldChange
+  /** A Pokémon's doll comes or goes at this step (decision 471): its Pokémon, and whether the doll now stands. */
+  doll?: { id: string; stands: boolean }
+}
+
+export interface FieldChange {
+  weather?: string | null
+  terrain?: string | null
+}
+
+/** What lasts over the field at a step: the weather and the terrain, by their engine ids. */
+export interface LastingField {
+  weather: string | undefined
+  terrain: string | undefined
+}
+
+/** The animation a step plays (decision 438): a move's, one the fan project shares among many moments, or one over the whole field. */
+export type StepAnimation = MoveAnimation | CommonAnimation | FieldAnimation
+
+/** A weather or a terrain, as it comes and at each round's end while it lasts (decision 473): played over the whole field. */
+export interface FieldAnimation {
+  kind: 'field'
+  /** The fan project's name for it, after `Common:`. */
+  name: string
+}
+
+/**
+ * A move's animation as the round tells it (decisions 438 and 469): the move, who uses it and on whom. Essentials
+ * plays a move once on the first target it reaches, again on each later hit (its hit number), not at all when every
+ * target is missed, and a two-turn move's charging turn apart (its 011_Battle scripts, v21.1).
+ */
+export interface MoveAnimation {
+  kind: 'move'
+  move: string
+  user: string
+  /** The first Pokémon it is played on; none for a move with no target. */
+  target?: string | undefined
+  /** How many Pokémon the move is aimed at. */
+  targets: number
+  /** 0 for the move itself, then 1, 2… for its later hits. */
+  hit: number
+  /** Its charging turn. */
+  charging?: true
+  /** The user stands behind a doll (decision 471): it steps out to act. */
+  behindDoll?: true
+  /** What the move's turn did beyond its own line, which some moves draw apart (src/animations/which.ts). */
+  facts?: MoveTurnFacts
+}
+
+/**
+ * A shared animation (decision 465): a status taking hold or holding a Pokémon back, a stat going up or down, HP
+ * restored, a Berry eaten, an item used, a shield, a hold, Leech Seed. Where Essentials plays each is read in its
+ * 011_Battle scripts (v21.1); `user` is the Pokémon it is played on, `target` the other one when it has one.
+ */
+export interface CommonAnimation {
+  kind: 'common'
+  /** The fan project's name for it, after `Common:`. */
+  name: string
+  user: string
+  target?: string | undefined
+}
+
+export interface MoveTurnFacts {
+  /** The weather it was used in. */
+  weather?: string
+  /** It healed its target (Present, Pollen Puff). */
+  healed?: true
+  /** It broke the screens on its target's side (Brick Break, Psychic Fangs). */
+  brokeScreens?: true
+  /** Fickle Beam went all out. */
+  allOut?: true
+  /** It ended the room it would make. */
+  endedRoom?: true
 }
 
 export interface RoundScript {
@@ -487,13 +563,80 @@ function changeOf({ kind, args: [pokemon = '', second = ''] }: Line): Step['chan
   return undefined
 }
 
+/** A weather's and a terrain's own animation, by the engine's id (Essentials' 015_BattleWeather.rb and 016_BattleTerrain.rb). */
+const FIELD_COMMON: Record<string, string> = {
+  raindance: 'Rain', sunnyday: 'Sun', sandstorm: 'Sandstorm', hail: 'Hail', snow: 'Snow', snowscape: 'Snow',
+  desolateland: 'HarshSun', primordialsea: 'HeavyRain', deltastream: 'StrongWinds',
+  electricterrain: 'ElectricTerrain', grassyterrain: 'GrassyTerrain', mistyterrain: 'MistyTerrain', psychicterrain: 'PsychicTerrain',
+}
+const TERRAINS = new Set(['electricterrain', 'grassyterrain', 'mistyterrain', 'psychicterrain'])
+
+/** A status's own animation, by the engine's word for it. */
+const STATUS_COMMON: Record<string, string> = { brn: 'Burn', par: 'Paralysis', slp: 'Sleep', psn: 'Poison', tox: 'Toxic', frz: 'Frozen' }
+/** A hold's own animation, each turn it hurts. */
+const HOLD_COMMON: Record<string, string> = {
+  wrap: 'Wrap', bind: 'Bind', firespin: 'FireSpin', whirlpool: 'Whirlpool', sandtomb: 'SandTomb', clamp: 'Clamp',
+  magmastorm: 'MagmaStorm', infestation: 'Infestation', snaptrap: 'SnapTrap', thundercage: 'ThunderCage',
+}
+/** A shield's own animation as it blocks; one the fan project does not draw apart plays Protect's. */
+const SHIELD_COMMON: Record<string, string> = {
+  protect: 'Protect', detect: 'Protect', kingsshield: 'KingsShield', spikyshield: 'SpikyShield', banefulbunker: 'BanefulBunker',
+  obstruct: 'Obstruct', silktrap: 'Protect', burningbulwark: 'Protect', quickguard: 'QuickGuard', wideguard: 'WideGuard', craftyshield: 'CraftyShield', matblock: 'Protect',
+}
+
+/** The shared animation a line plays, where Essentials plays one (its 011_Battle scripts, v21.1). */
+function commonOf({ kind, args, tags }: Line, at: number, lastStat: { who: string; up: boolean; at: number } | undefined): CommonAnimation | undefined {
+  const [who = '', second = '', third = ''] = args
+  const effect = (text: string | undefined): string => idOf((text ?? '').replace(/^(move|ability|item): /, ''))
+  const on = (name: string | undefined, target?: string): CommonAnimation | undefined => (name ? { kind: 'common', name, user: who, ...(target ? { target } : {}) } : undefined)
+  switch (kind) {
+    case '-status':
+      return on(STATUS_COMMON[second])
+    case 'cant':
+      // A status that holds a Pokémon back plays again as it does.
+      return on(STATUS_COMMON[second])
+    case '-damage': {
+      const from = effect(tags.from)
+      if (STATUS_COMMON[from]) return on(STATUS_COMMON[from])
+      if (HOLD_COMMON[from]) return on(HOLD_COMMON[from])
+      if (from === 'leechseed') return tags.of ? { kind: 'common', name: 'LeechSeed', user: tags.of, target: who } : on('LeechSeed')
+      if (from === 'curse') return on('Curse')
+      if (from === 'saltcure') return on('SaltCure')
+      return undefined
+    }
+    case '-start':
+    case '-activate':
+    case '-block': {
+      const name = effect(second)
+      if (kind !== '-block' && name === 'confusion') return on('Confusion')
+      if (kind !== '-block' && name === 'attract') return on('Attract')
+      // The engine names every protecting shield "Protect": King's Shield and its kin play Protect's.
+      if (kind !== '-start' && SHIELD_COMMON[name]) return on(SHIELD_COMMON[name])
+      return undefined
+    }
+    case '-boost':
+    case '-unboost': {
+      const up = kind === '-boost'
+      // A move or an Ability that changes several stats at once plays it once.
+      if (lastStat && lastStat.who === who && lastStat.up === up && lastStat.at === at - 1) return undefined
+      return Number(third) === 0 ? undefined : on(up ? 'StatUp' : 'StatDown')
+    }
+    case '-heal':
+      return on('HealthUp')
+    case '-enditem':
+      return tags.eat !== undefined ? on('EatBerry') : undefined
+    default:
+      return undefined
+  }
+}
+
 /**
  * The steps of a round. `official` gives the games' sentence for a message, by
  * its name, when they have one: of the messages a line could say, the first
  * that has a sentence, and everything that sentence names, is the one said.
  * Without `official`, every message is taken to have its sentence.
  */
-export function roundScript(played: Pick<Played, 'log' | 'events'> & Partial<Pick<Played, 'before' | 'weather'>>, official?: (key: string) => string | undefined): RoundScript {
+export function roundScript(played: Pick<Played, 'log' | 'events'> & Partial<Pick<Played, 'before' | 'weather' | 'terrain'>>, official?: (key: string) => string | undefined): RoundScript {
   const steps: Step[] = []
   const unknown: string[] = []
   const teams = new Map((played.before ?? []).map((combatant): [string, Team] => [combatant.id, combatant.side === 'players' ? 'party' : 'foes']))
@@ -502,8 +645,20 @@ export function roundScript(played: Pick<Played, 'log' | 'events'> & Partial<Pic
     return template !== undefined && fills(said, template)
   }
   let targets = 1
+  /** Who stands behind a doll, as the lines so far leave it. */
+  const dolls = new Set((played.before ?? []).filter((combatant) => combatant.volatiles.includes('substitute')).map((combatant) => combatant.id))
+  /** The one whose doll was just made: the HP it costs comes next, and is no hit (decision 471). */
+  let dollCost: string | undefined
+  /** The move being played: its later hits are each its own animation. */
+  let playing: { move: string; user: string; targets: number; hits: Map<string, number>; animation?: MoveAnimation } | undefined
+  /** An animation the engine names on a line of its own (`-anim`): played at the hit that follows. */
+  let pending: MoveAnimation | undefined
+  /** The last stat change animated, by its Pokémon and its way: a move raising several stats plays it once (Essentials). */
+  let lastStat: { who: string; up: boolean; at: number } | undefined
   /** The weather as the lines so far leave it: its end names it. */
   let weather = played.weather
+  /** The terrain as the lines so far leave it: a round's end plays it again. */
+  let terrain = played.terrain
   let eaten: { pokemon: string; item: string } | undefined
   /** The Ability shown last and the line that showed it: an Ability that does several things in a row shows itself once. */
   let lastShown: (Shown & { at: number }) | undefined
@@ -534,6 +689,80 @@ export function roundScript(played: Pick<Played, 'log' | 'events'> & Partial<Pic
       return
     }
     if (kind === 'move') targets = tags.spread?.split(',').length ?? 1
+    const paying = dollCost
+    dollCost = undefined
+    let animation: StepAnimation | undefined
+    if (kind === 'move') {
+      const aimed = third && third !== who ? third : undefined
+      // Not played: a turn that only charges (its own line says so), a move that missed every target, or found none (Essentials' rules).
+      const still = tags.still !== undefined || tags.miss !== undefined || tags.notarget !== undefined
+      playing = still ? undefined : { move: idOf(second), user: who, targets, hits: new Map() }
+      if (playing) {
+        animation = { kind: 'move', move: playing.move, user: who, target: aimed, targets, hit: 0, ...(dolls.has(who) ? { behindDoll: true as const } : {}), ...(weather ? { facts: { weather } } : {}) }
+        playing.animation = animation
+      }
+      pending = undefined
+    } else if (kind === '-prepare') {
+      animation = { kind: 'move', move: idOf(second), user: who, target: third || undefined, targets: 1, hit: 0, charging: true, ...(dolls.has(who) ? { behindDoll: true as const } : {}) }
+    } else if (kind === '-anim') {
+      // Dragon Darts' second hit, a move charged at once: played at the hit that follows, counted as a later hit when the move already played.
+      const moveId = idOf(second)
+      const hit = playing?.move === moveId ? Math.max(0, ...playing.hits.values()) : 0
+      pending = { kind: 'move', move: moveId, user: who, target: third || undefined, targets: 1, hit }
+      playing ??= { move: moveId, user: who, targets: 1, hits: new Map() }
+    } else if (kind === '-damage' && !tags.from && playing) {
+      const count = (playing.hits.get(who) ?? 0) + 1
+      playing.hits.set(who, count)
+      if (pending) {
+        animation = { ...pending, target: pending.target ?? who }
+        pending = undefined
+      } else if (count > 1) animation = { kind: 'move', move: playing.move, user: playing.user, target: who, targets: 1, hit: count - 1 }
+    } else if (kind === 'upkeep' || kind === 'turn') {
+      playing = undefined
+      pending = undefined
+      // A terrain plays again at each round's end while it lasts, as Essentials does (decision 473); the engine writes no line for it.
+      const lasting = kind === 'upkeep' && terrain ? FIELD_COMMON[terrain] : undefined
+      if (lasting) tell({ show: [], animation: { kind: 'field', name: lasting } })
+    }
+    let field: FieldChange | undefined
+    if (kind === '-fieldstart' || kind === '-fieldend') {
+      const effect = idOf(first.replace(/^move: /, ''))
+      if (TERRAINS.has(effect)) {
+        field = { terrain: kind === '-fieldstart' ? effect : null }
+        terrain = kind === '-fieldstart' ? effect : undefined
+        const comes = kind === '-fieldstart' ? FIELD_COMMON[effect] : undefined
+        if (comes) animation = { kind: 'field', name: comes }
+      }
+    }
+    // A shared animation, where Essentials plays one (decision 465).
+    if (!animation) {
+      const shared = commonOf(line, at, lastStat)
+      if (shared) {
+        animation = shared
+        if (shared.name === 'StatUp' || shared.name === 'StatDown') lastStat = { who: shared.user, up: shared.name === 'StatUp', at }
+      }
+    }
+    // What the move's turn did, read as its lines come: the step it played on is already told, and learns it.
+    const playedOn = playing?.animation
+    if (playedOn) {
+      const learn = (fact: keyof MoveTurnFacts): void => {
+        playedOn.facts = { ...playedOn.facts, [fact]: true }
+      }
+      if (kind === '-heal' && who === playedOn.target && !tags.from) learn('healed')
+      if (kind === '-sideend' && tags.from && idOf(tags.from.replace(/^move: /, '')) === playedOn.move) learn('brokeScreens')
+      if (kind === '-activate' && idOf(second.replace(/^move: /, '')) === 'ficklebeam') learn('allOut')
+      if (kind === '-fieldend' && idOf(first.replace(/^move: /, '')) === playedOn.move) learn('endedRoom')
+    }
+    let doll: Step['doll']
+    if (kind === '-start' && idOf(second.replace(/^move: /, '')) === 'substitute') {
+      dolls.add(who)
+      dollCost = who
+      doll = { id: who, stands: true }
+    }
+    if (kind === '-end' && idOf(second.replace(/^move: /, '')) === 'substitute') {
+      dolls.delete(who)
+      doll = { id: who, stands: false }
+    }
 
     let told: Told | undefined
     if (kind === '-weather') {
@@ -541,9 +770,15 @@ export function roundScript(played: Pick<Played, 'log' | 'events'> & Partial<Pic
       const now = idOf(first)
       if (tags.upkeep) {
         weather = now
+        // It plays again at each round's end while it lasts, as Essentials does (decision 473): a step of its own, with nothing said.
+        const lasting = FIELD_COMMON[now]
+        if (lasting) tell({ show: [], animation: { kind: 'field', name: lasting } })
         return
       }
       told = { abilities: shown(tags.from, tags.of), tries: now !== 'none' ? [{ key: `start.${now}` }] : weather ? [{ key: `end.${weather}` }] : [] }
+      field = { weather: now === 'none' ? null : now }
+      const comes = now === 'none' ? undefined : FIELD_COMMON[now]
+      if (comes) animation = { kind: 'field', name: comes }
       weather = now === 'none' ? undefined : now
     } else {
       told = messagesOf(line, { targets, teamOf: (id) => teams.get(id), eatenBy: (id) => (ate?.pokemon === id ? ate.item : undefined) })
@@ -565,12 +800,22 @@ export function roundScript(played: Pick<Played, 'log' | 'events'> & Partial<Pic
     }
     const said = quiet ? undefined : told.tries.find(sayable)
     const change = changeOf(line)
-    // The one acting lunges; a hit is shown by the sprite, damage from something else is said.
-    const motion = kind === 'move' ? { attack: who } : kind === '-damage' && !tags.from ? { hit: who } : undefined
-    if (!said && !change && !motion) return
+    // The one acting lunges; a hit is shown by the sprite, damage from something else is said. The HP a doll costs is no
+    // hit, and a doll that takes one blinks as Black and White's does (decision 471).
+    const dollHit = kind === '-activate' && idOf(second.replace(/^move: /, '')) === 'substitute' && tags.damage !== undefined
+    const motion = kind === 'move' ? { attack: who } : (kind === '-damage' && !tags.from && paying !== who) || dollHit ? { hit: who } : undefined
+    if (!said && !change && !motion && !animation && !field && !doll) return
     const target = kind === 'move' && third && third !== who ? [third] : []
     const subject = said?.pokemon?.[0] || said?.target || said?.source || who
-    tell({ ...(said ? { said } : {}), show: kind === 'move' ? [who, ...target] : subject ? [subject] : [], ...(change ? { change } : {}), ...(motion ? { motion } : {}) })
+    tell({
+      ...(said ? { said } : {}),
+      show: kind === 'move' ? [who, ...target] : subject ? [subject] : [],
+      ...(change ? { change } : {}),
+      ...(motion ? { motion } : {}),
+      ...(animation ? { animation } : {}),
+      ...(field ? { field } : {}),
+      ...(doll ? { doll } : {}),
+    })
   })
   return { steps, unknown: [...new Set(unknown)] }
 }
@@ -593,7 +838,7 @@ function ownSteps([event = '', a = '', b = '', c = '', d = '']: readonly string[
       // The downed and the dead come back alike (decision 172).
       return [{ said: { key: 'own.revived', pokemon: [a] }, show: [a], change: { id: a, hp: Number(b), downed: false, dead: false, stacks: 0 } }]
     case 'bag':
-      if (d === 'used') return [{ said: { key: 'own.bagUsed', pokemon: [a, c], item: b }, show: [a, c] }]
+      if (d === 'used') return [{ said: { key: 'own.bagUsed', pokemon: [a, c], item: b }, show: [a, c], animation: { kind: 'common', name: 'UseItem', user: c } }]
       if (d === 'blocked') return [{ said: { key: 'own.bagBlocked', pokemon: [a], item: b }, show: [a] }]
       return [
         { said: { key: 'own.bagUsed', pokemon: [a, c], item: b }, show: [a, c] },
@@ -616,7 +861,35 @@ function ownSteps([event = '', a = '', b = '', c = '', d = '']: readonly string[
 export function abilityShownAt(steps: readonly Step[], at: number): Said | undefined {
   const shows = (step: Step | undefined): Said | undefined => (step?.said?.key === 'ability' ? step.said : undefined)
   const now = steps[at]
-  return shows(now) ?? (now?.motion?.attack === undefined ? shows(steps[at - 1]) : undefined)
+  // A step that only plays an animation (a round's end) does not stand between a band and what it did.
+  let before = at - 1
+  while (before >= 0 && isAnimationOnly(steps[before])) before -= 1
+  return shows(now) ?? (now?.motion?.attack === undefined ? shows(steps[before]) : undefined)
+}
+
+/** A step that only plays an animation: nothing said, changed or moved. */
+export function isAnimationOnly(step: Step | undefined): boolean {
+  return step !== undefined && step.animation !== undefined && !step.said && !step.change && !step.motion && !step.field && !step.doll
+}
+
+/** The weather and the terrain once the first `count` steps have been played, from what the round began under. */
+export function fieldAfter(played: Partial<Pick<Played, 'weather' | 'terrain'>>, steps: readonly Step[], count: number): LastingField {
+  let lasting: LastingField = { weather: played.weather ? idOf(played.weather) : undefined, terrain: played.terrain ? idOf(played.terrain) : undefined }
+  for (const step of steps.slice(0, count)) {
+    if (step.field?.weather !== undefined) lasting = { ...lasting, weather: step.field.weather ?? undefined }
+    if (step.field?.terrain !== undefined) lasting = { ...lasting, terrain: step.field.terrain ?? undefined }
+  }
+  return lasting
+}
+
+/** Who stands behind a doll once the first `count` steps have been played, from who did before the round. */
+export function dollsAfter(before: readonly Combatant[], steps: readonly Step[], count: number): ReadonlySet<string> {
+  const dolls = new Set(before.filter((combatant) => combatant.volatiles.includes('substitute')).map((combatant) => combatant.id))
+  for (const step of steps.slice(0, count)) {
+    if (step.doll?.stands) dolls.add(step.doll.id)
+    else if (step.doll) dolls.delete(step.doll.id)
+  }
+  return dolls
 }
 
 /** Everyone as they stand once the first `count` steps have been played, from how they stood before the round. */

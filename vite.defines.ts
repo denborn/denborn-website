@@ -1,11 +1,11 @@
 /**
  * What the build writes into the app's code (declared in src/vite-env.d.ts):
- * the app's and the engine's versions from package.json, and what the artwork's
- * lock file says of the sprites. The app's Vite configuration and the board's
+ * the app's and the engine's versions from package.json, what the artwork's
+ * lock file says of the sprites, and the animations' version from theirs. The app's Vite configuration and the board's
  * both take them from here, so that a screen is the same on the board.
  */
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 interface PackageJson {
   version: string
@@ -21,9 +21,14 @@ export const spritesVersion = createHash('sha256').update(spritesLock).digest('h
 const pinnedBytes = JSON.parse(spritesLock.toString('utf8')) as { showdown: { battleBytes?: number }; pack?: { battleBytes?: number } }
 const spritesBytes = (pinnedBytes.showdown.battleBytes ?? 0) + (pinnedBytes.pack?.battleBytes ?? 0)
 
+const animationsLockUrl = new URL('./data-sources/animations.lock.json', import.meta.url)
+/** The animations' version (decision 467): their lock names every file with its checksum, so other files give another value; `none` before any are pinned. */
+export const animationsVersion = existsSync(animationsLockUrl) ? createHash('sha256').update(readFileSync(animationsLockUrl)).digest('hex').slice(0, 12) : 'none'
+
 export const appDefines = {
   __APP_VERSION__: JSON.stringify(pkg.version),
   __ENGINE_VERSION__: JSON.stringify(pkg.dependencies['@pkmn/sim']),
   __SPRITES_VERSION__: JSON.stringify(spritesVersion),
   __SPRITES_BYTES__: JSON.stringify(spritesBytes),
+  __ANIMATIONS_VERSION__: JSON.stringify(animationsVersion),
 }

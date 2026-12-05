@@ -1,5 +1,5 @@
 import { MotionConfig, motion, useAnimate } from 'motion/react'
-import { type Ref, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
+import { type CSSProperties, type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { battleSpriteUrl } from '../data/sprites'
 import type { SpriteSource } from '../data/types'
 import { useDsUnit, usePixelScale } from './Screen'
@@ -19,6 +19,30 @@ export interface BattlerHandle {
   hit: () => Promise<void>
   /** The short lunge of a Pokémon that uses a move. */
   attack: () => Promise<void>
+  /** Where its sprite is on the page, as it stands before a move's animation moves it; none while it is not drawn. */
+  box: () => DOMRect | undefined
+}
+
+/**
+ * What a move's animation does to a Pokémon at the frame shown (decision 438): moved from its place by so many DS
+ * pixels, grown, turned (degrees, counter-clockwise), seen through, hidden, toned and drawn towards a colour as
+ * Essentials draws its battlers. It is applied apart from the lunge, the blink and the poses.
+ */
+export interface BattlerAnimated {
+  x: number
+  y: number
+  scaleX: number
+  scaleY: number
+  angle: number
+  mirror: boolean
+  opacity: number
+  hidden: boolean
+  /** A CSS filter for its tone, if it has one. */
+  filter?: string | undefined
+  /** Red, green, blue and alpha (0 to 255): drawn towards that colour. */
+  color?: readonly [number, number, number, number] | undefined
+  /** Turned and grown about its feet, as Black and White do (decision 483), not about its middle. */
+  aboutFeet?: boolean
 }
 
 /** What a step of a round has a Pokémon do. */
@@ -42,6 +66,10 @@ export interface BattlerProps {
   enterFrom?: 'side' | 'left' | 'right'
   /** What the step being told has it do. It plays it itself, as soon as it is there: a screen need not hold on to it for that. */
   cue?: BattlerCue | undefined
+  /** What a move's animation does to it at the frame shown; nothing when none plays. */
+  animated?: BattlerAnimated | undefined
+  /** The picture of the doll standing in its place (Substitute, decision 471), drawn instead of it; nothing when none stands. */
+  doll?: string | undefined
   ref?: Ref<BattlerHandle>
 }
 
@@ -53,7 +81,7 @@ export interface BattlerProps {
  * sight when gone. Motion here only shows what the battle already decided;
  * it never decides anything.
  */
-export function Battler({ species, name, side, female = false, pose = 'standing', scale = 1, enterFrom = 'side', cue, ref }: BattlerProps) {
+export function Battler({ species, name, side, female = false, pose = 'standing', scale = 1, enterFrom = 'side', cue, animated, doll, ref }: BattlerProps) {
   const unit = useDsUnit()
   const reduced = usePrefersReducedMotion()
   const [body, animate] = useAnimate<HTMLDivElement>()
@@ -66,7 +94,10 @@ export function Battler({ species, name, side, female = false, pose = 'standing'
   const pixel = usePixelScale(feet ? boxScale(scale, feet, gen5Box(scale)) : scale)
   // MissingNo., which stands in for a sprite that is not there, is drawn the other way round when seen from behind.
   const mirrored = back && battleSpriteUrl(species, { back, female }) === undefined
-  const aside = feet ? centreShift(feet.feet, feet.width, mirrored) * pixel : 0
+  // A doll stands on the middle of its picture, as the games draw it in its Pokémon's place.
+  const aside = feet && !doll ? centreShift(feet.feet, feet.width, mirrored) * pixel : 0
+  const tint = animated?.color && animated.color[3] > 0 ? animated.color : undefined
+  const tinted = doll ?? battleSpriteUrl(species, { back, female })
 
   const moves = useMemo<BattlerHandle>(
     () => ({
@@ -83,6 +114,8 @@ export function Battler({ species, name, side, female = false, pose = 'standing'
           { duration: DURATION.move, ease: EASE.out },
         )
       },
+      // Asked only of a Pokémon on the scene: its handle goes with it.
+      box: () => body.current.getBoundingClientRect(),
     }),
     [animate, body, reduced, toward, unit],
   )
@@ -122,9 +155,54 @@ export function Battler({ species, name, side, female = false, pose = 'standing'
           animate={poses[pose]}
           transition={{ duration: pose === 'standing' ? DURATION.move : DURATION.slow, ease: pose === 'standing' ? EASE.snap : EASE.in }}
         >
-          <PokemonSprite species={species} name={name} back={back} female={female} scale={scale} frozen={pose !== 'standing'} />
+          <div className="dn-battler__animated" style={animatedStyle(animated, unit)}>
+            {doll ? <DollSprite url={doll} name={name} scale={scale} /> : <PokemonSprite species={species} name={name} back={back} female={female} scale={scale} frozen={pose !== 'standing'} />}
+            {tint && tinted && <BattlerTint color={tint} url={tinted} />}
+          </div>
         </motion.div>
       </motion.div>
     </MotionConfig>
+  )
+}
+
+/** The animation's hold on a Pokémon, as CSS: nothing when no animation plays, so that it stands as it always does. */
+function animatedStyle(animated: BattlerAnimated | undefined, unit: number): CSSProperties | undefined {
+  if (!animated) return undefined
+  return {
+    transform: `translate(${animated.x * unit}px, ${animated.y * unit}px) rotate(${-animated.angle}deg) scale(${animated.scaleX * (animated.mirror ? -1 : 1)}, ${animated.scaleY})`,
+    opacity: animated.hidden ? 0 : animated.opacity,
+    filter: animated.filter,
+    ...(animated.aboutFeet ? { transformOrigin: '50% 100%' } : {}),
+  }
+}
+
+/** The picture drawn towards a colour (Essentials' `color`, the doll's darkening as it goes): the colour laid over the picture's own shape. */
+function BattlerTint({ color, url }: { color: readonly [number, number, number, number]; url: string }) {
+  const mask = `url(${url}) center / contain no-repeat`
+  return (
+    <span
+      className="dn-battler__tint"
+      style={{ backgroundColor: `rgb(${color[0]} ${color[1]} ${color[2]})`, opacity: color[3] / 255, mask, WebkitMask: mask }}
+      aria-hidden="true"
+    />
+  )
+}
+
+/** The doll, at the size a sprite is drawn: its own picture's pixels, each as large as a sprite's. */
+function DollSprite({ url, name, scale }: { url: string; name: string; scale: number }) {
+  const pixel = usePixelScale(scale)
+  const [size, setSize] = useState<{ url: string; width: number; height: number } | null>(null)
+  const drawn: CSSProperties = size?.url === url ? { width: size.width * pixel, height: size.height * pixel } : { visibility: 'hidden' }
+  return (
+    <span className="dn-sprite" style={drawn} role="img" aria-label={name}>
+      <img
+        className="dn-sprite"
+        src={url}
+        alt=""
+        style={{ width: '100%', height: '100%', display: 'block' }}
+        draggable={false}
+        onLoad={(event) => setSize({ url, width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
+      />
+    </span>
   )
 }

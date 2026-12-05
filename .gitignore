@@ -21,6 +21,7 @@
 /tmp
 /public/sprites
 /public/sounds
+/public/animations
 
 # generated at build time from the pinned sources
 /src/data/generated

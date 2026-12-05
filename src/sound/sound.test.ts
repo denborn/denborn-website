@@ -31,7 +31,7 @@ function fakeAudio() {
     gains: (gains) => asked.push(`gains ${gains.music} ${gains.effects} ${gains.cries} ${gains.interface}`),
     decode: (bytes) => Promise.resolve({ url: new TextDecoder().decode(bytes) } as FakeBuffer),
     play: (buffer, kind, options = {}) => {
-      asked.push(`play ${(buffer as FakeBuffer).url} ${kind}${options.rate && options.rate !== 1 ? ' lowered' : ''}`)
+      asked.push(`play ${(buffer as FakeBuffer).url} ${kind}${options.rate && options.rate !== 1 ? (options.rate < 1 ? ' lowered' : ` rate ${options.rate}`) : ''}${options.gain !== undefined && options.gain !== 1 ? ` gain ${options.gain}` : ''}`)
       ended = options.ended
       return () => undefined
     },
@@ -89,6 +89,7 @@ function setUp(choices: SoundChoices = { mute: 'heard', volumes: { music: '10', 
   const deps: SoundDeps = {
     makeOut: () => audio.out,
     list: () => Promise.resolve(LIST),
+    animationSounds: () => Promise.resolve({ 'made-up-hit': '/animations/sounds/made-up-hit.wav', 'made-up-zap': '/animations/sounds/made-up-zap.wav' }),
     store: () => ({ bytes: (url) => Promise.resolve(new TextEncoder().encode(url).buffer) }),
     nextFrame: (run) => frames.push(run),
     choices: { get: () => chosen, subscribe: (listener) => (changed.add(listener), () => changed.delete(listener)) },
@@ -258,5 +259,42 @@ describe('the sound of the game', () => {
     sound.cue({ cue: 'thunder' })
     await frame()
     expect(audio.asked).toContain('thunder')
+  })
+})
+
+describe("the sounds of a fight's animations", () => {
+  it('is heard only once decoded, at its own volume and pitch, never late', async () => {
+    const { sound, audio, page, frame } = setUp()
+    page.tap()
+    await frame()
+    sound.cue({ cue: 'animation', sound: 'made-up-hit', volume: 80, pitch: 120 })
+    await frame()
+    // Not decoded when asked for: not heard, but decoded for the next time.
+    expect(audio.asked.filter((line) => line.includes('made-up-hit'))).toEqual([])
+    sound.cue({ cue: 'animation', sound: 'made-up-hit', volume: 80, pitch: 120 })
+    await frame()
+    expect(audio.asked.filter((line) => line.includes('made-up-hit'))).toEqual(['play /animations/sounds/made-up-hit.wav effects rate 1.2 gain 0.8'])
+  })
+
+  it('is heard the first time when it was prepared, even before the first tap', async () => {
+    const { sound, audio, page, frame } = setUp()
+    sound.prepare(['made-up-zap', 'unknown'])
+    page.tap()
+    await frame()
+    sound.cue({ cue: 'animation', sound: 'made-up-zap', volume: 100, pitch: 100 })
+    sound.cue({ cue: 'animation', sound: 'unknown', volume: 100, pitch: 100 })
+    await frame()
+    expect(audio.asked.filter((line) => line.includes('/animations/'))).toEqual(['play /animations/sounds/made-up-zap.wav effects'])
+  })
+
+  it('is heard once when one frame asks for it twice', async () => {
+    const { sound, audio, page, frame } = setUp()
+    sound.prepare(['made-up-zap'])
+    page.tap()
+    await frame()
+    sound.cue({ cue: 'animation', sound: 'made-up-zap', volume: 100, pitch: 100 })
+    sound.cue({ cue: 'animation', sound: 'made-up-zap', volume: 100, pitch: 100 })
+    await frame()
+    expect(audio.asked.filter((line) => line.includes('/animations/'))).toHaveLength(1)
   })
 })

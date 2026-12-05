@@ -1,13 +1,18 @@
 import { Component, type ComponentType, type ReactNode, Suspense, lazy, useEffect } from 'react'
 import { NavigationType, Navigate, Outlet, RouterProvider, createBrowserRouter, useLocation, useNavigate, useNavigationType } from 'react-router'
+import { loadAnimationFile } from '../animations/files'
+import { loadAnimationList } from '../animations/list'
 import { loadDataPack } from '../data/pack'
 import { usePack } from '../data/use-pack'
 import { DEN, DenScreen } from '../features/home/DenScreen'
 import { LoadingScreen } from '../features/home/LoadingScreen'
+import { useBattleAnimations } from '../features/options/battle-animations'
 import { useSpritesKept } from '../features/options/sprites-kept'
 import { useMessages } from '../i18n'
+import { animationUrls, animationsToKeep } from '../pwa/animation-needs'
 import { criesToKeep } from '../pwa/cry-needs'
 import { spritesToKeep } from '../pwa/sprite-needs'
+import { useAnimationKeeper } from '../pwa/use-animation-keeper'
 import { useCryKeeper } from '../pwa/use-cry-keeper'
 import { useOfflineStatus } from '../pwa/use-offline-status'
 import { decodeCreationCode } from '../shared/codec/codes'
@@ -165,6 +170,17 @@ function OfflineProvider({ children }: { children: ReactNode }) {
   useCryKeeper({
     urls: async () => criesToKeep(await loadDataPack(), holdingsOf(useLibrary.getState()), (await loadSoundList()).cries),
     version: writes,
+  })
+  // A fight's animations are kept ahead for the moves it plays (decision 467); with Battle Scene off, only the pictures that stay on the scene.
+  const animations = useBattleAnimations()
+  useAnimationKeeper({
+    urls: async () => {
+      const list = await loadAnimationList()
+      const names = animations === 'on' ? animationsToKeep(holdingsOf(useLibrary.getState()), list) : []
+      const read = new Map(await Promise.all(names.map(async (name) => [name, await loadAnimationFile(name, list)] as const)))
+      return animationUrls(names, list, (name) => read.get(name))
+    },
+    version: `${writes} ${animations}`,
   })
   return <OfflineContext value={useOfflineStatus({ urls, version: `${writes} ${kept}` })}>{children}</OfflineContext>
 }

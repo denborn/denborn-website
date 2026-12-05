@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { CombatantSetup, DenbornBattle, RoundAction } from '../../battle/denborn-battle'
 import { bag, enemy, move, player, round, seedNumber, start } from '../../battle/test-kit'
 import type { BagEffect } from '../../game-rules/bag-effects'
-import { type Said, type Telling, abilityShownAt, roundScript, sentence, standingAfter } from './round-script'
+import { type Said, type Telling, abilityShownAt, dollsAfter, fieldAfter, isAnimationOnly, roundScript, sentence, standingAfter } from './round-script'
 
 /** A round's log as it leaves the table: each Pokémon named by its id. */
 const told = (battle: DenbornBattle, result: ReturnType<typeof round>) => ({
@@ -237,8 +237,10 @@ describe('which message a line gets', () => {
     expect(keysOf(line, {}, having('healFromItem', 'heal'))).toEqual(['healFromItem'])
     expect(keysOf(line, {}, having('heal'))).toEqual(['heal'])
     // With none, nothing is said, and the HP still changes; a move that is not announced is still played.
-    expect(scriptOf(line, {}, having()).steps).toEqual([{ show: ['a'], change: { id: 'a', hp: 50 } }])
-    expect(scriptOf(['|move|a|Tackle|b', '|-crit|b'], {}, having()).steps).toEqual([{ show: ['a', 'b'], motion: { attack: 'a' } }])
+    expect(scriptOf(line, {}, having()).steps).toEqual([{ show: ['a'], change: { id: 'a', hp: 50 }, animation: { kind: 'common', name: 'HealthUp', user: 'a' } }])
+    expect(scriptOf(['|move|a|Tackle|b', '|-crit|b'], {}, having()).steps).toEqual([
+      { show: ['a', 'b'], motion: { attack: 'a' }, animation: { kind: 'move', move: 'tackle', user: 'a', target: 'b', targets: 1, hit: 0 } },
+    ])
   })
 
   it('is passed over when its sentence names something the line does not have', () => {
@@ -248,8 +250,8 @@ describe('which message a line gets', () => {
 
   it('is nothing for a line the engine marked silent, which still changes what it changes', () => {
     expect(scriptOf(['|-heal|a|50/100|[from] item: Leftovers|[silent]', '|-status|b|psn|[from] ability: Poison Point|[of] a|[silent]']).steps).toEqual([
-      { show: ['a'], change: { id: 'a', hp: 50 } },
-      { show: ['b'], change: { id: 'b', status: 'psn' } },
+      { show: ['a'], change: { id: 'a', hp: 50 }, animation: { kind: 'common', name: 'HealthUp', user: 'a' } },
+      { show: ['b'], change: { id: 'b', status: 'psn' }, animation: { kind: 'common', name: 'Poison', user: 'b' } },
     ])
   })
 
@@ -348,7 +350,7 @@ describe('which message a line gets', () => {
     // A hit is shown by the sprite; damage from something else is not.
     expect(scriptOf(['|-damage|a|10/100', '|-damage|a|5/100|[from] psn'], {}, sentences).steps).toEqual([
       { show: ['a'], change: { id: 'a', hp: 10 }, motion: { hit: 'a' } },
-      { show: ['a'], change: { id: 'a', hp: 5 } },
+      { show: ['a'], change: { id: 'a', hp: 5 }, animation: { kind: 'common', name: 'Poison', user: 'a' } },
     ])
   })
 
@@ -415,7 +417,7 @@ describe('which message a line gets', () => {
   })
 
   it('says what is laid on a team for the player\'s own team or for the other, by whose Pokémon it is', () => {
-    const before = [{ id: 'a', side: 'players' }, { id: 'z', side: 'enemies' }] as NonNullable<Parameters<typeof roundScript>[0]['before']>
+    const before = [{ id: 'a', side: 'players', volatiles: [] as string[] }, { id: 'z', side: 'enemies', volatiles: [] as string[] }] as NonNullable<Parameters<typeof roundScript>[0]['before']>
     const teams = having('start.wideguard.party', 'start.wideguard.foes', 'start.unnerve.party', 'start.unnerve.foes')
     expect(keysOf(['|-singleturn|a|Wide Guard', '|-singleturn|z|Wide Guard'], { before }, teams)).toEqual(['start.wideguard.party', 'start.wideguard.foes'])
     // Unnerve is said of the team that faces it.
@@ -492,5 +494,149 @@ describe('what a step says, in words', () => {
     expect(say({ key: 'own.never-heard' })).toBeUndefined()
     expect(say({ key: 'move', pokemon: ['p'] })).toBeUndefined()
     expect(say({ key: 'held', source: 'p', target: 'a', ability: 'static' })).toBeUndefined()
+  })
+})
+
+describe("a round's animations, as its lines tell them (decisions 438, 469, 471)", () => {
+  const animations = (log: string[], more: Partial<Parameters<typeof roundScript>[0]> = {}) =>
+    scriptOf(log, more).steps.flatMap((step) => (step.animation?.kind === 'move' ? [step.animation] : []))
+  const withDoll = (id: string) => ({ before: [{ id, side: 'players', volatiles: ['substitute'] as string[] }] as NonNullable<Parameters<typeof roundScript>[0]['before']> })
+
+  it('plays a move on its first target, counting those it is aimed at', () => {
+    expect(animations(['|move|a|Tackle|b'])).toEqual([{ kind: 'move', move: 'tackle', user: 'a', target: 'b', targets: 1, hit: 0 }])
+    expect(animations(['|move|a|Earthquake|y|[spread] y,z', '|-damage|y|50/100', '|-damage|z|40/100'])).toEqual([{ kind: 'move', move: 'earthquake', user: 'a', target: 'y', targets: 2, hit: 0 }])
+    expect(animations(['|move|a|Swords Dance|a'])).toEqual([{ kind: 'move', move: 'swordsdance', user: 'a', target: undefined, targets: 1, hit: 0 }])
+  })
+
+  it('plays nothing for a turn that only charges, a move that missed every target, or one that found none', () => {
+    expect(animations(['|move|a|Solar Beam|b|[still]'])).toEqual([])
+    expect(animations(['|move|a|Hypnosis|b|[miss]', '|-miss|a|b'])).toEqual([])
+    expect(animations(['|move|a|Tackle||[notarget]', '|-notarget|a'])).toEqual([])
+  })
+
+  it('plays each later hit on its own, and not a spread move\'s other targets', () => {
+    expect(animations(['|move|a|Double Kick|b', '|-damage|b|80/100', '|-damage|b|60/100', '|-hitcount|b|2']).map((animation) => animation.hit)).toEqual([0, 1])
+    expect(animations(['|move|a|Rock Slide|y|[spread] y,z', '|-damage|y|80/100', '|-damage|z|80/100'])).toHaveLength(1)
+  })
+
+  it("plays a charging turn apart, and the animation the engine names on a line of its own at the hit that follows", () => {
+    expect(animations(['|move|a|Solar Beam|b|[still]', '|-prepare|a|Solar Beam|b'])).toEqual([{ kind: 'move', move: 'solarbeam', user: 'a', target: 'b', targets: 1, hit: 0, charging: true }])
+    // Charged at once in the sun: the charge, then the beam on the hit.
+    const sunny = animations(['|move|a|Solar Beam|b|[still]', '|-prepare|a|Solar Beam|b', '|-anim|a|Solar Beam|b', '|-damage|b|50/100'])
+    expect(sunny.map(({ charging, hit, target }) => ({ charging, hit, target }))).toEqual([{ charging: true, hit: 0, target: 'b' }, { charging: undefined, hit: 0, target: 'b' }])
+    // Dragon Darts' second dart, at another target: a later hit.
+    expect(animations(['|move|a|Dragon Darts|y', '|-damage|y|70/100', '|-anim|a|Dragon Darts|z', '|-damage|z|70/100']).map(({ hit, target }) => ({ hit, target }))).toEqual([
+      { hit: 0, target: 'y' },
+      { hit: 1, target: 'z' },
+    ])
+  })
+
+  it('tells a move played from behind a doll, from the round before or made in this one, until the doll goes', () => {
+    expect(animations(['|move|a|Tackle|b'], withDoll('a'))[0]?.behindDoll).toBe(true)
+    const made = animations(['|move|a|Substitute|a', '|-start|a|Substitute', '|-damage|a|75/100', '|move|a|Tackle|b', '|-end|a|Substitute', '|move|a|Tackle|b'])
+    expect(made.map((animation) => animation.behindDoll === true)).toEqual([false, true, false])
+  })
+
+  it('shows the HP a doll costs as no hit, and a hit on the doll or after it as one (decision 471)', () => {
+    const steps = scriptOf(['|move|a|Substitute|a', '|-start|a|Substitute', '|-damage|a|75/100', '|move|b|Tackle|a', '|-activate|a|move: Substitute|[damage]', '|move|b|Tackle|c', '|-damage|c|90/100']).steps
+    expect(steps.filter((step) => step.motion?.hit !== undefined).map((step) => step.motion?.hit)).toEqual(['a', 'c'])
+    expect(steps.find((step) => step.change?.id === 'a')?.change?.hp).toBe(75)
+  })
+
+  it('tells when a doll comes and goes, and who stands behind one after each step', () => {
+    const before = withDoll('b').before
+    const { steps } = scriptOf(['|move|a|Substitute|a', '|-start|a|Substitute', '|-damage|a|75/100', '|move|c|Tackle|b', '|-end|b|Substitute'], { before })
+    expect(steps.flatMap((step) => (step.doll ? [step.doll] : []))).toEqual([
+      { id: 'a', stands: true },
+      { id: 'b', stands: false },
+    ])
+    expect(isAnimationOnly(steps.find((step) => step.doll))).toBe(false)
+    const comes = steps.findIndex((step) => step.doll?.stands)
+    expect([...dollsAfter(before, steps, comes)]).toEqual(['b'])
+    expect([...dollsAfter(before, steps, comes + 1)].sort()).toEqual(['a', 'b'])
+    expect([...dollsAfter(before, steps, steps.length)]).toEqual(['a'])
+  })
+
+  it('keeps an animation whose sentence a language lacks, so that both languages play the same', () => {
+    expect(scriptOf(['|move|a|Solar Beam|b|[still]', '|-prepare|a|Solar Beam|b'], {}, having('move')).steps.map((step) => step.animation?.kind === 'move' && step.animation.charging === true)).toEqual([false, true])
+  })
+
+  it('learns what the move\'s turn did, which some moves draw apart', () => {
+    const factsOf = (log: string[], more: Partial<Parameters<typeof roundScript>[0]> = {}) => animations(log, more)[0]?.facts
+    expect(factsOf(['|move|a|Weather Ball|b'], { weather: 'raindance' })).toEqual({ weather: 'raindance' })
+    expect(factsOf(['|-weather|SunnyDay', '|move|a|Weather Ball|b'])).toEqual({ weather: 'sunnyday' })
+    expect(factsOf(['|move|a|Present|b', '|-heal|b|60/100'])).toEqual({ healed: true })
+    expect(factsOf(['|move|a|Present|b', '|-heal|b|60/100|[from] item: Leftovers'])).toBeUndefined()
+    expect(factsOf(['|move|a|Brick Break|b', '|-sideend|p2: Foes|Reflect|[from] move: Brick Break|[of] a', '|-damage|b|50/100'])).toEqual({ brokeScreens: true })
+    expect(factsOf(['|move|a|Fickle Beam|b', '|-activate|a|move: Fickle Beam', '|-damage|b|30/100'])).toEqual({ allOut: true })
+    expect(factsOf(['|move|a|Trick Room|a', '|-fieldend|move: Trick Room'])).toEqual({ endedRoom: true })
+  })
+})
+
+describe("a round's shared animations, where Essentials plays them (decision 465)", () => {
+  const shared = (log: string[]) => scriptOf(log).steps.flatMap((step) => (step.animation?.kind === 'common' ? [{ name: step.animation.name, user: step.animation.user, target: step.animation.target }] : []))
+
+  it('plays a status as it takes hold, as it holds a Pokémon back, and as it hurts', () => {
+    expect(shared(['|-status|a|brn', '|-status|b|tox', '|cant|a|par', '|cant|b|slp', '|-damage|a|90/100|[from] brn', '|-damage|b|80/100|[from] psn']).map((each) => each.name)).toEqual([
+      'Burn', 'Toxic', 'Paralysis', 'Sleep', 'Burn', 'Poison',
+    ])
+  })
+
+  it('plays a stat going up or down once for a move that changes several at once', () => {
+    expect(shared(['|-boost|a|atk|1', '|-boost|a|spe|1']).map((each) => each.name)).toEqual(['StatUp'])
+    expect(shared(['|-boost|a|atk|1', '|-unboost|b|def|1']).map((each) => each.name)).toEqual(['StatUp', 'StatDown'])
+    expect(shared(['|-boost|a|atk|0'])).toEqual([])
+  })
+
+  it('plays HP restored, a Berry eaten, a shield that blocks, confusion and attraction', () => {
+    expect(shared(['|-heal|a|80/100|[from] item: Leftovers', '|-enditem|a|Sitrus Berry|[eat]', '|-activate|b|move: Protect', '|-activate|b|move: Silk Trap', '|-activate|a|confusion', '|-start|b|Attract']).map((each) => each.name)).toEqual([
+      'HealthUp', 'EatBerry', 'Protect', 'Protect', 'Confusion', 'Attract',
+    ])
+  })
+
+  it('plays Leech Seed from the seeded to the one it feeds, and a hold on the held', () => {
+    expect(shared(['|-damage|b|88/100|[from] Leech Seed|[of] a', '|-damage|b|80/100|[from] move: Fire Spin|[partiallytrapped]'])).toEqual([
+      { name: 'LeechSeed', user: 'a', target: 'b' },
+      { name: 'FireSpin', user: 'b', target: undefined },
+    ])
+  })
+
+  it("plays an item used from the Bag on its target (Denborn's own event)", () => {
+    expect(shared(['|denborn|bag|a|potion|b|used'])).toEqual([{ name: 'UseItem', user: 'b', target: undefined }])
+  })
+})
+
+describe("a round's weather and terrain (decision 473)", () => {
+  const fieldAnimations = (log: string[], more: Partial<Parameters<typeof roundScript>[0]> = {}) =>
+    scriptOf(log, more).steps.flatMap((step) => (step.animation?.kind === 'field' ? [{ name: step.animation.name, only: isAnimationOnly(step) }] : []))
+
+  it('plays a weather as it comes, and again at each round\'s end on a step of its own', () => {
+    expect(fieldAnimations(['|-weather|RainDance', '|move|a|Tackle|b', '|-weather|RainDance|[upkeep]'])).toEqual([
+      { name: 'Rain', only: false },
+      { name: 'Rain', only: true },
+    ])
+    expect(fieldAnimations(['|-weather|none'], { weather: 'raindance' })).toEqual([])
+  })
+
+  it('plays a terrain as it comes, and again at the round\'s end while it lasts', () => {
+    expect(fieldAnimations(['|-fieldstart|move: Electric Terrain', '|upkeep'])).toEqual([
+      { name: 'ElectricTerrain', only: false },
+      { name: 'ElectricTerrain', only: true },
+    ])
+    expect(fieldAnimations(['|upkeep'], { terrain: 'grassyterrain' })).toEqual([{ name: 'GrassyTerrain', only: true }])
+    expect(fieldAnimations(['|-fieldend|move: Grassy Terrain', '|upkeep'], { terrain: 'grassyterrain' })).toEqual([])
+  })
+
+  it('tells what lasts at each step, from what the round began under', () => {
+    const played = { weather: 'sunnyday', terrain: 'psychicterrain' }
+    const { steps } = scriptOf(['|-weather|none', '|-fieldend|move: Psychic Terrain', '|-weather|Sandstorm'], played)
+    expect(fieldAfter(played, steps, 0)).toEqual({ weather: 'sunnyday', terrain: 'psychicterrain' })
+    expect(fieldAfter(played, steps, 1)).toEqual({ weather: undefined, terrain: 'psychicterrain' })
+    expect(fieldAfter(played, steps, 3)).toEqual({ weather: 'sandstorm', terrain: undefined })
+  })
+
+  it('keeps an Ability\'s band past a step that only plays an animation', () => {
+    const steps = [{ said: { key: 'ability', ability: 'drizzle', pokemon: ['a'] }, show: ['a'] }, { show: [], animation: { kind: 'field' as const, name: 'Rain' } }, { said: { key: 'start.raindance' }, show: [] }]
+    expect(abilityShownAt(steps, 2)?.ability).toBe('drizzle')
   })
 })

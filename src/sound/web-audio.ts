@@ -24,8 +24,8 @@ export interface AudioOut {
   hide: (hidden: boolean) => void
   gains: (gains: Readonly<Record<SoundKind, number>>) => void
   decode: (bytes: ArrayBuffer) => Promise<AudioBuffer>
-  /** Plays a sound once, slower when `rate` is under 1. Gives what stops it early, and calls `ended` when it is over. */
-  play: (buffer: AudioBuffer, kind: SoundKind, options?: { rate?: number; ended?: () => void }) => () => void
+  /** Plays a sound once, slower when `rate` is under 1, quieter when `gain` is (1 as it is). Gives what stops it early, and calls `ended` when it is over. */
+  play: (buffer: AudioBuffer, kind: SoundKind, options?: { rate?: number; gain?: number; ended?: () => void }) => () => void
   /** Plays a music, the one before fading out; `undefined` for silence. `from` is where in the track it starts, in seconds. */
   music: (track: { buffer: AudioBuffer; loop?: Loop | undefined; from?: number } | undefined) => void
   /** Where in its track the music stands, in seconds, if one plays. */
@@ -92,9 +92,15 @@ export function createWebAudio(): AudioOut | undefined {
       const source = context.createBufferSource()
       source.buffer = buffer
       source.playbackRate.value = options.rate ?? 1
-      source.connect(kinds[kind])
+      // A sound of its own volume goes through a gain of its own, on its way to its kind's.
+      const own = options.gain !== undefined && options.gain !== 1 ? context.createGain() : undefined
+      if (own) {
+        own.gain.value = options.gain ?? 1
+        source.connect(own).connect(kinds[kind])
+      } else source.connect(kinds[kind])
       source.onended = () => {
         source.disconnect()
+        own?.disconnect()
         options.ended?.()
       }
       source.start()

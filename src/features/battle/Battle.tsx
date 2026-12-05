@@ -15,6 +15,7 @@ import {
   BattlePlate,
   Battler,
   type BattlerCue,
+  type BattlerHandle,
   type CommandId,
   CommandMenu,
   DualScreen,
@@ -41,7 +42,12 @@ import {
   TypeLabel,
   spriteScale,
 } from '../../ui'
+import { AnimationLayerView } from '../../ui/animation-slots'
+import { BwLayerView } from '../../ui/bw-scene'
+import { sceneLayout } from '../../ui/scene-camera'
+import { LastingFieldView } from '../../ui/lasting-field'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
+import { useBattleAnimations } from '../options/battle-animations'
 import { TEXT_PACE, useTextSpeed } from '../options/text-speed'
 import { FighterSheet, statusOf } from './FighterSheet'
 import { ToolsView } from './ToolsView'
@@ -51,11 +57,12 @@ import type { Choice, FightCommand, TableView } from './fight'
 import { type Fighter, clockText, fightersOf, reaches } from './fighters'
 import { type OrderEntry, orderBars } from './order-bar'
 import { roundCues } from './round-cues'
-import { type Step, type Telling, abilityShownAt, sentence, standingAfter } from './round-script'
+import { type Step, type Telling, abilityShownAt, dollsAfter, fieldAfter, sentence, standingAfter } from './round-script'
 import { type SceneAsk, sceneFocus, sceneFollowing } from './scene-focus'
 import { NEAR_LINE, type SeatAsk, extrasStep, nextToPlay } from './seat'
 import { useCountdown } from './use-countdown'
 import { usePlayback } from './use-playback'
+import { useStepAnimation } from './use-step-animation'
 import { type Wording, choiceWords, effectWords, moveName as moveNameIn, moveWords, tellingOf } from './words'
 
 /** What only the game master's seat has: the whole table, and what only they can do. */
@@ -165,7 +172,11 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
 
   // The round that was just played is told step by step before its result shows (decision 91).
   const say = useCallback((key: string) => battleText.messages[key]?.[language], [battleText, language])
-  const { script, told, playing, step, advance, skip } = usePlayback(fight.last, say, pace)
+  // A step with an animation lasts the longer of the two (decision 470): its length is the animation's, asked as the step begins.
+  const lengthOfStep = useRef<(step: Step, at: number) => number>(() => 0)
+  const animationLength = useCallback((begun: Step, at: number) => lengthOfStep.current(begun, at), [])
+  const animationsOn = useBattleAnimations() === 'on'
+  const { script, told, playing, step, advance, skip } = usePlayback(fight.last, say, pace, animationLength, animationsOn)
 
   // What was opened lasts for the round it was opened in.
   const [opened, setOpened] = useState<{ round: number; view: View }>({ round: fight.round, view: HOME })
@@ -248,6 +259,38 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
     setTurned({ round: fight.round, ask: fighter.side === near ? { ...brought, near: fighter.id } : { ...brought, far: fighter.id } })
   }
   const art = sceneArt(fight.scene)
+  // A step's animation (decisions 438 and 468 to 470): it shows, it decides nothing.
+  const nearBattler = useRef<BattlerHandle>(null)
+  const farBattler = useRef<BattlerHandle>(null)
+  const stageBox = useRef<HTMLSpanElement>(null)
+  const animations = useStepAnimation({
+    step,
+    beat,
+    playing,
+    scene: { ...(scene.near ? { near: scene.near } : {}), ...(scene.far ? { far: scene.far } : {}) },
+    fighterOf: byId,
+    sideOf: (fighter) => (fighter.side === near ? 'near' : 'far'),
+    moves: [...fight.combatants.flatMap((combatant) => combatant.moves.map((each) => each.id)), ...fight.enemies.flatMap((enemy) => enemy.moves.map((each) => each.id))],
+    terrain: fight.field.terrain?.id,
+    on: animationsOn,
+    reduced,
+    refs: { near: nearBattler, far: farBattler, stage: stageBox },
+    // Black and White's screen is laid on the two Pokémon as they stand at rest (decision 483).
+    anchors: {
+      near: { feet: sceneLayout(art.backdrop).feet.near, pixel: spriteScale('near', scene.near?.species?.sprite) },
+      far: { feet: sceneLayout(art.backdrop).feet.far, pixel: spriteScale('far', scene.far?.species?.sprite) },
+    },
+  })
+  useEffect(() => {
+    lengthOfStep.current = animations.lengthOf
+  })
+  const soundsStat = animations.soundsStat
+  // What lasts over the field (decision 473): as the steps told so far leave it while a round is told, as the fight stands otherwise.
+  const lasting = playing ? fieldAfter(fight.last, script.steps, told + 1) : { weather: fight.field.weather?.id, terrain: fight.field.terrain?.id }
+  /** Who stands behind a doll (decision 471): as the steps told so far leave it while a round is told, as the fight stands otherwise. */
+  const dolls = playing ? dollsAfter(fight.last.before, script.steps, told + 1) : new Set(fight.combatants.filter((combatant) => combatant.volatiles.includes('substitute')).map((combatant) => combatant.id))
+  /** The doll's picture where one stands in a Pokémon's place: while it moves, as its move has it. */
+  const dollOf = (id: string, side: SceneSide): string | undefined => ((animations.dollMoving(id) ?? (dolls.has(id) ? 'doll' : 'pokemon')) === 'doll' ? animations.dollPicture(side) : undefined)
   /** The camera (decision 279): it goes its round while choices are awaited, and closes in on the Pokémon a step is about, the one hit before the one acting, while the round is told. */
   const shot = ((): SceneShot => {
     if (!playing) return 'roam'
@@ -316,7 +359,18 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
   /** One side's Pokémon, at the size the games draw it on that side (decision 277). */
   const battlerOf = (fighter: Fighter | undefined, side: SceneSide): ReactNode =>
     fighter?.species && (
-      <Battler cue={cueOf(step?.motion, fighter.id, beat)} species={fighter.species} name={fighter.name} side={side === 'near' ? 'player' : 'foe'} female={fighter.gender === 'F'} pose={fighter.state} scale={spriteScale(side, fighter.species.sprite)} />
+      <Battler
+        ref={side === 'near' ? nearBattler : farBattler}
+        cue={animations.animates(fighter.id) ? undefined : cueOf(step?.motion, fighter.id, beat)}
+        animated={animations.animatedOf(fighter.id)}
+        doll={dollOf(fighter.id, side)}
+        species={fighter.species}
+        name={fighter.name}
+        side={side === 'near' ? 'player' : 'foe'}
+        female={fighter.gender === 'F'}
+        pose={fighter.state}
+        scale={spriteScale(side, fighter.species.sprite)}
+      />
     )
   /** A press on a Pokémon in a line of the command screen puts it on the scene, to be looked at (decision 272). The game master then plays it, when it is theirs to play. */
   const look = (id: string): void => {
@@ -366,8 +420,9 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
     const cries = entrance.current.flatMap((id) => cues.entered.filter((one) => one.id === id))
     entrance.current = []
     for (const one of cries) sound.cue({ cue: 'cry', species: one.species, lowered: false })
-    if (playing) for (const cue of cues.atStep.get(told) ?? []) sound.cue(cue)
-  }, [fight.last.round, told, playing, cues])
+    // A stat's change whose animation plays its own sound is not heard twice.
+    if (playing) for (const cue of cues.atStep.get(told) ?? []) if (!(soundsStat && (cue.cue === 'statUp' || cue.cue === 'statDown'))) sound.cue(cue)
+  }, [fight.last.round, told, playing, cues, soundsStat])
   // What was asked and refused is heard as the games' buzzer (decision 440).
   useEffect(() => {
     if (refused) sound.cue({ cue: 'refused' })
@@ -915,13 +970,21 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
     // A fight's own screens: it takes both as it starts (decision 362); from then on they change as any page's do (decision 376).
     <DualScreen depth={touch.name === 'home' ? 0 : 1} fight>
       <Screen kind="scene" label={fight.encounter.name}>
-        <SceneWorld backdrop={art.backdrop} url={art.url} hour={art.hour} shot={shot}>
+        <SceneWorld backdrop={art.backdrop} url={art.url} hour={art.hour} shot={shot} held={animations.held}>
+          <span ref={stageBox} className="dn-animation__probe" aria-hidden="true" />
+          <LastingFieldView weather={lasting.weather} terrain={lasting.terrain} pictures={animations.pictures} moving={animationsOn && !reduced} />
+          <AnimationLayerView layer="back" view={animations.view} />
+          <BwLayerView layer="back" view={animations.bwView} />
           <SceneSpot side="far" id={scene.far?.species ? scene.far.id : undefined} scale={spriteScale('far', scene.far?.species?.sprite)}>
             {battlerOf(scene.far, 'far')}
           </SceneSpot>
+          <AnimationLayerView layer="middle" view={animations.view} />
+          <BwLayerView layer="middle" view={animations.bwView} />
           <SceneSpot side="near" id={scene.near?.species ? scene.near.id : undefined} scale={spriteScale('near', scene.near?.species?.sprite)}>
             {battlerOf(scene.near, 'near')}
           </SceneSpot>
+          <AnimationLayerView layer="front" view={animations.view} />
+          <BwLayerView layer="front" view={animations.bwView} />
         </SceneWorld>
         <ScenePlate side="far" id={scene.far?.id}>
           {scene.far && plateOf(scene.far, 'far')}

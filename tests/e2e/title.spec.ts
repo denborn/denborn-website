@@ -120,7 +120,7 @@ test('the Options’ switch holds the title screen still, and the device remembe
   await expect.poll(() => running(page)).toBeGreaterThan(0)
 
   await page.getByRole('button', { name: /OPTIONS/ }).click()
-  await page.getByRole('radio', { name: 'OFF' }).click()
+  await page.getByRole('radiogroup', { name: 'Title screen animation' }).getByRole('radio', { name: 'OFF' }).click()
   await page.getByRole('button', { name: 'BACK' }).click()
   await expect(firstWayIn(page)).toBeVisible()
   await expect.poll(() => running(page)).toBe(0)
@@ -131,5 +131,5 @@ test('the Options’ switch holds the title screen still, and the device remembe
   await expect.poll(() => running(page)).toBe(0)
   await start(page).click()
   await page.getByRole('button', { name: /OPTIONS/ }).click()
-  await expect(page.getByRole('radio', { name: 'OFF' })).toBeChecked()
+  await expect(page.getByRole('radiogroup', { name: 'Title screen animation' }).getByRole('radio', { name: 'OFF' })).toBeChecked()
 })
