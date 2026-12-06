@@ -156,7 +156,12 @@ export function Battler({ species, name, side, female = false, pose = 'standing'
           transition={{ duration: pose === 'standing' ? DURATION.move : DURATION.slow, ease: pose === 'standing' ? EASE.snap : EASE.in }}
         >
           <div className="dn-battler__animated" style={animatedStyle(animated, unit)}>
-            {doll ? <DollSprite url={doll} name={name} scale={scale} /> : <PokemonSprite species={species} name={name} back={back} female={female} scale={scale} frozen={pose !== 'standing'} />}
+            {doll ? (
+              <DollSprite url={doll} name={name} scale={scale} />
+            ) : (
+              // Fitted to Black and White's largest, as before decision 490: the fight's size is its 2.5D scene's to set (decision 486).
+              <PokemonSprite species={species} name={name} back={back} female={female} scale={scale} room={gen5Box(scale)} frozen={pose !== 'standing'} />
+            )}
             {tint && tinted && <BattlerTint color={tint} url={tinted} />}
           </div>
         </motion.div>

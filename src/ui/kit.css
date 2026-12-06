@@ -5120,3 +5120,12 @@ button.dn-orderbar__entry:active:not(:disabled) {
   line-height: 0;
   filter: brightness(0);
 }
+
+/* A showcase's shadow (decision 489): its own picture in black, flattened about the point it stands on, behind it; the
+   flattening and the opacity are set by the component, from the fan pack's plugin. */
+.dn-showcase__shadow {
+  position: absolute;
+  bottom: 0;
+  filter: brightness(0);
+  pointer-events: none;
+}

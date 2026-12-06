@@ -38,12 +38,6 @@ export interface FormsOffer {
 
 const WHEEL: WheelSize = { height: 142, row: 26 }
 
-/** The frame the Pokémon looked at stands in, in DS pixels: `.dn-dex-showcase__stage`, less the plate under it. */
-const SHOWCASE_ROOM = { width: 102, height: 98 }
-
-/** The corner the silhouette of another form stands in, in DS pixels: as large as `.dn-dex-showcase__form`. */
-const FORM_CORNER = { width: 40, height: 40 }
-
 /** What is over the screen: the name to search for, the filters, or one filter being set. */
 type Over = 'search' | 'filters' | 'type' | 'generation' | 'stage' | 'move' | 'ability' | 'forms'
 
@@ -148,8 +142,8 @@ export function SpeciesStep({ pack, language, messages, chrome, rules, draft, on
             {/* Drawn anew for each Pokémon and each form, so that it hops in: the one before is gone at once, as the games' Pokédex swaps its picture. */}
             {seen && (
               <span key={`${seen.id} ${seen.form ?? ''}`} className="dn-dex-showcase__sprite">
-                {/* Exact, inside the frame: a picture larger than it is drawn smaller, never cut. */}
-                <PokemonSprite species={seen} name={seen.name[language]} room={SHOWCASE_ROOM} exact decorative />
+                {/* At one size for every Pokémon (decision 490): one larger than the frame is cut by it. */}
+                <PokemonSprite species={seen} name={seen.name[language]} exact decorative />
               </span>
             )}
             {/* The other forms, behind a silhouette in the corner of the frame (decision 389). */}
@@ -161,7 +155,7 @@ export function SpeciesStep({ pack, language, messages, chrome, rules, draft, on
                 // Always the wheel of its forms, even of two (decision 436).
                 onClick={() => setOver('forms')}
               >
-                <PokemonSprite species={nextSeen} name={nextSeen.name[language]} scale={0.5} room={FORM_CORNER} exact frozen decorative />
+                <PokemonSprite species={nextSeen} name={nextSeen.name[language]} scale={0.5} exact frozen decorative />
               </button>
             )}
           </div>

@@ -154,20 +154,3 @@ export function directionOf(from: number, to: number): 1 | -1 {
   return to < from ? -1 : 1
 }
 
-interface Size {
-  width: number
-  height: number
-}
-
-/**
- * The size of one of the sprite's pixels, in CSS pixels: as large as a DS
- * pixel, on whole device pixels, or smaller by whole device pixels while it
- * does not fit in `room` (CSS pixels); never less than one device pixel.
- */
-export function showcasePixel(sprite: Size, room: Size, unit: number, ratio: number): number {
-  const devicePixelRatio = ratio > 0 ? ratio : 1
-  let device = Math.max(1, Math.round(unit * devicePixelRatio))
-  const fits = (pixels: number): boolean => sprite.width * pixels <= room.width * devicePixelRatio && sprite.height * pixels <= room.height * devicePixelRatio
-  while (device > 1 && !fits(device)) device--
-  return device / devicePixelRatio
-}

@@ -21,7 +21,7 @@
     "build-storybook": "storybook build --output-dir storybook-static",
     "data": "node scripts/assets/sync-sprites.ts && node scripts/assets/sync-sounds.ts && node scripts/assets/sync-animations.ts && node scripts/data/build-datapack.ts",
     "data:accept": "node scripts/data/build-datapack.ts --accept --report",
-    "data:pin": "node scripts/data/fetch-sources.ts --pin && node scripts/assets/sync-sprites.ts --pin",
+    "data:pin": "node scripts/data/fetch-sources.ts --pin && node scripts/assets/sync-sprites.ts --pin && node scripts/assets/pin-sprite-frames.ts",
     "sounds:pin": "node scripts/assets/pin-sounds.ts"
   },
   "dependencies": {

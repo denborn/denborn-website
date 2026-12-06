@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACTS, AT_REST, SHOWCASE, directionOf, framesOf, groundTypeOf, isSliding, nextAct, passageOf, restOf, showcasePixel, slidTo, stepTo } from './showcase'
+import { ACTS, AT_REST, SHOWCASE, directionOf, framesOf, groundTypeOf, isSliding, nextAct, passageOf, restOf, slidTo, stepTo } from './showcase'
 
 /** Random numbers that go round the ones given. */
 function numbers(...given: number[]): () => number {
@@ -83,28 +83,6 @@ describe('the ground it stands on', () => {
 
   it('is the Ghost type’s for a dead one, whatever it was', () => {
     expect(groundTypeOf(true, ['Water', 'Flying'])).toBe('Ghost')
-  })
-})
-
-describe('the size of the shown Pokémon', () => {
-  const room = { width: 100, height: 80 }
-
-  it('is a DS pixel to a pixel of the sprite when it fits, on whole device pixels', () => {
-    const pixel = showcasePixel({ width: 50, height: 50 }, room, 1.25, 3)
-    expect(pixel * 3).toBe(Math.round(1.25 * 3))
-  })
-
-  it('is smaller, by whole device pixels, for a sprite that would not fit', () => {
-    for (const ratio of [2, 3]) {
-      const pixel = showcasePixel({ width: 70, height: 70 }, room, 1.25, ratio)
-      expect(Number.isInteger(pixel * ratio)).toBe(true)
-      expect(pixel).toBeLessThan(1.25)
-      expect(70 * pixel).toBeLessThanOrEqual(room.height)
-    }
-  })
-
-  it('is never under one device pixel, even where nothing fits', () => {
-    expect(showcasePixel({ width: 500, height: 500 }, room, 1.25, 2)).toBe(0.5)
   })
 })
 

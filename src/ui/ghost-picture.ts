@@ -16,6 +16,8 @@ export interface GhostPicture {
   /** The sprite's own size, in its pixels; the sheets have `GLOW` more on every side. */
   width: number
   height: number
+  /** The picture it was made from: its sprite's, or MissingNo.'s standing in. */
+  url: string
 }
 
 /**
@@ -44,7 +46,7 @@ export function paintGlow(onGlow: CanvasRenderingContext2D, drawn: Uint8ClampedA
 }
 
 /** Reads a sprite's first frame and makes the ghost's picture of it, the glow in `colour`. Nothing if the browser will not draw. */
-function pictureOf(image: HTMLImageElement, colour: string): GhostPicture | undefined {
+function pictureOf(image: HTMLImageElement, colour: string): Omit<GhostPicture, 'url'> | undefined {
   const width = image.naturalWidth
   const height = image.naturalHeight
   const sheet = (): HTMLCanvasElement => {
@@ -89,7 +91,8 @@ export function useGhostPicture(species: SpriteSource, female: boolean, colourOf
     image.onload = () => {
       const colour = reader.current()
       if (!current || colour === undefined) return
-      setMade({ of: key, picture: pictureOf(image, colour) ?? null })
+      const made = pictureOf(image, colour)
+      setMade({ of: key, picture: made ? { ...made, url: image.src.endsWith(MISSING_SPRITE_URL) ? MISSING_SPRITE_URL : key } : null })
     }
     image.onerror = () => {
       if (!current) return

@@ -34,9 +34,6 @@ export interface FormScreenProps {
 /** The wheel of its looks, as creation's wheel of Pokémon. */
 const WHEEL: WheelSize = { height: 142, row: 26 }
 
-/** The frame the look in the middle of the wheel stands in, in DS pixels: `.dn-dex-showcase__stage`, less the plate under it. */
-const SHOWCASE_ROOM = { width: 102, height: 98 }
-
 /** Where the change stands: the wheel; ARE YOU SURE? about a look; which move a move taught replaces. */
 type Step = { at: 'wheel' } | { at: 'sure'; look: string | undefined } | { at: 'place'; look: string | undefined; learn: readonly MoveTaken[]; waiting: readonly string[] }
 
@@ -184,7 +181,7 @@ export function FormScreen({ pack, character, offers, offered, context, busy = f
               {/* Drawn anew for each look, so that it hops in, as creation's does. */}
               {pictured && (
                 <span key={idOf(rested)} className="dn-dex-showcase__sprite">
-                  <PokemonSprite species={pictured} name={pictured.name[language]} female={character.gender === 'F'} room={SHOWCASE_ROOM} exact decorative />
+                  <PokemonSprite species={pictured} name={pictured.name[language]} female={character.gender === 'F'} exact decorative />
                 </span>
               )}
             </div>

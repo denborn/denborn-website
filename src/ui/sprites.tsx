@@ -12,7 +12,7 @@ import {
   pokemonIconCell,
 } from '../data/sprites'
 import type { ItemIcon, SpriteSource } from '../data/types'
-import { boxScale, gen5Box, snapScale } from './pixel'
+import { boxScale, snapScale } from './pixel'
 import { useDsUnit, usePixelScale, useScreenMetrics } from './Screen'
 import { usePrefersReducedMotion } from './reduced-motion'
 
@@ -26,15 +26,15 @@ export interface PokemonSpriteProps extends BattleSpriteOptions {
   frozen?: boolean
   /** True when text next to the sprite already names the Pokémon. */
   decorative?: boolean
-  /** Called with the picture's own size, in its own pixels, once it is there to show: MissingNo.'s when it stands in. */
-  onSize?: (size: { width: number; height: number }) => void
+  /** Called with the picture's own size, in its own pixels, and its address, once it is there to show: MissingNo.'s when it stands in. */
+  onSize?: (size: { width: number; height: number; url: string }) => void
   /**
-   * The room it is drawn in, in DS pixels: a picture too large for it is drawn smaller to fit, never cut. Left out, the
-   * largest of Black and White's own sprites at its scale (`GEN5_SPRITE_BOX`), which theirs all fit; `own`, its own size
-   * whatever it is, for a caller that fits it itself.
+   * A room it is made smaller to fit, in DS pixels: only a fight's scene still asks for one, the largest of Black and
+   * White's own sprites at its scale (`gen5Box`), until its 2.5D scene sizes it (decision 486). Left out, as everywhere
+   * else, it is drawn at its scale whatever its size (decision 490): a picture larger than its frame is cut by it.
    */
-  room?: { width: number; height: number } | 'own' | undefined
-  /** Drawn at its exact size rather than on whole device pixels, its pixels then not all one width: for a box it must stay inside. */
+  room?: { width: number; height: number } | undefined
+  /** Drawn at its exact size rather than on whole device pixels, its pixels then not all one width. */
   exact?: boolean
 }
 
@@ -62,8 +62,7 @@ export function PokemonSprite({ species, name, scale = 1, frozen = false, decora
   // Remembered per file, so that a change of sprite never shows the old one's size.
   const [loaded, setLoaded] = useState<{ url: string; width: number; height: number } | null>(null)
   const size = loaded?.url === url ? loaded : null
-  const box = room === 'own' ? undefined : (room ?? gen5Box(scale))
-  const fitted = size && box ? boxScale(scale, size, box) : scale
+  const fitted = size && room ? boxScale(scale, size, room) : scale
   const factor = exact ? fitted * unit : snapScale(fitted, unit, ratio)
 
   // A GIF cannot be paused: to hold it still, its current frame is copied to a canvas shown in its place.
@@ -92,7 +91,7 @@ export function PokemonSprite({ species, name, scale = 1, frozen = false, decora
         onLoad={(event) => {
           const { naturalWidth: width, naturalHeight: height } = event.currentTarget
           setLoaded({ url, width, height })
-          onSize?.({ width, height })
+          onSize?.({ width, height, url })
         }}
         onError={() => setFailed((before) => (before.includes(url) ? before : [...before, url]))}
       />

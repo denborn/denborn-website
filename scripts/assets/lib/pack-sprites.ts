@@ -85,7 +85,8 @@ export function picturesFor(needs: readonly PackNeed[], table: PackForms['files'
       const place = row.sweet === undefined ? 0 : sweetsOf(data?.formHandlers ?? '').indexOf(row.sweet)
       if (place < 0) problems.push(`${need.file}: Essentials ${row.essentials}'s form script has no Sweet ${row.sweet ?? ''}`)
       const named = data && essentialsFormName(data.pokemon, data.forms, row.name, row.form - Math.max(place, 0))
-      if (named !== row.formName) problems.push(`${need.file}: Essentials ${row.essentials} names form ${row.form - Math.max(place, 0)} of ${row.name} "${named ?? 'nothing'}", not "${row.formName}"`)
+      // A row may name the species' own picture (decision 498): its form 0, which Essentials often leaves unnamed ("").
+      if ((named ?? '') !== row.formName) problems.push(`${need.file}: Essentials ${row.essentials} names form ${row.form - Math.max(place, 0)} of ${row.name} "${named ?? 'nothing'}", not "${row.formName}"`)
       pictures.set(need.file, { picture: row.picture, name: row.name, form: row.form, female: false })
       continue
     }

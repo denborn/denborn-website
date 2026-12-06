@@ -15,6 +15,7 @@ import { join } from 'node:path'
 import type { Evolution, FormData } from '../../src/data/types.ts'
 import { buildBattleText, ensureBattleText } from './lib/battle-text.ts'
 import { buildDataPack } from './lib/build.ts'
+import { type PinnedPoint, spritePointsOf } from './lib/sprite-points.ts'
 import { crossCheck } from './lib/cross-check.ts'
 import { type Fingerprint, SECTIONS, changes, fingerprintOf } from './lib/fingerprint.ts'
 import { ROOT, readJson, stableJson, writeJson } from './lib/pinned.ts'
@@ -24,6 +25,8 @@ const OUT = join(ROOT, 'src/data/generated/pack.json')
 /** The games' battle messages: beside the pack, not in it, so that a change of wording is not a change of game data. */
 const BATTLE_TEXT = join(ROOT, 'src/data/generated/battle-text.json')
 const REPORT = join(ROOT, 'data-sources/reports/data-pack.md')
+/** Where each battle sprite is held (decisions 482, 487 and 495): beside the pack, not in it, so that a picture moved is not a change of game data. */
+const SPRITE_POINTS = join(ROOT, 'src/data/generated/sprite-points.json')
 
 const accept = process.argv.includes('--accept')
 const report = process.argv.includes('--report')
@@ -34,6 +37,10 @@ const heldItems = Object.values(pack.items)
   .map((item) => item.id)
 const { battleText, problems: textProblems } = await buildBattleText(await ensureBattleText(), heldItems, Object.keys(pack.abilities))
 problems.push(...textProblems)
+const spriteLock = await readJson<{ showdown: { files: Record<string, string> }; pack: { files: Record<string, string> } }>(join(ROOT, 'data-sources/sprites.lock.json'))
+const pinnedPoints = await readJson<{ points: Record<string, PinnedPoint> }>(join(ROOT, 'data-sources/sprite-frames.json'))
+const spritePoints = spritePointsOf({ ...spriteLock.showdown.files, ...spriteLock.pack.files }, pinnedPoints.points)
+problems.push(...spritePoints.problems)
 if (problems.length) {
   console.error(`The data pack cannot be built. ${problems.length} problem(s):`)
   for (const problem of problems) console.error(`  - ${problem}`)
@@ -63,6 +70,7 @@ if (accept) {
 await mkdir(join(ROOT, 'src/data/generated'), { recursive: true })
 await writeFile(OUT, stableJson(pack, 0))
 await writeFile(BATTLE_TEXT, stableJson(battleText, 0))
+await writeFile(SPRITE_POINTS, stableJson(spritePoints.points, 0))
 
 const count = (section: (typeof SECTIONS)[number]) => Object.keys(pack[section]).length
 console.log(

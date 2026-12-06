@@ -100,9 +100,6 @@ export interface JoinSessionProps {
 /** The colour each event's key is lit in. */
 const EVENT_TONES: Record<HubEventId, HubEvent['tone']> = { rest: 'red', forms: 'blue', rewards: 'blue', notice: 'grey' }
 
-/** The room the silhouette of another form has on the hub's carousel, in DS pixels: as large as an option's icon there. */
-const SILHOUETTE_ROOM = { width: 48, height: 48 }
-
 /** What the bottom screen shows of the code: its cells, or the camera. */
 type CodeView = 'cells' | 'scan'
 
@@ -408,7 +405,7 @@ export function JoinSession(props: JoinSessionProps) {
     const silhouette = shadow && {
       large: (
         <span className="dn-silhouette">
-          <PokemonSprite species={shadow} name={shadow.name[language]} scale={0.5} room={SILHOUETTE_ROOM} exact frozen decorative />
+          <PokemonSprite species={shadow} name={shadow.name[language]} scale={0.5} exact frozen decorative />
         </span>
       ),
       small: (

@@ -1,5 +1,6 @@
 import { AnimatePresence, MotionConfig, motion, useAnimate } from 'motion/react'
 import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { type SpritePoint, spritePointOf } from '../data/sprite-points'
 import { BATTLE_BASES } from '../data/sprites'
 import type { SpriteSource } from '../data/types'
 import { usePixelScale, useScreenMetrics } from './Screen'
@@ -9,9 +10,8 @@ import { GHOST } from './ghost'
 import { GLOW, drawGhost, ghostSheetOf, useGhostPicture } from './ghost-picture'
 import { DURATION, EASE } from './motion'
 import { usePrefersReducedMotion } from './reduced-motion'
-import { AT_REST, type Act, type Passage, type Pose, SHOWCASE, framesOf, isSliding, nextAct, restOf, showcasePixel, slidTo } from './showcase'
-import { centreShift } from './footprint'
-import { SpriteShadow, useSpriteFeet } from './sprite-shadow'
+import { AT_REST, type Act, type Passage, type Pose, SHOWCASE, framesOf, isSliding, nextAct, restOf, slidTo } from './showcase'
+import { useSpritePoints } from './sprite-point'
 import { PokemonSprite } from './sprites'
 
 /** The Pokémon shown. */
@@ -62,8 +62,7 @@ interface Figure {
   leaving?: 1 | -1
 }
 
-/** How much of the stage is kept clear of the sprite on each side, for the arrows, and under it, for its ground, in DS pixels. */
-const ARROW_ROOM = 20
+/** How far over the stage's bottom its ground and the one shown stand, in DS pixels. */
 const GROUND = 13
 /** One pixel of a ground, in DS pixels: its oval is about 96 wide, under a sprite drawn a DS pixel to a pixel of its own. */
 const BASE_SCALE = 0.75
@@ -181,11 +180,6 @@ interface FigureProps {
   /** The stage's size, in CSS pixels. */
   room: Size
   onGone: () => void
-}
-
-/** The room its sprite has on the stage, in CSS pixels: clear of the arrows and over its ground. */
-function spriteRoom(room: Size, unit: number): Size {
-  return { width: room.width - 2 * ARROW_ROOM * unit, height: room.height - GROUND * unit }
 }
 
 /** How far aside it must go to be out of the stage, in CSS pixels, given its own width. */
@@ -329,46 +323,55 @@ function useActs(active: boolean): Pose {
   return active ? pose : AT_REST
 }
 
-/** A living one: its sprite, seen from the front or from behind, over a shadow as wide as its feet (decision 254). */
+/**
+ * Its shadow (decision 489): its own picture in black, flattened under it, as the fan pack's plugin draws a battler's
+ * (`[006] Battler Sprites.rb`, `BattlerShadowSprite`: black, at an opacity of 100 of 255, a quarter as tall) and as
+ * Black and White lay their sprite's own picture flat about its origin.
+ */
+const SHADOW = { opacity: 100 / 255, flattened: 0.25 } as const
+
+/** A living one: its sprite, seen from the front or from behind, held by its point over its shadow. */
 function SpriteFigure(props: FigureProps) {
-  const { member, from, leaving, still, room } = props
+  const { member, from, leaving, still } = props
   const { unit, ratio } = useScreenMetrics()
   // Both views are there from the start, one hidden, so that turning round never waits for a picture.
-  const [sizes, setSizes] = useState<{ front?: Size; back?: Size }>({})
-  const pixel = sizes.front ? showcasePixel(sizes.front, spriteRoom(room, unit), unit, ratio) : unit
+  const [sizes, setSizes] = useState<{ front?: Size & { url: string }; back?: Size & { url: string } }>({})
+  const points = useSpritePoints()
+  // One size for every Pokémon shown (decision 490): a DS pixel to a pixel of its picture, on whole device pixels; one wider than the stage is cut by it.
+  const pixel = usePixelScale(1)
   const { scope, settled } = usePassage(member.passage, props, sizes.front && sizes.front.width * pixel, pixel)
   const acting = useActs(settled && leaving === undefined && !still)
   // On its way it heads the way it goes; once in, it faces whoever looks, then acts.
   const pose = leaving !== undefined ? heading(leaving) : settled ? acting : heading(-from)
   const view = pose.view === 'back' && sizes.back ? 'back' : 'front'
-  // Where its feet are, seen from the front and from behind: it stands on the middle of them, not of its picture (decision 257).
-  const feet = { front: useSpriteFeet(member.species, { female: member.female }), back: useSpriteFeet(member.species, { back: true, female: member.female }) }
+  // Where each picture is held (decisions 487 and 488): its point on the ground's, nothing read off its feet.
+  const pointOf = (each: 'front' | 'back'): SpritePoint | undefined => {
+    const size = sizes[each]
+    return size && points ? spritePointOf(points, size.url, size) : undefined
+  }
+  const sprite = (each: 'front' | 'back', onSize?: (size: Size & { url: string }) => void) => (
+    <PokemonSprite species={member.species} name={member.name} female={member.female} back={each === 'back'} scale={pixel / unit} frozen={still} decorative {...(onSize ? { onSize } : {})} />
+  )
   return (
-    <Stand shown={sizes.front !== undefined}>
+    <Stand shown={pointOf('front') !== undefined}>
       <span ref={scope} className="dn-showcase__body">
         {(['front', 'back'] as const).map((each) => {
-          const width = (sizes[each]?.width ?? 0) * pixel
-          const half = Math.floor((width * ratio) / 2) / ratio
-          const read = feet[each]
-          const shift = read ? Math.round(centreShift(read.feet, read.width, pose.mirrored) * pixel * ratio) / ratio : 0
+          const size = sizes[each]
+          const point = pointOf(each)
+          // Mirrored, the point is as far from the picture's other side.
+          const across = size && point ? (pose.mirrored ? size.width - point.x : point.x) * pixel : 0
+          const under = size && point ? (size.height - point.y) * pixel : 0
+          const place = { left: -Math.round(across * ratio) / ratio, bottom: -Math.round(under * ratio) / ratio }
+          const flat: CSSProperties = { ...place, opacity: SHADOW.opacity, transform: `scaleY(${SHADOW.flattened})`, transformOrigin: `${across}px ${(point?.y ?? 0) * pixel}px` }
           return (
-            <span key={each} className="dn-showcase__stand" style={{ left: shift, display: each === view ? undefined : 'none' }}>
-              {each === view && <SpriteShadow species={member.species} female={member.female} back={each === 'back'} mirrored={pose.mirrored} pixel={pixel} />}
-              <span className="dn-showcase__sprite" style={{ left: -half, translate: `0 ${-pose.lift * pixel}px` }}>
-                <span className={`dn-showcase__look${pose.mirrored ? ' dn-showcase__look--mirrored' : ''}`}>
-                  <PokemonSprite
-                    // Fitted to its room here, by showcasePixel, from its own size.
-                    room="own"
-                    species={member.species}
-                    name={member.name}
-                    female={member.female}
-                    back={each === 'back'}
-                    scale={pixel / unit}
-                    frozen={still}
-                    decorative
-                    onSize={(size) => setSizes((before) => ({ ...before, [each]: size }))}
-                  />
+            <span key={each} className="dn-showcase__stand" style={{ display: each === view ? undefined : 'none' }}>
+              {each === view && point && (
+                <span className="dn-showcase__shadow" style={flat} aria-hidden="true">
+                  <span className={`dn-showcase__look${pose.mirrored ? ' dn-showcase__look--mirrored' : ''}`}>{sprite(each)}</span>
                 </span>
+              )}
+              <span className="dn-showcase__sprite" style={{ ...place, translate: `0 ${-pose.lift * pixel}px` }}>
+                <span className={`dn-showcase__look${pose.mirrored ? ' dn-showcase__look--mirrored' : ''}`}>{sprite(each, (measured) => setSizes((before) => ({ ...before, [each]: measured })))}</span>
               </span>
             </span>
           )
@@ -385,19 +388,21 @@ function SpriteFigure(props: FigureProps) {
  * drift up, as it does in the den's light. Still, it stands whole.
  */
 function GhostFigure(props: FigureProps) {
-  const { member, leaving, still, room } = props
-  const { unit, ratio } = useScreenMetrics()
+  const { member, leaving, still } = props
+  const { ratio } = useScreenMetrics()
   const canvas = useRef<HTMLCanvasElement>(null)
   const picture = useGhostPicture(member.species, member.female, () =>
     canvas.current ? getComputedStyle(canvas.current).getPropertyValue('--dn-type-ghost').trim() : undefined,
   )
-  const pixel = picture ? showcasePixel(picture, spriteRoom(room, unit), unit, ratio) : unit
+  const pixel = usePixelScale(1)
   const sheet = picture ? ghostSheetOf(picture, SHOWCASE.ghostReach) : undefined
   const width = sheet ? sheet.width * pixel : 0
   const { scope } = usePassage('ghost', props, picture ? picture.width * pixel : undefined, pixel)
-  // It floats over the middle of its feet, as the living stand on theirs (decision 257).
-  const feet = useSpriteFeet(member.species, { female: member.female })
-  const shift = feet ? Math.round(centreShift(feet.feet, feet.width, false) * pixel * ratio) / ratio : 0
+  // It floats over its point, as the living stand on theirs (decisions 487 and 488): its picture is in the middle of its sheet.
+  const points = useSpritePoints()
+  const point = picture && points ? spritePointOf(points, picture.url, picture) : undefined
+  const shift = picture && point ? Math.round((picture.width / 2 - point.x) * pixel * ratio) / ratio : 0
+  const under = picture && point ? (picture.height - point.y) * pixel : 0
 
   // None can be had, not even MissingNo.'s: it leaves at once.
   const ended = useRef(props.onGone)
@@ -430,9 +435,9 @@ function GhostFigure(props: FigureProps) {
     return () => window.clearInterval(frames)
   }, [picture, still, leaving])
 
-  const style: CSSProperties = sheet ? { width, height: sheet.height * pixel, left: shift - Math.floor((width * ratio) / 2) / ratio, bottom: (FLOAT - GLOW) * pixel } : {}
+  const style: CSSProperties = sheet ? { width, height: sheet.height * pixel, left: shift - Math.floor((width * ratio) / 2) / ratio, bottom: Math.round(((FLOAT - GLOW) * pixel - under) * ratio) / ratio } : {}
   return (
-    <Stand shown={sheet !== undefined}>
+    <Stand shown={sheet !== undefined && point !== undefined}>
       <span ref={scope} className="dn-showcase__body">
         <canvas ref={canvas} className="dn-showcase__ghost" width={sheet?.width ?? 0} height={sheet?.height ?? 0} style={style} aria-hidden="true" />
       </span>

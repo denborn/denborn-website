@@ -1,5 +1,6 @@
 import { AnimatePresence, usePresence } from 'motion/react'
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type SpritePoint, spritePointOf } from '../data/sprite-points'
 import { TITLE_DEN } from '../data/sprites'
 import type { SpriteSource } from '../data/types'
 import { useScreenMetrics } from './Screen'
@@ -9,6 +10,7 @@ import { GHOST, chanceOf, driftOf, ghostPixel, goneAt } from './ghost'
 import { GLOW, drawGhost, ghostSheetOf, useGhostPicture } from './ghost-picture'
 import { TITLE } from './motion'
 import type { SceneArea } from './scene-fit'
+import { useSpritePoints } from './sprite-point'
 import { PokemonSprite } from './sprites'
 import { type Arrival, type Build, type Leg, type Spot, WANDER, arrivals, facingDen, ghostWait, groundOf, leavingDen, legOf, nextWalk, onStage, restTime, standing, towardsPit, walkerPixel, wayIn, wayOut } from './wander'
 
@@ -75,27 +77,54 @@ interface DenizenProps {
 export function Denizen({ member, spritePixel, measure, onMeasure, frozen, right, away, hops, startled = false, evolving }: DenizenProps) {
   const { unit, ratio } = useScreenMetrics()
   const name = useRef<HTMLSpanElement>(null)
+  const points = useSpritePoints()
+  // The picture each view shows (MissingNo.'s where it stands in), for the point it is held by (decision 497).
+  const [shown, setShown] = useState<Partial<Record<View, string>>>({})
+  const pointOf = (each: View): SpritePoint | undefined => {
+    const size = measure?.[each]
+    const url = shown[each]
+    return size && url && points ? spritePointOf(points, url, size) : undefined
+  }
+  // What the evolution draws stands on the same point, and grows about it (decision 497).
+  const [evolvingSize, setEvolvingSize] = useState<{ width: number; height: number; url: string }>()
+  const evolvingPoint = evolvingSize && points ? spritePointOf(points, evolvingSize.url, evolvingSize) : undefined
+  const evolvingAcross = evolvingSize && evolvingPoint ? ((away ? !right : right) ? evolvingSize.width - evolvingPoint.x : evolvingPoint.x) * spritePixel : 0
+  const evolvingPlace: CSSProperties | undefined =
+    evolving &&
+    (evolvingSize && evolvingPoint
+      ? {
+          scale: String(evolving.frame.size),
+          left: -evolvingAcross,
+          bottom: -(evolvingSize.height - evolvingPoint.y) * spritePixel,
+          translate: 'none',
+          transformOrigin: `${evolvingAcross}px ${evolvingPoint.y * spritePixel}px`,
+        }
+      : { scale: String(evolving.frame.size), visibility: 'hidden' })
   // Seen from behind only once that sprite is there.
   const view: View = away && measure?.back ? 'back' : 'front'
-  const height = (measure?.[view]?.height ?? 0) * spritePixel
+  // Its name and its "!" stand over its picture's top, which is the point's height over its feet.
+  const height = (pointOf(view)?.y ?? 0) * spritePixel
   // While it changes form it is a shape larger than itself, which would stand over its name: the name is left out until it is itself again.
   const changing = evolving !== undefined && (evolving.frame.white || evolving.frame.size !== 1)
   return (
-    <span className={`dn-denizen${hops ? ' dn-denizen--hops' : ''}`} style={measure?.front ? undefined : { visibility: 'hidden' }}>
+    <span className={`dn-denizen${hops ? ' dn-denizen--hops' : ''}`} style={pointOf('front') ? undefined : { visibility: 'hidden' }}>
       <span ref={name} className="dn-denizen__name dn-text-outline" style={{ bottom: height, visibility: changing ? 'hidden' : undefined }}>
         {member.name}
       </span>
       {startled && <StartleMark bottom={height + (measure?.name.height ?? 0) * unit} />}
       {VIEWS.map((each) => {
-        const width = (measure?.[each]?.width ?? 0) * spritePixel
-        const half = Math.floor((width * ratio) / 2) / ratio
+        const size = measure?.[each]
+        const point = pointOf(each)
         const mirrored = each === 'front' ? right : !right
+        // Its point on its feet (decisions 487 and 497), across and down, on whole device pixels: mirrored, from the picture's other side.
+        const across = size && point ? (mirrored ? size.width - point.x : point.x) * spritePixel : 0
+        const under = size && point ? (size.height - point.y) * spritePixel : 0
+        const place = { left: -Math.round(across * ratio) / ratio, bottom: -Math.round(under * ratio) / ratio }
         return (
-          <span key={each} className="dn-denizen__sprite" style={{ left: -half, display: each === view ? undefined : 'none', visibility: evolving ? 'hidden' : undefined }}>
+          <span key={each} className="dn-denizen__sprite" style={{ ...place, display: each === view ? undefined : 'none', visibility: evolving ? 'hidden' : undefined }}>
             <span className={`dn-denizen__look${mirrored ? ' dn-denizen__look--mirrored' : ''}`}>
               <PokemonSprite
-                // Its own size: the plain lays it out from the size it reports.
-                room="own"
+                // The plain lays it out from the size it reports.
                 species={member.species}
                 name={member.name}
                 female={member.female}
@@ -103,8 +132,9 @@ export function Denizen({ member, spritePixel, measure, onMeasure, frozen, right
                 scale={spritePixel / unit}
                 frozen={frozen}
                 decorative
-                onSize={(sprite) => {
+                onSize={({ url, ...sprite }) => {
                   const label = name.current
+                  setShown((before) => ({ ...before, [each]: url }))
                   onMeasure(each, sprite, { width: (label?.offsetWidth ?? 0) / unit, height: (label?.offsetHeight ?? 0) / unit })
                 }}
               />
@@ -113,11 +143,9 @@ export function Denizen({ member, spritePixel, measure, onMeasure, frozen, right
         )
       })}
       {evolving && (
-        <span className={`dn-denizen__evolving${evolving.frame.white ? ' dn-denizen__evolving--white' : ''}`} style={{ scale: String(evolving.frame.size) }}>
+        <span className={`dn-denizen__evolving${evolving.frame.white ? ' dn-denizen__evolving--white' : ''}`} style={evolvingPlace}>
           <span className={`dn-denizen__look${(away ? !right : right) ? ' dn-denizen__look--mirrored' : ''}`}>
             <PokemonSprite
-              // Its own size: the plain lays it out from the size it reports.
-              room="own"
               species={evolving.frame.shows === 'old' ? evolving.from : member.species}
               name={member.name}
               female={member.female}
@@ -125,6 +153,7 @@ export function Denizen({ member, spritePixel, measure, onMeasure, frozen, right
               scale={spritePixel / unit}
               frozen
               decorative
+              onSize={setEvolvingSize}
             />
           </span>
         </span>
