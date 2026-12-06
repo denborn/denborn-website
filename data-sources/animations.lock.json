@@ -4736,7 +4736,7 @@
       "sounds/useitem.wav": "a053a11b31e7096698216adf8976caf869fecd8eceda16d70c59186ef7056e60",
       "sounds/vice-grip.wav": "e7de76c535751bfe6f80c3c48292ef9c5c8e1102b9c9a919d62ea521c60cf6b2"
     },
-    "published": false,
+    "published": true,
     "repository": "denborn/denborn-website",
     "sha256": "377dd5b3ff05e9573b7900905c1185108d986bf26c4774c3b97c1a0a32dc1291",
     "tag": "animations-1"
