@@ -5,6 +5,7 @@
  * apart is its Agony switch and its class.
  */
 import { z } from 'zod'
+import { ENCOUNTER_WEATHERS } from '../../game-rules/encounter-weather.ts'
 import { NICKNAME_MAX } from '../../game-rules/nickname.ts'
 import { LINE_MAX } from '../../game-rules/party.ts'
 import { MOB_CLASSES } from '../../game-rules/rewards.ts'
@@ -41,16 +42,16 @@ export type Enemy = z.infer<typeof enemy>
 const sceneId = z.string().regex(/^[a-z0-9-]{1,40}$/)
 
 /**
- * Where an encounter is fought, and when (decisions 246, 268 and 275): a
- * background and an hour of the day, picked by the game master. The names
- * are the app's own (src/data/battle-backdrops.ts); one that a version of the
- * app does not have is drawn as the meadow. The hour only changes how the
- * background is lit; a scene with none is lit as by day.
+ * Where an encounter is fought, when, and under which weather (decisions 246, 275, 515, 521 to 524): a place, an hour of
+ * the day and a weather, picked by the game master. The places are the 2.5D scene's (src/scene3d/layout.ts); a name a
+ * version of the app does not have, as the backdrops of decision 268 that encounters kept before, is fought in the forest.
+ * The hour lights the place; a scene with none is lit as at noon. The weather holds the whole fight and comes back.
  */
 export const battleScene = z.object({
   background: sceneId,
   /** From 0 to 23. */
   hour: whole(0, 23).optional(),
+  weather: z.enum(ENCOUNTER_WEATHERS).optional(),
 })
 
 export type BattleScene = z.infer<typeof battleScene>

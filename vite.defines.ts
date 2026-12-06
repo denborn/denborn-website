@@ -25,6 +25,10 @@ const animationsLockUrl = new URL('./data-sources/animations.lock.json', import.
 /** The animations' version (decision 467): their lock names every file with its checksum, so other files give another value; `none` before any are pinned. */
 export const animationsVersion = existsSync(animationsLockUrl) ? createHash('sha256').update(readFileSync(animationsLockUrl)).digest('hex').slice(0, 12) : 'none'
 
+const scenesLockUrl = new URL('./data-sources/scenes.lock.json', import.meta.url)
+/** The 2.5D scene's kit's version (decision 513): its lock names every file with its checksum; `none` before it is pinned. */
+export const scenesVersion = existsSync(scenesLockUrl) ? createHash('sha256').update(readFileSync(scenesLockUrl)).digest('hex').slice(0, 12) : 'none'
+
 export const appDefines = {
   __APP_VERSION__: JSON.stringify(pkg.version),
   __ENGINE_VERSION__: JSON.stringify(pkg.dependencies['@pkmn/sim']),

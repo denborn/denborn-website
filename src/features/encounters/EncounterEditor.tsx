@@ -1,8 +1,9 @@
 import { type ReactNode, useEffect, useId, useState } from 'react'
-import { BATTLE_BACKDROPS } from '../../data/battle-backdrops'
-import { sceneArt } from '../../data/battle-scene'
+import { DEFAULT_HOUR } from '../../data/battle-scene'
+import { MISSING_SPRITE_URL, battleSpriteUrl } from '../../data/sprites'
 import type { DataPack } from '../../data/types'
 import type { EnemyProblem } from '../../domain/encounter-check'
+import { ENCOUNTER_WEATHERS, changesTheFight } from '../../game-rules/encounter-weather'
 import { LINE_MAX } from '../../game-rules/party'
 import { PP_UPS_MAX, maxPp } from '../../game-rules/pp'
 import { MOB_CLASSES, MOB_CLASS_BASE, moneyFor } from '../../game-rules/rewards'
@@ -13,7 +14,9 @@ import type { Encounter } from '../../shared/schema/encounter'
 import type { CampaignRules } from '../../shared/schema/rules'
 import { answers } from '../../shared/text/plain'
 import type { WriteResult } from '../../storage/library'
-import { Battler, DualScreen, ItemIconImage, NumberField, OptionButton, PokemonIcon, PokemonSprite, SceneSpot, SceneWorld, Screen, Slot, StepHeader, TextField, skyAt, spriteScale } from '../../ui'
+import { SCENES, placeOf } from '../../scene3d/layout'
+import { DualScreen, ItemIconImage, NumberField, OptionButton, PokemonIcon, PokemonSprite, Screen, Slot, StepHeader, TextField, skyAt } from '../../ui'
+import { FightScene } from '../../ui/fight-scene'
 import { StacksEditor } from '../campaigns/StacksEditor'
 import { type CreationDraft, type DraftChoice, choose, draftPokemon, identityProblems } from '../creation/draft'
 import { ViewFoot } from '../progress/ViewFoot'
@@ -106,8 +109,12 @@ export function EncounterEditor({ pack, rules, encounter, view, onView, newId, o
               ? fieldTitle(view.field, text)
               : nameOf(opened)
             : draft.name.trim() || text.newTitle
-  const art = sceneArt(draft.scene)
-  const backgroundName = (id: string): string => text.scene.backgrounds[id] ?? id
+  // The place an encounter is fought in, at its hour, under its weather (decisions 515, 521 to 523).
+  const scenePlace = placeOf(draft.scene.background)
+  const hour = draft.scene.hour ?? DEFAULT_HOUR
+  const weather = draft.scene.weather
+  /** A weather's name, marked with an asterisk when it changes the fight (decision 521). */
+  const weatherName = (each: (typeof ENCOUNTER_WEATHERS)[number]): string => `${changesTheFight(each) ? '*' : ''}${text.scene.weathers[each]}`
   /** The first enemy that has a species: the one the scene's preview shows. */
   const firstShown = draft.enemies.flatMap((enemy) => {
     const species = draftPokemon(enemy.build, pack)
@@ -118,12 +125,14 @@ export function EncounterEditor({ pack, rules, encounter, view, onView, newId, o
     <DualScreen depth={leaving ? 3 : view.at === 'hub' ? (removing ? 1 : 0) : view.at === 'enemy' && view.field ? 2 : 1}>
       <Screen key={`${own} top ${view.at === 'scene' ? 'scene' : (opened?.id ?? 'party')}`} kind="scene" label={title}>
         {view.at === 'scene' ? (
-          // The scene as a fight will draw it (decisions 246, 268, 275 and 277): its background at its hour, and the first enemy where a foe stands. The camera rests.
-          <SceneWorld backdrop={art.backdrop} url={art.url} hour={art.hour}>
-            <SceneSpot side="far" id={firstShown?.enemy.id} scale={spriteScale('far', firstShown?.species.sprite)}>
-              {firstShown && <Battler species={firstShown.species} name={nameOf(firstShown.enemy)} side="foe" female={firstShown.enemy.build.gender === 'F'} scale={spriteScale('far', firstShown.species.sprite)} />}
-            </SceneSpot>
-          </SceneWorld>
+          // The scene as a fight will draw it (decisions 515, 519, 521 to 523): its place at its hour under its weather, and the first enemy where a foe stands. The camera rests.
+          <FightScene
+            place={scenePlace}
+            hour={hour}
+            weather={weather ?? 'clear'}
+            far={firstShown && { id: firstShown.enemy.id, url: battleSpriteUrl(firstShown.species, { female: firstShown.enemy.build.gender === 'F' }) ?? MISSING_SPRITE_URL, pose: 'standing' }}
+            label={firstShown ? nameOf(firstShown.enemy) : text.scene.places[scenePlace]}
+          />
         ) : opened ? (
           <BuildPreview pack={pack} draft={opened.build} level={opened.level} view={view.at === 'enemy' && view.field === 'species' ? 'base' : 'stats'} language={language} text={messages.creation} levelText={messages.battle.level} />
         ) : (
@@ -147,12 +156,22 @@ export function EncounterEditor({ pack, rules, encounter, view, onView, newId, o
         ) : view.at === 'scene' ? (
           <Part done={text.done} onDone={() => onView({ at: 'hub' })}>
             <p className="dn-note">{text.scene.hint}</p>
-            <NumberField label={text.scene.hour} value={art.hour} min={0} max={23} onChange={(hour) => setDraft({ ...draft, scene: { ...draft.scene, hour } })} lowerLabel={text.scene.earlier} raiseLabel={text.scene.later} />
-            <p className="dn-note">{text.scene.hourHint(text.scene.hourText(art.hour), text.scene.light[skyAt(art.hour).veil ?? 'day'])}</p>
+            <NumberField label={text.scene.hour} value={hour} min={0} max={23} onChange={(next) => setDraft({ ...draft, scene: { ...draft.scene, hour: next } })} lowerLabel={text.scene.earlier} raiseLabel={text.scene.later} />
+            <p className="dn-note">{text.scene.hourHint(text.scene.hourText(hour), text.scene.light[skyAt(hour).veil ?? 'day'])}</p>
             <span className="dn-label">{text.scene.background}</span>
-            {BATTLE_BACKDROPS.map((backdrop) => (
-              <Slot key={backdrop.id} selected={art.backdrop.id === backdrop.id} state={art.backdrop.id === backdrop.id ? 'ok' : 'normal'} onClick={() => setDraft({ ...draft, scene: { ...draft.scene, background: backdrop.id } })}>
-                <span className="dn-slot__main dn-text-shadow">{backgroundName(backdrop.id)}</span>
+            {SCENES.map((each) => (
+              <Slot key={each} selected={scenePlace === each} state={scenePlace === each ? 'ok' : 'normal'} onClick={() => setDraft({ ...draft, scene: { ...draft.scene, background: each } })}>
+                <span className="dn-slot__main dn-text-shadow">{text.scene.places[each]}</span>
+              </Slot>
+            ))}
+            <span className="dn-label">{text.scene.weather}</span>
+            <p className="dn-note">{text.scene.weatherHint}</p>
+            <Slot selected={weather === undefined} state={weather === undefined ? 'ok' : 'normal'} onClick={() => setDraft({ ...draft, scene: { background: draft.scene.background, ...(draft.scene.hour === undefined ? {} : { hour: draft.scene.hour }) } })}>
+              <span className="dn-slot__main dn-text-shadow">{text.scene.noWeather}</span>
+            </Slot>
+            {ENCOUNTER_WEATHERS.map((each) => (
+              <Slot key={each} selected={weather === each} state={weather === each ? 'ok' : 'normal'} onClick={() => setDraft({ ...draft, scene: { ...draft.scene, weather: each } })}>
+                <span className="dn-slot__main dn-text-shadow">{weatherName(each)}</span>
               </Slot>
             ))}
           </Part>
@@ -233,7 +252,7 @@ export function EncounterEditor({ pack, rules, encounter, view, onView, newId, o
 
               <Slot onClick={() => onView({ at: 'scene' })}>
                 <span className="dn-slot__main dn-text-shadow">{text.scene.title}</span>
-                <span className="dn-slot__side">{text.scene.value(backgroundName(art.backdrop.id), text.scene.hourText(art.hour))}</span>
+                <span className="dn-slot__side">{text.scene.value(text.scene.places[scenePlace], text.scene.hourText(hour), weather && weatherName(weather))}</span>
               </Slot>
 
               <Slot onClick={() => onView({ at: 'bag' })}>

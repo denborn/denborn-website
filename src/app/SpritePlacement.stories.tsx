@@ -9,10 +9,8 @@
  * (`scripts/measure/sprite-placement.ts`) to measure on the page.
  */
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { type CSSProperties, type ReactElement, type ReactNode, use } from 'react'
-import { battleSpriteUrl } from '../data/sprites'
-import { BATTLE_BACKDROPS } from '../data/battle-backdrops'
-import { sceneArt } from '../data/battle-scene'
+import type { ReactElement, ReactNode } from 'react'
+import { MISSING_SPRITE_URL, battleSpriteUrl } from '../data/sprites'
 import type { DataPack, SpriteSource } from '../data/types'
 import { pokemonNow } from '../domain/pokemon-now'
 import { sampleRules } from '../domain/samples'
@@ -30,8 +28,8 @@ import { EncounterEditor, type EncounterView } from '../features/encounters/Enco
 import { sampleEnemy } from '../features/encounters/samples'
 import { PaperSheet } from '../features/sheet/PaperSheet'
 import { Portrait } from '../features/sheet/Portrait'
-import { Battler, Screen, SceneSpot, SceneWorld, type SceneSide, spriteScale } from '../ui'
-import { sceneLayout } from '../ui/scene-camera'
+import { Screen, type SceneSide } from '../ui'
+import { FightScene } from '../ui/fight-scene'
 import { TitleScene } from '../ui/title-scene'
 import { Device, Note, useLocale, usePack } from '../ui/stories/board'
 
@@ -76,7 +74,6 @@ type Place = (typeof PLACES)[number]
 interface Args {
   place: Place
   side: SceneSide
-  backdrop: string
   width: 320 | 412 | 480
   /** Only these of the panel, by key, apart by spaces, commas or dots (a dot in the board's address); all when empty. */
   only: string
@@ -106,87 +103,14 @@ function Measured({ member, place, url, children }: { member: Member; place: Pla
   )
 }
 
-/** A picture's numbers as the report's census read them (`scripts/measure/sprite-census.ts`, `Hold`). */
-interface Hold {
-  width: number
-  height: number
-  /** The games' origin in the picture, Black 2 and White 2's own. */
-  games?: { x: number; y: number }
-  /** The middle of the bottom of the pack's square frame in the picture, its side, and the pack's offset for it. */
-  pack?: { x: number; y: number; side: number; offset: { x: number; y: number } }
-}
-
-interface Holds {
-  /** Where Essentials holds a side's Pokémon, in DS pixels under its base's middle. */
-  essentialsBelowBase: Record<SceneSide, number>
-  pictures: Record<string, Hold>
-}
-
-/**
- * The census's numbers, when it has been taken on this machine (`node scripts/measure/sprite-placement.ts census`):
- * the board draws the rules from them; without them, it draws only today's place.
- */
-const HOLD_FILES = import.meta.glob<{ default: Holds }>('../../tmp/sprite-placement/holds.json')
-let holdsRead: Promise<Holds | undefined> | undefined
-function useHolds(): Holds | undefined {
-  holdsRead ??= Object.values(HOLD_FILES)[0]?.().then((module) => module.default) ?? Promise.resolve(undefined)
-  return use(holdsRead)
-}
-
-const MARK: CSSProperties = { position: 'absolute', width: 0, height: 0, pointerEvents: 'none', zIndex: 5 }
-
-/** A box over the scene, in DS pixels: a rule's place for the picture. */
-function Outline({ box, colour, label, dashed = false }: { box: { x: number; y: number; width: number; height: number }; colour: string; label: string; dashed?: boolean }) {
-  const at = (value: number): string => `calc(${value} * var(--dn-u))`
-  return <span data-outline={label} style={{ position: 'absolute', left: at(box.x), top: at(box.y), width: at(box.width), height: at(box.height), border: `1px ${dashed ? 'dashed' : 'solid'} ${colour}`, boxSizing: 'border-box', pointerEvents: 'none', zIndex: 6 }} />
-}
-
-/** A cross at a point of the scene, in DS pixels. */
-function Cross({ x, y, colour, label }: { x: number; y: number; colour: string; label: string }) {
-  const arm = (horizontal: boolean): CSSProperties => ({
-    position: 'absolute',
-    background: colour,
-    ...(horizontal ? { left: 'calc(-4 * var(--dn-u))', top: -0.5, width: 'calc(8 * var(--dn-u))', height: 1 } : { top: 'calc(-4 * var(--dn-u))', left: -0.5, height: 'calc(8 * var(--dn-u))', width: 1 }),
-  })
-  return (
-    <span data-mark={label} style={{ ...MARK, left: `calc(${x} * var(--dn-u))`, top: `calc(${y} * var(--dn-u))` }}>
-      <span style={arm(true)} />
-      <span style={arm(false)} />
-    </span>
-  )
-}
-
-/** A fight's scene with one Pokémon on one side, the camera at rest, the base's middle and the point it stands on marked. */
-function FightOf({ pack, member, side, backdrop }: { pack: DataPack; member: Member; side: SceneSide; backdrop: string }) {
-  const art = sceneArt({ background: backdrop, hour: 12 })
+/** A fight's 2.5D scene with one Pokémon on one side, the camera at rest: in a fight the scene places the Pokémon (decisions 486 and 519). */
+function FightOf({ pack, member, side }: { pack: DataPack; member: Member; side: SceneSide }) {
   const sprite = spriteOf(pack, member)
-  const layout = sceneLayout(art.backdrop)
-  const laid = 192 / art.backdrop.own.height
-  const base = { x: layout.backdrop.left + art.backdrop.bases[side].x * laid, y: art.backdrop.bases[side].y * laid }
-  const stands = layout.feet[side]
-  const holds = useHolds()
-  const url = sprite && battleSpriteUrl(sprite, { back: side === 'near', female: member.female ?? false })
-  const hold = url ? holds?.pictures[url] : undefined
-  const scale = sprite ? spriteScale(side, sprite.sprite) : 1
-  const sized = hold && { width: hold.width * scale, height: hold.height * scale }
-  // The games' rule: the games' origin on the base's middle. Essentials': the pack's hold point on Essentials' point for the side, moved by the pack's offset.
-  const games = hold?.games && sized && { x: base.x - hold.games.x * scale, y: base.y - hold.games.y * scale, ...sized }
-  const essentialsAt = hold?.pack && holds && { x: base.x + hold.pack.offset.x, y: base.y + holds.essentialsBelowBase[side] + hold.pack.offset.y }
-  const essentials = hold?.pack && sized && essentialsAt && { x: essentialsAt.x - hold.pack.x * scale, y: essentialsAt.y - hold.pack.y * scale, ...sized }
-  const frame = hold?.pack && essentialsAt && { x: essentialsAt.x - (hold.pack.side * scale) / 2, y: essentialsAt.y - hold.pack.side * scale, width: hold.pack.side * scale, height: hold.pack.side * scale }
+  const url = sprite ? (battleSpriteUrl(sprite, { back: side === 'near', female: member.female ?? false }) ?? MISSING_SPRITE_URL) : undefined
+  const fighter = url ? { id: member.key, url, pose: 'standing' as const } : undefined
   return (
-    <Screen kind="scene" label={`${member.key} on ${backdrop}`}>
-      <SceneWorld backdrop={art.backdrop} url={art.url} hour={art.hour} shot="home">
-        <SceneSpot side={side} id={member.key} scale={spriteScale(side, sprite?.sprite)}>
-          {sprite && <Battler species={sprite} name={member.key} side={side === 'near' ? 'player' : 'foe'} female={member.female ?? false} scale={spriteScale(side, sprite.sprite)} />}
-        </SceneSpot>
-      </SceneWorld>
-      <Cross x={base.x} y={base.y} colour="#ff2bd6" label="base" />
-      <Cross x={stands.x} y={stands.y} colour="#00e5ff" label="stands" />
-      {games && <Outline box={games} colour="#ff2bd6" label="games" />}
-      {essentials && <Outline box={essentials} colour="#ffd400" label="essentials" />}
-      {frame && <Outline box={frame} colour="#ffd400" label="essentials-frame" dashed />}
-      {frame && <Cross x={frame.x + frame.width / 2} y={frame.y + frame.height / 2} colour="#ffd400" label="frame-middle" />}
+    <Screen kind="scene" label={member.key}>
+      <FightScene place="forest" hour={12} weather="clear" {...(side === 'near' ? { near: fighter } : { far: fighter })} label={member.key} />
     </Screen>
   )
 }
@@ -194,7 +118,7 @@ function FightOf({ pack, member, side, backdrop }: { pack: DataPack; member: Mem
 const HEIGHT = { 320: 568, 412: 839, 480: 760 } as const
 
 /** One member in one place, in the place's own component, at the window's width. */
-function InPlace({ pack, member, place, side, backdrop, width }: { pack: DataPack; member: Member; place: Place; side: SceneSide; backdrop: string; width: Args['width'] }) {
+function InPlace({ pack, member, place, side, width }: { pack: DataPack; member: Member; place: Place; side: SceneSide; width: Args['width'] }) {
   const locale = useLocale()
   const messages = locale === 'fr' ? fr : en
   const sprite = spriteOf(pack, member)
@@ -207,7 +131,7 @@ function InPlace({ pack, member, place, side, backdrop, width }: { pack: DataPac
   let shown: ReactElement | undefined
   switch (place) {
     case 'fight':
-      shown = <FightOf pack={pack} member={member} side={side} backdrop={backdrop} />
+      shown = <FightOf pack={pack} member={member} side={side} />
       break
     case 'creation': {
       const context = { pack, rules }
@@ -285,22 +209,19 @@ function InPlace({ pack, member, place, side, backdrop, width }: { pack: DataPac
   )
 }
 
-function Board({ place, side, backdrop, width, only }: Args) {
+function Board({ place, side, width, only }: Args) {
   const pack = usePack()
   const wanted = only.split(/[\s,.]+/).filter((key) => key !== '')
   const members = wanted.length > 0 ? PANEL.filter((member) => wanted.includes(member.key)) : PANEL
   return (
     <div style={{ padding: 16, display: 'grid', gap: 16 }}>
       <Note>
-        Decision 482. The panel of the report, in the place <code>{place}</code>, each in the place’s own component as the app draws it today. On a
-        fight, the camera at rest: the backdrop’s battle base’s middle (magenta cross) and the point the Pokémon stands on today (cyan cross);
-        once the report’s census is taken on this machine, the two rules too: the games’ (magenta box: Black 2 and White 2’s own origin of the
-        picture on the base’s middle) and Essentials’ with the fan pack’s numbers (yellow box; dashed, the pack’s square frame; yellow cross, its
-        middle, where Essentials centres a move). Nothing here is decided: it is what the report measures.
+        Decision 482. The panel of the report, in the place <code>{place}</code>, each in the place’s own component as the app draws it today. In a
+        fight the 2.5D scene places the Pokémon by the games’ own origin of its picture, through the games’ camera at rest (decisions 486 and 519).
       </Note>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'start' }}>
         {members.map((member) => (
-          <InPlace key={member.key} pack={pack} member={member} place={place} side={side} backdrop={backdrop} width={width} />
+          <InPlace key={member.key} pack={pack} member={member} place={place} side={side} width={width} />
         ))}
       </div>
     </div>
@@ -310,11 +231,10 @@ function Board({ place, side, backdrop, width, only }: Args) {
 const meta = {
   title: 'Screens/Sprite placement',
   render: (args: Args) => <Board {...args} />,
-  args: { place: 'fight', side: 'far', backdrop: 'meadow', width: 480, only: '' },
+  args: { place: 'fight', side: 'far', width: 480, only: '' },
   argTypes: {
     place: { control: 'select', options: PLACES },
     side: { control: 'inline-radio', options: ['far', 'near'] },
-    backdrop: { control: 'select', options: BATTLE_BACKDROPS.map((one) => one.id) },
     width: { control: 'inline-radio', options: [320, 412, 480] },
   },
 } satisfies Meta<Args>

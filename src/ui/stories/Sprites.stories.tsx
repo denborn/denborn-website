@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useRef, useState } from 'react'
-import { Battler, type BattlerHandle, type BattlerPose, CategoryIcon, ItemIconImage, PokemonIcon, PokemonSprite, Screen, TypeLabel } from '..'
+import { useState } from 'react'
+import { CategoryIcon, ItemIconImage, PokemonIcon, PokemonSprite, Screen, TypeLabel } from '..'
+import type { BattlerPose } from '../../animations/battler-animated'
+import { MISSING_SPRITE_URL, battleSpriteUrl } from '../../data/sprites'
+import { FightScene } from '../fight-scene'
 import spriteLock from '../../../data-sources/sprites.lock.json'
 import { Note, Phone, Section, useBattleText, useLocale, usePack } from './board'
 
@@ -71,35 +74,42 @@ function SpritesAndIcons() {
 
 function BattlerPoses() {
   const pack = usePack()
-  const locale = useLocale()
-  const foe = useRef<BattlerHandle>(null)
-  const ally = useRef<BattlerHandle>(null)
   const [pose, setPose] = useState<BattlerPose>('standing')
   const [round, setRound] = useState(0)
+  const [cue, setCue] = useState<{ side: 'near' | 'far'; move: 'attack' | 'hit'; beat: string } | undefined>(undefined)
   const gengar = pack.species.gengar
   const snorlax = pack.species.snorlax
   if (!gengar || !snorlax) return null
+  const cueOf = (side: 'near' | 'far') => (cue?.side === side ? { move: cue.move, beat: cue.beat } : undefined)
   return (
     <Phone>
       <Section title="A Pokémon on the field">
         <Note>
-          It slides in from its own side, lunges when it uses a move, blinks when it is hit, sinks and greys when downed (it stays on the
-          field: it is agonizing), and drops out of sight when it is out of the fight. With reduced motion there is no slide, lunge or
-          blink, and sprites stand still.
+          Drawn in the fight’s 2.5D scene (decision 519). It slides in from its own side, lunges when it uses a move, blinks when it is hit,
+          sinks and greys when downed (it stays on the field: it is agonizing), and drops out of sight when it is out of the fight. With
+          reduced motion there is no slide, lunge or blink, and sprites stand still.
         </Note>
-        <Screen label="Battlers">
-          <div className="sb-spot" style={{ left: 'calc(180 * var(--dn-u))', top: 'calc(20 * var(--dn-u))' }}>
-            <Battler key={`foe${round}`} ref={foe} species={gengar} name={gengar.name[locale]} side="foe" pose={pose} />
-          </div>
-          <div className="sb-spot" style={{ left: 'calc(70 * var(--dn-u))', top: 'calc(96 * var(--dn-u))' }}>
-            <Battler key={`ally${round}`} ref={ally} species={snorlax} name={snorlax.name[locale]} side="player" />
-          </div>
+        <Screen kind="scene" label="Battlers">
+          <FightScene
+            place="forest"
+            hour={12}
+            weather="clear"
+            far={{ id: `foe${String(round)}`, url: battleSpriteUrl(gengar) ?? MISSING_SPRITE_URL, pose, cue: cueOf('far') }}
+            near={{ id: `ally${String(round)}`, url: battleSpriteUrl(snorlax, { back: true }) ?? MISSING_SPRITE_URL, pose: 'standing', cue: cueOf('near') }}
+            label="Battlers"
+          />
         </Screen>
         <div className="sb-tools">
           <button type="button" onClick={() => setRound(round + 1)}>
             Enter
           </button>
-          <button type="button" onClick={() => void ally.current?.attack().then(() => foe.current?.hit())}>
+          <button
+            type="button"
+            onClick={() => {
+              setCue({ side: 'near', move: 'attack', beat: `attack ${String(Date.now())}` })
+              setTimeout(() => setCue({ side: 'far', move: 'hit', beat: `hit ${String(Date.now())}` }), 300)
+            }}
+          >
             Attack, then hit
           </button>
           <button type="button" onClick={() => setPose('downed')}>
@@ -147,20 +157,9 @@ function MissingStandIn() {
         </Screen>
       </Section>
       <Section title="On the field">
-        <Note>As a foe, facing left like every foe, and as an ally, mirrored; Snorlax beside it for size.</Note>
-        <Screen label="Field">
-          <div className="sb-spot" style={{ left: 'calc(150 * var(--dn-u))', top: 'calc(20 * var(--dn-u))' }}>
-            <Battler species={NO_SPRITE} name="Foe" side="foe" />
-          </div>
-          <div className="sb-spot" style={{ left: 'calc(210 * var(--dn-u))', top: 'calc(20 * var(--dn-u))' }}>
-            <Battler species={snorlax} name={snorlax.name[locale]} side="foe" />
-          </div>
-          <div className="sb-spot" style={{ left: 'calc(50 * var(--dn-u))', top: 'calc(96 * var(--dn-u))' }}>
-            <Battler species={NO_SPRITE} name="Ally" side="player" />
-          </div>
-          <div className="sb-spot" style={{ left: 'calc(115 * var(--dn-u))', top: 'calc(96 * var(--dn-u))' }}>
-            <Battler species={snorlax} name={snorlax.name[locale]} side="player" />
-          </div>
+        <Note>In the fight’s 2.5D scene: as a foe, facing left like every foe, and as an ally, mirrored.</Note>
+        <Screen kind="scene" label="Field">
+          <FightScene place="forest" hour={12} weather="clear" far={{ id: 'foe', url: MISSING_SPRITE_URL, pose: 'standing' }} near={{ id: 'ally', url: MISSING_SPRITE_URL, mirrored: true, pose: 'standing' }} label="MissingNo." />
         </Screen>
       </Section>
     </Phone>

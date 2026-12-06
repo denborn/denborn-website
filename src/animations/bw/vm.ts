@@ -13,6 +13,7 @@
  * of its code is taken. Units are the games' own: positions in 4096ths of a
  * world unit, angles in 65536ths of a turn, colours RGB555, fade levels 0 to 16.
  */
+import { type CameraMove, cameraMove, stepCameraMove } from './camera-move'
 import { type BwCamera, DEFAULT_CAMERA, SINGLE_POSITIONS, onOrthoScreen, presetCamera } from './camera'
 import { SplRandom, type Vec, cosIdx, idiv, normalize, sinIdx } from './fixed'
 import { Motion, motionType } from './motion'
@@ -150,14 +151,6 @@ interface StepFade {
   started: boolean
 }
 
-interface CameraMove {
-  position: Vec
-  target: Vec
-  step: number[]
-  wait: number
-  counter: number
-  brake: number
-}
 
 export class BwPlayback {
   private readonly world: BwWorld
@@ -870,36 +863,14 @@ export class BwPlayback {
       this.cameraMove = undefined
       return
     }
-    const steps = [...this.camera.position, ...this.camera.target].map((value, at) => {
-      const goal = [...position, ...target][at] ?? value
-      if (goal === value) return 0
-      const step = Math.floor(((goal - value) * 4096) / (Math.max(1, frames) * 4096) + 0.5)
-      return step === 0 ? Math.sign(goal - value) : step
-    })
-    this.cameraMove = { position: [...position], target: [...target], step: steps, wait, counter: wait, brake }
+    this.cameraMove = cameraMove(this.camera, { position, target }, frames, wait, brake)
   }
 
   private stepCamera(): void {
-    const move = this.cameraMove
-    if (move) {
-      if (move.counter > 0) move.counter -= 1
-      else {
-        move.counter = move.wait
-        if (move.brake > 0) {
-          move.brake -= 1
-          if (move.brake === 0) move.step = move.step.map((step) => (step >> 1 === 0 ? step : step >> 1))
-        }
-        const now = [...this.camera.position, ...this.camera.target]
-        const goal = [...move.position, ...move.target]
-        const next = now.map((value, at) => {
-          const end = goal[at] ?? value
-          const step = move.step[at] ?? 0
-          const moved = value + step
-          return step === 0 || (step > 0 ? moved >= end : moved <= end) ? end : moved
-        })
-        this.camera = { position: [next[0] ?? 0, next[1] ?? 0, next[2] ?? 0], target: [next[3] ?? 0, next[4] ?? 0, next[5] ?? 0] }
-        if (next.every((value, at) => value === goal[at])) this.cameraMove = undefined
-      }
+    if (this.cameraMove) {
+      const next = stepCameraMove(this.camera, this.cameraMove)
+      this.camera = next.camera
+      this.cameraMove = next.move
     }
     if (this.shake) {
       this.shakeOffset = this.shake.motion.tick()[0] ?? 0

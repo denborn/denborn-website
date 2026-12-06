@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_CAMERA, SINGLE_CAMERAS, SINGLE_POSITIONS } from './camera'
 import { Motion } from './motion'
 import type { ParticleEmitterData } from './particle-resource'
-import { bwSceneMap } from './scene-map'
 import type { BwCheckedProgram } from './script'
 import { BwPlayback, type BwWorld } from './vm'
 
@@ -88,21 +87,3 @@ describe("Black and White's script machine", () => {
   })
 })
 
-describe("Black and White's screen laid on Denborn's scene", () => {
-  it('stands each Pokémon on its own feet at rest, its layer untouched', () => {
-    const playback = new BwPlayback(world(), start(program(['WaitFrames', 1], ['End'])))
-    playback.step()
-    const frame = playback.shownFrame
-    if (!frame) throw new Error('no frame')
-    const anchors = { near: { feet: { x: 60, y: 150 }, pixel: 1.5 }, far: { feet: { x: 180, y: 90 }, pixel: 1 } }
-    const map = bwSceneMap(anchors, frame, { x: 128, y: 64 })
-    expect(map.layers.near.scale).toBeCloseTo(1)
-    expect(map.layers.near.x).toBeCloseTo(0)
-    expect(map.layers.far.y).toBeCloseTo(0)
-    expect(map.sprites.near.x).toBeCloseTo(0)
-    // A point at the far Pokémon's depth is laid by the far Pokémon's feet and size.
-    const far = map.point(184.1, 98.3, map.depths.far)
-    expect(far.x).toBeCloseTo(180, 0)
-    expect(far.scale).toBe(1)
-  })
-})

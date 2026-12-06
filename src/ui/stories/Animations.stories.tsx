@@ -6,20 +6,17 @@ import { type AnimationData, type AnimationFile, animationFile } from '../../ani
 import { type DollFrame, type DollMoment, dollAt } from '../../animations/doll'
 import { seedOf } from '../../animations/bw/fixed'
 import { bwWorld, prepareBwMoves, readyBwProgram } from '../../animations/bw/files'
-import { bwSceneMap } from '../../animations/bw/scene-map'
 import type { BwCheckedProgram } from '../../animations/bw/script'
 import { useBwPlayback } from '../../animations/bw/use-bw-playback'
 import { type AnimationList, loadAnimationList } from '../../animations/list'
-import type { AnimationStage, ScenePoint } from '../../animations/place'
+import type { AnimationStage } from '../../animations/place'
 import { useAnimationClock } from '../../animations/use-animation-clock'
-import { sceneArt } from '../../data/battle-scene'
-import { battleSpriteUrl } from '../../data/sprites'
+import { MISSING_SPRITE_URL, battleSpriteUrl } from '../../data/sprites'
+import { shownWeather } from '../../scene3d/weather'
 import { sound } from '../../sound/sound'
-import { Battler, type BattlerHandle, OptionButton, SceneSpot, SceneWorld, Screen, spriteScale, useDsUnit } from '..'
-import { AnimationLayerView, type AnimationView, type SpriteCopy, battlerAnimated, dollAnimated } from '../animation-slots'
-import { BwLayerView, bwBattlerAnimated } from '../bw-scene'
-import { LastingFieldView } from '../lasting-field'
-import { VANISHING_POINT, sceneLayout } from '../scene-camera'
+import { OptionButton, Screen } from '..'
+import { type AnimationView, type BattlerAnimated, type BattlerCue, battlerAnimated, dollAnimated } from '../../animations/battler-animated'
+import { FightScene, type FightSceneHandle, type SceneFighter, type SceneGeometry } from '../fight-scene'
 import { Note, Phone, Section, usePack } from './board'
 
 /** The five kinds the plan puts on the board first (section 6, item 1), each a move the fan project animates. */
@@ -92,13 +89,15 @@ interface StageProps {
   onDone?: (key: string) => void
 }
 
+/** One side's Pokémon as the scene draws it, from behind on the near side. */
+function fighterOf(id: string, side: Acting, source: Parameters<typeof battleSpriteUrl>[0] | undefined, more: { animated?: BattlerAnimated | undefined; doll?: string | undefined; cue?: BattlerCue | undefined } = {}): SceneFighter | undefined {
+  if (!source) return undefined
+  return { id, url: battleSpriteUrl(source, { back: side === 'near' }) ?? MISSING_SPRITE_URL, pose: 'standing', ...more }
+}
+
 function Stage({ list, asked, lasting, dolls = { near: false, far: false }, dollAsked, hit, onDone }: StageProps) {
   const pack = usePack()
-  const unit = useDsUnit()
-  const art = sceneArt({ background: 'meadow', hour: 12 })
-  const near = useRef<BattlerHandle>(null)
-  const far = useRef<BattlerHandle>(null)
-  const probe = useRef<HTMLSpanElement>(null)
+  const scene = useRef<FightSceneHandle>(null)
   const [loaded, setLoaded] = useState<{ key: string; parts: AnimationData[]; swapped: boolean } | undefined>(undefined)
   const [part, setPart] = useState(0)
 
@@ -166,24 +165,13 @@ function Stage({ list, asked, lasting, dolls = { near: false, far: false }, doll
 
   const species = { near: pack.species[NEAR], far: pack.species[FAR] }
   const sides = { user: userSide, target: userSide === 'near' ? 'far' : 'near' } as const
-  /** Where the two Pokémon's sprites are, measured as an animation starts: the camera is at rest on this board. */
-  const [geometry, setGeometry] = useState<Record<Acting, { centre: ScenePoint; copy: SpriteCopy | undefined }> | undefined>(undefined)
+  /** Where the scene draws the two Pokémon, measured as an animation starts: the camera is at rest on this board. */
+  const [geometry, setGeometry] = useState<Required<SceneGeometry> | undefined>(undefined)
   useLayoutEffect(() => {
     if (!loaded) return
-    const stageBox = probe.current?.getBoundingClientRect()
-    const measure = (side: Acting, handle: BattlerHandle | null) => {
-      const box = handle?.box()
-      const source = pack.species[side === 'near' ? NEAR : FAR]
-      const url = source && battleSpriteUrl(source, { back: side === 'near', female: false })
-      if (!box || !stageBox) return undefined
-      return {
-        centre: { x: (box.left + box.width / 2 - stageBox.left) / unit, y: (box.top + box.height / 2 - stageBox.top) / unit },
-        copy: url ? { url, width: box.width / unit, height: box.height / unit } : undefined,
-      }
-    }
-    const measured = { near: measure('near', near.current), far: measure('far', far.current) }
-    if (measured.near && measured.far) setGeometry({ near: measured.near, far: measured.far })
-  }, [loaded, part, unit, pack])
+    const measured = scene.current?.measure()
+    if (measured?.near && measured.far) setGeometry({ near: measured.near, far: measured.far })
+  }, [loaded, part])
   const stage: AnimationStage | undefined = geometry && {
     user: { centre: geometry[sides.user].centre, side: sides.user },
     target: { centre: geometry[sides.target].centre, side: sides.target },
@@ -200,23 +188,17 @@ function Stage({ list, asked, lasting, dolls = { near: false, far: false }, doll
 
   return (
     <Screen kind="scene" label="Animation">
-      <SceneWorld backdrop={art.backdrop} url={art.url} hour={art.hour} shot="home">
-        <span ref={probe} className="dn-animation__probe" aria-hidden="true" />
-        <LastingFieldView weather={lasting.weather} terrain={lasting.terrain} pictures={list.pictures} moving />
-        <AnimationLayerView layer="back" view={view} />
-        <SceneSpot side="far" id={FAR} scale={spriteScale('far', species.far?.sprite)}>
-          {species.far && (
-            <Battler ref={far} species={species.far} name={FAR} side="foe" scale={spriteScale('far', species.far.sprite)} animated={animatedOf('far')} doll={dollOf('far')} cue={cueOf('far')} />
-          )}
-        </SceneSpot>
-        <AnimationLayerView layer="middle" view={view} />
-        <SceneSpot side="near" id={NEAR} scale={spriteScale('near', species.near?.sprite)}>
-          {species.near && (
-            <Battler ref={near} species={species.near} name={NEAR} side="player" scale={spriteScale('near', species.near.sprite)} animated={animatedOf('near')} doll={dollOf('near')} cue={cueOf('near')} />
-          )}
-        </SceneSpot>
-        <AnimationLayerView layer="front" view={view} />
-      </SceneWorld>
+      <FightScene
+        ref={scene}
+        place="forest"
+        hour={12}
+        weather={shownWeather(lasting.weather, undefined)}
+        terrain={lasting.terrain ? list.pictures[`weather-${lasting.terrain}`] : undefined}
+        near={fighterOf(NEAR, 'near', species.near, { animated: animatedOf('near'), doll: dollOf('near'), cue: cueOf('near') })}
+        far={fighterOf(FAR, 'far', species.far, { animated: animatedOf('far'), doll: dollOf('far'), cue: cueOf('far') })}
+        fan={view}
+        label="Animation"
+      />
     </Screen>
   )
 }
@@ -279,8 +261,6 @@ function DollBoard({ list }: { list: AnimationList }) {
 /** Black and White 2's own animation of a move, on its own scene (decision 483), with the fan project's sound where the games start theirs. */
 function BwStage({ list, asked }: { list: AnimationList; asked: Asked | undefined }) {
   const pack = usePack()
-  const art = sceneArt({ background: 'meadow', hour: 12 })
-  const layout = sceneLayout(art.backdrop)
   const species = { near: pack.species[NEAR], far: pack.species[FAR] }
   const [ready, setReady] = useState<{ key: string; program: BwCheckedProgram } | undefined>(undefined)
   const [fanSounds, setFanSounds] = useState<{ key: string; timings: { frame: number; sound: string }[] } | undefined>(undefined)
@@ -313,22 +293,9 @@ function BwStage({ list, asked }: { list: AnimationList; asked: Asked | undefine
     },
     onCry: (side) => sound.cue({ cue: 'cry', species: side === 0 ? NEAR : FAR, lowered: false }),
   })
-  const anchors = { near: { feet: layout.feet.near, pixel: spriteScale('near', species.near?.sprite) }, far: { feet: layout.feet.far, pixel: spriteScale('far', species.far?.sprite) } }
-  const map = frame && bwSceneMap(anchors, frame, VANISHING_POINT)
-  const view = frame && map ? { frame, map } : undefined
   return (
     <Screen kind="scene" label="Black and White's animation">
-      <SceneWorld backdrop={art.backdrop} url={art.url} hour={art.hour} shot="home" held={map?.layers}>
-        <BwLayerView layer="back" view={view} />
-        <SceneSpot side="far" id={FAR} scale={spriteScale('far', species.far?.sprite)}>
-          {species.far && <Battler species={species.far} name={FAR} side="foe" scale={spriteScale('far', species.far.sprite)} animated={map && bwBattlerAnimated(map.sprites.far)} />}
-        </SceneSpot>
-        <BwLayerView layer="middle" view={view} />
-        <SceneSpot side="near" id={NEAR} scale={spriteScale('near', species.near?.sprite)}>
-          {species.near && <Battler species={species.near} name={NEAR} side="player" scale={spriteScale('near', species.near.sprite)} animated={map && bwBattlerAnimated(map.sprites.near)} />}
-        </SceneSpot>
-        <BwLayerView layer="front" view={view} />
-      </SceneWorld>
+      <FightScene place="forest" hour={12} weather="clear" near={fighterOf(NEAR, 'near', species.near)} far={fighterOf(FAR, 'far', species.far)} bw={frame} label="Black and White's animation" />
     </Screen>
   )
 }

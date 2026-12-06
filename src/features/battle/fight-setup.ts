@@ -3,6 +3,7 @@
  * is asked to play. Characters come in as they are: their HP, PP and status
  * carry over (decision 58). Enemies start every fight whole.
  */
+import { engineWeatherOf } from '../../game-rules/encounter-weather'
 import type { BattleSetup, CombatantSetup } from '../../battle/contract'
 import type { DataPack } from '../../data/types'
 import { type PokemonHolder, abilityNow, pokemonNow } from '../../domain/pokemon-now'
@@ -83,7 +84,13 @@ export function fightSetup(encounter: Encounter, party: readonly CharacterDocume
   if (new Set(ids).size !== ids.length) return { ok: false, problem: 'same-id' }
   return {
     ok: true,
-    setup: { seed, players: fighters.map((character) => ofCharacter(character, pack)), enemies: encounter.enemies.map((enemy) => ofEnemy(enemy, pack)) },
+    setup: {
+      seed,
+      players: fighters.map((character) => ofCharacter(character, pack)),
+      enemies: encounter.enemies.map((enemy) => ofEnemy(enemy, pack)),
+      // The encounter's weather that changes the fight starts with it (decisions 521 and 524); fog and hail only show.
+      ...(engineWeatherOf(encounter.scene?.weather) ? { weather: engineWeatherOf(encounter.scene?.weather) } : {}),
+    },
     fighting: fighters.map((character) => character.id),
     sittingOut: party.filter((character) => !canFight(character)).map((character) => character.id),
   }

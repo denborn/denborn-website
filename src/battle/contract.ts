@@ -51,6 +51,8 @@ export interface BattleSetup {
   enemies: CombatantSetup[]
   /** Adds the engine's debug lines to the log. */
   debug?: boolean
+  /** The engine's weather the fight starts under and that comes back when a move's weather ends (decisions 521 and 524). */
+  weather?: string
 }
 
 // ---------------------------------------------------------------------------

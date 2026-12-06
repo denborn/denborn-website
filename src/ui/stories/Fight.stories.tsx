@@ -1,8 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState } from 'react'
-import { BattlePlate, Battler, MessageBox, OrderBar, type PingLevel, ScenePlate, type SceneShot, type SceneSide, SceneSpot, SceneWorld, Screen, StatusBadge, TopStrip, pingLevel, spriteScale, useBattery, useClock } from '..'
-import { BATTLE_BACKDROPS } from '../../data/battle-backdrops'
-import { sceneArt } from '../../data/battle-scene'
+import { useEffect, useState } from 'react'
+import { BattlePlate, MessageBox, OrderBar, type PingLevel, ScenePlate, type SceneSide, Screen, StatusBadge, TopStrip, pingLevel, useBattery, useClock } from '..'
+import { bwWorld, prepareBwMoves, readyBwProgram } from '../../animations/bw/files'
+import { type BwPlaying, useBwPlayback } from '../../animations/bw/use-bw-playback'
+import { type AnimationList, loadAnimationList } from '../../animations/list'
+import { MISSING_SPRITE_URL, battleSpriteUrl } from '../../data/sprites'
+import { IDLE_WAIT } from '../../scene3d/idle'
+import { SCENES, type SceneName } from '../../scene3d/layout'
+import { WEATHERS, type Weather } from '../../scene3d/moods'
+import { FightScene, type SceneFighter } from '../fight-scene'
 import { Note, Phone, Section, useBattleText, useLocale, usePack } from './board'
 
 /** One line of the strip's story: a ping, and a battery or none. */
@@ -51,11 +57,15 @@ function Strip() {
 }
 
 interface SceneArgs {
-  background: string
+  place: SceneName
+  weather: Weather
   /** The hour of the day, from 0 to 23. */
   hour: number
-  /** What the camera does. */
-  shot: SceneShot
+  /** When: a command being chosen, locked and waiting on others, a round told, or Flamethrower played again and again. */
+  shot: 'choosing' | 'locked' | 'round' | 'Flamethrower'
+  /** The board's own: the 15 seconds of waiting already gone, to see the idle camera at once. */
+  idleNow: boolean
+  trickRoom: boolean
   /** How many Pokémon each line has. */
   far: number
   near: number
@@ -63,6 +73,33 @@ interface SceneArgs {
   hp: number
   /** The Agony stacks left to the near line's third Pokémon. */
   stacks: number
+}
+
+/** How long Flamethrower is given before it starts again. */
+const LOOP = 4500
+
+/** Flamethrower from the near Pokémon on the far one, again and again, as Denborn's player plays it. */
+function useFlamethrower(on: boolean): BwPlaying | undefined {
+  const [list, setList] = useState<AnimationList | undefined>(undefined)
+  const [round, setRound] = useState(0)
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    if (on) void loadAnimationList().then(setList)
+  }, [on])
+  useEffect(() => {
+    if (!on || !list) return
+    prepareBwMoves(['flamethrower'], list)
+    const wait = setInterval(() => {
+      if (readyBwProgram('flamethrower', list)) setReady(true)
+    }, 100)
+    const again = setInterval(() => setRound((n) => n + 1), LOOP)
+    return () => {
+      clearInterval(wait)
+      clearInterval(again)
+    }
+  }, [on, list])
+  const program = on && list && ready ? readyBwProgram('flamethrower', list) : undefined
+  return program && list ? { key: `flamethrower-${String(round)}`, world: bwWorld(list), start: { program, variant: 0, attacker: 0, defender: 1, seed: round + 1 } } : undefined
 }
 
 interface Member {
@@ -89,25 +126,24 @@ const NEAR: readonly Member[] = [
   { id: 'snorlax', level: 20, gender: 'M' },
 ]
 
-function Scene({ background, hour, shot, far, near, hp, stacks }: SceneArgs) {
+function Scene({ place, weather, hour, shot, idleNow, trickRoom, far, near, hp, stacks }: SceneArgs) {
   const pack = usePack()
   const locale = useLocale()
   const text = useBattleText()
-  const art = sceneArt({ background, hour })
   const name = (id: string): string => pack.species[id]?.name[locale] ?? id
   const lines = { far: FAR.slice(0, far), near: NEAR.slice(0, near) }
   const [asked, setAsked] = useState<Record<SceneSide, string | undefined>>({ far: undefined, near: undefined })
   const shownOf = (side: SceneSide): Member | undefined => lines[side].find((member) => member.id === asked[side]) ?? lines[side][0]
   /** The played Pokémon: the first of the near line. */
   const played = NEAR[0]?.id
-  const spot = (side: SceneSide) => {
+  const frame = useBwPlayback(useFlamethrower(shot === 'Flamethrower'))
+  /** One side's Pokémon as the scene draws it: the near line's third is downed. */
+  const fighter = (side: SceneSide): SceneFighter | undefined => {
     const member = shownOf(side)
     const species = member && pack.species[member.id]
-    return (
-      <SceneSpot side={side} id={species ? member.id : undefined} scale={spriteScale(side, species?.sprite)}>
-        {species && <Battler species={species} name={name(member.id)} side={side === 'near' ? 'player' : 'foe'} female={member.gender === 'F'} scale={spriteScale(side, species.sprite)} pose={side === 'near' && member.id === NEAR[2]?.id ? 'downed' : 'standing'} />}
-      </SceneSpot>
-    )
+    if (!member || !species) return undefined
+    const url = battleSpriteUrl(species, { back: side === 'near', female: member.gender === 'F' })
+    return { id: member.id, url: url ?? MISSING_SPRITE_URL, mirrored: side === 'near' && url === undefined, pose: side === 'near' && member.id === NEAR[2]?.id ? 'downed' : 'standing' }
   }
   const plate = (side: SceneSide) => {
     const member = shownOf(side)
@@ -154,26 +190,34 @@ function Scene({ background, hour, shot, far, near, hp, stacks }: SceneArgs) {
     <Phone>
       <Section title="A fight’s scene">
         <Note>
-          One Pokémon of each line. Where (decision 283): on the battle base painted for it in the background, the middle of its
-          feet on the middle of the base, as the games stand theirs; the near one’s feet are under the edge of the message band.
-          How large (decision 277): as on Black and White’s own screen, measured on the owner’s screenshots of the games: the far
-          one a DS pixel to a pixel of its picture, the near one one and a half. The background is one of Showdown’s fifteen
-          backdrops (decision 268), laid at close to its own size: its whole height is the screen’s. The plates are where the games put theirs and never move (decision
-          278): the far one’s band 40 down, the near one’s 120 down; without EXP (decision 247). The camera moves the scene under
-          them (decision 279, the control <code>shot</code>): <code>roam</code> is its slow round while a choice is awaited,{' '}
-          <code>far</code> and <code>near</code> close in on that side’s Pokémon while a round is told about it, <code>home</code>{' '}
-          is at rest; the near Pokémon is nearer, so the camera moves it further and grows it faster. Nothing on this screen is
-          pressed (decision 272): a press on a Pokémon in the lines below puts it on the scene. The hour of the day (decision 275,
-          the control <code>hour</code>) lays a veil over the background. The near line’s third Pokémon is downed: its Agony
-          (decisions 266 and 280) is the badge AGN among its conditions and three bars in the HP bar’s place (the control{' '}
-          <code>stacks</code>). Denborn’s own, to be approved: the camera’s round and its two close shots, and the three veils’
-          colours and hours.
+          The fight’s top screen (decisions 484 to 486, 499 to 524): Quaternius’s Stylized Nature MegaKit (CC0) in Black 2 and White 2’s world,
+          seen through the games’ own camera at 256 × 192, every Pokémon and animation drawn in it. One Pokémon of each line, where the games
+          stand it, at their size: the far one a DS pixel to a pixel of its picture, the near one two (decision 501). The control{' '}
+          <code>shot</code> is when (decision 499): <code>choosing</code>, a command being chosen, the camera on the command zoom; <code>locked</code>,
+          the choice made and others not yet, the camera at its default; in both, after 15 seconds the games’ six idle scripts play, never the same
+          twice running (<code>idleNow</code> skips the 15 seconds, for the board only). <code>round</code> is the default camera while a round is
+          told; <code>Flamethrower</code> plays it again and again. The battle circles stay clear in every place and weather (decision 516); the
+          desert’s stones stop at their edge (517). <code>weather</code>: every weather in the world (514); <code>trickRoom</code>: the world’s
+          colours turn negative (518); <code>hour</code>: the sun keeps its angle, its colour and strength and the sky’s step with the games’ own
+          periods and colours (522). With less motion nothing sways, no wind line passes, a weather stands still and the camera keeps to its rest.
+          The plates are where the games put theirs and never move (decision 278); nothing on this screen is pressed (decision 272): a press on a
+          Pokémon in the lines below puts it on the scene. The near line’s third Pokémon is downed: its Agony (decisions 266 and 280) is the badge
+          AGN among its conditions and three bars in the HP bar’s place (the control <code>stacks</code>). The kit comes from the release{' '}
+          <code>scenes-1</code> (decision 520).
         </Note>
         <Screen kind="scene" label="Scene">
-          <SceneWorld backdrop={art.backdrop} url={art.url} hour={art.hour} shot={shot}>
-            {spot('far')}
-            {spot('near')}
-          </SceneWorld>
+          <FightScene
+            place={place}
+            hour={hour}
+            weather={weather}
+            trickRoom={trickRoom}
+            waiting={shot === 'choosing' || shot === 'locked' ? shot : undefined}
+            waited={idleNow ? IDLE_WAIT : 0}
+            near={fighter('near')}
+            far={fighter('far')}
+            bw={frame}
+            label={[shownOf('far'), shownOf('near')].flatMap((member) => (member ? [name(member.id)] : [])).join(', ')}
+          />
           {plate('far')}
           {plate('near')}
           <div className="dn-scene__message">
@@ -198,11 +242,12 @@ export const TheStrip: StoryObj = { render: () => <Strip /> }
 
 export const TheScene: StoryObj<typeof Scene> = {
   render: (args) => <Scene {...args} />,
-  args: { background: 'meadow', hour: 12, shot: 'roam', far: 3, near: 3, hp: 37, stacks: 2 },
+  args: { place: 'forest', weather: 'clear', hour: 12, shot: 'choosing', idleNow: false, trickRoom: false, far: 3, near: 3, hp: 37, stacks: 2 },
   argTypes: {
-    background: { control: 'select', options: BATTLE_BACKDROPS.map((backdrop) => backdrop.id) },
+    place: { control: 'inline-radio', options: SCENES },
+    weather: { control: 'select', options: WEATHERS },
     hour: { control: { type: 'range', min: 0, max: 23, step: 1 } },
-    shot: { control: 'inline-radio', options: ['roam', 'home', 'far', 'near'] },
+    shot: { control: 'inline-radio', options: ['choosing', 'locked', 'round', 'Flamethrower'] },
     far: { control: { type: 'range', min: 1, max: 6, step: 1 } },
     near: { control: { type: 'range', min: 1, max: 6, step: 1 } },
     hp: { control: { type: 'range', min: 0, max: 46, step: 1 } },

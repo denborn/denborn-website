@@ -22,6 +22,8 @@
 /public/sprites
 /public/sounds
 /public/animations
+# the 2.5D scene's kit (CC0, decision 513): put there by scripts/assets/pin-scenes.ts until the owner rules how it ships
+/public/scenes
 
 # generated at build time from the pinned sources
 /src/data/generated

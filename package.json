@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/assets/restore-public.ts && node scripts/assets/sync-sprites.ts && node scripts/assets/sync-sounds.ts && node scripts/assets/sync-animations.ts && node scripts/data/build-datapack.ts && wrangler types && tsc -b && vite build",
+    "build": "node scripts/assets/restore-public.ts && node scripts/assets/sync-sprites.ts && node scripts/assets/sync-sounds.ts && node scripts/assets/sync-animations.ts && node scripts/assets/sync-scenes.ts && node scripts/data/build-datapack.ts && wrangler types && tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "wrangler types && tsc -b",
     "lint": "eslint .",
@@ -19,7 +19,7 @@
     "cf-typegen": "wrangler types",
     "storybook": "storybook dev --port 6006 --no-open",
     "build-storybook": "storybook build --output-dir storybook-static",
-    "data": "node scripts/assets/sync-sprites.ts && node scripts/assets/sync-sounds.ts && node scripts/assets/sync-animations.ts && node scripts/data/build-datapack.ts",
+    "data": "node scripts/assets/sync-sprites.ts && node scripts/assets/sync-sounds.ts && node scripts/assets/sync-animations.ts && node scripts/assets/sync-scenes.ts && node scripts/data/build-datapack.ts",
     "data:accept": "node scripts/data/build-datapack.ts --accept --report",
     "data:pin": "node scripts/data/fetch-sources.ts --pin && node scripts/assets/sync-sprites.ts --pin && node scripts/assets/pin-sprite-frames.ts",
     "sounds:pin": "node scripts/assets/pin-sounds.ts"
@@ -36,6 +36,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router": "8.5.1",
+    "three": "0.187.0",
     "zod": "4.6.7",
     "zustand": "5.0.15",
     "zxing-wasm": "3.1.6"
@@ -50,6 +51,7 @@
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
     "@vitejs/plugin-react": "6.1.2",
     "eslint": "10.14.0",
     "eslint-plugin-react-hooks": "7.1.1",

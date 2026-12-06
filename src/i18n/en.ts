@@ -373,9 +373,9 @@ export const en = {
     /** Where the encounter is fought, and when (decisions 246, 268 and 275): a background and an hour of the day. */
     scene: {
       title: 'Scene',
-      hint: 'What the fight is drawn on, and at what hour. It changes nothing of the fight itself.',
-      /** What the encounter's page says of its scene: "Meadow · 9 PM". */
-      value: (background: string, hour: string) => `${background} · ${hour}`,
+      hint: 'Where the fight takes place, at what hour, under which weather.',
+      /** What the encounter's page says of its scene: "Forest · 9 PM", with its weather when it has one. */
+      value: (place: string, hour: string, weather?: string) => [place, hour, ...(weather ? [weather] : [])].join(' · '),
       hour: 'Hour of the day',
       hourHint: (hour: string, light: string) => `${hour}: ${light}.`,
       earlier: 'An hour earlier',
@@ -384,25 +384,14 @@ export const en = {
       hourText: (hour: number) => `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? 'AM' : 'PM'}`,
       /** How an hour lights the scene. */
       light: { day: 'daylight', dawn: 'dawn', dusk: 'dusk', night: 'night' },
-      background: 'Background',
-      /** The backgrounds, by the name an encounter keeps each by. */
-      backgrounds: {
-        forest: 'Forest',
-        'earthy-cave': 'Earthy cave',
-        desert: 'Desert',
-        'deep-sea': 'Deep sea',
-        'damp-cave': 'Damp cave',
-        city: 'City',
-        beach: 'Beach',
-        'beach-shore': 'Shore',
-        meadow: 'Meadow',
-        'ice-cave': 'Ice cave',
-        mountain: 'Mountain',
-        'volcano-cave': 'Volcano cave',
-        'thunder-plains': 'Thunder plains',
-        route: 'Route',
-        river: 'River',
-      } as Readonly<Record<string, string>>,
+      background: 'Place',
+      /** The 2.5D scene's places (decisions 515 and 523). */
+      places: { forest: 'Forest', autumn: 'Autumn meadow', desert: 'Desert' },
+      weather: 'Weather',
+      weatherHint: 'A weather marked * changes the fight: it holds from the start and comes back when a move’s weather ends. The others only show.',
+      noWeather: 'None',
+      /** The weathers a game master can give an encounter (decision 521). */
+      weathers: { rain: 'Rain', 'heavy-rain': 'Heavy rain', sun: 'Harsh sunlight', sandstorm: 'Sandstorm', snow: 'Snow', winds: 'Strong winds', hail: 'Hail', fog: 'Fog' },
     },
     bagCount: (kinds: number) => (kinds === 0 ? 'Empty' : kinds === 1 ? '1 kind of item' : `${kinds} kinds of item`),
     bagSearch: 'Add an item',
@@ -825,7 +814,7 @@ export const en = {
       },
       showdown: {
         who: 'The Pokémon Showdown team',
-        theirs: 'Smogon and its many contributors: the battle simulator every fight runs on, its game data, the collection of sprites and icons, the cries and battle themes it keeps, and the way a fight is told line by line. The backgrounds a fight is drawn on, among them the meadow of the first screen and the cave inside the den, are its battle backdrops, drawn by Kyle Dove. A weather and a terrain lie over a fight in its pictures, Substitute’s doll is the one it keeps, and the seven moves the fan project lacks are drawn as it draws them.',
+        theirs: 'Smogon and its many contributors: the battle simulator every fight runs on, its game data, the collection of sprites and icons, the cries and battle themes it keeps, and the way a fight is told line by line. The meadow of the first screen and the cave inside the den are its battle backdrops, drawn by Kyle Dove. A terrain lies over a fight in its pictures, Substitute’s doll is the one it keeps, and the seven moves the fan project lacks are drawn as it draws them.',
       },
       pack: {
         who: 'Lucidious89 and the Smogon sprite projects',
@@ -842,6 +831,7 @@ export const en = {
       pokeapi: { who: 'The PokéAPI contributors', theirs: 'The list of Bag items, the French names, and the icons of the items Showdown does not have.' },
       corpus: { who: 'abcboy101 and the Poké Corpus contributors', theirs: 'The games’ text kept line by line in every language: where the battle messages, in English and French, are read from.' },
       decompilation: { who: 'The decompilation of Pokémon Black 2 and White 2', theirs: 'Where Black and White’s own animation of every move of Generations 1 to 5 is taken from, with its particles and backgrounds, and where the moves of Substitute’s doll and the battle camera were read.' },
+      megakit: { who: 'Quaternius', theirs: 'The Stylized Nature MegaKit, under CC0: the trees, bushes, rocks, grass, flowers and stones of the forest, the autumn meadow and the desert a fight takes place in.' },
       checked: { who: 'Serebii and PokémonDB', theirs: 'Where the values of the Bag items were checked, and Serebii’s screenshots of the games.' },
       missingno: { who: 'Pokemon-Ranger-Sumi', theirs: '“MissingNo. GIF” (2017): the MissingNo. shown in the place of a sprite that is not there.' },
       bases: { who: 'Tsuka', theirs: 'The rip of the battle bases of Pokémon HeartGold and SoulSilver, on The Spriters Resource: the grounds the characters stand on in their list.' },

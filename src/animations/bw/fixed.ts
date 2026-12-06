@@ -124,3 +124,9 @@ export function seedOf(text: string): number {
   for (let index = 0; index < text.length; index++) hash = Math.imul(hash ^ text.charCodeAt(index), 16777619)
   return hash >>> 0
 }
+
+/** A DS colour (5 bits each of red, green and blue, red lowest) as red, green and blue from 0 to 255. */
+export function rgbOf(color: number): [number, number, number] {
+  const channel = (bits: number): number => Math.round((bits * 255) / 31)
+  return [channel(color & 31), channel((color >> 5) & 31), channel((color >> 10) & 31)]
+}

@@ -3356,118 +3356,6 @@
     calc(-1 * var(--dn-u)) calc(-1 * var(--dn-u)) 0 var(--dn-type-shade);
 }
 
-/* A Pokémon standing on the field: its sprite over the shadow it casts. */
-.dn-battler {
-  position: relative;
-  display: inline-grid;
-  justify-items: center;
-  align-items: end;
-}
-
-.dn-battler__base {
-  position: absolute;
-  left: 10%;
-  right: 10%;
-  bottom: calc(-3 * var(--dn-u));
-  height: calc(10 * var(--dn-u));
-  border-radius: 50%;
-  background: var(--dn-scene-shadow);
-}
-
-.dn-battler__body {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-items: end;
-  transform-origin: 50% 100%;
-}
-
-/* What a move's animation does to a Pokémon (decision 438): turned and grown about the middle of its sprite, as Essentials does. */
-.dn-battler__animated {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-items: end;
-  transform-origin: 50% 50%;
-}
-
-/*
- * A move's animation on a fight's scene (decision 438): each picture a child of the stage, so that one added or taken
- * away blends with the scene under it. Those of the front layer come after the near Pokémon and share its depth; the
- * message band and the plates stay over them. Drawn on the scene's own pixels.
- */
-.dn-animation__cell,
-.dn-animation__plane {
-  position: absolute;
-  pointer-events: none;
-  image-rendering: pixelated;
-}
-
-.dn-animation__cell {
-  background-repeat: no-repeat;
-  transform-origin: 50% 50%;
-}
-
-.dn-animation__plane {
-  inset: 0;
-  background-repeat: repeat;
-}
-
-.dn-animation__cell--front,
-.dn-animation__plane--front {
-  z-index: 1;
-}
-
-/* What lasts over the field (decision 473): Showdown's picture of the weather or the terrain, over the background and behind the Pokémon. */
-.dn-lasting {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: center;
-  pointer-events: none;
-}
-
-/* The scene's own box, measured to place an animation: nothing seen, nothing pressed. */
-.dn-animation__probe {
-  position: absolute;
-  inset: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-/* Black and White's own animation (decision 483): a band of its particles, its background, the ground's darkening, all over the whole screen. */
-.dn-bw {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  image-rendering: pixelated;
-}
-
-.dn-bw--black {
-  background: #000;
-}
-
-/* A band in front of the near Pokémon is above it, as the animation's front cells are. */
-.dn-bw--front {
-  z-index: 1;
-}
-
-.dn-animation__filters {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-}
-
-/* The sprite drawn towards a colour: the colour, cut to the sprite's shape, laid over it. */
-.dn-battler__tint {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
 /* --- Carousel: one Pokémon shown large, an arrow on each side, a strip to pick from (decisions 241 to 243) --- */
 /* Two sides over the strip and the foot: what is told of the one shown and SHEET on the left, the one shown on the right; the strip
    across the whole screen under both (decision 243). */
@@ -4745,96 +4633,25 @@ button.dn-roster__row:active:not(:disabled) {
   clip-path: polygon(62% 0, 0 58%, 42% 58%, 26% 100%, 100% 40%, 56% 40%, 88% 0);
 }
 
-/* --- A fight's world (decisions 246, 268, 277 and 279): what its camera looks at --- */
-/*
- * A layer of the world, as large as the screen: the background's, then one
- * for each Pokémon. The camera moves a layer and grows it, about the point
- * the component gives it; the far Pokémon's layer moves as the background's
- * does, the near one's twice as far. Nothing on them is pressed (decision 272).
- */
-.dn-world {
+/* --- A fight's 2.5D scene (decisions 484 to 486, 519): one canvas, everything of the fight drawn in it --- */
+.dn-fight-scene {
   position: absolute;
   inset: 0;
-  pointer-events: none;
 }
 
-/* A side keeps the order of what it draws to itself: nothing of a Pokémon, however large, is drawn over the message band or the plates. */
-.dn-world--far {
-  z-index: 0;
-}
-
-/* The near side's Pokémon is nearer: it is drawn over the far one where they meet. */
-.dn-world--near {
-  z-index: 1;
-}
-
-/* One of Showdown's backdrops on its own pixels. Where it lies and how large is worked out by the component (`scene-camera.ts`). */
-.dn-backdrop {
+/* What keeps a scene from being drawn (a place's files missing): said where the scene would be. */
+.dn-fight-scene__failed {
   position: absolute;
-  image-rendering: pixelated;
-}
-
-/*
- * The hour of the day (decision 275), Denborn's own: a veil of one colour over
- * the background, which darkens and tints it as the colour is deep; the
- * component shows more or less of it. The Pokémon are not under it, and the
- * camera does not move it.
- */
-.dn-backdrop-sky {
-  position: absolute;
-  inset: 0;
-  mix-blend-mode: multiply;
-  pointer-events: none;
-}
-
-.dn-backdrop-sky--dawn {
-  background: var(--dn-sky-dawn);
-}
-
-.dn-backdrop-sky--dusk {
-  background: var(--dn-sky-dusk);
-}
-
-.dn-backdrop-sky--night {
-  background: var(--dn-sky-night);
-}
-
-/* --- Where a side's Pokémon stands (decisions 277 and 283): its feet on the middle of the battle base painted for it --- */
-/* A column with no width, from the row no head goes above down to the row of the feet. The component places it. */
-.dn-spot {
-  position: absolute;
-  width: 0;
-}
-
-/* Each Pokémon that stands there, or is leaving, has the column to itself, its middle on the column. */
-.dn-spot__stand {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-/*
- * It stands on the column's foot. One taller than the column starts at its
- * top and goes down past the foot: the margin over it takes up room only
- * where there is some. It is brought to its exact size from its feet.
- */
-.dn-spot__pokemon {
-  flex: none;
-  /* A box as large as the Pokémon's own and no larger: no room is kept under it for a line of text. */
-  display: grid;
-  margin-top: auto;
-  transform-origin: 50% 100%;
-}
-
-/* The background's own light ground is under a Pokémon: no shadow is drawn on it. */
-.dn-spot .dn-battler__base {
-  display: none;
+  inset: auto 0 0;
+  margin: 0;
+  padding: calc(4 * var(--dn-u));
+  font-size: calc(8 * var(--dn-u));
+  color: #ffffff;
+  background: var(--dn-ink);
 }
 
 /* The message band lies over both Pokémon, as in the games; the plates over everything. It rises as the scene opens. */
-.dn-world ~ .dn-scene__message {
+.dn-fight-scene ~ .dn-scene__message {
   z-index: 2;
   animation: dn-band-in var(--dn-move) var(--dn-ease-out) both;
 }

@@ -2,7 +2,7 @@ import { cloudflare } from '@cloudflare/vite-plugin'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { animationsVersion, appDefines, spritesVersion } from './vite.defines.ts'
+import { animationsVersion, appDefines, scenesVersion, spritesVersion } from './vite.defines.ts'
 
 export default defineConfig({
   define: appDefines,
@@ -48,10 +48,13 @@ export default defineConfig({
         // Nor are a fight's animations (decision 467): only their list comes with the app. The page keeps ahead those of
         // the moves the device plays, into a cache of their own (src/pwa/animation-cache.ts); the second route serves
         // them from it, and keeps there any other the first time it plays.
-        globIgnores: ['**/node_modules/**/*', 'sprites/**/*.gif', 'sprites/gen5/**/*', 'sprites/gen5-back/**/*', 'animations/*/**/*'],
+        globIgnores: ['**/node_modules/**/*', 'sprites/**/*.gif', 'sprites/gen5/**/*', 'sprites/gen5-back/**/*', 'animations/*/**/*', 'scenes/**/*', 'assets/renderer-*.js'],
         runtimeCaching: [
           { urlPattern: /\/sprites\/(.+\.gif|gen5(-back)?\/.+\.png)$/, handler: 'CacheFirst', options: { cacheName: `denborn-sprites-${spritesVersion}` } },
           { urlPattern: /\/animations\/(data|sheets|sounds|pictures)\//, handler: 'CacheFirst', options: { cacheName: `denborn-animations-${animationsVersion}` } },
+          // The 2.5D scene's kit (decision 513) and its code (three.js among it): kept the first time a fight is shown, never part of the install.
+          { urlPattern: /\/scenes\/megakit\//, handler: 'CacheFirst', options: { cacheName: `denborn-scenes-${scenesVersion}` } },
+          { urlPattern: /\/assets\/renderer-[\w-]+\.js$/, handler: 'CacheFirst', options: { cacheName: 'denborn-scene-code', expiration: { maxEntries: 2 } } },
         ],
         maximumFileSizeToCacheInBytes: 24 * 1024 * 1024,
         navigateFallback: '/index.html',

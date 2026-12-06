@@ -11,8 +11,31 @@ import { isDirectlyOpposite } from '../../game-rules/reach'
 import { swapSlots } from './positions'
 import { findCombatant, spotOf, stateOf } from './state'
 
+/** The encounter's own weather (decisions 521 and 524), kept on the field as a condition of its own so that a kept fight keeps it. */
+export const ENCOUNTER_WEATHER = 'denbornweather'
+
+/** Starts a weather that lasts until something replaces it, as the encounter's does. */
+export function holdWeather(battle: Battle, weather: string): void {
+  // The place's weather has no Pokémon behind it: the engine then takes the first one standing as its source.
+  battle.field.setWeather(weather, 'debug')
+  battle.field.weatherState.duration = 0
+}
+
 export const modData = {
   Scripts: { inherit: 'gen9', gen: 9 },
+
+  Conditions: {
+    [ENCOUNTER_WEATHER]: {
+      name: 'DenbornWeather',
+      effectType: 'Condition' as const,
+      // After the weathers' own ends of the round: a move's weather that has just ended gives way to the encounter's.
+      onFieldResidualOrder: 99,
+      onFieldResidual(this: Battle) {
+        const weather = this.field.pseudoWeather[ENCOUNTER_WEATHER]?.weather as string | undefined
+        if (weather && !this.field.weather) holdWeather(this, weather)
+      },
+    },
+  },
 
   Moves: {
     /**

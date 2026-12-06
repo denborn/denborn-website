@@ -1,6 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { MoveChoice } from '../../battle/contract'
-import { sceneArt } from '../../data/battle-scene'
 import { iconCellOf } from '../../data/sprites'
 import type { DataPack } from '../../data/types'
 import { useBattleText } from '../../data/use-battle-text'
@@ -13,9 +12,6 @@ import { sound, useMusicPlace } from '../../sound/sound'
 import {
   AbilityBand,
   BattlePlate,
-  Battler,
-  type BattlerCue,
-  type BattlerHandle,
   type CommandId,
   CommandMenu,
   DualScreen,
@@ -30,22 +26,19 @@ import {
   type OrderBarEntry,
   PokemonIcon,
   ScenePlate,
-  type SceneShot,
   type SceneSide,
-  SceneSpot,
-  SceneWorld,
   Screen,
   ScrollingText,
   StatusBadge,
   TileButton,
   TopStrip,
   TypeLabel,
-  spriteScale,
 } from '../../ui'
-import { AnimationLayerView } from '../../ui/animation-slots'
-import { BwLayerView } from '../../ui/bw-scene'
-import { sceneLayout } from '../../ui/scene-camera'
-import { LastingFieldView } from '../../ui/lasting-field'
+import type { BattlerCue } from '../../animations/battler-animated'
+import { MISSING_SPRITE_URL, battleSpriteUrl } from '../../data/sprites'
+import { placeOf } from '../../scene3d/layout'
+import { shownWeather } from '../../scene3d/weather'
+import { FightScene, type FightSceneHandle, type SceneFighter } from '../../ui/fight-scene'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
 import { useBattleAnimations } from '../options/battle-animations'
 import { TEXT_PACE, useTextSpeed } from '../options/text-speed'
@@ -258,11 +251,8 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
   const bring = (fighter: Fighter): void => {
     setTurned({ round: fight.round, ask: fighter.side === near ? { ...brought, near: fighter.id } : { ...brought, far: fighter.id } })
   }
-  const art = sceneArt(fight.scene)
   // A step's animation (decisions 438 and 468 to 470): it shows, it decides nothing.
-  const nearBattler = useRef<BattlerHandle>(null)
-  const farBattler = useRef<BattlerHandle>(null)
-  const stageBox = useRef<HTMLSpanElement>(null)
+  const sceneHandle = useRef<FightSceneHandle>(null)
   const animations = useStepAnimation({
     step,
     beat,
@@ -274,12 +264,8 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
     terrain: fight.field.terrain?.id,
     on: animationsOn,
     reduced,
-    refs: { near: nearBattler, far: farBattler, stage: stageBox },
-    // Black and White's screen is laid on the two Pokémon as they stand at rest (decision 483).
-    anchors: {
-      near: { feet: sceneLayout(art.backdrop).feet.near, pixel: spriteScale('near', scene.near?.species?.sprite) },
-      far: { feet: sceneLayout(art.backdrop).feet.far, pixel: spriteScale('far', scene.far?.species?.sprite) },
-    },
+    // The fan project's pictures are placed by where the scene draws the two Pokémon.
+    measure: () => sceneHandle.current?.measure() ?? {},
   })
   useEffect(() => {
     lengthOfStep.current = animations.lengthOf
@@ -291,12 +277,15 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
   const dolls = playing ? dollsAfter(fight.last.before, script.steps, told + 1) : new Set(fight.combatants.filter((combatant) => combatant.volatiles.includes('substitute')).map((combatant) => combatant.id))
   /** The doll's picture where one stands in a Pokémon's place: while it moves, as its move has it. */
   const dollOf = (id: string, side: SceneSide): string | undefined => ((animations.dollMoving(id) ?? (dolls.has(id) ? 'doll' : 'pokemon')) === 'doll' ? animations.dollPicture(side) : undefined)
-  /** The camera (decision 279): it goes its round while choices are awaited, and closes in on the Pokémon a step is about, the one hit before the one acting, while the round is told. */
-  const shot = ((): SceneShot => {
-    if (!playing) return 'roam'
-    const about = byId(step?.motion?.hit ?? step?.show[0])
-    return about ? (about.side === near ? 'near' : 'far') : 'home'
-  })()
+  /**
+   * The camera (decision 499): on the command zoom while a choice is open, at its default once it is locked and others are
+   * not, the idle camera after 15 seconds of either; at its default while a round is told, moving only as a move's script
+   * moves it. The game master choosing the enemies' actions counts as a choice.
+   */
+  const waiting = playing || fight.outcome !== undefined ? undefined : canChoose && !locked ? ('choosing' as const) : ('locked' as const)
+  // The encounter's place (decisions 515 and 523: an old backdrop shows the forest) and its hour (decision 522).
+  const place = placeOf(fight.scene?.background)
+  const trickRoom = fight.field.rooms.some((room) => room.id === 'trickroom')
 
   const askToMe = !gm && view.at === 'home' ? fight.asks.find((entry) => entry.to === actorId) : undefined
   const myAsk = (kind: 'run' | 'switch') => fight.asks.find((entry) => entry.kind === kind && entry.from === actorId)
@@ -356,22 +345,20 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
       </BattlePlate>
     )
   }
-  /** One side's Pokémon, at the size the games draw it on that side (decision 277). */
-  const battlerOf = (fighter: Fighter | undefined, side: SceneSide): ReactNode =>
-    fighter?.species && (
-      <Battler
-        ref={side === 'near' ? nearBattler : farBattler}
-        cue={animations.animates(fighter.id) ? undefined : cueOf(step?.motion, fighter.id, beat)}
-        animated={animations.animatedOf(fighter.id)}
-        doll={dollOf(fighter.id, side)}
-        species={fighter.species}
-        name={fighter.name}
-        side={side === 'near' ? 'player' : 'foe'}
-        female={fighter.gender === 'F'}
-        pose={fighter.state}
-        scale={spriteScale(side, fighter.species.sprite)}
-      />
-    )
+  /** One side's Pokémon as the scene draws it (decision 519): its picture, MissingNo.'s when it has none, its pose, cue and animation. */
+  const drawnOnScene = (fighter: Fighter | undefined, side: SceneSide): SceneFighter | undefined => {
+    if (!fighter?.species) return undefined
+    const url = battleSpriteUrl(fighter.species, { back: side === 'near', female: fighter.gender === 'F' })
+    return {
+      id: fighter.id,
+      url: url ?? MISSING_SPRITE_URL,
+      mirrored: side === 'near' && url === undefined,
+      pose: fighter.state,
+      cue: animations.animates(fighter.id) ? undefined : cueOf(step?.motion, fighter.id, beat),
+      animated: animations.animatedOf(fighter.id),
+      doll: dollOf(fighter.id, side),
+    }
+  }
   /** A press on a Pokémon in a line of the command screen puts it on the scene, to be looked at (decision 272). The game master then plays it, when it is theirs to play. */
   const look = (id: string): void => {
     const fighter = byId(id)
@@ -970,22 +957,20 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
     // A fight's own screens: it takes both as it starts (decision 362); from then on they change as any page's do (decision 376).
     <DualScreen depth={touch.name === 'home' ? 0 : 1} fight>
       <Screen kind="scene" label={fight.encounter.name}>
-        <SceneWorld backdrop={art.backdrop} url={art.url} hour={art.hour} shot={shot} held={animations.held}>
-          <span ref={stageBox} className="dn-animation__probe" aria-hidden="true" />
-          <LastingFieldView weather={lasting.weather} terrain={lasting.terrain} pictures={animations.pictures} moving={animationsOn && !reduced} />
-          <AnimationLayerView layer="back" view={animations.view} />
-          <BwLayerView layer="back" view={animations.bwView} />
-          <SceneSpot side="far" id={scene.far?.species ? scene.far.id : undefined} scale={spriteScale('far', scene.far?.species?.sprite)}>
-            {battlerOf(scene.far, 'far')}
-          </SceneSpot>
-          <AnimationLayerView layer="middle" view={animations.view} />
-          <BwLayerView layer="middle" view={animations.bwView} />
-          <SceneSpot side="near" id={scene.near?.species ? scene.near.id : undefined} scale={spriteScale('near', scene.near?.species?.sprite)}>
-            {battlerOf(scene.near, 'near')}
-          </SceneSpot>
-          <AnimationLayerView layer="front" view={animations.view} />
-          <BwLayerView layer="front" view={animations.bwView} />
-        </SceneWorld>
+        <FightScene
+          ref={sceneHandle}
+          place={place}
+          hour={fight.scene?.hour ?? 12}
+          weather={shownWeather(lasting.weather, fight.scene?.weather)}
+          trickRoom={trickRoom}
+          waiting={waiting}
+          near={drawnOnScene(scene.near, 'near')}
+          far={drawnOnScene(scene.far, 'far')}
+          bw={animations.bw}
+          fan={animations.view}
+          terrain={lasting.terrain ? animations.pictures[`weather-${lasting.terrain}`] : undefined}
+          label={[scene.far?.name, scene.near?.name].filter((name) => name !== undefined).join(', ')}
+        />
         <ScenePlate side="far" id={scene.far?.id}>
           {scene.far && plateOf(scene.far, 'far')}
         </ScenePlate>

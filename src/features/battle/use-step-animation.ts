@@ -10,26 +10,21 @@
  * is shown either way.
  */
 import { useAnimationFrame } from 'motion/react'
-import { type RefObject, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ANIMATION_FPS, type AnimationData } from '../../animations/animation'
 import { bwWorld, prepareBwMoves, readyBwProgram } from '../../animations/bw/files'
 import { seedOf } from '../../animations/bw/fixed'
-import { type SceneAnchor, bwSceneMap } from '../../animations/bw/scene-map'
 import { BW_FPS, useBwPlayback } from '../../animations/bw/use-bw-playback'
-import { BwPlayback, type BwSide, type BwStart } from '../../animations/bw/vm'
+import { BwPlayback, type BwFrame, type BwSide, type BwStart } from '../../animations/bw/vm'
 import { type DollFrame, type DollMoment, dollAt, dollLength } from '../../animations/doll'
 import { decodeAhead, fetchAnimations, forgetDecoded, loadedAnimationFile, prepareAnimations } from '../../animations/files'
 import { type AnimationList, NO_ANIMATIONS, loadAnimationList } from '../../animations/list'
-import type { AnimationStage, ScenePoint, SceneSide } from '../../animations/place'
+import type { AnimationStage, SceneSide } from '../../animations/place'
 import { useAnimationClock } from '../../animations/use-animation-clock'
 import { SHARED_ANIMATIONS, animationsOfMove, bwVariant, chooseAnimation, playablePart } from '../../animations/which'
-import { battleSpriteUrl } from '../../data/sprites'
 import { sound } from '../../sound/sound'
-import { type AnimationView, type SpriteCopy, battlerAnimated, dollAnimated } from '../../ui/animation-slots'
-import { type BwView, bwBattlerAnimated } from '../../ui/bw-scene'
-import type { HeldLayer } from '../../ui/battle-scene'
-import { VANISHING_POINT } from '../../ui/scene-camera'
-import type { BattlerAnimated, BattlerHandle } from '../../ui/battler'
+import { type AnimationView, type BattlerAnimated, battlerAnimated, dollAnimated } from '../../animations/battler-animated'
+import type { SceneGeometry } from '../../ui/fight-scene'
 import type { Fighter } from './fighters'
 import type { Step } from './round-script'
 
@@ -92,7 +87,6 @@ interface Decision {
 }
 
 /** Where the two Pokémon stand on the scene, as the frame came. */
-type Geometry = Partial<Record<SceneSide, { centre: ScenePoint; copy: SpriteCopy | undefined }>>
 
 export interface StepAnimationSetup {
   step: Step | undefined
@@ -110,10 +104,8 @@ export interface StepAnimationSetup {
   /** Off in the Options: nothing plays. */
   on: boolean
   reduced: boolean
-  /** The two Pokémon's handles and the scene's box, measured as each frame comes. */
-  refs: { near: RefObject<BattlerHandle | null>; far: RefObject<BattlerHandle | null>; stage: RefObject<HTMLSpanElement | null> }
-  /** Where each side's Pokémon stands at rest, at its feet, and its pixels' size: Black and White's screen is laid on them. */
-  anchors: Record<SceneSide, SceneAnchor>
+  /** Where the scene says each Pokémon stands, asked as each frame comes. */
+  measure: () => SceneGeometry
 }
 
 export interface StepAnimationShow {
@@ -131,10 +123,8 @@ export interface StepAnimationShow {
   dollMoving: (id: string) => DollFrame['shows'] | undefined
   /** The doll's picture, seen from that side. */
   dollPicture: (side: SceneSide) => string | undefined
-  /** Black and White's own animation at the frame shown. */
-  bwView: BwView | undefined
-  /** Where Black and White's camera holds the scene's two layers while its animation plays. */
-  held: Record<SceneSide, HeldLayer> | undefined
+  /** Black and White's own animation at the frame shown: the scene draws its camera, its Pokémon and its particles. */
+  bw: BwFrame | undefined
 }
 
 /** How long the fan project's animation lasts: its frames, or under less motion until its last sound is heard. */
@@ -145,7 +135,7 @@ function fanLength(fan: FanPlay): number {
 }
 
 export function useStepAnimation(setup: StepAnimationSetup): StepAnimationShow {
-  const { step, beat, playing, scene, fighterOf, sideOf, moves, terrain, on, reduced, refs, anchors } = setup
+  const { step, beat, playing, scene, fighterOf, sideOf, moves, terrain, on, reduced, measure } = setup
   const [list, setList] = useState<AnimationList>(NO_ANIMATIONS)
   useEffect(() => {
     let current = true
@@ -270,21 +260,6 @@ export function useStepAnimation(setup: StepAnimationSetup): StepAnimationShow {
   }
   const fan = decision?.fan
 
-  const measure = (): Geometry => {
-    const ground = refs.stage.current?.getBoundingClientRect()
-    const unit = ground ? ground.width / 256 : 0
-    const place = (side: SceneSide, handle: BattlerHandle | null) => {
-      const box = handle?.box()
-      const fighter = scene[side]
-      if (!box || !ground || !unit || !fighter?.species) return undefined
-      const url = battleSpriteUrl(fighter.species, { back: side === 'near', female: fighter.gender === 'F' })
-      return {
-        centre: { x: (box.left + box.width / 2 - ground.left) / unit, y: (box.top + box.height / 2 - ground.top) / unit },
-        copy: url ? { url, width: box.width / unit, height: box.height / unit } : undefined,
-      }
-    }
-    return { near: place('near', refs.near.current), far: place('far', refs.far.current) }
-  }
   const clock = useAnimationClock(
     decision && fan ? { key: decision.beat, data: fan.data, delay: fan.delay } : undefined,
     (due) => {
@@ -321,8 +296,6 @@ export function useStepAnimation(setup: StepAnimationSetup): StepAnimationShow {
       if (species) sound.cue({ cue: 'cry', species, lowered: false })
     },
   })
-  const bwMap = bwFrame && bwSceneMap(anchors, bwFrame, VANISHING_POINT)
-  const bwView: BwView | undefined = bwFrame && bwMap ? { frame: bwFrame, map: bwMap } : undefined
 
   // The doll's moves, on their own clock: Black and White count 60 frames a second, the fan project 20.
   const [dollShown, setDollShown] = useState<{ beat: string; id: string; frame: DollFrame } | undefined>(undefined)
@@ -370,7 +343,8 @@ export function useStepAnimation(setup: StepAnimationSetup): StepAnimationShow {
       const dollFrame = dollFrameOf(id)
       if (dollFrame && dollFrame !== OUT_OF_ITS_DOLL) return dollAnimated(dollFrame)
       const side = sideOfId(id)
-      if (bwMap && side) return bwBattlerAnimated(bwMap.sprites[side])
+      // Black and White's own move their Pokémon in the scene itself.
+      if (bwFrame) return undefined
       if (!view || !fan) return undefined
       const slot = id === fan.roles.user ? 0 : id === fan.roles.target ? 1 : undefined
       return slot === undefined || !side ? undefined : battlerAnimated(view, slot, geometry?.[side]?.centre)
@@ -380,7 +354,6 @@ export function useStepAnimation(setup: StepAnimationSetup): StepAnimationShow {
     pictures: list.pictures,
     dollMoving: (id) => dollFrameOf(id)?.shows,
     dollPicture: (side) => list.pictures[DOLL_PICTURE[side]],
-    bwView,
-    held: bwMap?.layers,
+    bw: bwFrame,
   }
 }

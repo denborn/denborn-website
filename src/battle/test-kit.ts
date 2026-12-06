@@ -64,7 +64,7 @@ export function enemy(id: string, species: string, moves: string[], overrides: O
 export function start(
   players: CombatantSetup[],
   enemies: CombatantSetup[],
-  options: Partial<Pick<BattleSetup, 'seed' | 'debug'>> = {},
+  options: Partial<Pick<BattleSetup, 'seed' | 'debug' | 'weather'>> = {},
 ): DenbornBattle {
   return DenbornBattle.start({ seed: '1,2,3,4', players, enemies, ...options })
 }

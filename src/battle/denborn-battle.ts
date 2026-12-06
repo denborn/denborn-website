@@ -13,6 +13,7 @@
 import { Battle, extractChannelMessages, toID } from '@pkmn/sim'
 import type { Pokemon, PokemonSet, Side } from '@pkmn/sim'
 import type { BagUse } from '../game-rules/bag-effects'
+import { ENGINE_ENCOUNTER_WEATHERS } from '../game-rules/encounter-weather'
 import { MOVES_MAX } from '../game-rules/moves'
 import type { LineSide } from '../game-rules/reach'
 import {
@@ -35,6 +36,7 @@ import {
 } from './contract'
 import { type SetExtras, assertDenbornBattle, registerDenborn } from './engine/format'
 import { lockedAction } from './engine/locks'
+import { ENCOUNTER_WEATHER, holdWeather } from './engine/mod'
 import { keepEngineClassNames } from './engine/names'
 import { swapSlots } from './engine/positions'
 import { type CombatantState, findCombatant, sideOf, stateOf } from './engine/state'
@@ -114,6 +116,7 @@ function validateSetup(setup: BattleSetup): void {
       }
     }
   }
+  if (setup.weather !== undefined && !ENGINE_ENCOUNTER_WEATHERS.has(setup.weather)) fail('bad-weather', `"${setup.weather}" is no weather an encounter can start under`)
 }
 
 function toSet(combatant: CombatantSetup, name: string): PokemonSet {
@@ -215,6 +218,13 @@ export class DenbornBattle {
       name: SIDE_NAMES.enemies,
       team: setup.enemies.map((combatant, index) => toSet(combatant, `E${index + 1}`)),
     })
+    // The encounter's weather holds from the start and comes back when a move's ends (decisions 521 and 524).
+    if (setup.weather) {
+      battle.field.addPseudoWeather(ENCOUNTER_WEATHER)
+      const held = battle.field.pseudoWeather[ENCOUNTER_WEATHER]
+      if (held) held.weather = setup.weather
+      holdWeather(battle, setup.weather)
+    }
     return new DenbornBattle(battle, 0)
   }
 
@@ -286,7 +296,8 @@ export class DenbornBattle {
     const all = (effects: Record<string, { duration?: number; layers?: number }>): EffectView[] => Object.entries(effects).map(([id, state]) => effect(id, state))
     const sideOfLine = (line: LineSide): Side | undefined => this.battle.sides.find((side) => side.name === SIDE_NAMES[line])
     const view: FieldView = {
-      rooms: all(field.pseudoWeather),
+      // The encounter's own weather is no room: it is the weather.
+      rooms: all(field.pseudoWeather).filter((room) => room.id !== ENCOUNTER_WEATHER),
       sides: { players: all(sideOfLine('players')?.sideConditions ?? {}), enemies: all(sideOfLine('enemies')?.sideConditions ?? {}) },
       pokemon: Object.fromEntries(
         this.battle

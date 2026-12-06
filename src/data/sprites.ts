@@ -4,7 +4,6 @@
  * (data-sources/backdrops.lock.json) or the app's own pictures in public/;
  * nothing is guessed from a name.
  */
-import { BACKDROP_FOLDER, type BattleBackdrop } from './battle-backdrops.ts'
 import type { ItemIcon, SpriteSource } from './types'
 const ROOT = '/sprites'
 
@@ -154,10 +153,6 @@ export const BATTLE_HUD = {
  */
 export const TRANSFER_RINGS = { url: '/transfer-rings.png', width: 32, height: 16, frames: 6, open: 2 } as const
 
-/** The picture of a fight's background (decisions 246 and 268), among those the build fetched. */
-export function battleBackdropUrl(backdrop: BattleBackdrop): string {
-  return `${ROOT}/${BACKDROP_FOLDER}/${backdrop.file}`
-}
 
 /**
  * The app's own emblem: the pink grid ball (decision 212), rocking as a Poké
