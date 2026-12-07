@@ -16,10 +16,10 @@
  * from the archive of them attached to a release of this repository (decision
  * 417). A form, of any generation, takes Showdown's animated Gen 5 sprite, else
  * the pack's, else Showdown's Gen 5 still picture (decision 421). Icons of items Showdown does not have come from
- * PokéAPI's sprite repository, at a pinned commit. A fight's backgrounds are
- * Showdown's battle backdrops, the ones src/data/battle-backdrops.ts lists
- * (decision 246); the title screen's plain is one of them (decision 204), and
- * so is the inside of the den behind the list of characters (decision 244).
+ * PokéAPI's sprite repository, at a pinned commit. Two of Showdown's battle
+ * backdrops are shown (src/data/battle-backdrops.ts): the title screen's plain
+ * (decision 204) and the inside of the den behind the list of characters
+ * (decision 244); a fight's own are drawn in the 2.5D scene (decision 486).
  * The backdrops have a lock of their own: the sprites' offline cache is named
  * after the sprite lock, and pinning a backdrop must not make every device
  * fetch the sprites again.
@@ -40,7 +40,7 @@ const LOCK_PATH = join(ROOT, 'data-sources/sprites.lock.json')
 const BACKDROP_LOCK_PATH = join(ROOT, 'data-sources/backdrops.lock.json')
 const OUT = join(ROOT, 'public/sprites')
 const SHOWDOWN = 'https://play.pokemonshowdown.com/sprites'
-/** The backdrops the app shows, served under public/sprites/fx/: a fight's backgrounds, among them the title's plain and the den's inside. */
+/** The backdrops the app shows, served under public/sprites/fx/: the title's plain and the den's inside. */
 const BACKDROPS = backdropFiles()
 
 export interface SpriteLock {

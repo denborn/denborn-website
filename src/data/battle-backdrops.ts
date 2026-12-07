@@ -1,7 +1,8 @@
 /**
- * The pictures a fight can be given for a background (decisions 246 and
- * 268): fifteen of Pokémon Showdown's battle backdrops, drawn by Kyle Dove,
- * the ones the title's plain and the den's inside already come from. They are
+ * The pictures a fight was given for a background (decisions 246 and 268)
+ * until every fight was drawn in the 2.5D scene (decision 486): fifteen of
+ * Pokémon Showdown's battle backdrops, drawn by Kyle Dove. Two are still
+ * shown, the title's plain and the den's inside (`backdropFiles`): those are
  * fetched when the app is built (`scripts/assets/sync-sprites.ts`), checked
  * against `data-sources/backdrops.lock.json`, and never committed.
  *
@@ -102,7 +103,13 @@ export function backdropOf(id: string | undefined): BattleBackdrop | undefined {
   return BATTLE_BACKDROPS.find((backdrop) => backdrop.id === id)
 }
 
-/** Every file the app shows for a fight's background: what the build fetches. */
+/**
+ * The backdrops the app still shows, the title's plain and the den's inside (`src/data/sprites.ts`): every fight is drawn in
+ * the 2.5D scene since decision 486, so the others are no longer fetched (the board's sprite measures name them only).
+ */
+const SHOWN = ['meadow', 'damp-cave']
+
+/** Every file of the backdrops the app shows: what the build fetches. */
 export function backdropFiles(): string[] {
-  return BATTLE_BACKDROPS.map((backdrop) => backdrop.file)
+  return BATTLE_BACKDROPS.filter((backdrop) => SHOWN.includes(backdrop.id)).map((backdrop) => backdrop.file)
 }
