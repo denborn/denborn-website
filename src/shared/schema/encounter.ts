@@ -43,9 +43,10 @@ const sceneId = z.string().regex(/^[a-z0-9-]{1,40}$/)
 
 /**
  * Where an encounter is fought, when, and under which weather (decisions 246, 275, 515, 521 to 524): a place, an hour of
- * the day and a weather, picked by the game master. The places are the 2.5D scene's (src/scene3d/layout.ts); a name a
- * version of the app does not have, as the backdrops of decision 268 that encounters kept before, is fought in the forest.
- * The hour lights the place; a scene with none is lit as at noon. The weather holds the whole fight and comes back.
+ * the day and a weather, picked by the game master. The places are the 2.5D scene's (src/scene3d/places.ts), named as the
+ * backdrops of decision 268 were, so that an encounter kept with one is fought in its place (decision 537); a name this
+ * version of the app does not have is fought in the forest. The hour lights the place; a scene with none is lit as at
+ * noon. The weather holds the whole fight and comes back.
  */
 export const battleScene = z.object({
   background: sceneId,
@@ -63,7 +64,7 @@ export const encounter = z.object({
   enemies: z.array(enemy).min(1).max(LINE_MAX),
   /** The Bag the enemies use items from. */
   bag: z.array(itemStack).max(100),
-  /** Where it is fought. An encounter saved before there were scenes has none, and is fought in the meadow. */
+  /** Where it is fought. An encounter saved before there were scenes has none, and is fought in the forest. */
   scene: battleScene.optional(),
 })
 

@@ -193,6 +193,7 @@ function Table({ timer, seat, carrierDown = false, generations = 'first' }: { ti
         party={table.party}
         me={character.id}
         answer={table.answers[character.id]}
+        startSeen
         onIntent={(intent) => {
           carryOut([{ author: { player: character.id }, command: commandOf(intent, character.id), intent: `${Date.now()}` }])
         }}
@@ -234,6 +235,7 @@ function Table({ timer, seat, carrierDown = false, generations = 'first' }: { ti
               onSession={() => undefined}
               sessionLabel="THE SESSION"
               latency={48}
+              startSeen
             />
           </Phone>
           {phone(first)}

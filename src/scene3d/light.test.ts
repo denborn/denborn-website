@@ -18,6 +18,11 @@ describe('the light of the hour (decision 522)', () => {
     expect(lightAt('autumn', 5, 45)).toEqual(lightAt('autumn', 4, 59))
   })
 
+  it('leaves a place with a light of its own as it is, whatever the hour, as the games light their caves (decision 535)', () => {
+    expect(lightAt('earthy-cave', 2)).toEqual(lightAt('earthy-cave', 13))
+    expect(lightAt('earthy-cave', 2)).toEqual({ colour: [1, 1, 1], strength: 1 })
+  })
+
   it('gives a colour whose largest part is 1', () => {
     for (let hour = 0; hour < 24; hour++) expect(Math.max(...lightAt('desert', hour).colour)).toBe(1)
   })

@@ -57,6 +57,10 @@ export interface ScreenProps {
    * screen, after the choice of who comes in. Read by the frame; from another backdrop the screen comes as that change has it.
    */
   arrival?: 'light'
+  /** Something over the whole screen, its ball and all it holds (a fight's loading screen, decision 558). */
+  cover?: ReactNode
+  /** What the screen holds can be neither pressed nor reached, while a cover hides it; the cover can still be read. */
+  inert?: boolean
   children?: ReactNode
 }
 
@@ -78,7 +82,7 @@ function BallHalf({ half }: { half: 'red' | 'white' }) {
  * at any size. Two of them, one over the other, are the DS (`DualScreen`). One
  * that `scrolls` is a DS screen still: only what it holds moves.
  */
-export function Screen({ kind = 'scene', label, scrolls = false, ball = 'shut', children }: ScreenProps) {
+export function Screen({ kind = 'scene', label, scrolls = false, ball = 'shut', cover, inert = false, children }: ScreenProps) {
   const ref = useRef<HTMLElement>(null)
   const [metrics, setMetrics] = useState<ScreenMetrics>({ unit: 2, ratio: 1 })
   // How far into its slide the Pokédex's grid is, by the clock: every screen of the Pokédex counts from the same moment, so the
@@ -113,9 +117,10 @@ export function Screen({ kind = 'scene', label, scrolls = false, ball = 'shut', 
           <BallHalf half="white" />
         </span>
       )}
-      <div className="dn-screen__stage">
+      <div className="dn-screen__stage" inert={inert}>
         <MetricsContext.Provider value={metrics}>{children}</MetricsContext.Provider>
       </div>
+      {cover}
     </section>
   )
 }

@@ -44,7 +44,14 @@ export const CREDIT_LINKS: Readonly<Record<CreditId, readonly CreditLink[]>> = {
   corpus: [{ name: 'Poké Corpus', url: 'https://github.com/abcboy101/poke-corpus' }],
   // Where Substitute's doll was read as Black and White move it (decisions 471 and 472).
   decompilation: [{ name: 'pokebw2', url: 'https://github.com/fuddlesworth/pokebw2' }],
-  megakit: [{ name: 'Stylized Nature MegaKit', url: 'https://quaternius.itch.io/stylized-nature-megakit' }],
+  // The 2.5D scene's places (decisions 513, 549 and 551): Quaternius's kits.
+  megakit: [
+    { name: 'Stylized Nature MegaKit', url: 'https://quaternius.itch.io/stylized-nature-megakit' },
+    { name: 'Downtown City MegaKit', url: 'https://quaternius.itch.io/downtown-city-megakit' },
+    { name: 'Modular SciFi MegaKit', url: 'https://quaternius.com/packs/modularscifimegakit.html' },
+    { name: 'Sci-Fi Essentials Kit', url: 'https://quaternius.com/packs/scifiessentialskit.html' },
+    { name: 'Medieval Village MegaKit', url: 'https://quaternius.itch.io/medieval-village-megakit' },
+  ],
   checked: [
     { name: 'Serebii.net', url: 'https://www.serebii.net/' },
     { name: 'PokémonDB', url: 'https://pokemondb.net/item' },

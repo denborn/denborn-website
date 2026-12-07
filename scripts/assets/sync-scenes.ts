@@ -1,5 +1,5 @@
 /**
- * Puts the 2.5D scene's kit into public/scenes/megakit/, which is never committed (decisions 513 and 520).
+ * Puts the 2.5D scene's kits into public/scenes/, a folder a kit, which is never committed (decisions 513, 520 and 549).
  *
  *   node scripts/assets/sync-scenes.ts     put what is missing in place and check everything against the lock
  *
@@ -9,20 +9,31 @@
  * lock stops the build, as does one larger than a free site serves. A file the lock does not name is taken away.
  */
 import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { unzipSync } from 'fflate'
 import { ROOT, ensureFile, readJson, sha256 } from '../data/lib/pinned.ts'
 import { SCENE_RELEASES, type SceneLock } from './lib/scene-lock.ts'
 
 const LOCK_PATH = join(ROOT, 'data-sources/scenes.lock.json')
-const OUT = join(ROOT, 'public/scenes/megakit')
+const OUT = join(ROOT, 'public/scenes')
 /** Cloudflare Free serves no file larger than this (checked 2026-11-25, DECISIONS.md section 5). */
 const LARGEST_FILE = 25 * 1024 * 1024
+
+/** Every file under a folder, by its path from public/scenes/. */
+async function filesUnder(folder: string): Promise<string[]> {
+  const found: string[] = []
+  for (const entry of await readdir(folder, { withFileTypes: true }).catch(() => [])) {
+    const path = join(folder, entry.name)
+    if (entry.isDirectory()) found.push(...(await filesUnder(path)))
+    else found.push(relative(OUT, path))
+  }
+  return found
+}
 
 async function sync(lock: SceneLock): Promise<string> {
   const pinned = lock.release.files
   await mkdir(OUT, { recursive: true })
-  for (const name of await readdir(OUT)) if (!(name in pinned)) await rm(join(OUT, name), { recursive: true })
+  for (const name of await filesUnder(OUT)) if (!(name in pinned)) await rm(join(OUT, name))
   const missing: [string, string][] = []
   for (const [name, expected] of Object.entries(pinned)) {
     const there = await readFile(join(OUT, name)).catch(() => undefined)
@@ -39,13 +50,14 @@ async function sync(lock: SceneLock): Promise<string> {
       const bytes = archive[name]
       if (!bytes) throw new Error(`The scenes' archive ${asset} has no ${name}`)
       if (sha256(bytes) !== expected) throw new Error(`${name} in ${asset} is not the one the lock pins`)
+      await mkdir(dirname(join(OUT, name)), { recursive: true })
       await writeFile(join(OUT, name), bytes)
     }
   }
   let bytes = 0
   for (const name of Object.keys(pinned)) {
     const { size } = await stat(join(OUT, name))
-    if (size > LARGEST_FILE) throw new Error(`public/scenes/megakit/${name} is ${String(size)} bytes: Cloudflare Free serves no file over ${String(LARGEST_FILE)}`)
+    if (size > LARGEST_FILE) throw new Error(`public/scenes/${name} is ${String(size)} bytes: Cloudflare Free serves no file over ${String(LARGEST_FILE)}`)
     bytes += size
   }
   return `${String(Object.keys(pinned).length)} files, ${(bytes / 1024 / 1024).toFixed(1)} MiB`

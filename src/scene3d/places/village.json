@@ -1,0 +1,2205 @@
+{
+  "light": "hour",
+  "season": "spring",
+  "clear": {
+    "zenith": "#3f9ee0",
+    "horizon": "#d2eef3",
+    "sun": "#fff1d2",
+    "sunPower": 2.6,
+    "hemiSky": "#cfe6ff",
+    "hemiGround": "#86934a",
+    "hemi": 2.3,
+    "hazeDensity": 0.0075,
+    "cover": 0.35,
+    "cirrus": 0.6,
+    "cloud": "#ffffff",
+    "cloudShade": "#c4d8ea",
+    "cloudSpeed": 1,
+    "grassA": "#6db33a",
+    "grassB": "#a6d046",
+    "grassDry": "#c9c25a",
+    "dirt": "#ccaa6c",
+    "dirtDark": "#ab8550",
+    "wind": 0.3,
+    "lines": 5,
+    "shafts": 0.8,
+    "bloom": 1,
+    "saturation": 1.08,
+    "contrast": 1.02,
+    "tint": [
+      1,
+      1,
+      1
+    ],
+    "exposure": 1,
+    "wet": 0,
+    "snow": 0
+  },
+  "windLeaves": [
+    "#7cc23a",
+    "#a6d84a"
+  ],
+  "leaves": {
+    "Pine": "#3f8f30",
+    "TwistedTree": "#e8772e",
+    "Bush": "#5fae34",
+    "*": "#86c83c"
+  },
+  "textures": {},
+  "ground": {
+    "sand": false
+  },
+  "relief": {
+    "base": 2,
+    "amount": 7,
+    "scale": [
+      0.03,
+      0.03
+    ],
+    "ridged": false
+  },
+  "path": [
+    [
+      7,
+      17
+    ],
+    [
+      0,
+      5.449
+    ],
+    [
+      0,
+      -12.718
+    ],
+    [
+      -5,
+      -28
+    ],
+    [
+      -12,
+      -45
+    ],
+    [
+      -18,
+      -70
+    ],
+    [
+      -24,
+      -105
+    ]
+  ],
+  "pathWidth": 2.1,
+  "clearing": 6.2,
+  "pathStones": false,
+  "pebbles": true,
+  "seed": 182,
+  "placed": [
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": 30.17,
+      "distance": 54.13,
+      "scale": 1.5,
+      "turn": 0.0
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 30.17,
+      "distance": 54.13,
+      "scale": 1.5,
+      "turn": 0.0
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 25.99,
+      "distance": 62.08,
+      "scale": 1.5,
+      "turn": 180.0
+    },
+    {
+      "model": "village/Wall_Plaster_Door_Round",
+      "yaw": 27.34,
+      "distance": 52.69,
+      "scale": 1.5,
+      "turn": 0.0
+    },
+    {
+      "model": "village/Door_1_Round",
+      "yaw": 28.08,
+      "distance": 53.04,
+      "scale": 1.5,
+      "turn": 0.0
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 23.45,
+      "distance": 60.82,
+      "scale": 1.5,
+      "turn": 180.0
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 24.37,
+      "distance": 51.38,
+      "scale": 1.5,
+      "turn": 0.0
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 20.8,
+      "distance": 59.69,
+      "scale": 1.5,
+      "turn": 180.0
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": 21.25,
+      "distance": 50.21,
+      "scale": 1.5,
+      "turn": 0.0
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 21.25,
+      "distance": 50.21,
+      "scale": 1.5,
+      "turn": 0.0
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 18.06,
+      "distance": 58.69,
+      "scale": 1.5,
+      "turn": 180.0
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 17.1,
+      "distance": 56.81,
+      "scale": 1.5,
+      "turn": 90.0
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 27.86,
+      "distance": 61.42,
+      "scale": 1.5,
+      "turn": 270.0
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 18.03,
+      "distance": 53.95,
+      "scale": 1.5,
+      "turn": 90.0
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 29.23,
+      "distance": 58.78,
+      "scale": 1.5,
+      "turn": 270.0
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 19.07,
+      "distance": 51.11,
+      "scale": 1.5,
+      "turn": 90.0
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 30.72,
+      "distance": 56.18,
+      "scale": 1.5,
+      "turn": 270.0
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 30.17,
+      "distance": 54.13,
+      "scale": 1.5,
+      "turn": 0.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 25.99,
+      "distance": 62.08,
+      "scale": 1.5,
+      "turn": 180.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": 27.34,
+      "distance": 52.69,
+      "scale": 1.5,
+      "turn": 0.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 27.34,
+      "distance": 52.69,
+      "scale": 1.5,
+      "turn": 0.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 23.45,
+      "distance": 60.82,
+      "scale": 1.5,
+      "turn": 180.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 24.37,
+      "distance": 51.38,
+      "scale": 1.5,
+      "turn": 0.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 20.8,
+      "distance": 59.69,
+      "scale": 1.5,
+      "turn": 180.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": 21.25,
+      "distance": 50.21,
+      "scale": 1.5,
+      "turn": 0.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 21.25,
+      "distance": 50.21,
+      "scale": 1.5,
+      "turn": 0.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 18.06,
+      "distance": 58.69,
+      "scale": 1.5,
+      "turn": 180.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 17.1,
+      "distance": 56.81,
+      "scale": 1.5,
+      "turn": 90.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 27.86,
+      "distance": 61.42,
+      "scale": 1.5,
+      "turn": 270.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 18.03,
+      "distance": 53.95,
+      "scale": 1.5,
+      "turn": 90.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 29.23,
+      "distance": 58.78,
+      "scale": 1.5,
+      "turn": 270.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 19.07,
+      "distance": 51.11,
+      "scale": 1.5,
+      "turn": 90.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 30.72,
+      "distance": 56.18,
+      "scale": 1.5,
+      "turn": 270.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Roof_RoundTiles_8x8",
+      "yaw": 23.87,
+      "distance": 56.1,
+      "scale": 1.3,
+      "turn": 0.0,
+      "rise": 9.36
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 9.17,
+      "distance": 51.46,
+      "scale": 1.5,
+      "turn": 0.0
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 9.17,
+      "distance": 51.46,
+      "scale": 1.5,
+      "turn": 0.0
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 7.81,
+      "distance": 60.36,
+      "scale": 1.5,
+      "turn": 180.0
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Door_Round",
+      "yaw": 5.84,
+      "distance": 51.07,
+      "scale": 1.5,
+      "turn": 0.0
+    },
+    {
+      "model": "village/Door_1_Round",
+      "yaw": 6.7,
+      "distance": 51.15,
+      "scale": 1.5,
+      "turn": 0.0
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 4.97,
+      "distance": 60.03,
+      "scale": 1.5,
+      "turn": 180.0
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 4.97,
+      "distance": 60.03,
+      "scale": 1.5,
+      "turn": 180.0
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 2.48,
+      "distance": 50.85,
+      "scale": 1.5,
+      "turn": 0.0
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 2.48,
+      "distance": 50.85,
+      "scale": 1.5,
+      "turn": 0.0
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 2.11,
+      "distance": 59.84,
+      "scale": 1.5,
+      "turn": 180.0
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": -0.9,
+      "distance": 50.81,
+      "scale": 1.5,
+      "turn": 0.0
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": -0.77,
+      "distance": 59.81,
+      "scale": 1.5,
+      "turn": 180.0
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -0.77,
+      "distance": 59.81,
+      "scale": 1.5,
+      "turn": 180.0
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": -2.26,
+      "distance": 58.35,
+      "scale": 1.5,
+      "turn": 90.0
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 9.45,
+      "distance": 59.1,
+      "scale": 1.5,
+      "turn": 270.0
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": -2.38,
+      "distance": 55.35,
+      "scale": 1.5,
+      "turn": 90.0
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -2.38,
+      "distance": 55.35,
+      "scale": 1.5,
+      "turn": 90.0
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 9.95,
+      "distance": 56.14,
+      "scale": 1.5,
+      "turn": 270.0
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 9.95,
+      "distance": 56.14,
+      "scale": 1.5,
+      "turn": 270.0
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": -2.52,
+      "distance": 52.35,
+      "scale": 1.5,
+      "turn": 90.0
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 10.51,
+      "distance": 53.19,
+      "scale": 1.5,
+      "turn": 270.0
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 9.17,
+      "distance": 51.46,
+      "scale": 1.5,
+      "turn": 0.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 7.81,
+      "distance": 60.36,
+      "scale": 1.5,
+      "turn": 180.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": 5.84,
+      "distance": 51.07,
+      "scale": 1.5,
+      "turn": 0.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 5.84,
+      "distance": 51.07,
+      "scale": 1.5,
+      "turn": 0.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 4.97,
+      "distance": 60.03,
+      "scale": 1.5,
+      "turn": 180.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 4.97,
+      "distance": 60.03,
+      "scale": 1.5,
+      "turn": 180.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": 2.48,
+      "distance": 50.85,
+      "scale": 1.5,
+      "turn": 0.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 2.48,
+      "distance": 50.85,
+      "scale": 1.5,
+      "turn": 0.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 2.11,
+      "distance": 59.84,
+      "scale": 1.5,
+      "turn": 180.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -0.9,
+      "distance": 50.81,
+      "scale": 1.5,
+      "turn": 0.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": -0.77,
+      "distance": 59.81,
+      "scale": 1.5,
+      "turn": 180.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -0.77,
+      "distance": 59.81,
+      "scale": 1.5,
+      "turn": 180.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": -2.26,
+      "distance": 58.35,
+      "scale": 1.5,
+      "turn": 90.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -2.26,
+      "distance": 58.35,
+      "scale": 1.5,
+      "turn": 90.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 9.45,
+      "distance": 59.1,
+      "scale": 1.5,
+      "turn": 270.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 9.45,
+      "distance": 59.1,
+      "scale": 1.5,
+      "turn": 270.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": -2.38,
+      "distance": 55.35,
+      "scale": 1.5,
+      "turn": 90.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 9.95,
+      "distance": 56.14,
+      "scale": 1.5,
+      "turn": 270.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": -2.52,
+      "distance": 52.35,
+      "scale": 1.5,
+      "turn": 90.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -2.52,
+      "distance": 52.35,
+      "scale": 1.5,
+      "turn": 90.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 10.51,
+      "distance": 53.19,
+      "scale": 1.5,
+      "turn": 270.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 10.51,
+      "distance": 53.19,
+      "scale": 1.5,
+      "turn": 270.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Roof_RoundTiles_8x8",
+      "yaw": 3.83,
+      "distance": 55.42,
+      "scale": 1.3,
+      "turn": 0.0,
+      "rise": 9.36
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": -11.82,
+      "distance": 48.04,
+      "scale": 1.5,
+      "turn": 346.0
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -11.82,
+      "distance": 48.04,
+      "scale": 1.5,
+      "turn": 346.0
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -12.17,
+      "distance": 57.04,
+      "scale": 1.5,
+      "turn": 166.0
+    },
+    {
+      "model": "village/Wall_Plaster_Door_Round",
+      "yaw": -15.4,
+      "distance": 48.02,
+      "scale": 1.5,
+      "turn": 346.0
+    },
+    {
+      "model": "village/Door_1_Round",
+      "yaw": -14.49,
+      "distance": 48.01,
+      "scale": 1.5,
+      "turn": 346.0
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -15.19,
+      "distance": 57.02,
+      "scale": 1.5,
+      "turn": 166.0
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -18.97,
+      "distance": 48.19,
+      "scale": 1.5,
+      "turn": 346.0
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -18.19,
+      "distance": 57.16,
+      "scale": 1.5,
+      "turn": 166.0
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": -22.5,
+      "distance": 48.54,
+      "scale": 1.5,
+      "turn": 346.0
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -22.5,
+      "distance": 48.54,
+      "scale": 1.5,
+      "turn": 346.0
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -21.18,
+      "distance": 57.45,
+      "scale": 1.5,
+      "turn": 166.0
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -22.89,
+      "distance": 56.18,
+      "scale": 1.5,
+      "turn": 76.0
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -10.58,
+      "distance": 55.61,
+      "scale": 1.5,
+      "turn": 256.0
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -23.38,
+      "distance": 53.22,
+      "scale": 1.5,
+      "turn": 76.0
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -10.38,
+      "distance": 52.62,
+      "scale": 1.5,
+      "turn": 256.0
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -23.94,
+      "distance": 50.26,
+      "scale": 1.5,
+      "turn": 76.0
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -10.16,
+      "distance": 49.62,
+      "scale": 1.5,
+      "turn": 256.0
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -11.82,
+      "distance": 48.04,
+      "scale": 1.5,
+      "turn": 346.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -12.17,
+      "distance": 57.04,
+      "scale": 1.5,
+      "turn": 166.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": -15.4,
+      "distance": 48.02,
+      "scale": 1.5,
+      "turn": 346.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -15.4,
+      "distance": 48.02,
+      "scale": 1.5,
+      "turn": 346.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -15.19,
+      "distance": 57.02,
+      "scale": 1.5,
+      "turn": 166.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -18.97,
+      "distance": 48.19,
+      "scale": 1.5,
+      "turn": 346.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -18.19,
+      "distance": 57.16,
+      "scale": 1.5,
+      "turn": 166.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": -22.5,
+      "distance": 48.54,
+      "scale": 1.5,
+      "turn": 346.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -22.5,
+      "distance": 48.54,
+      "scale": 1.5,
+      "turn": 346.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -21.18,
+      "distance": 57.45,
+      "scale": 1.5,
+      "turn": 166.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -22.89,
+      "distance": 56.18,
+      "scale": 1.5,
+      "turn": 76.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -10.58,
+      "distance": 55.61,
+      "scale": 1.5,
+      "turn": 256.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -23.38,
+      "distance": 53.22,
+      "scale": 1.5,
+      "turn": 76.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -10.38,
+      "distance": 52.62,
+      "scale": 1.5,
+      "turn": 256.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -23.94,
+      "distance": 50.26,
+      "scale": 1.5,
+      "turn": 76.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -10.16,
+      "distance": 49.62,
+      "scale": 1.5,
+      "turn": 256.0,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Roof_RoundTiles_8x8",
+      "yaw": -16.92,
+      "distance": 52.58,
+      "scale": 1.3,
+      "turn": 346.0,
+      "rise": 9.36
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 56.04,
+      "distance": 45.42,
+      "scale": 1.5,
+      "turn": 84.3
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 56.04,
+      "distance": 45.42,
+      "scale": 1.5,
+      "turn": 84.3
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 60.6,
+      "distance": 53.52,
+      "scale": 1.5,
+      "turn": 264.3
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Door_Round",
+      "yaw": 52.81,
+      "distance": 46.91,
+      "scale": 1.5,
+      "turn": 84.3
+    },
+    {
+      "model": "village/Door_1_Round",
+      "yaw": 53.61,
+      "distance": 46.52,
+      "scale": 1.5,
+      "turn": 84.3
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 57.73,
+      "distance": 54.79,
+      "scale": 1.5,
+      "turn": 264.3
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 57.73,
+      "distance": 54.79,
+      "scale": 1.5,
+      "turn": 264.3
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 49.79,
+      "distance": 48.55,
+      "scale": 1.5,
+      "turn": 84.3
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 49.79,
+      "distance": 48.55,
+      "scale": 1.5,
+      "turn": 84.3
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 54.99,
+      "distance": 56.2,
+      "scale": 1.5,
+      "turn": 264.3
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 46.97,
+      "distance": 50.31,
+      "scale": 1.5,
+      "turn": 84.3
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 52.39,
+      "distance": 57.72,
+      "scale": 1.5,
+      "turn": 264.3
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 52.39,
+      "distance": 57.72,
+      "scale": 1.5,
+      "turn": 264.3
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 50.33,
+      "distance": 57.28,
+      "scale": 1.5,
+      "turn": 174.3
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 61.46,
+      "distance": 51.55,
+      "scale": 1.5,
+      "turn": 354.3
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 48.57,
+      "distance": 54.82,
+      "scale": 1.5,
+      "turn": 174.3
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 48.57,
+      "distance": 54.82,
+      "scale": 1.5,
+      "turn": 174.3
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 60.09,
+      "distance": 48.8,
+      "scale": 1.5,
+      "turn": 354.3
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 60.09,
+      "distance": 48.8,
+      "scale": 1.5,
+      "turn": 354.3
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 46.66,
+      "distance": 52.41,
+      "scale": 1.5,
+      "turn": 174.3
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 58.56,
+      "distance": 46.08,
+      "scale": 1.5,
+      "turn": 354.3
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 56.04,
+      "distance": 45.42,
+      "scale": 1.5,
+      "turn": 84.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 60.6,
+      "distance": 53.52,
+      "scale": 1.5,
+      "turn": 264.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": 52.81,
+      "distance": 46.91,
+      "scale": 1.5,
+      "turn": 84.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 52.81,
+      "distance": 46.91,
+      "scale": 1.5,
+      "turn": 84.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 57.73,
+      "distance": 54.79,
+      "scale": 1.5,
+      "turn": 264.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 57.73,
+      "distance": 54.79,
+      "scale": 1.5,
+      "turn": 264.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": 49.79,
+      "distance": 48.55,
+      "scale": 1.5,
+      "turn": 84.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 49.79,
+      "distance": 48.55,
+      "scale": 1.5,
+      "turn": 84.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 54.99,
+      "distance": 56.2,
+      "scale": 1.5,
+      "turn": 264.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 46.97,
+      "distance": 50.31,
+      "scale": 1.5,
+      "turn": 84.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 52.39,
+      "distance": 57.72,
+      "scale": 1.5,
+      "turn": 264.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 52.39,
+      "distance": 57.72,
+      "scale": 1.5,
+      "turn": 264.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 50.33,
+      "distance": 57.28,
+      "scale": 1.5,
+      "turn": 174.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 50.33,
+      "distance": 57.28,
+      "scale": 1.5,
+      "turn": 174.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 61.46,
+      "distance": 51.55,
+      "scale": 1.5,
+      "turn": 354.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 61.46,
+      "distance": 51.55,
+      "scale": 1.5,
+      "turn": 354.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 48.57,
+      "distance": 54.82,
+      "scale": 1.5,
+      "turn": 174.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": 60.09,
+      "distance": 48.8,
+      "scale": 1.5,
+      "turn": 354.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 46.66,
+      "distance": 52.41,
+      "scale": 1.5,
+      "turn": 174.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 46.66,
+      "distance": 52.41,
+      "scale": 1.5,
+      "turn": 174.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": 58.56,
+      "distance": 46.08,
+      "scale": 1.5,
+      "turn": 354.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 58.56,
+      "distance": 46.08,
+      "scale": 1.5,
+      "turn": 354.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Roof_RoundTiles_8x8",
+      "yaw": 54.0,
+      "distance": 51.55,
+      "scale": 1.3,
+      "turn": 84.3,
+      "rise": 9.36
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": 83.0,
+      "distance": 35.04,
+      "scale": 1.5,
+      "turn": 95.7
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 83.0,
+      "distance": 35.04,
+      "scale": 1.5,
+      "turn": 95.7
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 85.59,
+      "distance": 43.86,
+      "scale": 1.5,
+      "turn": 275.7
+    },
+    {
+      "model": "village/Wall_Plaster_Door_Round",
+      "yaw": 78.31,
+      "distance": 35.82,
+      "scale": 1.5,
+      "turn": 95.7
+    },
+    {
+      "model": "village/Door_1_Round",
+      "yaw": 79.49,
+      "distance": 35.59,
+      "scale": 1.5,
+      "turn": 95.7
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 81.78,
+      "distance": 44.49,
+      "scale": 1.5,
+      "turn": 275.7
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 73.85,
+      "distance": 36.82,
+      "scale": 1.5,
+      "turn": 95.7
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 78.1,
+      "distance": 45.3,
+      "scale": 1.5,
+      "turn": 275.7
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": 69.66,
+      "distance": 38.04,
+      "scale": 1.5,
+      "turn": 95.7
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 69.66,
+      "distance": 38.04,
+      "scale": 1.5,
+      "turn": 95.7
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 74.55,
+      "distance": 46.3,
+      "scale": 1.5,
+      "turn": 275.7
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 72.11,
+      "distance": 45.48,
+      "scale": 1.5,
+      "turn": 185.7
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 87.24,
+      "distance": 42.14,
+      "scale": 1.5,
+      "turn": 5.7
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 70.5,
+      "distance": 42.75,
+      "scale": 1.5,
+      "turn": 185.7
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 86.59,
+      "distance": 39.17,
+      "scale": 1.5,
+      "turn": 5.7
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 68.67,
+      "distance": 40.06,
+      "scale": 1.5,
+      "turn": 185.7
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 85.84,
+      "distance": 36.21,
+      "scale": 1.5,
+      "turn": 5.7
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 83.0,
+      "distance": 35.04,
+      "scale": 1.5,
+      "turn": 95.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 85.59,
+      "distance": 43.86,
+      "scale": 1.5,
+      "turn": 275.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": 78.31,
+      "distance": 35.82,
+      "scale": 1.5,
+      "turn": 95.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 78.31,
+      "distance": 35.82,
+      "scale": 1.5,
+      "turn": 95.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 81.78,
+      "distance": 44.49,
+      "scale": 1.5,
+      "turn": 275.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 73.85,
+      "distance": 36.82,
+      "scale": 1.5,
+      "turn": 95.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 78.1,
+      "distance": 45.3,
+      "scale": 1.5,
+      "turn": 275.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": 69.66,
+      "distance": 38.04,
+      "scale": 1.5,
+      "turn": 95.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": 69.66,
+      "distance": 38.04,
+      "scale": 1.5,
+      "turn": 95.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 74.55,
+      "distance": 46.3,
+      "scale": 1.5,
+      "turn": 275.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 72.11,
+      "distance": 45.48,
+      "scale": 1.5,
+      "turn": 185.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 87.24,
+      "distance": 42.14,
+      "scale": 1.5,
+      "turn": 5.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 70.5,
+      "distance": 42.75,
+      "scale": 1.5,
+      "turn": 185.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": 86.59,
+      "distance": 39.17,
+      "scale": 1.5,
+      "turn": 5.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 68.67,
+      "distance": 40.06,
+      "scale": 1.5,
+      "turn": 185.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": 85.84,
+      "distance": 36.21,
+      "scale": 1.5,
+      "turn": 5.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Roof_RoundTiles_8x8",
+      "yaw": 78.19,
+      "distance": 40.56,
+      "scale": 1.3,
+      "turn": 95.7,
+      "rise": 9.36
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": -38.36,
+      "distance": 42.5,
+      "scale": 1.5,
+      "turn": 275.7
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -38.36,
+      "distance": 42.5,
+      "scale": 1.5,
+      "turn": 275.7
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": -45.91,
+      "distance": 49.19,
+      "scale": 1.5,
+      "turn": 95.7
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Door_Round",
+      "yaw": -41.32,
+      "distance": 40.4,
+      "scale": 1.5,
+      "turn": 275.7
+    },
+    {
+      "model": "village/Door_1_Round",
+      "yaw": -40.53,
+      "distance": 40.93,
+      "scale": 1.5,
+      "turn": 275.7
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": -48.75,
+      "distance": 47.39,
+      "scale": 1.5,
+      "turn": 95.7
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -48.75,
+      "distance": 47.39,
+      "scale": 1.5,
+      "turn": 95.7
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": -44.59,
+      "distance": 38.42,
+      "scale": 1.5,
+      "turn": 275.7
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -44.59,
+      "distance": 38.42,
+      "scale": 1.5,
+      "turn": 275.7
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": -51.82,
+      "distance": 45.71,
+      "scale": 1.5,
+      "turn": 95.7
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": -48.21,
+      "distance": 36.58,
+      "scale": 1.5,
+      "turn": 275.7
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": -55.1,
+      "distance": 44.17,
+      "scale": 1.5,
+      "turn": 95.7
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -55.1,
+      "distance": 44.17,
+      "scale": 1.5,
+      "turn": 95.7
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": -55.89,
+      "distance": 42.13,
+      "scale": 1.5,
+      "turn": 5.7
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": -43.44,
+      "distance": 48.99,
+      "scale": 1.5,
+      "turn": 185.7
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": -53.82,
+      "distance": 39.52,
+      "scale": 1.5,
+      "turn": 5.7
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -53.82,
+      "distance": 39.52,
+      "scale": 1.5,
+      "turn": 5.7
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": -41.04,
+      "distance": 46.76,
+      "scale": 1.5,
+      "turn": 185.7
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -41.04,
+      "distance": 46.76,
+      "scale": 1.5,
+      "turn": 185.7
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": -51.46,
+      "distance": 36.96,
+      "scale": 1.5,
+      "turn": 5.7
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": -38.4,
+      "distance": 44.62,
+      "scale": 1.5,
+      "turn": 185.7
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -38.36,
+      "distance": 42.5,
+      "scale": 1.5,
+      "turn": 275.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": -45.91,
+      "distance": 49.19,
+      "scale": 1.5,
+      "turn": 95.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": -41.32,
+      "distance": 40.4,
+      "scale": 1.5,
+      "turn": 275.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -41.32,
+      "distance": 40.4,
+      "scale": 1.5,
+      "turn": 275.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": -48.75,
+      "distance": 47.39,
+      "scale": 1.5,
+      "turn": 95.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -48.75,
+      "distance": 47.39,
+      "scale": 1.5,
+      "turn": 95.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": -44.59,
+      "distance": 38.42,
+      "scale": 1.5,
+      "turn": 275.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -44.59,
+      "distance": 38.42,
+      "scale": 1.5,
+      "turn": 275.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": -51.82,
+      "distance": 45.71,
+      "scale": 1.5,
+      "turn": 95.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -48.21,
+      "distance": 36.58,
+      "scale": 1.5,
+      "turn": 275.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": -55.1,
+      "distance": 44.17,
+      "scale": 1.5,
+      "turn": 95.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -55.1,
+      "distance": 44.17,
+      "scale": 1.5,
+      "turn": 95.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": -55.89,
+      "distance": 42.13,
+      "scale": 1.5,
+      "turn": 5.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -55.89,
+      "distance": 42.13,
+      "scale": 1.5,
+      "turn": 5.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": -43.44,
+      "distance": 48.99,
+      "scale": 1.5,
+      "turn": 185.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -43.44,
+      "distance": 48.99,
+      "scale": 1.5,
+      "turn": 185.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": -53.82,
+      "distance": 39.52,
+      "scale": 1.5,
+      "turn": 5.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Straight",
+      "yaw": -41.04,
+      "distance": 46.76,
+      "scale": 1.5,
+      "turn": 185.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": -51.46,
+      "distance": 36.96,
+      "scale": 1.5,
+      "turn": 5.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -51.46,
+      "distance": 36.96,
+      "scale": 1.5,
+      "turn": 5.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_UnevenBrick_Window_Wide_Round",
+      "yaw": -38.4,
+      "distance": 44.62,
+      "scale": 1.5,
+      "turn": 185.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -38.4,
+      "distance": 44.62,
+      "scale": 1.5,
+      "turn": 185.7,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Roof_RoundTiles_8x8",
+      "yaw": -46.89,
+      "distance": 42.87,
+      "scale": 1.3,
+      "turn": 275.7,
+      "rise": 9.36
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": -65.04,
+      "distance": 28.98,
+      "scale": 1.5,
+      "turn": 264.3
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -65.04,
+      "distance": 28.98,
+      "scale": 1.5,
+      "turn": 264.3
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -72.17,
+      "distance": 37.0,
+      "scale": 1.5,
+      "turn": 84.3
+    },
+    {
+      "model": "village/Wall_Plaster_Door_Round",
+      "yaw": -70.42,
+      "distance": 27.57,
+      "scale": 1.5,
+      "turn": 264.3
+    },
+    {
+      "model": "village/Door_1_Round",
+      "yaw": -68.99,
+      "distance": 27.9,
+      "scale": 1.5,
+      "turn": 264.3
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -76.56,
+      "distance": 35.91,
+      "scale": 1.5,
+      "turn": 84.3
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -76.31,
+      "distance": 26.42,
+      "scale": 1.5,
+      "turn": 264.3
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -81.2,
+      "distance": 35.04,
+      "scale": 1.5,
+      "turn": 84.3
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": -82.66,
+      "distance": 25.58,
+      "scale": 1.5,
+      "turn": 264.3
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -82.66,
+      "distance": 25.58,
+      "scale": 1.5,
+      "turn": 264.3
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -86.04,
+      "distance": 34.41,
+      "scale": 1.5,
+      "turn": 84.3
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -88.19,
+      "distance": 32.7,
+      "scale": 1.5,
+      "turn": 354.3
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -69.05,
+      "distance": 36.28,
+      "scale": 1.5,
+      "turn": 174.3
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -87.44,
+      "distance": 29.73,
+      "scale": 1.5,
+      "turn": 354.3
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -66.76,
+      "distance": 33.63,
+      "scale": 1.5,
+      "turn": 174.3
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -86.51,
+      "distance": 26.77,
+      "scale": 1.5,
+      "turn": 354.3
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -64.07,
+      "distance": 31.04,
+      "scale": 1.5,
+      "turn": 174.3
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -65.04,
+      "distance": 28.98,
+      "scale": 1.5,
+      "turn": 264.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -72.17,
+      "distance": 37.0,
+      "scale": 1.5,
+      "turn": 84.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": -70.42,
+      "distance": 27.57,
+      "scale": 1.5,
+      "turn": 264.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -70.42,
+      "distance": 27.57,
+      "scale": 1.5,
+      "turn": 264.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -76.56,
+      "distance": 35.91,
+      "scale": 1.5,
+      "turn": 84.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -76.31,
+      "distance": 26.42,
+      "scale": 1.5,
+      "turn": 264.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -81.2,
+      "distance": 35.04,
+      "scale": 1.5,
+      "turn": 84.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Window_Wide_Round",
+      "yaw": -82.66,
+      "distance": 25.58,
+      "scale": 1.5,
+      "turn": 264.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Window_Wide_Round1",
+      "yaw": -82.66,
+      "distance": 25.58,
+      "scale": 1.5,
+      "turn": 264.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -86.04,
+      "distance": 34.41,
+      "scale": 1.5,
+      "turn": 84.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -88.19,
+      "distance": 32.7,
+      "scale": 1.5,
+      "turn": 354.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -69.05,
+      "distance": 36.28,
+      "scale": 1.5,
+      "turn": 174.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -87.44,
+      "distance": 29.73,
+      "scale": 1.5,
+      "turn": 354.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_Straight",
+      "yaw": -66.76,
+      "distance": 33.63,
+      "scale": 1.5,
+      "turn": 174.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -86.51,
+      "distance": 26.77,
+      "scale": 1.5,
+      "turn": 354.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Wall_Plaster_WoodGrid",
+      "yaw": -64.07,
+      "distance": 31.04,
+      "scale": 1.5,
+      "turn": 174.3,
+      "rise": 4.68
+    },
+    {
+      "model": "village/Roof_RoundTiles_8x8",
+      "yaw": -76.45,
+      "distance": 31.17,
+      "scale": 1.3,
+      "turn": 264.3,
+      "rise": 9.36
+    },
+    {
+      "model": "village/Prop_Wagon",
+      "yaw": 37.58,
+      "distance": 47.06,
+      "scale": 1.5,
+      "turn": 70
+    },
+    {
+      "model": "village/Prop_Crate",
+      "yaw": -16.04,
+      "distance": 40.89,
+      "scale": 1.5,
+      "turn": 10
+    },
+    {
+      "model": "village/Prop_Crate",
+      "yaw": -17.7,
+      "distance": 41.78,
+      "scale": 1.5,
+      "turn": 35
+    },
+    {
+      "model": "village/Prop_Crate",
+      "yaw": -16.69,
+      "distance": 41.45,
+      "scale": 1.5,
+      "turn": 20,
+      "rise": 1.6
+    },
+    {
+      "model": "village/Prop_WoodenFence_Single",
+      "yaw": -45.0,
+      "distance": 27.29,
+      "scale": 1.5,
+      "turn": 90
+    },
+    {
+      "model": "village/Prop_WoodenFence_Single",
+      "yaw": -49.82,
+      "distance": 25.26,
+      "scale": 1.5,
+      "turn": 90
+    },
+    {
+      "model": "village/Prop_WoodenFence_Single",
+      "yaw": -55.43,
+      "distance": 23.44,
+      "scale": 1.5,
+      "turn": 90
+    }
+  ],
+  "treeLine": {
+    "trees": [
+      [
+        "CommonTree_1"
+      ],
+      [
+        "CommonTree_2"
+      ],
+      [
+        "CommonTree_5"
+      ],
+      [
+        "CommonTree_4"
+      ]
+    ],
+    "count": 14,
+    "height": [
+      8,
+      12
+    ]
+  },
+  "grass": {
+    "clusters": 120,
+    "kinds": [
+      [
+        "Grass_Common_Short",
+        10,
+        "light"
+      ],
+      [
+        "Grass_Common_Short",
+        3,
+        "green"
+      ],
+      [
+        "Clover_1",
+        1
+      ],
+      [
+        "Flower_3_Group",
+        0.4
+      ]
+    ]
+  }
+}

@@ -53,7 +53,7 @@ export default defineConfig({
           { urlPattern: /\/sprites\/(.+\.gif|gen5(-back)?\/.+\.png)$/, handler: 'CacheFirst', options: { cacheName: `denborn-sprites-${spritesVersion}` } },
           { urlPattern: /\/animations\/(data|sheets|sounds|pictures)\//, handler: 'CacheFirst', options: { cacheName: `denborn-animations-${animationsVersion}` } },
           // The 2.5D scene's kit (decision 513) and its code (three.js among it): kept the first time a fight is shown, never part of the install.
-          { urlPattern: /\/scenes\/megakit\//, handler: 'CacheFirst', options: { cacheName: `denborn-scenes-${scenesVersion}` } },
+          { urlPattern: /\/scenes\//, handler: 'CacheFirst', options: { cacheName: `denborn-scenes-${scenesVersion}` } },
           { urlPattern: /\/assets\/renderer-[\w-]+\.js$/, handler: 'CacheFirst', options: { cacheName: 'denborn-scene-code', expiration: { maxEntries: 2 } } },
         ],
         maximumFileSizeToCacheInBytes: 24 * 1024 * 1024,

@@ -2,29 +2,53 @@
 import { type Page, devices, expect } from '@playwright/test'
 import { settled } from './accessible.ts'
 import { strip } from './characters.ts'
-import { createPikachu, setCampaign } from './creating.ts'
+import { createPikachu, draftEncounter, setCampaign } from './creating.ts'
 import { openHome } from './home.ts'
+
+/** What is done to a player's phone before it first opens the app. */
+export interface PlayerPhone {
+  before?: (player: Page) => Promise<void>
+}
 
 /**
  * A game master hosting a campaign on one phone and a player with a character
  * of that campaign on another: two browsers that share nothing but the relay.
  */
-export async function table(gm: Page): Promise<{ player: Page; code: string; link: string }> {
+export async function table(gm: Page, phone: PlayerPhone = {}): Promise<{ player: Page; code: string; link: string }> {
   await setCampaign(gm, 'Dawn Patrol')
   const link = await gm.locator('.dn-link').innerText()
   await gm.getByRole('button', { name: 'HOST A SESSION' }).click()
   const code = await gm.locator('.dn-join__code').innerText()
   expect(code).toMatch(/^[2-9A-Z]{6}$/)
-  return { player: await newPlayer(gm, link, 'Volt'), code, link }
+  return { player: await newPlayer(gm, link, 'Volt', phone), code, link }
 }
 
 /** Another phone, with a Pikachu of the campaign made from its creation link. */
-export async function newPlayer(gm: Page, link: string, name: string): Promise<Page> {
+export async function newPlayer(gm: Page, link: string, name: string, phone: PlayerPhone = {}): Promise<Page> {
   const browser = gm.context().browser()
   if (!browser) throw new Error('No browser to open the player’s phone in')
   const player = await (await browser.newContext({ ...devices['Pixel 7'], locale: 'en-US' })).newPage()
+  await phone.before?.(player)
   await player.goto(link)
   await createPikachu(player, name, 'Field kit')
+  return player
+}
+
+/**
+ * The game master hosting Dawn Patrol with Volt let into the party from another phone, and the encounter "The quarry" (one
+ * Pikachu) prepared and picked, ready to launch. Gives the player's phone.
+ */
+export async function readyToLaunch(gm: Page, phone: PlayerPhone = {}): Promise<Page> {
+  const { player, code } = await table(gm, phone)
+  await gm.getByRole('button', { name: 'NEW ENCOUNTER' }).click()
+  await draftEncounter(gm, 'The quarry')
+  await gm.getByRole('button', { name: 'DONE' }).click()
+  await gm.getByRole('button', { name: 'SAVE THE ENCOUNTER' }).click()
+  await gm.getByRole('button', { name: 'BACK' }).click()
+  await ask(player, code)
+  await gm.getByRole('group', { name: 'Volt' }).getByRole('button', { name: 'LET IN' }).click()
+  await inSession(player)
+  await gm.getByRole('button', { name: /^The quarry/ }).click()
   return player
 }
 

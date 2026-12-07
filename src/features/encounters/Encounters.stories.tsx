@@ -115,11 +115,23 @@ export const Scene: StoryObj = {
     <>
       <Editor prepared opened={{ at: 'scene' }} />
       <Note>
-        An encounter’s scene (decisions 246, 268 and 275), a row of its page: an hour of the day, from 0 to 23, and one of fifteen of
-        Showdown’s battle backdrops. The hour only changes the light: a veil over the background for dawn (6 and 7), dusk (17 to 19)
-        and night (20 to 5), none by day; under the number is said which it is. The top screen shows the scene as the fight will draw
-        it, with the first enemy where a foe stands. Denborn’s own, to be approved: the names of the backgrounds in both languages,
-        the veils’ colours and their hours.
+        An encounter’s scene (decisions 515, 521 to 524), a row of its page: an hour of the day, from 0 to 23, its place and its weather.
+        The top screen shows the scene as the fight will draw it, at its hour and under its weather, with the first enemy where a foe
+        stands. PLACE opens the places on the Pokédex’s wheel (decision 538). A weather marked * changes the fight.
+      </Note>
+    </>
+  ),
+}
+
+/** Where the encounter is fought, on the Pokédex's wheel. */
+export const Place: StoryObj = {
+  render: () => (
+    <>
+      <Editor prepared opened={{ at: 'place' }} />
+      <Note>
+        Where an encounter is fought, on the Pokédex’s wheel (decision 538): every place by its name, the encounter’s with its lamp lit.
+        The place the wheel comes to rest on is the encounter’s, and the top screen shows it; DONE, BACK or a press on the middle row
+        goes back to the scene’s page. Denborn’s own, to be approved: the places’ names in both languages.
       </Note>
     </>
   ),

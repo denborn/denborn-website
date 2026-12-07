@@ -287,3 +287,16 @@ void main() { vec4 t = texture2D(tDiffuse, vUv); gl_FragColor = vec4(mix(t.rgb, 
 export const GRADE_VS = /* glsl */ `
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
+
+/** The water's colour: shallow to deep, the waves' light, the foam where it meets the shore (`renderer.ts`, a place's water). */
+export const WATER_PARS = /* glsl */ `
+uniform float uTime; uniform vec3 uShallow; uniform vec3 uDeep; uniform vec3 uFoam;
+varying float vDepth; varying vec2 vWater;
+${NOISE}`
+export const WATER_COLOUR = /* glsl */ `
+float waves = mkFbm(vWater * 0.12 + vec2(uTime * 0.05, uTime * 0.03)) - mkFbm(vWater * 0.2 - vec2(uTime * 0.04, 0.0));
+vec3 water = mix(uShallow, uDeep, smoothstep(0.0, 3.5, vDepth)) * (1.0 + 0.25 * waves);
+float edge = 0.25 + 0.18 * sin(uTime * 1.1 + vWater.x * 0.15 + vWater.y * 0.05);
+float foam = (1.0 - smoothstep(edge * 0.4, edge, vDepth)) * step(0.0, vDepth);
+diffuseColor.rgb = mix(water, uFoam, foam);
+diffuseColor.a = smoothstep(0.0, 0.05, vDepth) * mix(0.75, 0.95, smoothstep(0.0, 3.0, vDepth));`

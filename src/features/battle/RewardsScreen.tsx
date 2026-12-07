@@ -41,8 +41,8 @@ export function RewardsScreen({ pack, encounter, outcome, party, defaults, onAwa
   const ready = each !== undefined && amounts.every((line) => line.exp !== undefined)
 
   return (
-    // Opened over the fight it ends: back from it, the fight does not take the screens again (decision 376).
-    <DualScreen fight>
+    // Opened over the fight it ends: back from it, the fight is not entered again (decisions 376 and 527).
+    <DualScreen>
       <Screen kind="scene" label={text.title(encounter)}>
         <div className="dn-lineup dn-lineup--party">
           {party.map((character) => {

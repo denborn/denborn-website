@@ -27,6 +27,8 @@ export interface GmBattleProps {
   music?: MusicPick | undefined
   /** Opens the game master's music for this fight. */
   onMusic?: (() => void) | undefined
+  /** The fight started while this device looked on (see `BattleProps`). */
+  startSeen: boolean
 }
 
 /**
@@ -35,7 +37,7 @@ export interface GmBattleProps {
  * master asks is a command, carried out at once on this very device, which is
  * the fight's one authority: a refusal is known as soon as it is asked.
  */
-export function GmBattle({ pack, table, party, away, onCommand, onEnd, onSession, sessionLabel, latency, music, onMusic }: GmBattleProps) {
+export function GmBattle({ pack, table, party, away, onCommand, onEnd, onSession, sessionLabel, latency, music, onMusic, startSeen }: GmBattleProps) {
   // The last command's refusal, for the round it was given in: said until the next command.
   const [last, setLast] = useState<{ round: number; refused: boolean }>({ round: table.round, refused: false })
   const carry = (command: FightCommand): boolean => {
@@ -55,6 +57,7 @@ export function GmBattle({ pack, table, party, away, onCommand, onEnd, onSession
       refused={last.round === table.round && last.refused}
       latency={latency}
       music={music}
+      startSeen={startSeen}
     />
   )
 }

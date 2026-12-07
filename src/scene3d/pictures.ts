@@ -10,8 +10,28 @@ export interface PictureFrames {
   frames: { image: ImageBitmap; delay: number }[]
 }
 
-export async function pictureFrames(url: string): Promise<PictureFrames> {
-  const response = await fetch(url)
+/** How long a picture's file is waited for before it is taken as one that cannot come, as when sprites are kept ahead. */
+const FETCH_TIMEOUT_MS = 20_000
+
+/**
+ * Each picture as first made, kept for every scene after: a fight's scene built again, or the next fight's, finds it here
+ * (decision 526). One that could not be made is tried again the next time it is asked for.
+ */
+const made = new Map<string, Promise<PictureFrames>>()
+
+export function pictureFrames(url: string): Promise<PictureFrames> {
+  const known = made.get(url)
+  if (known) return known
+  const making = framesOf(url)
+  made.set(url, making)
+  making.catch(() => {
+    if (made.get(url) === making) made.delete(url)
+  })
+  return making
+}
+
+async function framesOf(url: string): Promise<PictureFrames> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
   if (!response.ok) throw new Error(`The picture ${url} could not be loaded (${String(response.status)})`)
   const bytes = new Uint8Array(await response.arrayBuffer())
   if (!url.endsWith('.gif')) {

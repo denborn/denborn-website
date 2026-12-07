@@ -8,6 +8,7 @@ import { usePack } from '../data/use-pack'
 import { withPlayRecordKept } from '../domain/play-record'
 import { sheetNumbers } from '../domain/sheet'
 import { BattleScreen } from '../features/battle/BattleScreen'
+import { prepareFight } from '../features/battle/prepare-fight'
 import { PROGRESS_VIEWS, ProgressScreen } from '../features/progress/ProgressScreen'
 import { QrCamera } from '../features/scan/QrCamera'
 import { JoinSession } from '../features/session/JoinSession'
@@ -62,6 +63,8 @@ export function JoinSessionPage() {
   const messages = useMessages()
   const language = useLanguage()
   usePageTitle(messages.session.join.title)
+  // A fight may start at any moment of the session: what it needs is fetched now, not as it starts (decision 527).
+  useEffect(prepareFight, [])
 
   useEffect(() => {
     if (!code) return
@@ -160,6 +163,7 @@ export function JoinSessionPage() {
         notice={!state.linked ? messages.session.join.lineDown : !state.hostThere ? messages.session.join.hostGone : undefined}
         latency={latency?.visit === visit ? latency.milliseconds : undefined}
         music={state.music?.fight}
+        startSeen={state.fightStartSeen === true}
         onIntent={(intent) => run.current?.intend(intent)}
       />
     )

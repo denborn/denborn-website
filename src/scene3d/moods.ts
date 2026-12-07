@@ -1,84 +1,15 @@
 /**
- * How each place looks in each weather (decision 514): the sky, the sun, the haze, the floor's colours, the wind, and
- * what falls or blows. Colours are sRGB; numbers are against a clear noon. Denborn's own, proposals on the board.
+ * How each place looks in each weather (decision 514): its clear noon, from its file (`places.ts`), turned by the weather's
+ * sky, sun, haze, wind and what falls or blows. Colours are sRGB; numbers are against a clear noon. Denborn's own, proposals
+ * on the board.
  */
-import type { SceneName } from './layout'
+import type { Mood, Particles } from './place.ts'
+import { type SceneName, placeNamed } from './places.ts'
+
+export type { Mood, Particles }
 
 export type Weather = 'clear' | 'rain' | 'heavy-rain' | 'hail' | 'snow' | 'sandstorm' | 'sun' | 'fog' | 'winds'
 export const WEATHERS: readonly Weather[] = ['clear', 'rain', 'heavy-rain', 'hail', 'snow', 'sandstorm', 'sun', 'fog', 'winds']
-
-/** What a weather makes fall or blow. */
-export interface Particles {
-  kind: 'rain' | 'hail' | 'snow' | 'sand' | 'leaves'
-  count: number
-  /** World units a second. */
-  speed: number
-  drift: number
-  /** In DS pixels. */
-  size: number
-  /** Seconds of motion a streak shows. */
-  streak: number
-  opacity: number
-  colours: readonly [string, string]
-}
-
-export interface Mood {
-  zenith: string
-  horizon: string
-  sun: string
-  sunPower: number
-  hemiSky: string
-  hemiGround: string
-  hemi: number
-  /** The haze's colour; the horizon's when none. */
-  haze?: string
-  hazeDensity: number
-  cover: number
-  cirrus: number
-  cloud: string
-  cloudShade: string
-  cloudSpeed: number
-  grassA: string
-  grassB: string
-  grassDry: string
-  dirt: string
-  dirtDark: string
-  wind: number
-  /** How many wind lines run at once. */
-  lines: number
-  shafts: number
-  bloom: number
-  saturation: number
-  contrast: number
-  tint: readonly [number, number, number]
-  exposure: number
-  wet: number
-  snow: number
-  particles?: Particles
-}
-
-const CLEAR: Readonly<Record<SceneName, Mood>> = {
-  forest: {
-    zenith: '#3f9ee0', horizon: '#d2eef3', sun: '#fff1d2', sunPower: 2.6, hemiSky: '#cfe6ff', hemiGround: '#86934a', hemi: 2.3,
-    hazeDensity: 0.0075, cover: 0.35, cirrus: 0.6, cloud: '#ffffff', cloudShade: '#c4d8ea', cloudSpeed: 1,
-    grassA: '#6db33a', grassB: '#a6d046', grassDry: '#c9c25a', dirt: '#ccaa6c', dirtDark: '#ab8550',
-    wind: 0.3, lines: 5, shafts: 1, bloom: 1, saturation: 1.08, contrast: 1.02, tint: [1, 1, 1], exposure: 1, wet: 0, snow: 0,
-  },
-  autumn: {
-    zenith: '#46a8e6', horizon: '#dcf1f2', sun: '#ffe6c0', sunPower: 2.7, hemiSky: '#d6e9ff', hemiGround: '#a08a48', hemi: 2.3,
-    hazeDensity: 0.007, cover: 0.4, cirrus: 0.75, cloud: '#ffffff', cloudShade: '#c8d8e6', cloudSpeed: 1,
-    grassA: '#8cba3a', grassB: '#c0c84a', grassDry: '#d9a43c', dirt: '#cfad6e', dirtDark: '#b08c55',
-    wind: 0.3, lines: 6, shafts: 0.8, bloom: 1, saturation: 1.1, contrast: 1.02, tint: [1.02, 1, 0.97], exposure: 1, wet: 0, snow: 0,
-  },
-  desert: {
-    zenith: '#62b4e8', horizon: '#f1e9d6', sun: '#fff0d0', sunPower: 3, hemiSky: '#e4eeff', hemiGround: '#c9a35e', hemi: 2.2,
-    haze: '#f4e8d0', hazeDensity: 0.0035, cover: 0.25, cirrus: 0.5, cloud: '#ffffff', cloudShade: '#d6dde6', cloudSpeed: 1,
-    grassA: '#e2bc72', grassB: '#efcf8c', grassDry: '#d6a85e', dirt: '#d8b47a', dirtDark: '#bd9762',
-    wind: 0.3, lines: 5, shafts: 0.5, bloom: 1, saturation: 1.05, contrast: 1.02, tint: [1.02, 1, 0.97], exposure: 1, wet: 0, snow: 0,
-  },
-}
-
-const LEAVES: Readonly<Record<SceneName, readonly [string, string]>> = { forest: ['#7cc23a', '#a6d84a'], autumn: ['#f39a2c', '#e0482a'], desert: ['#c8a060', '#9a7a40'] }
 
 /** A grey sky: its zenith, its horizon (also the haze) and its clouds' shade. */
 function grey(mood: Mood, zenith: string, horizon: string, shade: string): Mood {
@@ -87,7 +18,8 @@ function grey(mood: Mood, zenith: string, horizon: string, shade: string): Mood 
 
 /** A place in a weather. */
 export function moodOf(scene: SceneName, weather: Weather): Mood {
-  const m = CLEAR[scene]
+  const place = placeNamed(scene)
+  const m = place.clear
   switch (weather) {
     case 'clear':
       return m
@@ -129,6 +61,6 @@ export function moodOf(scene: SceneName, weather: Weather): Mood {
         zenith: '#cdd5da', horizon: '#e3e7e9', haze: '#dfe4e6', hazeDensity: 0.045, cover: 1, cloud: '#eef0f2', cloudShade: '#d8dde0', sun: '#f0f2f2', sunPower: m.sunPower * 0.35, hemi: m.hemi * 1.1, saturation: 0.82, contrast: 0.95, wind: 0.08, lines: 0, shafts: 0, bloom: 0.5,
       }
     case 'winds':
-      return { ...m, cover: 0.5, cloudSpeed: 6, wind: 2, lines: 30, particles: { kind: 'leaves', count: 700, speed: 9, drift: 0, size: 3, streak: 0, opacity: 1, colours: LEAVES[scene] } }
+      return { ...m, cover: 0.5, cloudSpeed: 6, wind: 2, lines: 30, particles: { kind: 'leaves', count: 700, speed: 9, drift: 0, size: 3, streak: 0, opacity: 1, colours: place.windLeaves } }
   }
 }

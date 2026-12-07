@@ -22,6 +22,8 @@ export interface BattleScreenProps {
   latency?: number | undefined
   /** The game master's pick for this fight's music, when there is one (decision 456). */
   music?: MusicPick | undefined
+  /** The fight started while this device looked on (see `BattleProps`). */
+  startSeen: boolean
   onIntent: (intent: Intent) => void
 }
 
@@ -31,7 +33,7 @@ export interface BattleScreenProps {
  * intent; nothing is taken for done before the game master's side answers,
  * and nothing more is asked meanwhile.
  */
-export function BattleScreen({ pack, fight, party, me, answer, notice, latency, music, onIntent }: BattleScreenProps) {
+export function BattleScreen({ pack, fight, party, me, answer, notice, latency, music, startSeen, onIntent }: BattleScreenProps) {
   // The last answer the player has been told about: a refusal is said until the next thing they ask.
   const [heard, setHeard] = useState<BattleScreenProps['answer']>()
   // What was asked and not yet answered: nothing more is asked meanwhile.
@@ -62,6 +64,7 @@ export function BattleScreen({ pack, fight, party, me, answer, notice, latency, 
       notice={notice}
       latency={latency}
       music={music}
+      startSeen={startSeen}
     />
   )
 }

@@ -403,8 +403,9 @@
   translate: 0 calc(var(--dn-ball-press) * var(--dn-u));
 }
 
-/* The options screen's black with faint plus marks. The mark's colour is --dn-backdrop-mark, written out: a data URI cannot read a token. */
-.dn-screen--menu .dn-screen__stage {
+/* The options screen's black with faint plus marks, the loading screens' too (decision 558). The mark's colour is --dn-backdrop-mark, written out: a data URI cannot read a token. */
+.dn-screen--menu .dn-screen__stage,
+.dn-fight-loading {
   background-color: var(--dn-backdrop);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M11 15h10v2H11zM15 11h2v10h-2z' fill='%23183931'/%3E%3C/svg%3E");
   background-size: calc(32 * var(--dn-u)) calc(32 * var(--dn-u));
@@ -4648,6 +4649,15 @@ button.dn-roster__row:active:not(:disabled) {
   font-size: calc(8 * var(--dn-u));
   color: #ffffff;
   background: var(--dn-ink);
+}
+
+/* A fight's loading screen (decisions 526 and 558): on each of its two screens, the app's loading screen, the menu's black (above)
+   with the rocking ball on the bottom one (`LoadingMark`), while its scene comes. Over all a screen holds, its ball too (the
+   highest layer besides it: the plates, 3); the screen's own stack keeps it under the frame's slabs and stripes. */
+.dn-fight-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
 }
 
 /* The message band lies over both Pokémon, as in the games; the plates over everything. It rises as the scene opens. */

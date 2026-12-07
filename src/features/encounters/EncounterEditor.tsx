@@ -14,7 +14,7 @@ import type { Encounter } from '../../shared/schema/encounter'
 import type { CampaignRules } from '../../shared/schema/rules'
 import { answers } from '../../shared/text/plain'
 import type { WriteResult } from '../../storage/library'
-import { SCENES, placeOf } from '../../scene3d/layout'
+import { placeOf } from '../../scene3d/layout'
 import { DualScreen, ItemIconImage, NumberField, OptionButton, PokemonIcon, PokemonSprite, Screen, Slot, StepHeader, TextField, skyAt } from '../../ui'
 import { FightScene } from '../../ui/fight-scene'
 import { StacksEditor } from '../campaigns/StacksEditor'
@@ -25,14 +25,15 @@ import { EnemyIdentity } from './EnemyIdentity'
 import { EnemyMoves } from './EnemyMoves'
 import { EnemySpecies } from './EnemySpecies'
 import { EnemyTraining } from './EnemyTraining'
+import { PlaceWheel } from './PlaceWheel'
 import { type EncounterDraft, type EnemyDraft, type EnemyState, NEW_ENCOUNTER, changedEnemy, draftOfEncounter, encounterOf, encounterState, enemyContext, hasChanges, moved, newEnemy } from './encounter-draft'
 
 /** What of an enemy can be opened by itself. */
 export const ENEMY_FIELDS = ['species', 'level', 'identity', 'training', 'moves', 'ppUps', 'held', 'mobClass', 'atZero'] as const
 export type EnemyField = (typeof ENEMY_FIELDS)[number]
 
-/** Where the game master is in the encounter: its page, its name, its scene, its Bag, one enemy, or one thing of one enemy. */
-export type EncounterView = { at: 'hub' } | { at: 'name' } | { at: 'scene' } | { at: 'bag' } | { at: 'enemy'; id: string; field?: EnemyField | undefined }
+/** Where the game master is in the encounter: its page, its name, its scene or the scene's place, its Bag, one enemy, or one thing of one enemy. */
+export type EncounterView = { at: 'hub' } | { at: 'name' } | { at: 'scene' } | { at: 'place' } | { at: 'bag' } | { at: 'enemy'; id: string; field?: EnemyField | undefined }
 
 export interface EncounterEditorProps {
   pack: DataPack
@@ -102,13 +103,15 @@ export function EncounterEditor({ pack, rules, encounter, view, onView, newId, o
       ? text.name
       : view.at === 'scene'
         ? text.scene.title
-        : view.at === 'bag'
-          ? text.bag
-          : opened
-            ? view.at === 'enemy' && view.field
-              ? fieldTitle(view.field, text)
-              : nameOf(opened)
-            : draft.name.trim() || text.newTitle
+        : view.at === 'place'
+          ? text.scene.background
+          : view.at === 'bag'
+            ? text.bag
+            : opened
+              ? view.at === 'enemy' && view.field
+                ? fieldTitle(view.field, text)
+                : nameOf(opened)
+              : draft.name.trim() || text.newTitle
   // The place an encounter is fought in, at its hour, under its weather (decisions 515, 521 to 523).
   const scenePlace = placeOf(draft.scene.background)
   const hour = draft.scene.hour ?? DEFAULT_HOUR
@@ -122,9 +125,9 @@ export function EncounterEditor({ pack, rules, encounter, view, onView, newId, o
   })[0]
 
   return (
-    <DualScreen depth={leaving ? 3 : view.at === 'hub' ? (removing ? 1 : 0) : view.at === 'enemy' && view.field ? 2 : 1}>
-      <Screen key={`${own} top ${view.at === 'scene' ? 'scene' : (opened?.id ?? 'party')}`} kind="scene" label={title}>
-        {view.at === 'scene' ? (
+    <DualScreen depth={leaving ? 3 : view.at === 'hub' ? (removing ? 1 : 0) : (view.at === 'enemy' && view.field) || view.at === 'place' ? 2 : 1}>
+      <Screen key={`${own} top ${view.at === 'scene' || view.at === 'place' ? 'scene' : (opened?.id ?? 'party')}`} kind="scene" label={title}>
+        {view.at === 'scene' || view.at === 'place' ? (
           // The scene as a fight will draw it (decisions 515, 519, 521 to 523): its place at its hour under its weather, and the first enemy where a foe stands. The camera rests.
           <FightScene
             place={scenePlace}
@@ -145,153 +148,157 @@ export function EncounterEditor({ pack, rules, encounter, view, onView, newId, o
           </div>
         )}
       </Screen>
-      <Screen key={`${own} ${where}`} kind="menu" label={title} scrolls>
-        <StepHeader title={title} />
-        {leaving ? (
-          <Question text={messages.campaigns.leave.question} stay={messages.campaigns.leave.stay} go={messages.campaigns.leave.leave} onStay={leaving.stay} onGo={leaving.leave} />
-        ) : view.at === 'name' ? (
-          <Part done={text.done} onDone={() => onView({ at: 'hub' })}>
-            <TextField label={text.name} value={draft.name} onChange={(name) => setDraft({ ...draft, name })} hint={text.nameHint} maxLength={NAME_MAX} autoComplete="off" enterKeyHint="done" />
-          </Part>
-        ) : view.at === 'scene' ? (
-          <Part done={text.done} onDone={() => onView({ at: 'hub' })}>
-            <p className="dn-note">{text.scene.hint}</p>
-            <NumberField label={text.scene.hour} value={hour} min={0} max={23} onChange={(next) => setDraft({ ...draft, scene: { ...draft.scene, hour: next } })} lowerLabel={text.scene.earlier} raiseLabel={text.scene.later} />
-            <p className="dn-note">{text.scene.hourHint(text.scene.hourText(hour), text.scene.light[skyAt(hour).veil ?? 'day'])}</p>
-            <span className="dn-label">{text.scene.background}</span>
-            {SCENES.map((each) => (
-              <Slot key={each} selected={scenePlace === each} state={scenePlace === each ? 'ok' : 'normal'} onClick={() => setDraft({ ...draft, scene: { ...draft.scene, background: each } })}>
-                <span className="dn-slot__main dn-text-shadow">{text.scene.places[each]}</span>
+      {view.at === 'place' && !leaving ? (
+        <Screen key={`${own} ${where}`} kind="dex" label={title}>
+          <PlaceWheel chosen={scenePlace} onChoose={(background) => setDraft({ ...draft, scene: { ...draft.scene, background } })} onDone={() => onView({ at: 'scene' })} />
+        </Screen>
+      ) : (
+        <Screen key={`${own} ${where}`} kind="menu" label={title} scrolls>
+          <StepHeader title={title} />
+          {leaving ? (
+            <Question text={messages.campaigns.leave.question} stay={messages.campaigns.leave.stay} go={messages.campaigns.leave.leave} onStay={leaving.stay} onGo={leaving.leave} />
+          ) : view.at === 'name' ? (
+            <Part done={text.done} onDone={() => onView({ at: 'hub' })}>
+              <TextField label={text.name} value={draft.name} onChange={(name) => setDraft({ ...draft, name })} hint={text.nameHint} maxLength={NAME_MAX} autoComplete="off" enterKeyHint="done" />
+            </Part>
+          ) : view.at === 'scene' ? (
+            <Part done={text.done} onDone={() => onView({ at: 'hub' })}>
+              <p className="dn-note">{text.scene.hint}</p>
+              <NumberField label={text.scene.hour} value={hour} min={0} max={23} onChange={(next) => setDraft({ ...draft, scene: { ...draft.scene, hour: next } })} lowerLabel={text.scene.earlier} raiseLabel={text.scene.later} />
+              <p className="dn-note">{text.scene.hourHint(text.scene.hourText(hour), text.scene.light[skyAt(hour).veil ?? 'day'])}</p>
+              <Slot onClick={() => onView({ at: 'place' })}>
+                <span className="dn-slot__main dn-text-shadow">{text.scene.background}</span>
+                <span className="dn-slot__side">{text.scene.places[scenePlace]}</span>
               </Slot>
-            ))}
-            <span className="dn-label">{text.scene.weather}</span>
-            <p className="dn-note">{text.scene.weatherHint}</p>
-            <Slot selected={weather === undefined} state={weather === undefined ? 'ok' : 'normal'} onClick={() => setDraft({ ...draft, scene: { background: draft.scene.background, ...(draft.scene.hour === undefined ? {} : { hour: draft.scene.hour }) } })}>
-              <span className="dn-slot__main dn-text-shadow">{text.scene.noWeather}</span>
-            </Slot>
-            {ENCOUNTER_WEATHERS.map((each) => (
-              <Slot key={each} selected={weather === each} state={weather === each ? 'ok' : 'normal'} onClick={() => setDraft({ ...draft, scene: { ...draft.scene, weather: each } })}>
-                <span className="dn-slot__main dn-text-shadow">{weatherName(each)}</span>
+              <span className="dn-label">{text.scene.weather}</span>
+              <p className="dn-note">{text.scene.weatherHint}</p>
+              <Slot selected={weather === undefined} state={weather === undefined ? 'ok' : 'normal'} onClick={() => setDraft({ ...draft, scene: { background: draft.scene.background, ...(draft.scene.hour === undefined ? {} : { hour: draft.scene.hour }) } })}>
+                <span className="dn-slot__main dn-text-shadow">{text.scene.noWeather}</span>
               </Slot>
-            ))}
-          </Part>
-        ) : view.at === 'bag' ? (
-          <Part done={text.done} onDone={() => onView({ at: 'hub' })}>
-            <p className="dn-note">{text.bagHint}</p>
-            <StacksEditor pack={pack} stacks={draft.bag} onChange={(bag) => setDraft({ ...draft, bag })} offered={(item) => item.bag !== undefined} most={100} language={language} text={{ ...messages.campaigns, itemSearch: text.bagSearch }} />
-          </Part>
-        ) : opened && view.at === 'enemy' && view.field ? (
-          <Part done={text.done} onDone={() => onView({ at: 'enemy', id: opened.id })}>
-            <EnemyFieldScreen field={view.field} enemy={opened} pack={pack} rules={rules} language={language} messages={messages} onChange={(changes) => setEnemy(opened.id, changes)} />
-          </Part>
-        ) : opened ? (
-          <Part done={text.done} onDone={() => onView({ at: 'hub' })}>
-            <EnemyPage enemy={opened} state={state.enemies[place]} pack={pack} rules={rules} language={language} messages={messages} onOpen={(field) => onView({ at: 'enemy', id: opened.id, field })} />
-            <span className="dn-label">{text.enemy.place(PLACES.charAt(place), draft.enemies.length)}</span>
-            <div className="dn-row">
-              <OptionButton disabled={place === 0} onClick={() => setDraft({ ...draft, enemies: moved(draft.enemies, opened.id, -1) })}>
-                {text.enemy.moveLeft}
-              </OptionButton>
-              <OptionButton disabled={place === draft.enemies.length - 1} onClick={() => setDraft({ ...draft, enemies: moved(draft.enemies, opened.id, 1) })}>
-                {text.enemy.moveRight}
-              </OptionButton>
-            </div>
-            <div className="dn-row">
-              <OptionButton
-                onClick={() => {
-                  setDraft({ ...draft, enemies: draft.enemies.filter((enemy) => enemy.id !== opened.id) })
-                  onView({ at: 'hub' })
-                }}
-              >
-                {text.enemy.remove}
-              </OptionButton>
-            </div>
-          </Part>
-        ) : removing ? (
-          <Question text={text.removeQuestion} stay={text.removeNo} go={text.removeYes} onStay={() => setRemoving(false)} onGo={onRemove} />
-        ) : (
-          <>
-            <div className="dn-stack">
-              <Slot onClick={() => onView({ at: 'name' })}>
-                <span className="dn-slot__main dn-text-shadow">{text.name}</span>
-                <span className={state.gaps.includes('name') ? 'dn-slot__side dn-slot__tag' : 'dn-slot__side'}>{state.gaps.includes('name') ? text.toChoose : draft.name.trim()}</span>
-              </Slot>
-
-              <span className="dn-label">{text.enemies(draft.enemies.length, LINE_MAX)}</span>
-              <p className="dn-note">{text.enemiesHint}</p>
-              {draft.enemies.map((enemy, at) => {
-                const own = state.enemies[at]
-                const species = draftPokemon(enemy.build, pack)
-                const pending = own && own.gaps.length > 0 ? text.toChoose : own && own.problems.length > 0 ? text.toFix : undefined
-                return (
-                  <Slot key={enemy.id} onClick={() => onView({ at: 'enemy', id: enemy.id })}>
-                    {species && <PokemonIcon num={species.iconCell} />}
-                    <span className="dn-slot__text">
-                      <span className="dn-text-shadow">
-                        {PLACES.charAt(at)} · {nameOf(enemy)}
-                      </span>
-                      <span className="dn-note">{text.enemyLine(species?.name[language] ?? text.toChoose, enemy.level, text.enemy.classes[enemy.class])}</span>
-                    </span>
-                    {pending && <span className="dn-slot__side dn-slot__tag">{pending}</span>}
-                  </Slot>
-                )
-              })}
+              {ENCOUNTER_WEATHERS.map((each) => (
+                <Slot key={each} selected={weather === each} state={weather === each ? 'ok' : 'normal'} onClick={() => setDraft({ ...draft, scene: { ...draft.scene, weather: each } })}>
+                  <span className="dn-slot__main dn-text-shadow">{weatherName(each)}</span>
+                </Slot>
+              ))}
+            </Part>
+          ) : view.at === 'bag' ? (
+            <Part done={text.done} onDone={() => onView({ at: 'hub' })}>
+              <p className="dn-note">{text.bagHint}</p>
+              <StacksEditor pack={pack} stacks={draft.bag} onChange={(bag) => setDraft({ ...draft, bag })} offered={(item) => item.bag !== undefined} most={100} language={language} text={{ ...messages.campaigns, itemSearch: text.bagSearch }} />
+            </Part>
+          ) : opened && view.at === 'enemy' && view.field ? (
+            <Part done={text.done} onDone={() => onView({ at: 'enemy', id: opened.id })}>
+              <EnemyFieldScreen field={view.field} enemy={opened} pack={pack} rules={rules} language={language} messages={messages} onChange={(changes) => setEnemy(opened.id, changes)} />
+            </Part>
+          ) : opened ? (
+            <Part done={text.done} onDone={() => onView({ at: 'hub' })}>
+              <EnemyPage enemy={opened} state={state.enemies[place]} pack={pack} rules={rules} language={language} messages={messages} onOpen={(field) => onView({ at: 'enemy', id: opened.id, field })} />
+              <span className="dn-label">{text.enemy.place(PLACES.charAt(place), draft.enemies.length)}</span>
               <div className="dn-row">
-                <OptionButton
-                  primary={draft.enemies.length === 0}
-                  disabled={draft.enemies.length >= LINE_MAX}
-                  onClick={() => {
-                    const added = newEnemy(newId(), rules)
-                    setDraft({ ...draft, enemies: [...draft.enemies, added] })
-                    onView({ at: 'enemy', id: added.id })
-                  }}
-                >
-                  {text.addEnemy}
+                <OptionButton disabled={place === 0} onClick={() => setDraft({ ...draft, enemies: moved(draft.enemies, opened.id, -1) })}>
+                  {text.enemy.moveLeft}
+                </OptionButton>
+                <OptionButton disabled={place === draft.enemies.length - 1} onClick={() => setDraft({ ...draft, enemies: moved(draft.enemies, opened.id, 1) })}>
+                  {text.enemy.moveRight}
                 </OptionButton>
               </div>
+              <div className="dn-row">
+                <OptionButton
+                  onClick={() => {
+                    setDraft({ ...draft, enemies: draft.enemies.filter((enemy) => enemy.id !== opened.id) })
+                    onView({ at: 'hub' })
+                  }}
+                >
+                  {text.enemy.remove}
+                </OptionButton>
+              </div>
+            </Part>
+          ) : removing ? (
+            <Question text={text.removeQuestion} stay={text.removeNo} go={text.removeYes} onStay={() => setRemoving(false)} onGo={onRemove} />
+          ) : (
+            <>
+              <div className="dn-stack">
+                <Slot onClick={() => onView({ at: 'name' })}>
+                  <span className="dn-slot__main dn-text-shadow">{text.name}</span>
+                  <span className={state.gaps.includes('name') ? 'dn-slot__side dn-slot__tag' : 'dn-slot__side'}>{state.gaps.includes('name') ? text.toChoose : draft.name.trim()}</span>
+                </Slot>
 
-              <Slot onClick={() => onView({ at: 'scene' })}>
-                <span className="dn-slot__main dn-text-shadow">{text.scene.title}</span>
-                <span className="dn-slot__side">{text.scene.value(text.scene.places[scenePlace], text.scene.hourText(hour), weather && weatherName(weather))}</span>
-              </Slot>
-
-              <Slot onClick={() => onView({ at: 'bag' })}>
-                <span className="dn-slot__main dn-text-shadow">{text.bag}</span>
-                <span className={state.problems.some((problem) => 'item' in problem) ? 'dn-slot__side dn-slot__tag' : 'dn-slot__side'}>
-                  {state.problems.some((problem) => 'item' in problem) ? text.toFix : text.bagCount(draft.bag.length)}
-                </span>
-              </Slot>
-
-              <p className="dn-note">{text.money(moneyFor(draft.enemies))}</p>
-              <p className="dn-note">{text.expNote}</p>
-              {changed && (
-                <p className="dn-note" role="status">
-                  {text.unsaved}
-                </p>
-              )}
-              {encounter && !changed && (
+                <span className="dn-label">{text.enemies(draft.enemies.length, LINE_MAX)}</span>
+                <p className="dn-note">{text.enemiesHint}</p>
+                {draft.enemies.map((enemy, at) => {
+                  const own = state.enemies[at]
+                  const species = draftPokemon(enemy.build, pack)
+                  const pending = own && own.gaps.length > 0 ? text.toChoose : own && own.problems.length > 0 ? text.toFix : undefined
+                  return (
+                    <Slot key={enemy.id} onClick={() => onView({ at: 'enemy', id: enemy.id })}>
+                      {species && <PokemonIcon num={species.iconCell} />}
+                      <span className="dn-slot__text">
+                        <span className="dn-text-shadow">
+                          {PLACES.charAt(at)} · {nameOf(enemy)}
+                        </span>
+                        <span className="dn-note">{text.enemyLine(species?.name[language] ?? text.toChoose, enemy.level, text.enemy.classes[enemy.class])}</span>
+                      </span>
+                      {pending && <span className="dn-slot__side dn-slot__tag">{pending}</span>}
+                    </Slot>
+                  )
+                })}
                 <div className="dn-row">
-                  <OptionButton onClick={() => setRemoving(true)}>{text.remove}</OptionButton>
+                  <OptionButton
+                    primary={draft.enemies.length === 0}
+                    disabled={draft.enemies.length >= LINE_MAX}
+                    onClick={() => {
+                      const added = newEnemy(newId(), rules)
+                      setDraft({ ...draft, enemies: [...draft.enemies, added] })
+                      onView({ at: 'enemy', id: added.id })
+                    }}
+                  >
+                    {text.addEnemy}
+                  </OptionButton>
                 </div>
-              )}
-            </div>
-            <ViewFoot
-              said={
-                notKept ? (
-                  <p className="dn-note dn-note--error" role="alert">
-                    {messages.saving[notKept]}
+
+                <Slot onClick={() => onView({ at: 'scene' })}>
+                  <span className="dn-slot__main dn-text-shadow">{text.scene.title}</span>
+                  <span className="dn-slot__side">{text.scene.value(text.scene.places[scenePlace], text.scene.hourText(hour), weather && weatherName(weather))}</span>
+                </Slot>
+
+                <Slot onClick={() => onView({ at: 'bag' })}>
+                  <span className="dn-slot__main dn-text-shadow">{text.bag}</span>
+                  <span className={state.problems.some((problem) => 'item' in problem) ? 'dn-slot__side dn-slot__tag' : 'dn-slot__side'}>
+                    {state.problems.some((problem) => 'item' in problem) ? text.toFix : text.bagCount(draft.bag.length)}
+                  </span>
+                </Slot>
+
+                <p className="dn-note">{text.money(moneyFor(draft.enemies))}</p>
+                <p className="dn-note">{text.expNote}</p>
+                {changed && (
+                  <p className="dn-note" role="status">
+                    {text.unsaved}
                   </p>
-                ) : undefined
-              }
-            >
-              <OptionButton onClick={onBack} data-sound="back">{messages.nav.back}</OptionButton>
-              <OptionButton primary disabled={!changed || !state.ready} onClick={save}>
-                {text.save}
-              </OptionButton>
-            </ViewFoot>
-          </>
-        )}
-      </Screen>
+                )}
+                {encounter && !changed && (
+                  <div className="dn-row">
+                    <OptionButton onClick={() => setRemoving(true)}>{text.remove}</OptionButton>
+                  </div>
+                )}
+              </div>
+              <ViewFoot
+                said={
+                  notKept ? (
+                    <p className="dn-note dn-note--error" role="alert">
+                      {messages.saving[notKept]}
+                    </p>
+                  ) : undefined
+                }
+              >
+                <OptionButton onClick={onBack} data-sound="back">{messages.nav.back}</OptionButton>
+                <OptionButton primary disabled={!changed || !state.ready} onClick={save}>
+                  {text.save}
+                </OptionButton>
+              </ViewFoot>
+            </>
+          )}
+        </Screen>
+      )}
     </DualScreen>
   )
 }

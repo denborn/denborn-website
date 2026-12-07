@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { awayOf, passagesOf, reversed, showsIn } from './screen-motion'
+import { type FightPart, awayOf, fightEntry, passagesOf, reversed, showsIn } from './screen-motion'
 
 /** A screen 400 wide and 300 high, 50 from the left of the page and 100 from its top. */
 const screen = { left: 50, right: 450, top: 100, bottom: 400 }
@@ -89,12 +89,12 @@ describe('how the two screens change', () => {
   it('pours no light on a screen that leaves it: the choice comes back piece by piece, and a fight still takes both screens', () => {
     const hub = { top: 'den', bottom: 'den', arrival: 'light' as const }
     expect(passagesOf(-1, hub, { top: 'den', bottom: 'den' }).bottom).toEqual({ direction: -1, wipe: false })
-    const fight = passagesOf(1, hub, { top: 'scene', bottom: 'black', fight: true })
+    const fight = passagesOf(1, hub, { top: 'scene', bottom: 'black', enters: true })
     expect(fight.top).toEqual({ direction: 1, wipe: true, trap: true })
     expect(fight.bottom).toEqual({ direction: 1, wipe: true, trap: true })
   })
 
-  it('has a fight take both screens by its slabs as it starts, whatever they showed and whatever it opens on (decision 362)', () => {
+  it('has a fight take both screens by its slabs where it is entered, whatever they showed and whatever it opens on (decision 362)', () => {
     for (const from of [
       { top: 'den', bottom: 'dex' },
       { top: 'dex', bottom: 'dex' },
@@ -103,27 +103,24 @@ describe('how the two screens change', () => {
     ]) {
       // On its commands, or on a list for a player who has nothing to choose.
       for (const opensOn of ['touch', 'black']) {
-        const { top, bottom } = passagesOf(1, from, { top: 'scene', bottom: opensOn, fight: true })
+        const { top, bottom } = passagesOf(1, from, { top: 'scene', bottom: opensOn, enters: true })
         expect(top).toEqual({ direction: 1, wipe: true, trap: true })
         expect(bottom).toEqual({ direction: 1, wipe: true, trap: true })
       }
     }
   })
 
-  it('takes nothing by the slabs inside a fight: its screens change as any others do (decision 376)', () => {
-    const commands = { top: 'scene', bottom: 'touch', fight: true }
-    const list = { top: 'scene', bottom: 'black', fight: true }
+  it('changes a fight’s screens as any others once it is entered (decision 376)', () => {
+    const commands = { top: 'scene', bottom: 'touch' }
+    const list = { top: 'scene', bottom: 'black' }
     // From the commands to the moves, the pieces fly; to a list and back, the stripes sweep the bottom screen.
     expect(passagesOf(1, commands, commands)).toEqual({ top: { direction: 1, wipe: false }, bottom: { direction: 1, wipe: false } })
     expect(passagesOf(1, commands, list).bottom).toEqual({ direction: 1, wipe: true })
     expect(passagesOf(-1, list, commands).bottom).toEqual({ direction: -1, wipe: true })
-    // Nor back from a page opened over the fight: its end, the session it is played in.
-    const { top, bottom } = passagesOf(-1, { top: 'scene', bottom: 'black', fight: true }, commands)
-    expect(top.trap ?? bottom.trap).toBeUndefined()
   })
 
-  it('takes nothing by the slabs out of a fight, nor for a touch screen that is no fight’s', () => {
-    const out = passagesOf(-1, { top: 'scene', bottom: 'touch', fight: true }, { top: 'den', bottom: 'dex' })
+  it('takes nothing by the slabs out of a fight, nor for a touch screen where no fight is entered', () => {
+    const out = passagesOf(-1, { top: 'scene', bottom: 'touch' }, { top: 'den', bottom: 'dex' })
     expect(out.top).toEqual({ direction: -1, wipe: true })
     expect(out.bottom).toEqual({ direction: -1, wipe: false, dex: 'open' })
     const board = passagesOf(1, { top: 'den', bottom: 'black' }, { top: 'scene', bottom: 'touch' })
@@ -145,6 +142,43 @@ describe('how the two screens change', () => {
     // Whatever comes next comes back from it: the waiting room, the code again, or the hub of a session come back to.
     for (const next of ['den', 'dex', 'black']) expect(passagesOf(1, { top: 'den', bottom: 'flood' }, { top: 'den', bottom: next }).bottom).toEqual({ direction: 1, wipe: true, flood: 'out' })
     // A fight that starts meanwhile takes the screens its own way.
-    expect(passagesOf(1, { top: 'den', bottom: 'flood' }, { top: 'scene', bottom: 'touch', fight: true }).bottom.trap).toBe(true)
+    expect(passagesOf(1, { top: 'den', bottom: 'flood' }, { top: 'scene', bottom: 'touch', enters: true }).bottom.trap).toBe(true)
+  })
+})
+
+/** For each page a visit shows one after the other, by what its screens are to a fight (nothing for most), whether a fight is entered there. */
+function entries(parts: readonly (FightPart | undefined)[]): boolean[] {
+  let entered = false
+  return parts.map((part) => {
+    const entry = fightEntry(entered, part)
+    entered = entry.entered
+    return entry.enters
+  })
+}
+
+describe('where a fight is entered', () => {
+  it('where it first shows, once it started while the device looked on: launched by the game master, come to a player in the session (decision 362)', () => {
+    expect(entries(['none', 'started'])).toEqual([false, true])
+    // Shown first on the screens of what it still waits for, then on its own: entered once.
+    expect(entries(['none', 'started', 'started'])).toEqual([false, true, false])
+  })
+
+  it('never again after pages opened while it goes on, the music or an encounter prepared meanwhile, however many (decision 527)', () => {
+    expect(entries(['none', 'started', undefined, 'started'])).toEqual([false, true, false, false])
+    expect(entries(['none', 'started', undefined, undefined, undefined, 'started'])).toEqual([false, true, false, false, false, false])
+  })
+
+  it('where the next fight that starts first shows, once the session’s screens showed none under way', () => {
+    expect(entries(['none', 'started', 'none', 'started'])).toEqual([false, true, false, true])
+    // Launched while the game master was on another page: entered when they come back to it.
+    expect(entries(['none', undefined, 'started'])).toEqual([false, false, true])
+    // A session left and joined again, or hosted again: its screens show none under way.
+    expect(entries(['none', 'started', 'none', undefined, 'none', 'started'])).toEqual([false, true, false, false, false, true])
+  })
+
+  it('never for a fight found under way, after a reload or on joining, nor after a page opened during it (decision 528)', () => {
+    expect(entries([undefined, 'none', 'found', undefined, 'found'])).toEqual([false, false, false, false, false])
+    // The next one to start is entered.
+    expect(entries(['none', 'found', 'none', 'started'])).toEqual([false, false, false, true])
   })
 })

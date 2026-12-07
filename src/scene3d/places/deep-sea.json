@@ -1,0 +1,217 @@
+{
+  "light": "hour",
+  "season": "summer",
+  "clear": {
+    "zenith": "#0a4a6a",
+    "horizon": "#3aa0b8",
+    "sun": "#c8f0ff",
+    "sunPower": 1.8,
+    "hemiSky": "#8ee0f0",
+    "hemiGround": "#4a8a8a",
+    "hemi": 2.1,
+    "haze": "#2a8aa0",
+    "hazeDensity": 0.02,
+    "cover": 0,
+    "cirrus": 0,
+    "cloud": "#3aa0b8",
+    "cloudShade": "#0a4a6a",
+    "cloudSpeed": 0,
+    "grassA": "#d8c89a",
+    "grassB": "#e6d8ac",
+    "grassDry": "#c8b484",
+    "dirt": "#e8dcb4",
+    "dirtDark": "#d4c498",
+    "wind": 0.15,
+    "lines": 0,
+    "shafts": 2.2,
+    "bloom": 1.2,
+    "saturation": 1.02,
+    "contrast": 1.02,
+    "tint": [
+      0.88,
+      1.02,
+      1.1
+    ],
+    "exposure": 1,
+    "wet": 0,
+    "snow": 0
+  },
+  "windLeaves": [
+    "#c8a060",
+    "#9a7a40"
+  ],
+  "leaves": {
+    "Bush": "#7a9a3a",
+    "*": "#7aa83a"
+  },
+  "textures": {
+    "Rocks": "Rocks_Diffuse.png"
+  },
+  "ground": {
+    "sand": true
+  },
+  "relief": {
+    "base": 4,
+    "amount": 8,
+    "scale": [
+      0.025,
+      0.025
+    ],
+    "ridged": false
+  },
+  "path": [
+    [
+      7,
+      17
+    ],
+    [
+      0,
+      5.449
+    ],
+    [
+      0,
+      -12.718
+    ],
+    [
+      -4,
+      -26
+    ],
+    [
+      -8,
+      -40
+    ],
+    [
+      -12,
+      -60
+    ],
+    [
+      -16,
+      -90
+    ]
+  ],
+  "pathWidth": 0,
+  "clearing": 6.6,
+  "pathStones": false,
+  "pebbles": true,
+  "seed": 53,
+  "placed": [
+    [
+      "Rock_Medium_3",
+      30,
+      40,
+      5,
+      "#7a9aa0"
+    ],
+    [
+      "Rock_Medium_1",
+      50,
+      34,
+      4,
+      "#6a8a92"
+    ],
+    [
+      "Rock_Medium_2",
+      8,
+      52,
+      5.5,
+      "#8aaab0"
+    ],
+    [
+      "Rock_Medium_1",
+      -6,
+      40,
+      4,
+      "#7a9aa0"
+    ],
+    [
+      "Rock_Medium_3",
+      20,
+      70,
+      9,
+      "#6a8a92"
+    ],
+    [
+      "Rock_Medium_2",
+      42,
+      62,
+      8,
+      "#8aaab0"
+    ],
+    [
+      "Rock_Medium_1",
+      0,
+      80,
+      10,
+      "#7a9aa0"
+    ],
+    [
+      "Rock_Medium_3",
+      56,
+      50,
+      6,
+      "#6a8a92"
+    ],
+    [
+      "Rock_Medium_2",
+      26,
+      30,
+      2,
+      "#8aaab0"
+    ],
+    [
+      "Rock_Medium_1",
+      38,
+      24,
+      1.4,
+      "#7a9aa0"
+    ],
+    [
+      "Rock_Medium_2",
+      2,
+      28,
+      1.6,
+      "#6a8a92"
+    ],
+    [
+      "Fern_1",
+      36,
+      20,
+      0.45,
+      "#4a9a6a"
+    ],
+    [
+      "Fern_1",
+      10,
+      30,
+      0.4,
+      "#4a9a6a"
+    ]
+  ],
+  "treeLine": {
+    "trees": [
+      [
+        "Rock_Medium_3"
+      ]
+    ],
+    "count": 0,
+    "height": [
+      5,
+      8
+    ]
+  },
+  "grass": {
+    "clusters": 50,
+    "kinds": [
+      [
+        "Grass_Common_Tall",
+        3,
+        "green"
+      ],
+      [
+        "Grass_Wispy_Tall",
+        2,
+        "light"
+      ]
+    ]
+  }
+}

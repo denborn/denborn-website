@@ -1,0 +1,185 @@
+{
+  "light": "hour",
+  "season": "summer",
+  "clear": {
+    "zenith": "#3a9ee6",
+    "horizon": "#bfe2f2",
+    "sun": "#fff0d0",
+    "sunPower": 2.6,
+    "hemiSky": "#e4eeff",
+    "hemiGround": "#b89e6a",
+    "hemi": 2.2,
+    "haze": "#b8dcee",
+    "hazeDensity": 0.0015,
+    "cover": 0.3,
+    "cirrus": 0.5,
+    "cloud": "#ffffff",
+    "cloudShade": "#d6dde6",
+    "cloudSpeed": 1,
+    "grassA": "#dcc894",
+    "grassB": "#e6d4a4",
+    "grassDry": "#d0ba86",
+    "dirt": "#d6c08e",
+    "dirtDark": "#c0a878",
+    "wind": 0.3,
+    "lines": 3,
+    "shafts": 0.5,
+    "bloom": 0.8,
+    "saturation": 1.05,
+    "contrast": 1.02,
+    "tint": [
+      1.02,
+      1,
+      0.97
+    ],
+    "exposure": 1,
+    "wet": 0,
+    "snow": 0
+  },
+  "windLeaves": [
+    "#c8a060",
+    "#9a7a40"
+  ],
+  "leaves": {
+    "Bush": "#6a9a3a",
+    "*": "#7ab03c"
+  },
+  "textures": {},
+  "ground": {
+    "sand": true
+  },
+  "relief": {
+    "base": -5,
+    "amount": 3,
+    "scale": [
+      0.02,
+      0.03
+    ],
+    "ridged": false
+  },
+  "path": [
+    [
+      7,
+      17
+    ],
+    [
+      0,
+      5.449
+    ],
+    [
+      0,
+      -12.718
+    ],
+    [
+      -8,
+      -26
+    ],
+    [
+      -16,
+      -40
+    ],
+    [
+      -20,
+      -60
+    ],
+    [
+      -30,
+      -92
+    ]
+  ],
+  "pathWidth": 0,
+  "clearing": 6.2,
+  "pathStones": false,
+  "pebbles": false,
+  "seed": 201,
+  "placed": [
+    [
+      "Rock_Medium_1",
+      38,
+      30,
+      2.2
+    ],
+    [
+      "Rock_Medium_3",
+      44,
+      26,
+      1.4
+    ],
+    [
+      "Rock_Medium_2",
+      -12,
+      40,
+      2.4
+    ],
+    [
+      "Rock_Medium_1",
+      -16,
+      46,
+      1.6
+    ],
+    [
+      "Bush_Common",
+      32,
+      24,
+      1.4,
+      "#6a9a3a"
+    ],
+    [
+      "Plant_1_Big",
+      40,
+      34,
+      0.9
+    ],
+    [
+      "Rock_Medium_3",
+      58,
+      70,
+      5
+    ],
+    [
+      "Rock_Medium_2",
+      -34,
+      74,
+      4
+    ]
+  ],
+  "treeLine": {
+    "trees": [
+      [
+        "Bush_Common",
+        "#6a9a3a"
+      ]
+    ],
+    "count": 0,
+    "height": [
+      5,
+      8
+    ]
+  },
+  "grass": {
+    "clusters": 40,
+    "kinds": [
+      [
+        "Grass_Wispy_Short",
+        4,
+        "yellow"
+      ],
+      [
+        "Grass_Wispy_Tall",
+        2,
+        "yellow"
+      ],
+      [
+        "Grass_Common_Short",
+        1,
+        "light"
+      ]
+    ]
+  },
+  "water": {
+    "level": -1.2,
+    "shallow": "#5fd8d0",
+    "deep": "#1a78b8",
+    "foam": "#f4fbff"
+  }
+}

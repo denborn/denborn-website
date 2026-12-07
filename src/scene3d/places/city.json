@@ -1,0 +1,237 @@
+{
+  "light": "hour",
+  "season": "spring",
+  "clear": {
+    "zenith": "#3f9ee0",
+    "horizon": "#d2eef3",
+    "sun": "#fff1d2",
+    "sunPower": 2.6,
+    "hemiSky": "#cfe6ff",
+    "hemiGround": "#a09a8c",
+    "hemi": 2.3,
+    "hazeDensity": 0.003,
+    "cover": 0.35,
+    "cirrus": 0.6,
+    "cloud": "#ffffff",
+    "cloudShade": "#c4d8ea",
+    "cloudSpeed": 1,
+    "grassA": "#b4b0a6",
+    "grassB": "#c2beb3",
+    "grassDry": "#a8a398",
+    "dirt": "#d9d3c4",
+    "dirtDark": "#c2baa8",
+    "wind": 0.3,
+    "lines": 2,
+    "shafts": 0.15,
+    "bloom": 1,
+    "saturation": 1.08,
+    "contrast": 1.02,
+    "tint": [
+      1,
+      1,
+      1
+    ],
+    "exposure": 1,
+    "wet": 0,
+    "snow": 0,
+    "haze": "#d6e2ea"
+  },
+  "windLeaves": [
+    "#7cc23a",
+    "#a6d84a"
+  ],
+  "leaves": {
+    "*": "#6cb83a"
+  },
+  "textures": {},
+  "ground": {
+    "sand": false
+  },
+  "relief": {
+    "base": 0,
+    "amount": 0.4,
+    "scale": [
+      0.02,
+      0.02
+    ],
+    "ridged": false
+  },
+  "path": [
+    [
+      7,
+      17
+    ],
+    [
+      0,
+      5.449
+    ],
+    [
+      0,
+      -12.718
+    ],
+    [
+      -5,
+      -28
+    ],
+    [
+      -12,
+      -45
+    ],
+    [
+      -18,
+      -70
+    ],
+    [
+      -24,
+      -105
+    ]
+  ],
+  "pathWidth": 0,
+  "clearing": 6.2,
+  "pathStones": false,
+  "pebbles": true,
+  "seed": 141,
+  "placed": [
+    {
+      "model": "city/Building_Medium_2_001",
+      "yaw": -34,
+      "distance": 66,
+      "scale": 1,
+      "turn": -34
+    },
+    {
+      "model": "city/Building_Large_2",
+      "yaw": -14,
+      "distance": 66,
+      "scale": 1,
+      "turn": -14
+    },
+    {
+      "model": "city/Building_Small_1",
+      "yaw": 4,
+      "distance": 66,
+      "scale": 1,
+      "turn": 4
+    },
+    {
+      "model": "city/Building_Large_2",
+      "yaw": 20,
+      "distance": 66,
+      "scale": 1,
+      "turn": 20
+    },
+    {
+      "model": "city/Building_Medium_2_001",
+      "yaw": 38,
+      "distance": 66,
+      "scale": 1,
+      "turn": 38
+    },
+    {
+      "model": "city/Building_Large_2",
+      "yaw": -44,
+      "distance": 86,
+      "scale": 1,
+      "turn": -44
+    },
+    {
+      "model": "city/Building_Large_2",
+      "yaw": -24,
+      "distance": 86,
+      "scale": 1,
+      "turn": -24
+    },
+    {
+      "model": "city/Building_Large_2",
+      "yaw": -4,
+      "distance": 86,
+      "scale": 1,
+      "turn": -4
+    },
+    {
+      "model": "city/Building_Large_2",
+      "yaw": 12,
+      "distance": 86,
+      "scale": 1,
+      "turn": 12
+    },
+    {
+      "model": "city/Building_Large_2",
+      "yaw": 29,
+      "distance": 86,
+      "scale": 1,
+      "turn": 29
+    },
+    {
+      "model": "city/Building_Large_2",
+      "yaw": 46,
+      "distance": 86,
+      "scale": 1,
+      "turn": 46
+    },
+    {
+      "model": "city/Prop_Planter_Single",
+      "yaw": 34,
+      "distance": 27,
+      "scale": 1.2,
+      "turn": 34
+    },
+    {
+      "model": "city/Prop_Planter_Single",
+      "yaw": -30,
+      "distance": 30,
+      "scale": 1.2,
+      "turn": -30
+    },
+    {
+      "model": "city/Prop_Bollard",
+      "yaw": 44,
+      "distance": 22,
+      "scale": 1.6,
+      "turn": 44
+    },
+    {
+      "model": "city/Prop_Bollard",
+      "yaw": 47,
+      "distance": 21,
+      "scale": 1.6,
+      "turn": 47
+    },
+    {
+      "model": "city/Prop_Bollard",
+      "yaw": -40,
+      "distance": 24,
+      "scale": 1.6,
+      "turn": -40
+    },
+    {
+      "model": "city/Prop_Bollard",
+      "yaw": -43,
+      "distance": 23,
+      "scale": 1.6,
+      "turn": -43
+    }
+  ],
+  "treeLine": {
+    "trees": [
+      [
+        "Pine_1"
+      ]
+    ],
+    "count": 0,
+    "height": [
+      5,
+      8
+    ]
+  },
+  "grass": {
+    "clusters": 0,
+    "kinds": [
+      [
+        "Grass_Common_Short",
+        1,
+        "green"
+      ]
+    ]
+  }
+}

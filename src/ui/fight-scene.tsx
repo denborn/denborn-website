@@ -73,6 +73,12 @@ export interface FightSceneProps {
   terrain?: string | undefined
   /** What the scene shows, for those who do not see it. */
   label: string
+  /**
+   * Told whether everything the scene shows has come (its place, and each Pokémon's picture or MissingNo.), or what has not
+   * cannot (a place that cannot come is said where the scene would be, decision 530): a fight covers its screens until then
+   * (decision 558).
+   */
+  onReady?: ((ready: boolean) => void) | undefined
   ref?: Ref<FightSceneHandle>
 }
 
@@ -157,12 +163,29 @@ function drawBackground(canvas: HTMLCanvasElement, shown: BwBackground): boolean
   return true
 }
 
-export function FightScene({ place, hour, weather, trickRoom = false, waiting, waited = 0, near, far, bw, fan, terrain, label, ref }: FightSceneProps) {
+/**
+ * Starts loading what a fight's scene shows before the scene is drawn: its place's models and textures, and the pictures of its
+ * Pokémon (decision 526). A fight calls it as it starts, while its entry plays. What fails is said by the scene that needs it: a
+ * picture that cannot come is MissingNo. there.
+ */
+export function prepareFightScene(place: SceneName, pictures: readonly (string | undefined)[]): void {
+  import('../scene3d/renderer')
+    .then(({ prepareScene }) => prepareScene(place))
+    .catch(() => undefined)
+  for (const url of pictures) if (url) pictureFrames(url).catch(() => undefined)
+}
+
+export function FightScene({ place, hour, weather, trickRoom = false, waiting, waited = 0, near, far, bw, fan, terrain, label, onReady, ref }: FightSceneProps) {
   const reduced = usePrefersReducedMotion()
   const holder = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement | undefined>(undefined)
   const [view, setView] = useState<SceneView | undefined>(undefined)
   const [failed, setFailed] = useState<string | undefined>(undefined)
+  /** The scene is built and each Pokémon it shows has its picture: what a fight waits for after its entry (decision 526). */
+  const [whole, setWhole] = useState(false)
+  const ready = whole || failed !== undefined
+  // The fight hears when everything has come, and when it no longer has (another place, another Pokémon's picture).
+  useEffect(() => onReady?.(ready), [ready, onReady])
   const loaded = useRef(new Map<string, Loaded | 'loading'>())
   const images = useRef(new Set<string>())
   const tracks = useRef<Record<SceneSide, { track: Track; fighter: SceneFighter }[]>>({ near: [], far: [] })
@@ -173,6 +196,12 @@ export function FightScene({ place, hour, weather, trickRoom = false, waiting, w
   const background = useRef<HTMLCanvasElement | undefined>(undefined)
   const drawn = useRef(-Infinity)
   useImperativeHandle(ref, () => ({ measure: () => geometry.current }), [])
+  // The Pokémon's pictures are fetched as soon as they are known, alongside the scene, not once it is built.
+  const nearPicture = near && (near.doll ?? near.url)
+  const farPicture = far && (far.doll ?? far.url)
+  useEffect(() => {
+    for (const url of [nearPicture, farPicture]) if (url) pictureFrames(url).catch(() => undefined)
+  }, [nearPicture, farPicture])
   // What the scene shows, for those who do not see it, on whichever canvas draws it now.
   useEffect(() => {
     canvas.current?.setAttribute('aria-label', label)
@@ -262,7 +291,10 @@ export function FightScene({ place, hour, weather, trickRoom = false, waiting, w
   }
 
   useAnimationFrame((time) => {
-    if (!view) return
+    if (!view) {
+      if (whole) setWhole(false)
+      return
+    }
     if (view.software) {
       if (time - drawn.current < SOFTWARE_FRAME) return
       drawn.current = time
@@ -363,6 +395,12 @@ export function FightScene({ place, hour, weather, trickRoom = false, waiting, w
       }
     }
     geometry.current = measured
+    const here = SIDES.every((side) => {
+      const shown = wanted[side]
+      const got = shown && loaded.current.get(shown.doll ?? shown.url)
+      return !shown || (got !== undefined && got !== 'loading')
+    })
+    if (here !== whole) setWhole(here)
 
     // The fan project's pictures of the frame and its planes.
     if (fan) {
@@ -413,7 +451,7 @@ export function FightScene({ place, hour, weather, trickRoom = false, waiting, w
 
   return (
     <>
-      <div ref={holder} className="dn-fight-scene" />
+      <div ref={holder} className="dn-fight-scene" data-whole={whole ? '' : undefined} />
       {failed && <p className="dn-fight-scene__failed">{failed}</p>}
     </>
   )

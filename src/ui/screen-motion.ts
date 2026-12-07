@@ -84,8 +84,8 @@ export function reversed(passage: Passage): Passage {
 export interface Looks {
   top: string
   bottom: string
-  /** They are a fight's (decision 362): its own two screens, or a page opened over a fight under way. */
-  fight?: boolean
+  /** A fight is entered on them: they are the first shown of a fight that started on this device (decisions 362 and 527). */
+  enters?: boolean
   /** How the bottom screen asks to come when its backdrop stays: under the den's light (decision 377). */
   arrival?: 'light'
 }
@@ -110,18 +110,49 @@ function passageOf(direction: 1 | -1, from: string | undefined, to: string): Pas
 }
 
 /**
+ * What a page's screens are to a fight: its own, of a fight that started
+ * while this device looked on (a launch on the game master's, a fight that
+ * came to a player in the session) or of one it found under way (after a
+ * reload, on joining); or a session's own with no fight under way. Any other
+ * page's screens say nothing: a page opened during a fight is neither.
+ */
+export type FightPart = 'started' | 'found' | 'none'
+
+/**
+ * Whether a fight is entered on the screens a page now shows, and whether
+ * one is entered and still under way once they show. A fight that started
+ * is entered where its screens first show, and only there: not again after
+ * a page opened while it goes on, the game master's music or an encounter
+ * prepared meanwhile (decision 527). A fight found under way is not entered
+ * at all (decision 528). A session's screens with no fight under way end the
+ * last one.
+ */
+export function fightEntry(entered: boolean, part: FightPart | undefined): { enters: boolean; entered: boolean } {
+  switch (part) {
+    case 'started':
+      return { enters: !entered, entered: true }
+    case 'found':
+      return { enters: false, entered: true }
+    case 'none':
+      return { enters: false, entered: false }
+    case undefined:
+      return { enters: false, entered }
+  }
+}
+
+/**
  * How each of the two screens changes, from what they looked like to what
- * they look like now. A fight takes both its own way when it starts: when
- * the screens come to a fight from what was no fight, whatever either showed
- * and whatever the fight's bottom screen opens on. Inside a fight, from its
- * commands to a list and back, or to a page opened over it, nothing is taken
- * again (decision 376). Otherwise each screen changes on its own. A bottom
- * screen that asks to come under the den's light does so where its backdrop
- * stays (a session's own screen after the choice, decision 377); from any
- * other backdrop it comes as that change of backdrop has it.
+ * they look like now. A fight takes both its own way where it is entered,
+ * whatever either showed and whatever the fight's bottom screen opens on.
+ * Inside a fight, from its commands to a list and back, or to a page opened
+ * over it and back, nothing is taken again (decision 376). Otherwise each
+ * screen changes on its own. A bottom screen that asks to come under the
+ * den's light does so where its backdrop stays (a session's own screen after
+ * the choice, decision 377); from any other backdrop it comes as that change
+ * of backdrop has it.
  */
 export function passagesOf(direction: 1 | -1, from: Looks | undefined, to: Looks): { top: Passage; bottom: Passage } {
-  if (from && to.fight === true && from.fight !== true) {
+  if (from && to.enters === true) {
     const taken: Passage = { direction, wipe: true, trap: true }
     return { top: taken, bottom: taken }
   }
@@ -412,9 +443,12 @@ async function pour(layer: HTMLElement, closing: boolean): Promise<void> {
   await pourOver(sheet, 'closing')
 }
 
-/** Marks a screen as moving for as long as `move` lasts: a test waits for it before it judges the screen. */
-async function moving(layer: HTMLElement, move: Promise<void>): Promise<void> {
-  layer.dataset.moving = ''
+/**
+ * Marks a screen as moving for as long as `move` lasts: a test waits for it before it judges the screen. A fight taking the
+ * screens is marked as such: a test counts how often a fight's entry plays (decision 527).
+ */
+async function moving(layer: HTMLElement, move: Promise<void>, what: 'fight' | '' = ''): Promise<void> {
+  layer.dataset.moving = what
   try {
     await move
   } finally {
@@ -424,7 +458,7 @@ async function moving(layer: HTMLElement, move: Promise<void>): Promise<void> {
 
 /** A screen comes in. Call it before the screen is first painted. */
 export function arrive(layer: HTMLElement, passage: Passage, place: ScreenPlace): Promise<void> {
-  if (passage.trap) return moving(layer, trap(layer, false, place))
+  if (passage.trap) return moving(layer, trap(layer, false, place), 'fight')
   if (passage.flood) return moving(layer, flood(layer, passage.flood, true, passage.direction))
   if (passage.pour) return moving(layer, pour(layer, false))
   if (passage.dex) return moving(layer, dexUncovers(layer, passage.dex, place))
@@ -433,7 +467,7 @@ export function arrive(layer: HTMLElement, passage: Passage, place: ScreenPlace)
 
 /** A screen goes out. It resolves when nothing of it shows any more. */
 export function leave(layer: HTMLElement, passage: Passage, place: ScreenPlace): Promise<void> {
-  if (passage.trap) return moving(layer, trap(layer, true, place))
+  if (passage.trap) return moving(layer, trap(layer, true, place), 'fight')
   if (passage.flood) return moving(layer, flood(layer, passage.flood, false, passage.direction))
   if (passage.pour) return moving(layer, pour(layer, true))
   if (passage.dex) return moving(layer, dexCovers(layer, passage.dex, place))

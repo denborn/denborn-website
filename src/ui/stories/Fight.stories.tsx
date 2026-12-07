@@ -6,7 +6,7 @@ import { type BwPlaying, useBwPlayback } from '../../animations/bw/use-bw-playba
 import { type AnimationList, loadAnimationList } from '../../animations/list'
 import { MISSING_SPRITE_URL, battleSpriteUrl } from '../../data/sprites'
 import { IDLE_WAIT } from '../../scene3d/idle'
-import { SCENES, type SceneName } from '../../scene3d/layout'
+import { CANDIDATES, SCENES, type SceneName } from '../../scene3d/layout'
 import { WEATHERS, type Weather } from '../../scene3d/moods'
 import { FightScene, type SceneFighter } from '../fight-scene'
 import { Note, Phone, Section, useBattleText, useLocale, usePack } from './board'
@@ -244,7 +244,7 @@ export const TheScene: StoryObj<typeof Scene> = {
   render: (args) => <Scene {...args} />,
   args: { place: 'forest', weather: 'clear', hour: 12, shot: 'choosing', idleNow: false, trickRoom: false, far: 3, near: 3, hp: 37, stacks: 2 },
   argTypes: {
-    place: { control: 'inline-radio', options: SCENES },
+    place: { control: 'select', options: [...SCENES, ...CANDIDATES] },
     weather: { control: 'select', options: WEATHERS },
     hour: { control: { type: 'range', min: 0, max: 23, step: 1 } },
     shot: { control: 'inline-radio', options: ['choosing', 'locked', 'round', 'Flamethrower'] },

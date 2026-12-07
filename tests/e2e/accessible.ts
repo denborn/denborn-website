@@ -9,8 +9,10 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
  * the next comes in piece by piece (decision 218), and one caught on the way
  * is neither. Asked in the page's own words: the tests know no browser types.
  */
-export async function settled(page: Page): Promise<void> {
-  await expect.poll(() => page.evaluate<number>("document.querySelectorAll('.dn-dual__layer[inert], .dn-dual__layer[data-moving]').length")).toBe(0)
+export async function settled(page: Page, timeout?: number): Promise<void> {
+  await expect
+    .poll(() => page.evaluate<number>("document.querySelectorAll('.dn-dual__layer[inert], .dn-dual__layer[data-moving]').length"), timeout === undefined ? {} : { timeout })
+    .toBe(0)
 }
 
 /**

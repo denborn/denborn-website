@@ -8,6 +8,7 @@ import { usePack } from '../data/use-pack'
 import { formChangeOffers } from '../domain/form-change'
 import { GmBattle } from '../features/battle/GmBattle'
 import { RewardsScreen } from '../features/battle/RewardsScreen'
+import { prepareFight } from '../features/battle/prepare-fight'
 import { CampaignEditor, RULE_IDS, type RuleId } from '../features/campaigns/CampaignEditor'
 import { CampaignList } from '../features/campaigns/CampaignList'
 import { ImportCampaign } from '../features/campaigns/ImportCampaign'
@@ -22,6 +23,7 @@ import { GrantScreen } from '../features/progress/GrantScreen'
 import { HostScreen } from '../features/session/HostScreen'
 import { MusicScreen, wheelTracks } from '../features/session/MusicScreen'
 import { useMessages } from '../i18n'
+import { placeOf } from '../scene3d/layout'
 import { useSoundList } from '../sound/list'
 import { saveToDevice, textOfPickedFile } from '../storage/browser'
 import { campaignFile, storedCampaignFile } from '../storage/files'
@@ -219,6 +221,10 @@ export function HostSessionPage() {
   useEffect(() => {
     if (id !== undefined) useHosting.getState().start(id, pack)
   }, [id, pack])
+  // A fight may be launched at any moment of the session: what it needs is fetched now, not as it starts (decision 527), the
+  // places of the campaign's encounters among it (decision 531), and those of encounters prepared meanwhile.
+  const places = [...new Set(campaign?.encounters.map((encounter) => placeOf(encounter.scene?.background)) ?? [])].sort().join(' ')
+  useEffect(() => prepareFight(places.split(' ').filter((place) => place !== '').map(placeOf)), [places])
 
   if (!campaign || id === undefined) return <CampaignUnavailable message={messages.campaigns.missing} />
   const hosted = hosting.hosted?.campaignId === id ? hosting.hosted : undefined
@@ -277,6 +283,7 @@ export function HostSessionPage() {
         latency={hosted.latency}
         music={session.music?.fight}
         onMusic={soundList ? () => setSearch({ music: 'fight' }) : undefined}
+        startSeen={hosted.fightStartSeen}
       />
     )
   }
@@ -386,8 +393,8 @@ export function EncountersPage() {
 
 const isEnemyField = (value: string | null): value is EnemyField => ENEMY_FIELDS.some((field) => field === value)
 
-/** How deep a view is in the encounter: its page, one of its parts, or one thing of one enemy. */
-const depthOf = (view: EncounterView): number => (view.at === 'hub' ? 0 : view.at === 'enemy' && view.field ? 2 : 1)
+/** How deep a view is in the encounter: its page, one of its parts, or one thing of one enemy or of the scene. */
+const depthOf = (view: EncounterView): number => (view.at === 'hub' ? 0 : (view.at === 'enemy' && view.field) || view.at === 'place' ? 2 : 1)
 
 /** One encounter of a campaign: a new one at …/encounters/new, a kept one at …/encounters/<id>. What is open is in the address, so that Back closes it. */
 export function EncounterPage() {
@@ -415,7 +422,7 @@ export function EncounterPage() {
   const part = search.get('open')
   const view: EncounterView = enemy
     ? { at: 'enemy', id: enemy, ...(isEnemyField(field) ? { field } : {}) }
-    : part === 'name' || part === 'scene' || part === 'bag'
+    : part === 'name' || part === 'scene' || part === 'place' || part === 'bag'
       ? { at: part }
       : { at: 'hub' }
 

@@ -66,6 +66,11 @@ export type GuestState =
       granted?: Granted
       /** The game master's music (decision 456): what this device plays, at its own volume. */
       music?: SessionMusic
+      /**
+       * The fight being played started while this device was in the session: it came while there was none (decision 527).
+       * Nothing for a fight already under way when the device came in (decision 528), and with no fight.
+       */
+      fightStartSeen?: true
     }
   | ({ at: 'out' } & Out)
 
@@ -120,9 +125,19 @@ function reaching(state: GuestState, mine: Mine): GuestStep {
   if (state.at !== 'in') return { state: { at: 'asking' }, send: [ask] }
   // A member stays a member, and keeps on screen what it last knew. What the game master says from now on is news,
   // whatever its number: they may have started the session over, and count from the beginning again.
-  const { party, fight, rewards, granted, music } = state
+  const { party, fight, rewards, granted, music, fightStartSeen } = state
   return {
-    state: { at: 'in', party, linked: true, hostThere: true, ...(fight ? { fight } : {}), ...(rewards ? { rewards } : {}), ...(granted ? { granted } : {}), ...(music ? { music } : {}) },
+    state: {
+      at: 'in',
+      party,
+      linked: true,
+      hostThere: true,
+      ...(fight ? { fight } : {}),
+      ...(rewards ? { rewards } : {}),
+      ...(granted ? { granted } : {}),
+      ...(music ? { music } : {}),
+      ...(fightStartSeen ? { fightStartSeen } : {}),
+    },
     send: [ask],
   }
 }
@@ -172,9 +187,12 @@ export function guestStep(state: GuestState, event: GuestEvent, mine: Mine): Gue
         // The fight is a member's to see.
         if (state.at !== 'in') return stay(state)
         const next = { ...state }
-        if (message.fight) next.fight = message.fight
-        else {
+        if (message.fight) {
+          if (!state.fight) next.fightStartSeen = true
+          next.fight = message.fight
+        } else {
           delete next.fight
+          delete next.fightStartSeen
           // The fight's pick ends with it (decision 455).
           const music = withoutFightPick(next.music)
           if (music) next.music = music
@@ -195,6 +213,8 @@ export function guestStep(state: GuestState, event: GuestEvent, mine: Mine): Gue
       // An older state of the party that arrives late changes nothing.
       if (state.at === 'in' && state.heard !== undefined && message.party.revision < state.heard) return stay(state)
       const counted = message.party.members.find((member) => member.character.id === message.party.you)?.character
+      // A fight told with the party to a member who had none has just started; one found on coming in was under way already.
+      const fightStartSeen = message.fight !== undefined && state.at === 'in' && (state.fight ? state.fightStartSeen === true : true)
       // The fight goes with the party: told without one, there is none.
       const next: GuestState = {
         at: 'in',
@@ -209,6 +229,7 @@ export function guestStep(state: GuestState, event: GuestEvent, mine: Mine): Gue
         ...(state.at === 'in' && state.granted ? { granted: state.granted } : {}),
         // The music goes with the party; a game master's app that does not know it leaves the last one heard.
         ...(message.music ? { music: message.music } : state.at === 'in' && state.music ? { music: state.music } : {}),
+        ...(fightStartSeen ? { fightStartSeen } : {}),
       }
       const brought = mine.character ? bare(mine.character) : undefined
       // A copy that differs only in its play record changes nothing on the sheet (decision 328): the device's own record is kept.

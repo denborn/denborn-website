@@ -25,12 +25,19 @@ test('an encounter prepared from its campaign’s page is kept with the campaign
   await done.click()
   // An enemy starts at the level characters start at (decision 142).
   await expect(page.getByText('Pikachu · Lv. 5 · BOSS')).toBeVisible()
-  // Where it is fought, when, and under which weather (decisions 246, 275, 515, 521 and 523): a new encounter is in the forest at
-  // noon; another place is picked from the list, the hour is set an hour at a time, and a weather that changes the fight is marked.
+  // Where it is fought, when, and under which weather (decisions 246, 275, 515, 521, 523 and 538): a new encounter is in the forest
+  // at noon; another place is brought to the middle of the Pokédex's wheel, where it rests and is the encounter's; the hour is set
+  // an hour at a time, and a weather that changes the fight is marked.
   const scene = page.getByRole('button', { name: /^Scene/ })
   await expect(scene).toContainText('Forest · 12 PM')
   await scene.click()
-  await page.getByRole('button', { name: 'Desert', exact: true }).click()
+  await page.getByRole('button', { name: /^Place/ }).click()
+  await page.getByRole('listbox', { name: 'Place' }).focus()
+  await page.keyboard.type('Desert')
+  await expect(page.getByRole('option', { name: /^Desert/, selected: true })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Desert' })).toBeVisible()
+  await page.getByRole('button', { name: 'DONE', exact: true }).click()
+  await expect(page.getByRole('button', { name: /^Place/ })).toContainText('Desert')
   await page.getByRole('button', { name: 'An hour later' }).click()
   await expect(page.getByRole('spinbutton', { name: 'Hour of the day' })).toHaveValue('13')
   await expect(page.getByText('1 PM: daylight.')).toBeVisible()

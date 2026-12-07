@@ -13,8 +13,10 @@ import { TexturePass } from 'three/examples/jsm/postprocessing/TexturePass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { BwCamera } from '../animations/bw/camera'
-import { KIT_URL, floorGeometry, loadModels, placeProps } from './kit'
+import { floorGeometry, loadModels, placeProps, waterGeometry } from './kit'
+import { type KitName, kitUrl, modelOf } from './kits'
 import { CIRCLE_RADIUS, GROUNDS, type SceneName, sceneLayout } from './layout'
+import { placeNamed } from './places'
 import { lightAt } from './light'
 import { type Particles, type Weather, moodOf } from './moods'
 import { type Layers, type Wrap, createOverlay, setUniform } from './overlay'
@@ -60,6 +62,51 @@ const SHAFTS: readonly (readonly [number, number, number])[] = [[30, 40, 1.6], [
 const merge = (parts: THREE.BufferGeometry[]): THREE.BufferGeometry | null => mergeGeometries(parts)
 const LINES = 32
 const SEGMENTS = 40
+
+/**
+ * Each texture of the kits as first loaded, by its kit and file, kept for every scene after (decision 526). A scene that ends
+ * lets go of its copy on the graphics chip; the next scene puts the same picture there again without fetching it.
+ */
+const textures = new Map<string, Promise<THREE.Texture>>()
+const textureLoader = new THREE.TextureLoader()
+
+/** The texture a kit's surface is drawn with in a place; none for a surface drawn in one colour. */
+function textureFor(scene: SceneName, kit: KitName, surface: string): Promise<THREE.Texture | undefined> {
+  const file = textureOf(scene, kit, surface)
+  return file === undefined ? Promise.resolve(undefined) : textureNamed(kit, file)
+}
+
+function textureNamed(kit: KitName, file: string): Promise<THREE.Texture> {
+  const name = `${kit}/${file}`
+  const known = textures.get(name)
+  if (known) return known
+  const loading = textureLoader.loadAsync(`${kitUrl(kit)}${file}`).then((texture) => {
+    texture.flipY = false
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.wrapS = THREE.RepeatWrapping
+    texture.wrapT = THREE.RepeatWrapping
+    texture.anisotropy = 4
+    return texture
+  })
+  textures.set(name, loading)
+  // One that could not be loaded is asked for again by the next scene that needs it.
+  loading.catch(() => {
+    if (textures.get(name) === loading) textures.delete(name)
+  })
+  return loading
+}
+
+/**
+ * Starts fetching and reading a place's models and textures, so that its scene, built a moment later, finds them ready: as a
+ * fight starts, while its entry plays (decision 526). What fails here is said by the scene that needs it.
+ */
+export function prepareScene(scene: SceneName): void {
+  loadModels(new Set(sceneLayout(scene).props.map((prop) => prop.model)))
+    .then((models) => {
+      for (const model of models.values()) for (const part of model.parts) textureFor(scene, part.kit, part.surface).catch(() => undefined)
+    })
+    .catch(() => undefined)
+}
 
 export async function createScene(canvas: HTMLCanvasElement, look: SceneLook): Promise<SceneView> {
   let mood = moodOf(look.scene, look.weather)
@@ -119,7 +166,7 @@ export async function createScene(canvas: HTMLCanvasElement, look: SceneLook): P
     uClear: { value: GROUNDS.map(([x, , z]) => new THREE.Vector2(x, z)) },
     uClearing: { value: layout.clearing },
     uBaseRadius: { value: CIRCLE_RADIUS },
-    uSand: { value: look.scene === 'desert' ? 1 : 0 },
+    uSand: { value: placeNamed(look.scene).ground.sand ? 1 : 0 },
   }
 
   const disposables: { dispose(): void }[] = []
@@ -205,37 +252,54 @@ export async function createScene(canvas: HTMLCanvasElement, look: SceneLook): P
   world.add(floor)
   disposables.push(floor.geometry)
 
+  // A sea or a lake, lit as the floor is; the floor hides it where it stands higher.
+  const { water } = placeNamed(look.scene)
+  if (water) {
+    const material = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false })
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, { uTime: clock, uShallow: { value: colour(water.shallow) }, uDeep: { value: colour(water.deep) }, uFoam: { value: colour(water.foam) } })
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float aDepth; varying float vDepth; varying vec2 vWater;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDepth = aDepth; vWater = position.xz;')
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${G.WATER_PARS}`).replace('#include <map_fragment>', G.WATER_COLOUR)
+    }
+    material.customProgramCacheKey = () => 'mk-water'
+    const sheet = new THREE.Mesh(waterGeometry(look.scene, water.level), material)
+    sheet.receiveShadow = true
+    sheet.frustumCulled = false
+    world.add(sheet)
+    disposables.push(sheet.geometry, material)
+  }
+
   const props = software ? layout.props.filter((prop) => !/^(Grass|Clover|Flower)/.test(prop.model)) : layout.props
   const models = await loadModels(new Set(props.map((prop) => prop.model)))
-  const textures = new Map<string, Promise<THREE.Texture>>()
-  const loader = new THREE.TextureLoader()
-  const textureNamed = (name: string): Promise<THREE.Texture> => {
-    const known = textures.get(name)
-    if (known) return known
-    const loading = loader.loadAsync(`${KIT_URL}${name}`).then((texture) => {
-      texture.flipY = false
-      texture.colorSpace = THREE.SRGBColorSpace
-      texture.wrapS = THREE.RepeatWrapping
-      texture.wrapT = THREE.RepeatWrapping
-      texture.anisotropy = 4
-      disposables.push(texture)
-      return texture
-    })
-    textures.set(name, loading)
-    return loading
-  }
-  for (const [key, geometries] of placeProps(look.scene, props, models)) {
-    const [name = '', still] = key.split(':')
-    const surface = surfaceOf(name)
+  // Each mesh's kit and material, from the key it was merged under (`kit/material`, `:still` for one that casts no shadow).
+  const placed = [...placeProps(look.scene, props, models)].map(([key, geometries]) => {
+    const [material = '', still] = key.split(':')
+    return { ...modelOf(material), still, geometries }
+  })
+  // Every texture the place needs at once, not one after another.
+  const maps = new Map(await Promise.all(placed.map(async ({ kit, name }) => [`${kit}/${name}`, await textureFor(look.scene, kit, name)] as const)))
+  for (const texture of new Set(maps.values())) if (texture) disposables.push(texture)
+  for (const { kit, name, still, geometries } of placed) {
+    const surface = surfaceOf(kit, name)
     const merged = merge(geometries)
     for (const geometry of geometries) geometry.dispose()
-    if (!merged) throw new Error(`The MegaKit's ${name} could not be put together`)
+    if (!merged) throw new Error(`The ${kit} kit's ${name} could not be put together`)
     const material = stylize(
-      new THREE.MeshLambertMaterial({ map: await textureNamed(textureOf(look.scene, name)), alphaTest: surface.alphaTest, alphaToCoverage: surface.alphaTest > 0, side: surface.double ? THREE.DoubleSide : THREE.FrontSide }),
+      new THREE.MeshLambertMaterial({
+        map: maps.get(`${kit}/${name}`) ?? null,
+        // A surface with no texture is its colour; one that shows through (glass) lets what is behind it show.
+        ...(surface.colour ? { color: new THREE.Color(surface.colour) } : {}),
+        ...(surface.opacity !== undefined && surface.opacity < 1 ? { transparent: true, opacity: surface.opacity, depthWrite: false } : {}),
+        alphaTest: surface.alphaTest,
+        alphaToCoverage: surface.alphaTest > 0,
+        side: surface.double ? THREE.DoubleSide : THREE.FrontSide,
+      }),
       surface.kind,
       surface.aoFloor,
       // Path stones and pebbles stop at a battle circle's edge (decision 517).
-      name === 'PathRocks',
+      kit === 'megakit' && name === 'PathRocks',
     )
     const mesh = new THREE.Mesh(merged, material)
     mesh.castShadow = surface.casts && still === undefined
@@ -245,7 +309,6 @@ export async function createScene(canvas: HTMLCanvasElement, look: SceneLook): P
     world.add(mesh)
     disposables.push(merged)
   }
-  for (const model of models.values()) for (const part of model.parts) part.geometry.dispose()
 
   const shaftMaterial = shafts(world, mood.shafts, colour(mood.sun))
   const lineMaterial = windLines(world, look.still ? 0 : mood.lines, 0.8 + 0.4 * Math.min(2, mood.wind))

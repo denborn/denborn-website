@@ -118,7 +118,7 @@ function Taken() {
       <Device width={412} height={839}>
         <DualScreenFrame route={at === 'list' ? 'fight' : at === 'room' ? 'hub' : at} depth={at === 'hub' || at === 'room' ? 0 : 1}>
           {(at === 'room' || at === 'hub') && (
-            <DualScreen depth={at === 'hub' ? 1 : 0}>
+            <DualScreen depth={at === 'hub' ? 1 : 0} fight="none">
               <DenScreen key={DEN} label="The den" animated weather="clear" sky={skyAt(12)} />
               {at === 'room' ? (
                 <Screen key="room" kind="den" label="The choice">
@@ -138,7 +138,7 @@ function Taken() {
             </DualScreen>
           )}
           {(at === 'fight' || at === 'list') && (
-            <DualScreen depth={at === 'list' ? 1 : 0} fight>
+            <DualScreen depth={at === 'list' ? 1 : 0} fight="started">
               <Screen key="scene" kind="scene" label="A fight" />
               {at === 'list' ? <Screen key="list" kind="menu" label="A list of the fight" /> : <Screen key="touch" kind="touch" label="A fight" />}
             </DualScreen>

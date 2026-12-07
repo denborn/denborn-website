@@ -1,0 +1,315 @@
+{
+  "light": "hour",
+  "season": "autumn",
+  "clear": {
+    "zenith": "#46a8e6",
+    "horizon": "#dcf1f2",
+    "sun": "#ffe6c0",
+    "sunPower": 2.7,
+    "hemiSky": "#d6e9ff",
+    "hemiGround": "#a08a48",
+    "hemi": 2.3,
+    "hazeDensity": 0.007,
+    "cover": 0.4,
+    "cirrus": 0.75,
+    "cloud": "#ffffff",
+    "cloudShade": "#c8d8e6",
+    "cloudSpeed": 1,
+    "grassA": "#8cba3a",
+    "grassB": "#c0c84a",
+    "grassDry": "#d9a43c",
+    "dirt": "#cfad6e",
+    "dirtDark": "#b08c55",
+    "wind": 0.3,
+    "lines": 6,
+    "shafts": 0.8,
+    "bloom": 1,
+    "saturation": 1.1,
+    "contrast": 1.02,
+    "tint": [
+      1.02,
+      1,
+      0.97
+    ],
+    "exposure": 1,
+    "wet": 0,
+    "snow": 0
+  },
+  "windLeaves": [
+    "#f39a2c",
+    "#e0482a"
+  ],
+  "leaves": {
+    "Pine": "#4a8f34",
+    "TwistedTree": "#d8402a",
+    "Bush": "#5fae34",
+    "*": "#f39a2c"
+  },
+  "textures": {},
+  "ground": {
+    "sand": false
+  },
+  "relief": {
+    "base": 1.5,
+    "amount": 4.5,
+    "scale": [
+      0.02,
+      0.02
+    ],
+    "ridged": false
+  },
+  "path": [
+    [
+      7,
+      17
+    ],
+    [
+      0,
+      5.449
+    ],
+    [
+      0,
+      -12.718
+    ],
+    [
+      -4,
+      -30
+    ],
+    [
+      -7,
+      -50
+    ],
+    [
+      -14,
+      -76
+    ],
+    [
+      -20,
+      -112
+    ]
+  ],
+  "pathWidth": 2.1,
+  "clearing": 6.2,
+  "pathStones": false,
+  "pebbles": true,
+  "seed": 23,
+  "placed": [
+    [
+      "CommonTree_2",
+      38,
+      30,
+      1.8,
+      "#86c83c"
+    ],
+    [
+      "CommonTree_4",
+      1,
+      48,
+      1.5,
+      "#f39a2c"
+    ],
+    [
+      "TwistedTree_4",
+      -6,
+      44,
+      0.8,
+      "#e0482a"
+    ],
+    [
+      "CommonTree_5",
+      47,
+      40,
+      1.6,
+      "#86c83c"
+    ],
+    [
+      "CommonTree_3",
+      54,
+      36,
+      1.6,
+      "#f2c230"
+    ],
+    [
+      "CommonTree_1",
+      28,
+      54,
+      1.1,
+      "#86c83c"
+    ],
+    [
+      "CommonTree_5",
+      13,
+      60,
+      1.1,
+      "#f39a2c"
+    ],
+    [
+      "Rock_Medium_3",
+      34,
+      74,
+      4.5
+    ],
+    [
+      "Rock_Medium_1",
+      26,
+      60,
+      2.6
+    ],
+    [
+      "Rock_Medium_2",
+      6,
+      36,
+      1.6
+    ],
+    [
+      "Rock_Medium_1",
+      -3,
+      26,
+      1.4
+    ],
+    [
+      "Rock_Medium_2",
+      41,
+      33,
+      1.8
+    ],
+    [
+      "Bush_Common",
+      29,
+      24,
+      1.8,
+      "#e0862e"
+    ],
+    [
+      "Bush_Common_Flowers",
+      18,
+      38,
+      1.8,
+      "#8cc63f"
+    ],
+    [
+      "Bush_Common",
+      3,
+      31,
+      1.6,
+      "#d9692c"
+    ],
+    [
+      "Bush_Common",
+      42,
+      24,
+      1.8,
+      "#8cc63f"
+    ],
+    [
+      "Bush_Common",
+      20,
+      58,
+      2,
+      "#e0862e"
+    ],
+    [
+      "Fern_1",
+      38,
+      19,
+      0.5
+    ],
+    [
+      "Fern_1",
+      31,
+      42,
+      0.5
+    ],
+    [
+      "Mushroom_Common",
+      24,
+      26,
+      2.5
+    ],
+    [
+      "Mushroom_Common",
+      7,
+      33,
+      2.5
+    ]
+  ],
+  "treeLine": {
+    "trees": [
+      [
+        "CommonTree_1",
+        "#f39a2c"
+      ],
+      [
+        "CommonTree_2",
+        "#f2c230"
+      ],
+      [
+        "CommonTree_5",
+        "#e0482a"
+      ],
+      [
+        "TwistedTree_2",
+        "#e0482a"
+      ],
+      [
+        "CommonTree_4",
+        "#f39a2c"
+      ],
+      [
+        "CommonTree_3",
+        "#86c83c"
+      ],
+      [
+        "Pine_2",
+        "#3f8f30"
+      ],
+      [
+        "CommonTree_1",
+        "#f2c230"
+      ]
+    ],
+    "count": 17,
+    "height": [
+      5,
+      8.5
+    ]
+  },
+  "grass": {
+    "clusters": 180,
+    "kinds": [
+      [
+        "Grass_Common_Short",
+        6,
+        "light"
+      ],
+      [
+        "Grass_Common_Tall",
+        1.5,
+        "light"
+      ],
+      [
+        "Grass_Common_Short",
+        4,
+        "orange"
+      ],
+      [
+        "Grass_Common_Tall",
+        1,
+        "orange"
+      ],
+      [
+        "Grass_Wispy_Short",
+        0.6,
+        "yellow"
+      ],
+      [
+        "Flower_3_Group",
+        0.35
+      ],
+      [
+        "Clover_2",
+        0.3
+      ]
+    ]
+  }
+}

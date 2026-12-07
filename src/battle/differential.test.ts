@@ -313,7 +313,9 @@ describe('two against two is the engine\'s Doubles', () => {
     ],
   ]
 
-  it('plays the same battle, line for line, to the end', () => {
+  // Every pair of teams under twelve seeds, each battle played twice: about 3 s alone, longer than the default 5 s when every test
+  // file runs at once on a busy machine.
+  it('plays the same battle, line for line, to the end', { timeout: 30_000 }, () => {
     let turns = 0
     let finished = 0
     for (const [players, enemies] of TEAMS) {

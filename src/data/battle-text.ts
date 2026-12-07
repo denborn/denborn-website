@@ -18,17 +18,25 @@ export interface BattleText {
 }
 
 let loading: Promise<BattleText> | undefined
+/** The messages once they have come. */
+let loaded: BattleText | undefined
 
 export function loadBattleText(): Promise<BattleText> {
   loading ??= fetch(battleTextUrl).then(async (response) => {
     if (!response.ok) throw new Error(`The battle messages could not be loaded (${response.status})`)
     const text = (await response.json()) as Partial<BattleText>
     if (typeof text.source !== 'string' || !text.messages || !text.states || !text.itemGrammar) throw new Error('The battle messages file is not what the build makes')
-    return text as BattleText
+    loaded = text as BattleText
+    return loaded
   })
   // A failed load can be tried again.
   loading.catch(() => {
     loading = undefined
   })
   return loading
+}
+
+/** The messages, when they have already come: what a fight starting now finds here, without waiting (decision 527). */
+export function battleTextLoaded(): BattleText | undefined {
+  return loaded
 }

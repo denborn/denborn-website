@@ -1,0 +1,744 @@
+{
+  "light": "fixed",
+  "season": "spring",
+  "clear": {
+    "zenith": "#0e120a",
+    "horizon": "#262c18",
+    "sun": "#eef2cc",
+    "sunPower": 1.6,
+    "hemiSky": "#d0d8b8",
+    "hemiGround": "#40423a",
+    "hemi": 2.3,
+    "haze": "#24261e",
+    "hazeDensity": 0.012,
+    "cover": 0,
+    "cirrus": 0,
+    "cloud": "#262c18",
+    "cloudShade": "#0e120a",
+    "cloudSpeed": 0,
+    "grassA": "#5a5c56",
+    "grassB": "#64665e",
+    "grassDry": "#525450",
+    "dirt": "#aaac8a",
+    "dirtDark": "#8a8c70",
+    "wind": 0,
+    "lines": 0,
+    "shafts": 0,
+    "bloom": 1.4,
+    "saturation": 1.06,
+    "contrast": 1.1,
+    "tint": [
+      1.0,
+      1.01,
+      0.97
+    ],
+    "exposure": 1.0,
+    "wet": 0,
+    "snow": 0
+  },
+  "windLeaves": [
+    "#c8a060",
+    "#9a7a40"
+  ],
+  "leaves": {
+    "*": "#6cb83a"
+  },
+  "textures": {
+    "scifi/MI_Trim_01": "T_Trim_01_BaseColor.png",
+    "scifi/MI_Trim_02": "T_Trim_02_BaseColor.png"
+  },
+  "ground": {
+    "sand": false
+  },
+  "relief": {
+    "base": 0,
+    "amount": 0.2,
+    "scale": [
+      0.02,
+      0.02
+    ],
+    "ridged": false
+  },
+  "path": [
+    [
+      7,
+      17
+    ],
+    [
+      0,
+      5.449
+    ],
+    [
+      0,
+      -12.718
+    ],
+    [
+      -4,
+      -26
+    ],
+    [
+      -8,
+      -40
+    ],
+    [
+      -12,
+      -60
+    ],
+    [
+      -16,
+      -90
+    ]
+  ],
+  "pathWidth": 0,
+  "clearing": 6.6,
+  "pathStones": false,
+  "pebbles": false,
+  "seed": 172,
+  "placed": [
+    {
+      "model": "scifi/WallBand_Straight",
+      "yaw": 33.54,
+      "distance": 51.95,
+      "scale": 2,
+      "turn": 270.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": 33.54,
+      "distance": 51.95,
+      "scale": 2,
+      "turn": 270.0
+    },
+    {
+      "model": "scifi/WallAstra_Straight_Broken",
+      "yaw": 25.55,
+      "distance": 47.99,
+      "scale": 2,
+      "turn": 270.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": 25.55,
+      "distance": 47.99,
+      "scale": 2,
+      "turn": 270.0
+    },
+    {
+      "model": "scifi/WallBand_Straight",
+      "yaw": 16.35,
+      "distance": 45.12,
+      "scale": 2,
+      "turn": 270.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": 16.35,
+      "distance": 45.12,
+      "scale": 2,
+      "turn": 270.0
+    },
+    {
+      "model": "scifi/WallAstra_Straight",
+      "yaw": 6.19,
+      "distance": 43.55,
+      "scale": 2,
+      "turn": 270.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": 6.19,
+      "distance": 43.55,
+      "scale": 2,
+      "turn": 270.0
+    },
+    {
+      "model": "scifi/WallBand_Straight",
+      "yaw": -4.36,
+      "distance": 43.43,
+      "scale": 2,
+      "turn": 270.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": -4.36,
+      "distance": 43.43,
+      "scale": 2,
+      "turn": 270.0
+    },
+    {
+      "model": "scifi/WallAstra_Straight_Broken",
+      "yaw": -14.63,
+      "distance": 44.75,
+      "scale": 2,
+      "turn": 270.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": -14.63,
+      "distance": 44.75,
+      "scale": 2,
+      "turn": 270.0
+    },
+    {
+      "model": "scifi/WallBand_Straight",
+      "yaw": -24.02,
+      "distance": 47.41,
+      "scale": 2,
+      "turn": 270.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": -24.02,
+      "distance": 47.41,
+      "scale": 2,
+      "turn": 270.0
+    },
+    {
+      "model": "scifi/Column_Pipes",
+      "yaw": 35.06,
+      "distance": 56.93,
+      "scale": 2,
+      "turn": 0.0
+    },
+    {
+      "model": "scifi/WallAstra_Straight",
+      "yaw": -24.02,
+      "distance": 47.41,
+      "scale": 2,
+      "turn": 180.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": -24.02,
+      "distance": 47.41,
+      "scale": 2,
+      "turn": 180.0
+    },
+    {
+      "model": "scifi/WallBand_Straight",
+      "yaw": -28.67,
+      "distance": 40.23,
+      "scale": 2,
+      "turn": 180.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": -28.67,
+      "distance": 40.23,
+      "scale": 2,
+      "turn": 180.0
+    },
+    {
+      "model": "scifi/WallAstra_Straight_Broken",
+      "yaw": -35.26,
+      "distance": 33.43,
+      "scale": 2,
+      "turn": 180.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": -35.26,
+      "distance": 33.43,
+      "scale": 2,
+      "turn": 180.0
+    },
+    {
+      "model": "scifi/WallBand_Straight",
+      "yaw": -45.0,
+      "distance": 27.29,
+      "scale": 2,
+      "turn": 180.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": -45.0,
+      "distance": 27.29,
+      "scale": 2,
+      "turn": 180.0
+    },
+    {
+      "model": "scifi/WallAstra_Straight",
+      "yaw": -59.65,
+      "distance": 22.36,
+      "scale": 2,
+      "turn": 180.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": -59.65,
+      "distance": 22.36,
+      "scale": 2,
+      "turn": 180.0
+    },
+    {
+      "model": "scifi/WallBand_Straight",
+      "yaw": -80.3,
+      "distance": 19.58,
+      "scale": 2,
+      "turn": 180.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": -80.3,
+      "distance": 19.58,
+      "scale": 2,
+      "turn": 180.0
+    },
+    {
+      "model": "scifi/WallAstra_Straight_Broken",
+      "yaw": -103.69,
+      "distance": 19.86,
+      "scale": 2,
+      "turn": 180.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": -103.69,
+      "distance": 19.86,
+      "scale": 2,
+      "turn": 180.0
+    },
+    {
+      "model": "scifi/WallBand_Straight",
+      "yaw": -123.35,
+      "distance": 23.1,
+      "scale": 2,
+      "turn": 180.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": -123.35,
+      "distance": 23.1,
+      "scale": 2,
+      "turn": 180.0
+    },
+    {
+      "model": "scifi/Column_Pipes",
+      "yaw": -25.54,
+      "distance": 52.42,
+      "scale": 2,
+      "turn": 270.0
+    },
+    {
+      "model": "scifi/WallAstra_Straight",
+      "yaw": -123.35,
+      "distance": 23.1,
+      "scale": 2,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": -123.35,
+      "distance": 23.1,
+      "scale": 2,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/WallBand_Straight",
+      "yaw": -138.34,
+      "distance": 17.0,
+      "scale": 2,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": -138.34,
+      "distance": 17.0,
+      "scale": 2,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/WallAstra_Straight_Broken",
+      "yaw": -165.43,
+      "distance": 13.12,
+      "scale": 2,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": -165.43,
+      "distance": 13.12,
+      "scale": 2,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/WallBand_Straight",
+      "yaw": 159.69,
+      "distance": 13.54,
+      "scale": 2,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": 159.69,
+      "distance": 13.54,
+      "scale": 2,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/WallAstra_Straight",
+      "yaw": 135.0,
+      "distance": 17.96,
+      "scale": 2,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": 135.0,
+      "distance": 17.96,
+      "scale": 2,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/WallBand_Straight",
+      "yaw": 121.53,
+      "distance": 24.29,
+      "scale": 2,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": 121.53,
+      "distance": 24.29,
+      "scale": 2,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/WallAstra_Straight_Broken",
+      "yaw": 113.87,
+      "distance": 31.38,
+      "scale": 2,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": 113.87,
+      "distance": 31.38,
+      "scale": 2,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/Column_Pipes",
+      "yaw": -124.48,
+      "distance": 28.26,
+      "scale": 2,
+      "turn": 180.0
+    },
+    {
+      "model": "scifi/WallBand_Straight",
+      "yaw": 113.87,
+      "distance": 31.38,
+      "scale": 2,
+      "turn": 0.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": 113.87,
+      "distance": 31.38,
+      "scale": 2,
+      "turn": 0.0
+    },
+    {
+      "model": "scifi/WallAstra_Straight",
+      "yaw": 99.3,
+      "distance": 29.08,
+      "scale": 2,
+      "turn": 0.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": 99.3,
+      "distance": 29.08,
+      "scale": 2,
+      "turn": 0.0
+    },
+    {
+      "model": "scifi/WallBand_Straight",
+      "yaw": 83.44,
+      "distance": 28.89,
+      "scale": 2,
+      "turn": 0.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": 83.44,
+      "distance": 28.89,
+      "scale": 2,
+      "turn": 0.0
+    },
+    {
+      "model": "scifi/WallAstra_Straight_Broken",
+      "yaw": 68.51,
+      "distance": 30.84,
+      "scale": 2,
+      "turn": 0.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": 68.51,
+      "distance": 30.84,
+      "scale": 2,
+      "turn": 0.0
+    },
+    {
+      "model": "scifi/WallBand_Straight",
+      "yaw": 56.08,
+      "distance": 34.59,
+      "scale": 2,
+      "turn": 0.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": 56.08,
+      "distance": 34.59,
+      "scale": 2,
+      "turn": 0.0
+    },
+    {
+      "model": "scifi/WallAstra_Straight",
+      "yaw": 46.43,
+      "distance": 39.61,
+      "scale": 2,
+      "turn": 0.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": 46.43,
+      "distance": 39.61,
+      "scale": 2,
+      "turn": 0.0
+    },
+    {
+      "model": "scifi/WallBand_Straight",
+      "yaw": 39.11,
+      "distance": 45.49,
+      "scale": 2,
+      "turn": 0.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": 39.11,
+      "distance": 45.49,
+      "scale": 2,
+      "turn": 0.0
+    },
+    {
+      "model": "scifi/WallAstra_Straight_Broken",
+      "yaw": 33.54,
+      "distance": 51.95,
+      "scale": 2,
+      "turn": 0.0
+    },
+    {
+      "model": "scifi/TopCables_Straight",
+      "yaw": 33.54,
+      "distance": 51.95,
+      "scale": 2,
+      "turn": 0.0
+    },
+    {
+      "model": "scifi/Column_Pipes",
+      "yaw": 117.56,
+      "distance": 36.1,
+      "scale": 2,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/Column_Large_Straight",
+      "yaw": 29.14,
+      "distance": 50.72,
+      "scale": 1.3,
+      "turn": 0
+    },
+    {
+      "model": "scifi/Column_Large_Straight",
+      "yaw": 20.66,
+      "distance": 47.34,
+      "scale": 1.3,
+      "turn": 0
+    },
+    {
+      "model": "scifi/Column_Large_Straight",
+      "yaw": -9.36,
+      "distance": 44.9,
+      "scale": 1.3,
+      "turn": 0
+    },
+    {
+      "model": "scifi/Column_Large_Straight",
+      "yaw": -19.05,
+      "distance": 46.87,
+      "scale": 1.3,
+      "turn": 0
+    },
+    {
+      "model": "scifi/Prop_PipeHolder",
+      "yaw": 16.53,
+      "distance": 44.64,
+      "scale": 2,
+      "turn": 0
+    },
+    {
+      "model": "scifi/Prop_PipeHolder",
+      "yaw": 6.27,
+      "distance": 43.06,
+      "scale": 2,
+      "turn": 0
+    },
+    {
+      "model": "scifi/Prop_PipeHolder",
+      "yaw": -4.41,
+      "distance": 42.93,
+      "scale": 2,
+      "turn": 0
+    },
+    {
+      "model": "scifi-essentials/Prop_Crate_Large",
+      "yaw": 27.78,
+      "distance": 44.42,
+      "scale": 1.6,
+      "turn": 0
+    },
+    {
+      "model": "scifi-essentials/Prop_Crate_Large",
+      "yaw": -14.69,
+      "distance": 40.63,
+      "scale": 1.6,
+      "turn": 0
+    },
+    {
+      "model": "scifi/Column_Large_Straight",
+      "yaw": 39.6,
+      "distance": 45.81,
+      "scale": 1.3,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/Column_Large_Straight",
+      "yaw": 51.41,
+      "distance": 37.36,
+      "scale": 1.3,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/Column_Large_Straight",
+      "yaw": 68.84,
+      "distance": 31.31,
+      "scale": 1.3,
+      "turn": 90.0
+    },
+    {
+      "model": "scifi/Column_Large_Straight",
+      "yaw": -27.96,
+      "distance": 42.23,
+      "scale": 1.3,
+      "turn": 270.0
+    },
+    {
+      "model": "scifi/Column_Large_Straight",
+      "yaw": -38.05,
+      "distance": 32.13,
+      "scale": 1.3,
+      "turn": 270.0
+    },
+    {
+      "model": "scifi/Prop_Barrel_Large",
+      "yaw": 40.47,
+      "distance": 41.14,
+      "scale": 2,
+      "turn": 10
+    },
+    {
+      "model": "scifi/Prop_Barrel_Large",
+      "yaw": 37.53,
+      "distance": 41.36,
+      "scale": 2,
+      "turn": 40
+    },
+    {
+      "model": "scifi/Prop_Barrel_Large",
+      "yaw": 39.34,
+      "distance": 43.7,
+      "scale": 2,
+      "turn": 75
+    },
+    {
+      "model": "scifi/Prop_Barrel_Large",
+      "yaw": -40.18,
+      "distance": 25.26,
+      "scale": 2,
+      "turn": 20
+    },
+    {
+      "model": "scifi/Prop_Barrel_Large",
+      "yaw": -40.56,
+      "distance": 27.38,
+      "scale": 2,
+      "turn": 60
+    },
+    {
+      "model": "scifi/Prop_Crate4",
+      "yaw": -17.85,
+      "distance": 43.39,
+      "scale": 2,
+      "turn": 15
+    },
+    {
+      "model": "scifi/Prop_Crate4",
+      "yaw": -20.94,
+      "distance": 44.22,
+      "scale": 2,
+      "turn": 0
+    },
+    {
+      "model": "scifi/Prop_Crate4",
+      "yaw": -20.23,
+      "distance": 41.35,
+      "scale": 2,
+      "turn": 30
+    },
+    {
+      "model": "scifi-essentials/Prop_SatelliteDish",
+      "yaw": -24.02,
+      "distance": 47.41,
+      "scale": 1.6,
+      "turn": 315.0
+    },
+    {
+      "model": "scifi/Prop_Fan_Small",
+      "yaw": 83.44,
+      "distance": 28.89,
+      "scale": 2,
+      "turn": 0
+    },
+    {
+      "model": "scifi/Prop_Fan_Small",
+      "yaw": -68.25,
+      "distance": 19.7,
+      "scale": 2,
+      "turn": 0
+    }
+  ],
+  "treeLine": {
+    "trees": [
+      [
+        "Pine_1"
+      ]
+    ],
+    "count": 0,
+    "height": [
+      5,
+      8
+    ]
+  },
+  "grass": {
+    "clusters": 0,
+    "kinds": [
+      [
+        "Grass_Common_Short",
+        1,
+        "green"
+      ]
+    ]
+  }
+}

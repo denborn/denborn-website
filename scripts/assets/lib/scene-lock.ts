@@ -1,15 +1,27 @@
 /**
- * The 2.5D scene's kit's lock (data-sources/scenes.lock.json, decisions 513 and 520): the archive of the files the
- * scenes use (scripts/assets/pin-scenes.ts), attached to a release of this repository, and the SHA-256 of each file.
- * The build puts them into public/scenes/megakit/ (scripts/assets/sync-scenes.ts). None of the kit is committed.
+ * The 2.5D scene's kits' lock (data-sources/scenes.lock.json, decisions 513, 520 and 549): the archive of the files the
+ * places use (scripts/assets/pin-scenes.ts), attached to a release of this repository, and the SHA-256 of each file.
+ * The build puts them into public/scenes/, a folder a kit (scripts/assets/sync-scenes.ts). None of the kits is committed.
  */
 import { mkdir, writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { type Zippable, zipSync } from 'fflate'
 import { CACHE, sha256 } from '../../data/lib/pinned.ts'
 
+/** A kit the places use: where its download comes from, under which licence, and the download's checksum. */
+export interface SceneSource {
+  /** Its folder under public/scenes/ (src/scene3d/kits.ts). */
+  kit: string
+  name: string
+  by: string
+  page: string
+  licence: string
+  zip: string
+  sha256: string
+}
+
 export interface SceneLock {
-  source: { name: string; by: string; page: string; licence: string; zip: string; sha256: string }
+  sources: SceneSource[]
   largestSide: number
   bytes: number
   release: {
@@ -19,7 +31,7 @@ export interface SceneLock {
     sha256: string
     /** Attached to the release: until then the cloud build draws no 2.5D scene. */
     published: boolean
-    /** SHA-256 of each file, by its name under public/scenes/megakit/. */
+    /** SHA-256 of each file, by its path under public/scenes/ (`kit/file`). */
     files: Record<string, string>
   }
 }

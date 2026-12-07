@@ -16,7 +16,7 @@ import { type HostMessage, type SessionMusic, encodeMessage } from '../../shared
 import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
 import type { CharacterDocument } from '../../shared/schema/character'
 import type { Encounter } from '../../shared/schema/encounter'
-import { type GuestState, guestStep } from '../session/guest'
+import { GUEST_START, type GuestState, guestStep } from '../session/guest'
 import { type HostRunOptions, type KeptFight, runHost } from '../session/run-host'
 import { runGuest } from '../session/run-guest'
 
@@ -374,6 +374,34 @@ describe('a fight inside a session', () => {
     const after = hears(back, { t: 'party', party: { ...told.party, revision: 0 } })
     expect(after).toMatchObject({ at: 'in', party: { revision: 0 } })
     expect(after).not.toHaveProperty('fight')
+  })
+
+  it('is seen starting on a player’s device when it comes to the session, never when the device finds it under way (decisions 527 and 528)', async () => {
+    const { gm, ann, launch } = table()
+    await launch()
+    expect(ann.run.state()).toMatchObject({ at: 'in', fightStartSeen: true })
+    // Told again as it goes on, it is the same fight; and so it is when the game master's line drops and comes back.
+    ann.run.intend(lock('tackle', FOE))
+    const told = ann.run.state()
+    expect(told).toMatchObject({ fightStartSeen: true, fight: { locked: { [ANN.id]: { by: 'self' } } } })
+    const mine = { character: { ...ANN, rules }, dataPackVersion: pack.version }
+    const back = guestStep(guestStep(told, { on: 'host', present: false }, mine).state, { on: 'host', present: true }, mine).state
+    expect(back).toMatchObject({ fightStartSeen: true })
+    const hears = (state: GuestState, message: HostMessage): GuestState => guestStep(state, { on: 'message', body: wired(encodeMessage(message)) }, mine).state
+    if (told.at !== 'in' || !told.fight) throw new Error('Ann was not told the fight')
+    expect(hears(back, { t: 'party', party: told.party, fight: told.fight })).toMatchObject({ fightStartSeen: true })
+
+    // The device opens the session again, a reload: it is told the party with the fight, which was under way already.
+    const found = hears(guestStep(GUEST_START, { on: 'joined', host: true }, mine).state, { t: 'party', party: told.party, fight: told.fight })
+    expect(found).toMatchObject({ at: 'in', fight: { round: told.fight.round } })
+    expect(found).not.toHaveProperty('fightStartSeen')
+
+    // That fight over, the next one comes to the session: its start is seen.
+    expect(hears(found, { t: 'fight', fight: null })).not.toHaveProperty('fightStartSeen')
+    gm().closeFight({})
+    expect(ann.run.state()).not.toHaveProperty('fightStartSeen')
+    await launch()
+    expect(ann.run.state()).toMatchObject({ fightStartSeen: true })
   })
 
   it('ends with everyone left as the fight left them, the whole party awarded, and each player told (decisions 136, 159 to 161)', async () => {

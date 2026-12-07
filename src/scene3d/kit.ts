@@ -1,25 +1,26 @@
 /**
  * Quaternius's Stylized Nature MegaKit [Standard] (CC0 1.0, decision 513) as the 2.5D scene reads it: how each of its
- * materials is drawn, its models loaded from `public/scenes/megakit/` (put there by `scripts/assets/pin-scenes.ts`), a
+ * materials is drawn, its models loaded from `public/scenes/<kit>/` (put there by `scripts/assets/pin-scenes.ts`), a
  * place's models set where its layout says and merged one mesh a material, and the floor.
  */
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { GRASS_COLUMNS, GRASS_COLUMN_WIDTH, type Prop, type SceneName, heightAt } from './layout'
+import { placeNamed } from './places'
+import { type KitName, kitUrl, modelOf } from './kits'
 import { type Surface, surfaceOf } from './surfaces'
 
-/** Where the kit is served from. */
-export const KIT_URL = '/scenes/megakit/'
 
-/** A tree's or a bush's leaves when the layout gives no colour. */
+/** A tree's or a bush's leaves when the layout gives no colour: the place's for how its model's name starts, else its `*`. */
 function leafTint(scene: SceneName, model: string): string {
-  if (model.startsWith('Pine')) return scene === 'autumn' ? '#4a8f34' : '#3f8f30'
-  if (model.startsWith('TwistedTree')) return scene === 'autumn' ? '#d8402a' : '#e8772e'
-  if (model.startsWith('Bush')) return scene === 'desert' ? '#9a8a48' : '#5fae34'
-  return scene === 'autumn' ? '#f39a2c' : '#86c83c'
+  const leaves = placeNamed(scene).leaves
+  const start = Object.keys(leaves).find((name) => name !== '*' && model.startsWith(name))
+  return leaves[start ?? '*'] ?? '#ffffff'
 }
 
 interface Part {
+  /** The kit its material is one of. */
+  kit: KitName
   surface: string
   geometry: THREE.BufferGeometry
   /** The lowest u of its texture coordinates: which of Grass.png's columns it uses. */
@@ -36,36 +37,52 @@ export interface Model {
 /** A 1 × 1 clear picture in place of every texture a glTF file names: the scene loads each texture once itself. */
 const EMPTY = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
 
+const manager = new THREE.LoadingManager()
+manager.setURLModifier((url) => (url.endsWith('.png') ? EMPTY : url))
+const gltfLoader = new GLTFLoader(manager)
+
+/**
+ * Each model as first read, kept for every scene after: places share models, and a fight's scene built again, or the next
+ * fight's, finds them here instead of fetching and reading them anew (decision 526). A scene never changes them: it places
+ * copies (`placeProps`).
+ */
+const read = new Map<string, Promise<Model>>()
+
+function loadModel(name: string): Promise<Model> {
+  const known = read.get(name)
+  if (known) return known
+  const { kit, name: file } = modelOf(name)
+  const loading = gltfLoader.loadAsync(`${kitUrl(kit)}${file}.gltf`).then((gltf) => {
+    gltf.scene.updateMatrixWorld(true)
+    const parts: Part[] = []
+    const box = new THREE.Box3()
+    let reach = 0
+    gltf.scene.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return
+      const material = object.material as THREE.Material
+      surfaceOf(kit, material.name)
+      const geometry = (object.geometry as THREE.BufferGeometry).clone().applyMatrix4(object.matrixWorld)
+      geometry.computeBoundingBox()
+      if (geometry.boundingBox) box.union(geometry.boundingBox)
+      const position = geometry.getAttribute('position')
+      for (let i = 0; i < position.count; i++) reach = Math.max(reach, Math.hypot(position.getX(i), position.getZ(i)))
+      const uv = geometry.getAttribute('uv')
+      let uMin = Infinity
+      for (let i = 0; i < uv.count; i++) uMin = Math.min(uMin, uv.getX(i))
+      parts.push({ kit, surface: material.name, geometry, uMin })
+    })
+    return { parts, minY: box.min.y, height: Math.max(0.01, box.max.y - box.min.y), reach }
+  })
+  read.set(name, loading)
+  // One that could not be read is read again by the next scene that needs it.
+  loading.catch(() => {
+    if (read.get(name) === loading) read.delete(name)
+  })
+  return loading
+}
+
 export async function loadModels(names: Iterable<string>): Promise<Map<string, Model>> {
-  const manager = new THREE.LoadingManager()
-  manager.setURLModifier((url) => (url.endsWith('.png') ? EMPTY : url))
-  const loader = new GLTFLoader(manager)
-  const models = new Map<string, Model>()
-  await Promise.all(
-    [...names].map(async (name) => {
-      const gltf = await loader.loadAsync(`${KIT_URL}${name}.gltf`)
-      gltf.scene.updateMatrixWorld(true)
-      const parts: Part[] = []
-      const box = new THREE.Box3()
-      let reach = 0
-      gltf.scene.traverse((object) => {
-        if (!(object instanceof THREE.Mesh)) return
-        const material = object.material as THREE.Material
-        surfaceOf(material.name)
-        const geometry = (object.geometry as THREE.BufferGeometry).clone().applyMatrix4(object.matrixWorld)
-        geometry.computeBoundingBox()
-        if (geometry.boundingBox) box.union(geometry.boundingBox)
-        const position = geometry.getAttribute('position')
-        for (let i = 0; i < position.count; i++) reach = Math.max(reach, Math.hypot(position.getX(i), position.getZ(i)))
-        const uv = geometry.getAttribute('uv')
-        let uMin = Infinity
-        for (let i = 0; i < uv.count; i++) uMin = Math.min(uMin, uv.getX(i))
-        parts.push({ surface: material.name, geometry, uMin })
-      })
-      models.set(name, { parts, minY: box.min.y, height: Math.max(0.01, box.max.y - box.min.y), reach })
-    }),
-  )
-  return models
+  return new Map(await Promise.all([...names].map(async (name) => [name, await loadModel(name)] as const)))
 }
 
 /**
@@ -86,17 +103,17 @@ export function placeProps(scene: SceneName, props: readonly Prop[], models: Rea
       new THREE.Vector3(prop.scale, prop.scale, prop.scale),
     )
     box.makeEmpty()
-    const hasCanopy = model.parts.some((part) => surfaceOf(part.surface).kind === 'canopy')
-    for (const part of model.parts) if (surfaceOf(part.surface).kind === 'canopy' && part.geometry.boundingBox) box.union(partBox.copy(part.geometry.boundingBox).applyMatrix4(matrix))
+    const hasCanopy = model.parts.some((part) => surfaceOf(part.kit, part.surface).kind === 'canopy')
+    for (const part of model.parts) if (surfaceOf(part.kit, part.surface).kind === 'canopy' && part.geometry.boundingBox) box.union(partBox.copy(part.geometry.boundingBox).applyMatrix4(matrix))
     const centre = box.isEmpty() ? new THREE.Vector3() : box.getCenter(new THREE.Vector3())
     const size = box.isEmpty() ? new THREE.Vector3() : box.getSize(new THREE.Vector3())
     // A tree's or a bush's leaves take the layout's colour; a leafless plant only when the layout gives one.
     const leaf = new THREE.Color(prop.tint ?? leafTint(scene, prop.model)).multiplyScalar(0.88 + 0.24 * prop.vary)
     const other = !hasCanopy && prop.tint ? new THREE.Color(prop.tint) : new THREE.Color(1, 1, 1)
     for (const part of model.parts) {
-      const surface = surfaceOf(part.surface)
+      const surface = surfaceOf(part.kit, part.surface)
       const column = Math.floor((part.uMin + 1e-4) / GRASS_COLUMN_WIDTH)
-      const uShift = part.surface === 'Grass' && prop.grass ? (GRASS_COLUMNS[prop.grass] - column) * GRASS_COLUMN_WIDTH : 0
+      const uShift = part.kit === 'megakit' && part.surface === 'Grass' && prop.grass ? (GRASS_COLUMNS[prop.grass] - column) * GRASS_COLUMN_WIDTH : 0
       const geometry = placed(part, {
         matrix,
         model,
@@ -108,7 +125,9 @@ export function placeProps(scene: SceneName, props: readonly Prop[], models: Rea
         uShift,
       })
       // The far tree line casts no shadow: its geometry goes in a mesh of its own.
-      const key = prop.casts ? part.surface : `${part.surface}:still`
+      // One mesh a kit's material: two kits may name a material alike.
+      const material = `${part.kit}/${part.surface}`
+      const key = prop.casts ? material : `${material}:still`
       const list = byMaterial.get(key) ?? []
       if (list.length === 0) byMaterial.set(key, list)
       list.push(geometry)
@@ -201,5 +220,18 @@ export function floorGeometry(scene: SceneName): THREE.BufferGeometry {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
   g.setIndex(indices)
   g.computeVertexNormals()
+  return g
+}
+
+/**
+ * The place's water, where it has some: a flat sheet at its level over the floor's whole extent, each vertex carrying how
+ * deep the water is there (negative where the floor stands above it and hides it).
+ */
+export function waterGeometry(scene: SceneName, level: number): THREE.BufferGeometry {
+  const g = new THREE.PlaneGeometry(320, 320, 128, 128).rotateX(-Math.PI / 2).translate(-20, level, -80)
+  const position = g.getAttribute('position')
+  const depth = new Float32Array(position.count)
+  for (let i = 0; i < position.count; i++) depth[i] = level - heightAt(scene, position.getX(i), position.getZ(i))
+  g.setAttribute('aDepth', new THREE.BufferAttribute(depth, 1))
   return g
 }

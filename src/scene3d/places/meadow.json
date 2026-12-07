@@ -1,0 +1,188 @@
+{
+  "light": "hour",
+  "season": "spring",
+  "clear": {
+    "zenith": "#3f9ee0",
+    "horizon": "#d2eef3",
+    "sun": "#fff1d2",
+    "sunPower": 2.8,
+    "hemiSky": "#cfe6ff",
+    "hemiGround": "#86934a",
+    "hemi": 2.3,
+    "hazeDensity": 0.0075,
+    "cover": 0.35,
+    "cirrus": 0.6,
+    "cloud": "#ffffff",
+    "cloudShade": "#c4d8ea",
+    "cloudSpeed": 1,
+    "grassA": "#78c64e",
+    "grassB": "#aedc64",
+    "grassDry": "#c8d070",
+    "dirt": "#b89868",
+    "dirtDark": "#987a4e",
+    "wind": 0.3,
+    "lines": 5,
+    "shafts": 1,
+    "bloom": 1,
+    "saturation": 1.14,
+    "contrast": 1.02,
+    "tint": [
+      1,
+      1,
+      1
+    ],
+    "exposure": 1,
+    "wet": 0,
+    "snow": 0
+  },
+  "windLeaves": [
+    "#7cc23a",
+    "#a6d84a"
+  ],
+  "leaves": {
+    "Pine": "#3f8f30",
+    "TwistedTree": "#e8772e",
+    "Bush": "#5fae34",
+    "*": "#86c83c"
+  },
+  "textures": {},
+  "ground": {
+    "sand": false
+  },
+  "relief": {
+    "base": 1,
+    "amount": 3,
+    "scale": [
+      0.025,
+      0.025
+    ],
+    "ridged": false
+  },
+  "path": [
+    [
+      7,
+      17
+    ],
+    [
+      0,
+      5.449
+    ],
+    [
+      0,
+      -12.718
+    ],
+    [
+      -5,
+      -28
+    ],
+    [
+      -12,
+      -45
+    ],
+    [
+      -18,
+      -70
+    ],
+    [
+      -24,
+      -105
+    ]
+  ],
+  "pathWidth": 0,
+  "clearing": 6.2,
+  "pathStones": false,
+  "pebbles": true,
+  "seed": 123,
+  "placed": [
+    [
+      "CommonTree_3",
+      52,
+      40,
+      1.4
+    ],
+    [
+      "Bush_Common_Flowers",
+      29,
+      25,
+      1.7,
+      "#6cb83a"
+    ],
+    [
+      "Bush_Common_Flowers",
+      41,
+      22,
+      1.5,
+      "#6cb83a"
+    ],
+    [
+      "Bush_Common_Flowers",
+      6,
+      34,
+      1.5,
+      "#6cb83a"
+    ],
+    [
+      "Bush_Common",
+      -1,
+      58,
+      2,
+      "#5fae34"
+    ],
+    [
+      "Mushroom_Common",
+      37,
+      28.6,
+      2.2
+    ]
+  ],
+  "treeLine": {
+    "trees": [
+      [
+        "CommonTree_1"
+      ],
+      [
+        "CommonTree_4"
+      ],
+      [
+        "Pine_2",
+        "#3f8f30"
+      ]
+    ],
+    "count": 10,
+    "height": [
+      4.5,
+      7.5
+    ]
+  },
+  "grass": {
+    "clusters": 220,
+    "kinds": [
+      [
+        "Grass_Common_Short",
+        6,
+        "light"
+      ],
+      [
+        "Grass_Common_Tall",
+        3,
+        "light"
+      ],
+      [
+        "Flower_3_Group",
+        1.2
+      ],
+      [
+        "Flower_4_Group",
+        0.8
+      ],
+      [
+        "Clover_1",
+        1
+      ],
+      [
+        "Clover_2",
+        0.6
+      ]
+    ]
+  }
+}

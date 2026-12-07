@@ -2,7 +2,7 @@ import { useMessages } from '../../i18n'
 // From the kit's own files, not its one door (src/ui/index.ts): what every visit starts from brings only the pieces it shows.
 import { DualScreen } from '../../ui/DualScreen'
 import { Screen } from '../../ui/Screen'
-import { AppEmblem } from '../../ui/sprites'
+import { LoadingMark } from '../../ui/loading-mark'
 
 /**
  * Shown while the game data loads (decision 220): the menu's backdrop on both
@@ -15,12 +15,7 @@ export function LoadingScreen() {
     <DualScreen>
       <Screen kind="menu" label={messages.nav.loading} />
       <Screen kind="menu" label={messages.nav.loading}>
-        <div className="dn-lineup dn-lineup--loading">
-          <AppEmblem scale={2} />
-          <p className="dn-note" role="status">
-            {messages.nav.loading}
-          </p>
-        </div>
+        <LoadingMark label={messages.nav.loading} />
       </Screen>
     </DualScreen>
   )

@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type ReactNode, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { MoveChoice } from '../../battle/contract'
 import { iconCellOf } from '../../data/sprites'
 import type { DataPack } from '../../data/types'
@@ -38,7 +38,9 @@ import type { BattlerCue } from '../../animations/battler-animated'
 import { MISSING_SPRITE_URL, battleSpriteUrl } from '../../data/sprites'
 import { placeOf } from '../../scene3d/layout'
 import { shownWeather } from '../../scene3d/weather'
-import { FightScene, type FightSceneHandle, type SceneFighter } from '../../ui/fight-scene'
+import { FightLoading } from '../../ui/fight-loading'
+import { LoadingMark } from '../../ui/loading-mark'
+import { FightScene, type FightSceneHandle, type SceneFighter, prepareFightScene } from '../../ui/fight-scene'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
 import { useBattleAnimations } from '../options/battle-animations'
 import { TEXT_PACE, useTextSpeed } from '../options/text-speed'
@@ -97,6 +99,12 @@ export interface BattleProps {
   latency?: number | undefined
   /** The game master's pick for this fight's music, when there is one (decision 456). */
   music?: MusicPick | undefined
+  /**
+   * The fight started while this device looked on: launched from it, or come to the player in the session. Its slabs take both
+   * screens where it first shows (decisions 362 and 527); one found under way, after a reload or on joining, is not entered
+   * again (decision 528).
+   */
+  startSeen: boolean
 }
 
 type Locked = PlayerFight['locked'][string]
@@ -121,6 +129,8 @@ type View =
   | { at: 'tools' }
 
 const HOME: View = { at: 'home' }
+/** The name of a fight's top screen: the same whether the fight shows or still waits, so that it carries on from one to the other. */
+const SCENE_SCREEN = 'fight-scene'
 /** Under this much time, the clock turns red. */
 const LOW_TIME_MS = 10_000
 const NO_EXTRAS: readonly MoveChoice[] = []
@@ -130,6 +140,31 @@ function cueOf(motion: Step['motion'], id: string, beat: string): BattlerCue | u
   if (!motion) return undefined
   if (motion.attack === id) return { move: 'attack', beat }
   return motion.hit === id ? { move: 'hit', beat } : undefined
+}
+
+/**
+ * A fight, on both screens. What it needs and has not had yet (the games'
+ * battle messages, for a fight that starts before they came) is waited for
+ * on the fight's own screens, after its entry, never on the app's loading
+ * screen (decision 527).
+ */
+export function Battle(props: BattleProps) {
+  return (
+    <Suspense fallback={<FightWaits name={props.fight.encounter.name} startSeen={props.startSeen} />}>
+      <FightShown {...props} />
+    </Suspense>
+  )
+}
+
+/** A fight's two screens while what it needs comes: its loading screen on both (decision 558). */
+function FightWaits({ name, startSeen }: { name: string; startSeen: boolean }) {
+  const messages = useMessages()
+  return (
+    <DualScreen fight={startSeen ? 'started' : 'found'}>
+      <Screen key={SCENE_SCREEN} kind="scene" label={name} cover={<FightLoading ready={false} />} />
+      <Screen kind="touch" label={messages.battle.commands.fight} cover={<FightLoading ready={false}><LoadingMark label={messages.nav.loading} /></FightLoading>} />
+    </DualScreen>
+  )
 }
 
 /**
@@ -147,7 +182,7 @@ function cueOf(motion: Step['motion'], id: string, beat: string): BattlerCue | u
  * `onAsk`, for what was chosen. What it shows changes when the game master's
  * side of the session says so.
  */
-export function Battle({ pack, fight, party, seat, playable, onAsk, pending, refused, notice, latency, music }: BattleProps) {
+function FightShown({ pack, fight, party, seat, playable, onAsk, pending, refused, notice, latency, music, startSeen }: BattleProps) {
   const language = useLanguage()
   const own = useId()
   const messages = useMessages()
@@ -253,6 +288,8 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
   }
   // A step's animation (decisions 438 and 468 to 470): it shows, it decides nothing.
   const sceneHandle = useRef<FightSceneHandle>(null)
+  // Whether the scene has everything it shows: until then both screens are the loading screen (decision 558).
+  const [sceneReady, setSceneReady] = useState(false)
   const animations = useStepAnimation({
     step,
     beat,
@@ -410,6 +447,12 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
     // A stat's change whose animation plays its own sound is not heard twice.
     if (playing) for (const cue of cues.atStep.get(told) ?? []) if (!(soundsStat && (cue.cue === 'statUp' || cue.cue === 'statDown'))) sound.cue(cue)
   }, [fight.last.round, told, playing, cues, soundsStat])
+  // What the scene shows starts loading as the fight starts, while its entry plays, before the scene is drawn (decision 526).
+  const nearShown = drawnOnScene(scene.near, 'near')
+  const farShown = drawnOnScene(scene.far, 'far')
+  const nearPicture = nearShown && (nearShown.doll ?? nearShown.url)
+  const farPicture = farShown && (farShown.doll ?? farShown.url)
+  useEffect(() => prepareFightScene(place, [nearPicture, farPicture]), [place, nearPicture, farPicture])
   // What was asked and refused is heard as the games' buzzer (decision 440).
   useEffect(() => {
     if (refused) sound.cue({ cue: 'refused' })
@@ -954,9 +997,9 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
   })()
 
   return (
-    // A fight's own screens: it takes both as it starts (decision 362); from then on they change as any page's do (decision 376).
-    <DualScreen depth={touch.name === 'home' ? 0 : 1} fight>
-      <Screen kind="scene" label={fight.encounter.name}>
+    // A fight's own screens: it takes both where it is entered (decision 362); from then on they change as any page's do (decision 376).
+    <DualScreen depth={touch.name === 'home' ? 0 : 1} fight={startSeen ? 'started' : 'found'}>
+      <Screen key={SCENE_SCREEN} kind="scene" label={fight.encounter.name} cover={<FightLoading ready={sceneReady} />}>
         <FightScene
           ref={sceneHandle}
           place={place}
@@ -964,12 +1007,13 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
           weather={shownWeather(lasting.weather, fight.scene?.weather)}
           trickRoom={trickRoom}
           waiting={waiting}
-          near={drawnOnScene(scene.near, 'near')}
-          far={drawnOnScene(scene.far, 'far')}
+          near={nearShown}
+          far={farShown}
           bw={animations.bw}
           fan={animations.view}
           terrain={lasting.terrain ? animations.pictures[`weather-${lasting.terrain}`] : undefined}
           label={[scene.far?.name, scene.near?.name].filter((name) => name !== undefined).join(', ')}
+          onReady={setSceneReady}
         />
         <ScenePlate side="far" id={scene.far?.id}>
           {scene.far && plateOf(scene.far, 'far')}
@@ -983,7 +1027,20 @@ export function Battle({ pack, fight, party, seat, playable, onAsk, pending, ref
         </div>
       </Screen>
       {/* Each thing the touch screen shows is a screen of its own: its pieces fly out and the next ones fly in, as in the games. */}
-      <Screen key={`${own} ${touch.name}`} kind={touch.kind} label={battle.commands.fight} scrolls={touch.scrolls ?? false} {...(touch.ball ? { ball: touch.ball } : {})}>
+      {/* Covered, with the top screen, by the app's loading screen until the scene has come (decision 558): the fight goes on under it. */}
+      <Screen
+        key={`${own} ${touch.name}`}
+        kind={touch.kind}
+        label={battle.commands.fight}
+        scrolls={touch.scrolls ?? false}
+        {...(touch.ball ? { ball: touch.ball } : {})}
+        inert={!sceneReady}
+        cover={
+          <FightLoading ready={sceneReady}>
+            <LoadingMark label={messages.nav.loading} />
+          </FightLoading>
+        }
+      >
         {touch.content}
       </Screen>
     </DualScreen>

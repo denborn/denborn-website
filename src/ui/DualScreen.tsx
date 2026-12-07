@@ -2,7 +2,7 @@ import { AnimatePresence, usePresence, usePresenceData } from 'motion/react'
 import { type ReactElement, type ReactNode, createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { usePrefersReducedMotion } from './reduced-motion'
 import { POUR_SHEET } from './pour-cover'
-import { type Passage, type ScreenPlace, arrive, leave, passagesOf, reversed } from './screen-motion'
+import { type FightPart, type Passage, type ScreenPlace, arrive, fightEntry, leave, passagesOf, reversed } from './screen-motion'
 import { TRAP_SLABS } from './trap'
 
 export interface DualScreenProps {
@@ -13,13 +13,15 @@ export interface DualScreenProps {
    */
   depth?: number
   /**
-   * These are a fight's screens: its own two, or a page opened over a fight
-   * under way (its end, the session it is played in). Coming to them from
-   * what was no fight, the fight takes both screens its own way (decision
-   * 362); from one of them to another, they change as any others do
-   * (decision 376).
+   * What these screens are to a fight (`FightPart`): a fight's own, of one
+   * that started while this device looked on or of one found under way; or a
+   * session's own with no fight under way. Where the screens of a fight that
+   * started first show, it takes both its own way (decision 362); after that
+   * they change as any others do, inside the fight (decision 376) and back
+   * from a page opened while it goes on, which says nothing (decision 527). A
+   * fight found under way takes nothing (decision 528).
    */
-  fight?: boolean
+  fight?: FightPart
   /**
    * The two screens, each a `Screen`: the top one, then the bottom one. A
    * `key` names a screen. Where the next thing shown has the same key, on this
@@ -35,8 +37,8 @@ interface Shown {
   /** Which page shows it: what a screen with no key of its own is told apart by. */
   page: string
   depth: number
-  /** They are a fight's screens. */
-  fight: boolean
+  /** What they are to a fight (see `DualScreenProps`). */
+  fight: FightPart | undefined
   top: ReactElement
   bottom: ReactElement
 }
@@ -57,7 +59,7 @@ const FrameContext = createContext<Frame | undefined>(undefined)
  * the frame, which stays while pages come and go. Outside one, on the board,
  * it is the two screens as they are, as wide as it is given.
  */
-export function DualScreen({ depth = 0, fight = false, children: [top, bottom] }: DualScreenProps) {
+export function DualScreen({ depth = 0, fight, children: [top, bottom] }: DualScreenProps) {
   const frame = useContext(FrameContext)
   const page = useId()
   // After each draw, with no list of what to watch: the frame shows what the page holds now.
@@ -95,8 +97,6 @@ interface Place {
   bottomLook: string
   /** How the bottom screen asked to come where its backdrop stays. */
   bottomArrival: 'light' | undefined
-  /** They were a fight's screens. */
-  fight: boolean
   route: string
   /** How far in the address was, then how far into its page the view was. */
   depth: number
@@ -141,7 +141,8 @@ const OFFERED = 'button:not(:disabled), a[href], [tabindex="0"]'
  * not goes out and the next comes in, by the moves of `screen-motion.ts`: the
  * pieces fly where the backdrop stays, the stripes sweep where it changes, the
  * Pokédex opens or shuts where the backdrop is its own, a fight takes both
- * by its slabs as it starts (decisions 362 and 376), a session being
+ * by its slabs where it is entered, and only there (decisions 362, 376, 527
+ * and 528), a session being
  * reached floods the bottom one (decision 374), and the den's light pours
  * down it when a player is let in (decision 377).
  * What goes out can no longer be pressed or read; what comes in can be
@@ -162,7 +163,13 @@ export function DualScreenFrame({ route = '', depth = 0, returning = false, chil
   // Which way the screens go, worked out when one of them changes: from where the frame stood then to where it stands now.
   // Another page is a move between addresses, back when the visit's history was gone back through or the address is less far
   // in. The same page is a step inside it, back when the view is less far in.
-  const [way, setWay] = useState<{ from?: Place; opening: boolean; top: Passage; bottom: Passage }>({ opening: true, top: NO_MOVE, bottom: NO_MOVE })
+  // `entered`: a fight was entered on these screens and is still under way (see `fightEntry`).
+  const [way, setWay] = useState<{ from?: Place; entered: boolean; opening: boolean; top: Passage; bottom: Passage }>({
+    entered: false,
+    opening: true,
+    top: NO_MOVE,
+    bottom: NO_MOVE,
+  })
   if (shown) {
     const now: Place = {
       page: shown.page,
@@ -171,28 +178,29 @@ export function DualScreenFrame({ route = '', depth = 0, returning = false, chil
       topLook: lookOf(shown.top),
       bottomLook: lookOf(shown.bottom),
       bottomArrival: arrivalOf(shown.bottom),
-      fight: shown.fight,
       route,
       depth,
       step: shown.depth,
     }
     const from = way.from
+    const { enters, entered } = fightEntry(way.entered, shown.fight)
     if (from?.top !== now.top || from.bottom !== now.bottom) {
       const back = from !== undefined && (from.page !== now.page ? (from.route !== now.route && returning) || now.depth < from.depth : now.step < from.step)
       const direction = back ? -1 : 1
       setWay({
         from: now,
+        entered,
         // The screens a visit opens on are put there: nothing was there for them to move in after.
         opening: from === undefined,
         ...passagesOf(
           direction,
-          from && { top: from.topLook, bottom: from.bottomLook, fight: from.fight },
-          { top: now.topLook, bottom: now.bottomLook, fight: now.fight, ...(now.bottomArrival ? { arrival: now.bottomArrival } : {}) },
+          from && { top: from.topLook, bottom: from.bottomLook },
+          { top: now.topLook, bottom: now.bottomLook, ...(enters ? { enters } : {}), ...(now.bottomArrival ? { arrival: now.bottomArrival } : {}) },
         ),
       })
-    } else if (from.fight !== now.fight) {
-      // The same screens, of a fight that started or ended meanwhile: the next change of screen goes by what they are now.
-      setWay({ ...way, from: { ...from, fight: now.fight } })
+    } else if (entered !== way.entered) {
+      // The same screens, of a fight that started or ended meanwhile: there is no change of screen to play its entry on.
+      setWay({ ...way, entered })
     }
   }
 

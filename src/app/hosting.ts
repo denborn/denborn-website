@@ -32,6 +32,11 @@ export interface Hosted {
   notKept?: Extract<WriteResult, { ok: false }>['reason']
   /** The encounter being launched, while the battle engine is fetched. */
   launching?: string
+  /**
+   * The fight being played was launched from this device while it hosted the session: it is entered where it first shows
+   * (decision 527). False for a fight taken up again after a reload (decision 528), and with no fight.
+   */
+  fightStartSeen: boolean
   /** Why the last launch made no fight. */
   noLaunch?: LaunchRefusal | 'engine'
   /** A fight kept from an earlier visit that this app's battle engine cannot play on (decision 139): its encounter. */
@@ -99,7 +104,10 @@ export const useHosting = create<HostingState>((set, get) => ({
       origin: window.location.origin,
       onChange: (view) => {
         const hosted = get().hosted
-        if (hosted?.campaignId === campaignId) set({ hosted: { ...hosted, view } })
+        if (hosted?.campaignId !== campaignId) return
+        // A fight that comes while one is being launched has just started here: told so in the same change as the fight itself.
+        const fightStartSeen = view.table !== undefined && (hosted.view.table === undefined ? hosted.launching !== undefined : hosted.fightStartSeen)
+        set({ hosted: { ...hosted, view, fightStartSeen } })
       },
       // The session writes the characters' copies and nothing else: they go into the campaign as the device keeps it now,
       // so that an encounter prepared meanwhile on another screen is not written over.
@@ -149,7 +157,7 @@ export const useHosting = create<HostingState>((set, get) => ({
       if (!latest) get().end()
       else if (!sameValue(latest, started.view().session.campaign)) started.refresh(latest)
     })
-    set({ hosted: { campaignId, code: hosting.code, view: started.view() } })
+    set({ hosted: { campaignId, code: hosting.code, view: started.view(), fightStartSeen: false } })
   },
   approve: (peer, keep) => run?.approve(peer, keep),
   decline: (peer) => run?.decline(peer),

@@ -659,7 +659,8 @@ export function JoinSession(props: JoinSessionProps) {
   }
 
   return (
-    <DualScreen depth={depth}>
+    // A session's own screens, with no fight under way: the next fight to start is entered (decision 527).
+    <DualScreen depth={depth} fight="none">
       <DenScreen
         key={DEN}
         label={title}
