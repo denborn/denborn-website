@@ -213,7 +213,7 @@
       "village/Window_Wide_Round1.bin": "6b595d00be1c585ba1d4656617cfbf8834b6ce63f44b644e688438268a46b309",
       "village/Window_Wide_Round1.gltf": "031c380ad522cae16c4fdbc8d74b18017e3ad3214f05ff1e8696624fc6329a4e"
     },
-    "published": false,
+    "published": true,
     "repository": "denborn/denborn-website",
     "sha256": "af318eb21a86b964be0773bfbe58c770923eab3915d41ec11e3c5afe13e7bf98",
     "tag": "scenes-1"
