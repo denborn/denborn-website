@@ -7,7 +7,7 @@
  * It decides nothing: it draws what the fight says.
  */
 import { useAnimationFrame } from 'motion/react'
-import { type CSSProperties, type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { SHEET_CELL, SHEET_COLUMNS } from '../animations/animation'
 import { type AnimationView, type BattlerAnimated, type BattlerCue, type BattlerPose, type SpriteCopy, placedCells } from '../animations/battler-animated'
 import { type BwCamera, DEFAULT_CAMERA } from '../animations/bw/camera'
@@ -87,7 +87,7 @@ const DEPTH: Readonly<Record<SceneSide, number>> = { near: 50, far: 45 }
 const SIDES: readonly SceneSide[] = ['near', 'far']
 const WHITE = 'white'
 const BACKGROUND = 'bw-background'
-const CANVAS: CSSProperties = { display: 'block', width: '100%', height: '100%', imageRendering: 'pixelated' }
+const CANVAS: Partial<CSSStyleDeclaration> = { display: 'block', width: '100%', height: '100%', imageRendering: 'pixelated' }
 const ease = (t: number): number => t * t * (3 - 2 * t)
 
 /** A loaded battle picture: its frames' delays, its size and the point it is held by. */
@@ -159,7 +159,8 @@ function drawBackground(canvas: HTMLCanvasElement, shown: BwBackground): boolean
 
 export function FightScene({ place, hour, weather, trickRoom = false, waiting, waited = 0, near, far, bw, fan, terrain, label, ref }: FightSceneProps) {
   const reduced = usePrefersReducedMotion()
-  const canvas = useRef<HTMLCanvasElement>(null)
+  const holder = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement | undefined>(undefined)
   const [view, setView] = useState<SceneView | undefined>(undefined)
   const [failed, setFailed] = useState<string | undefined>(undefined)
   const loaded = useRef(new Map<string, Loaded | 'loading'>())
@@ -172,10 +173,25 @@ export function FightScene({ place, hour, weather, trickRoom = false, waiting, w
   const background = useRef<HTMLCanvasElement | undefined>(undefined)
   const drawn = useRef(-Infinity)
   useImperativeHandle(ref, () => ({ measure: () => geometry.current }), [])
+  // What the scene shows, for those who do not see it, on whichever canvas draws it now.
+  useEffect(() => {
+    canvas.current?.setAttribute('aria-label', label)
+  })
 
   useEffect(() => {
-    const element = canvas.current
-    if (!element) return
+    const box = holder.current
+    if (!box) return
+    // A canvas of its own for each scene: a canvas has one WebGL context, and a scene let go gives its context back. React
+    // may start a scene and let it go at once (as it does twice in development): it must not take the next one's context.
+    const element = document.createElement('canvas')
+    element.width = 256
+    element.height = 192
+    Object.assign(element.style, CANVAS)
+    element.setAttribute('role', 'img')
+    // Named from its first moment: an image with no name is a fault for a screen reader.
+    element.setAttribute('aria-label', label)
+    box.append(element)
+    canvas.current = element
     let alive = true
     let made: SceneView | undefined
     setFailed(undefined)
@@ -207,6 +223,8 @@ export function FightScene({ place, hour, weather, trickRoom = false, waiting, w
     return () => {
       alive = false
       made?.dispose()
+      element.remove()
+      if (canvas.current === element) canvas.current = undefined
       setView(undefined)
     }
     // The weather is changed in place; a new place, hour or wish for motion builds the scene anew.
@@ -395,7 +413,7 @@ export function FightScene({ place, hour, weather, trickRoom = false, waiting, w
 
   return (
     <>
-      <canvas key={`${place}:${String(hour)}:${String(reduced)}`} ref={canvas} className="dn-fight-scene" width={256} height={192} style={CANVAS} role="img" aria-label={label} />
+      <div ref={holder} className="dn-fight-scene" />
       {failed && <p className="dn-fight-scene__failed">{failed}</p>}
     </>
   )
