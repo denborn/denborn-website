@@ -22,11 +22,12 @@ import { type AnimationList, NO_ANIMATIONS, loadAnimationList } from '../../anim
 import type { AnimationStage, SceneSide } from '../../animations/place'
 import { useAnimationClock } from '../../animations/use-animation-clock'
 import { SHARED_ANIMATIONS, animationsOfMove, bwVariant, chooseAnimation, playablePart } from '../../animations/which'
+import { changeLength } from '../../scene3d/dynamax'
 import { sound } from '../../sound/sound'
 import { type AnimationView, type BattlerAnimated, battlerAnimated, dollAnimated } from '../../animations/battler-animated'
 import type { SceneGeometry } from '../../ui/fight-scene'
 import type { Fighter } from './fighters'
-import type { Step } from './round-script'
+import type { Step, StepAnimation } from './round-script'
 
 /** The doll's picture, by the side it is seen from (Showdown's Gen 5 doll, decision 471). */
 const DOLL_PICTURE: Record<SceneSide, string> = { near: 'doll-back', far: 'doll-front' }
@@ -100,6 +101,10 @@ export interface StepAnimationSetup {
   sideOf: (fighter: Fighter) => SceneSide
   /** The moves of everyone in the fight, to get their animations ready. */
   moves: readonly string[]
+  /** The shared animations of the forms the fight may bring (Mega Evolution, Primal Reversion, Ultra Burst), made ready with them. */
+  forms: readonly string[]
+  /** The fight may play Max Moves (one of its Pokémon is giant or holds the Dynamax Stone): theirs are made ready too. */
+  maxMoves: boolean
   terrain: string | undefined
   /** Off in the Options: nothing plays. */
   on: boolean
@@ -135,7 +140,7 @@ function fanLength(fan: FanPlay): number {
 }
 
 export function useStepAnimation(setup: StepAnimationSetup): StepAnimationShow {
-  const { step, beat, playing, scene, fighterOf, sideOf, moves, terrain, on, reduced, measure } = setup
+  const { step, beat, playing, scene, fighterOf, sideOf, moves, forms, maxMoves, terrain, on, reduced, measure } = setup
   const [list, setList] = useState<AnimationList>(NO_ANIMATIONS)
   useEffect(() => {
     let current = true
@@ -155,19 +160,25 @@ export function useStepAnimation(setup: StepAnimationSetup): StepAnimationShow {
   useEffect(() => forgetDecoded, [])
   // Every move of the fight, as either side plays it, made ready as the fight comes.
   const movesKey = moves.join(' ')
+  const formsKey = forms.join(' ')
   useEffect(() => {
     if (!on || list === NO_ANIMATIONS) return
-    const names = movesKey.split(' ').filter(Boolean).flatMap(animationsOfMove)
+    // A Max Move plays another move's animation (decisions 559 to 571): those are made ready.
+    const played = [...movesKey.split(' ').filter(Boolean), ...(maxMoves ? new Set(Object.values(list.aliases)) : [])]
+    const names = played.flatMap(animationsOfMove)
     prepareAnimations([...names, ...animationsOfMove('struggle')], list, (ids) => sound.prepare(ids))
-    prepareBwMoves([...movesKey.split(' ').filter(Boolean), 'struggle'], list)
-    fetchAnimations(SHARED_ANIMATIONS, list, (ids) => sound.prepare(ids))
-  }, [movesKey, list, on])
+    prepareBwMoves([...played, 'struggle'], list)
+    const formed = formsKey.split(' ').filter(Boolean).map((name) => `Common:${name}`)
+    fetchAnimations([...SHARED_ANIMATIONS, ...formed], list, (ids) => sound.prepare(ids))
+  }, [movesKey, formsKey, maxMoves, list, on])
 
+  /** A step's animation as it is chosen: a Max Move plays another move's (the list's `aliases`). */
+  const playedAs = (animation: StepAnimation | undefined): StepAnimation | undefined => (animation?.kind === 'move' ? { ...animation, move: list.aliases[animation.move] ?? animation.move } : animation)
   const sideOfId = (id: string | undefined): SceneSide | undefined => (id === undefined ? undefined : scene.near?.id === id ? 'near' : scene.far?.id === id ? 'far' : undefined)
 
   /** The fan project's animation that answers a step, and how it is drawn. */
   const decideFan = (forStep: Step): FanPlay | undefined => {
-    const animation = forStep.animation
+    const animation = playedAs(forStep.animation)
     if (!animation) return undefined
     const index = { has: (name: string) => name in list.animations }
     const loadedPart = (name: string, part: number): AnimationData | undefined => {
@@ -212,7 +223,7 @@ export function useStepAnimation(setup: StepAnimationSetup): StepAnimationShow {
 
   /** Black and White 2's own animation of a move's step, when all of it is here (decision 483); none for a move on an ally (decision 469), nor under less motion. */
   const decideBw = (forStep: Step, at: string, fan: FanPlay | undefined): BwPlay | undefined => {
-    const animation = forStep.animation
+    const animation = playedAs(forStep.animation)
     if (reduced || animation?.kind !== 'move') return undefined
     const program = readyBwProgram(animation.move, list)
     const user = fighterOf(animation.user)
@@ -332,11 +343,14 @@ export function useStepAnimation(setup: StepAnimationSetup): StepAnimationShow {
 
   return {
     lengthOf: (begun) => {
+      // A Dynamax beginning or ending is drawn by the scene itself (src/scene3d/dynamax.ts).
+      const dynamax = begun.change?.dynamax
+      const resized = on && !reduced && dynamax !== undefined ? changeLength(dynamax !== null) * 1000 : 0
       const chosen = decide(begun, '')
-      if (!chosen) return 0
+      if (!chosen) return resized
       const fanEnds = chosen.fan ? chosen.fan.delay + fanLength(chosen.fan) : chosen.bw ? chosen.bw.delay + chosen.bw.length : 0
       const dollEnds = Math.max(0, ...(chosen.doll?.moments ?? []).map(({ moment, at }) => at + dollLength(moment)))
-      return Math.max(fanEnds, dollEnds)
+      return Math.max(fanEnds, dollEnds, resized)
     },
     view,
     animatedOf: (id) => {

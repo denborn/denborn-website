@@ -112,27 +112,37 @@ describe('a character code', () => {
   })
 
   it('of the first format, made before the play record, carries none', () => {
-    // The fields as the first format had them: the same, without the seven added since (the play record's two, the moves sketched, the uses counted, the form and its two counts).
+    // The fields as the first format had them: the same, without the eight added since (the play record's two, the moves sketched, the uses counted, the form and its two counts, the G-Max Factor).
     const latest = unpack(encodeCharacterCode(newcomer({ createdOn: '2026-11-20', sessionSeconds: 60 })).replace(/^dnc\d+\./, ''), 100_000) as unknown[]
-    expect(decodeCharacterCode(`dnc1.${pack(latest.slice(0, -7))}`)).toEqual({ ok: true, value: newcomer() })
+    expect(decodeCharacterCode(`dnc1.${pack(latest.slice(0, -8))}`)).toEqual({ ok: true, value: newcomer() })
   })
 
   it('of the second format, made before Sketch kept what it copies, carries nothing sketched', () => {
-    // The fields as the second format had them: the same, without the last five.
+    // The fields as the second format had them: the same, without the last six.
     const latest = unpack(encodeCharacterCode(newcomer({ createdOn: '2026-11-20', sessionSeconds: 60, sketched: ['spark'] })).replace(/^dnc\d+\./, ''), 100_000) as unknown[]
-    expect(decodeCharacterCode(`dnc2.${pack(latest.slice(0, -5))}`)).toEqual({ ok: true, value: newcomer({ createdOn: '2026-11-20', sessionSeconds: 60 }) })
+    expect(decodeCharacterCode(`dnc2.${pack(latest.slice(0, -6))}`)).toEqual({ ok: true, value: newcomer({ createdOn: '2026-11-20', sessionSeconds: 60 }) })
   })
 
   it('of the third format, made before an evolution counted the uses of a move, carries none counted', () => {
-    // The fields as the third format had them: the same, without the last four.
+    // The fields as the third format had them: the same, without the last five.
     const latest = unpack(encodeCharacterCode(newcomer({ sketched: ['spark'], moveUses: [{ move: 'spark', uses: 3 }] })).replace(/^dnc\d+\./, ''), 100_000) as unknown[]
-    expect(decodeCharacterCode(`dnc3.${pack(latest.slice(0, -4))}`)).toEqual({ ok: true, value: newcomer({ sketched: ['spark'] }) })
+    expect(decodeCharacterCode(`dnc3.${pack(latest.slice(0, -5))}`)).toEqual({ ok: true, value: newcomer({ sketched: ['spark'] }) })
   })
 
   it('of the fourth format, made before forms, carries no form and nothing the evolutions of forms count', () => {
-    // The fields as the fourth format had them: the same, without the last three.
+    // The fields as the fourth format had them: the same, without the last four.
     const latest = unpack(encodeCharacterCode(newcomer({ moveUses: [{ move: 'spark', uses: 3 }], form: 'sparkmousenorth', critsInOneFight: 2, recoilTaken: 40 })).replace(/^dnc\d+\./, ''), 100_000) as unknown[]
-    expect(decodeCharacterCode(`dnc4.${pack(latest.slice(0, -3))}`)).toEqual({ ok: true, value: newcomer({ moveUses: [{ move: 'spark', uses: 3 }] }) })
+    expect(decodeCharacterCode(`dnc4.${pack(latest.slice(0, -4))}`)).toEqual({ ok: true, value: newcomer({ moveUses: [{ move: 'spark', uses: 3 }] }) })
+  })
+
+  it('of the fifth format, made before the G-Max Factor, carries none', () => {
+    const latest = unpack(encodeCharacterCode(newcomer({ form: 'sparkmousenorth', gigantamaxFactor: true })).replace(/^dnc\d+\./, ''), 100_000) as unknown[]
+    expect(decodeCharacterCode(`dnc5.${pack(latest.slice(0, -1))}`)).toEqual({ ok: true, value: newcomer({ form: 'sparkmousenorth' }) })
+  })
+
+  it('carries the G-Max Factor (decision 563)', () => {
+    const factored = newcomer({ gigantamaxFactor: true })
+    expect(decodeCharacterCode(encodeCharacterCode(factored))).toEqual({ ok: true, value: factored })
   })
 
   it('carries its form and what the evolutions of forms count (decisions 389, 428 and 430)', () => {

@@ -30,7 +30,7 @@ describe('Agony rules 1 to 3: going down and the Agony turn', () => {
     )
     round(battle, { brute: move('tackle', 'victim') })
 
-    expect(battle.request('victim')).toEqual({ canAct: false, forced: null, moves: [] })
+    expect(battle.request('victim')).toEqual({ canAct: false, forced: null, moves: [], gimmicks: [] })
     expect(() => round(battle, { victim: move('splash') })).toThrow(BattleRuleError)
     expect(() => battle.run('victim', 1)).toThrow(BattleRuleError)
     expect(() => battle.run('ally', 0)).toThrow(BattleRuleError)

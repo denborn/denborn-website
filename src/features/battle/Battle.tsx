@@ -1,8 +1,9 @@
 import { type ReactNode, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import type { MoveChoice } from '../../battle/contract'
+import { DYNAMAX_STONE, type Gimmick, type MoveChoice } from '../../battle/contract'
 import { iconCellOf } from '../../data/sprites'
 import type { DataPack } from '../../data/types'
 import { useBattleText } from '../../data/use-battle-text'
+import { transformOf } from '../../domain/mega-and-gigantamax'
 import type { LineSide } from '../../game-rules/reach'
 import { useLanguage, useMessages } from '../../i18n'
 import type { PlayerFight } from '../../shared/protocol/battle'
@@ -49,10 +50,10 @@ import { ToolsView } from './ToolsView'
 import { useDeviceStrip } from './device-strip'
 import { effectsOf, groundOf } from './effects'
 import type { Choice, FightCommand, TableView } from './fight'
-import { type Fighter, clockText, fightersOf, reaches } from './fighters'
+import { type Fighter, clockText, fightersOf, looksItMayTake, reaches } from './fighters'
 import { type OrderEntry, orderBars } from './order-bar'
 import { roundCues } from './round-cues'
-import { type Step, type Telling, abilityShownAt, dollsAfter, fieldAfter, sentence, standingAfter } from './round-script'
+import { type Step, type Telling, abilityShownAt, dollsAfter, fieldAfter, sentence, standingAfter, transformAnimations } from './round-script'
 import { type SceneAsk, sceneFocus, sceneFollowing } from './scene-focus'
 import { NEAR_LINE, type SeatAsk, extrasStep, nextToPlay } from './seat'
 import { useCountdown } from './use-countdown'
@@ -112,8 +113,9 @@ type Locked = PlayerFight['locked'][string]
 /** What the touch screen shows. Everything but `home` is something that was opened. */
 type View =
   | { at: 'home' }
-  | { at: 'moves' }
-  | { at: 'target'; move: string }
+  /** `gimmick`: what the Pokémon does once a fight with the move chosen, pressed on the move list (decisions 562, 564 and 566). */
+  | { at: 'moves'; gimmick?: Gimmick }
+  | { at: 'target'; move: string; gimmick?: Gimmick }
   | { at: 'allySwitch'; first?: string }
   | { at: 'bag' }
   /** `from` names the fallen teammate whose Bag the item comes from (decision 175); nothing for the Pokémon's own, or the enemies'. */
@@ -223,6 +225,9 @@ function FightShown({ pack, fight, party, seat, playable, onAsk, pending, refuse
   // While the round is told, everyone stands as the steps told so far leave them.
   const named = useMemo(() => new Set(Object.keys(battleText.states)), [battleText])
   const fighters = fightersOf(playing ? { ...fight, combatants: standingAfter(fight.last.before, script.steps, told + 1) } : fight, party, pack, language, named)
+  // A Dynamax beginning or ending on the step told: the Pokémon as it was before, for the scene to play its change from.
+  const resizing = playing && step?.change?.dynamax !== undefined ? step.change.id : undefined
+  const resizedFrom = resizing ? fightersOf({ ...fight, combatants: standingAfter(fight.last.before, script.steps, told) }, party, pack, language, named).find((fighter) => fighter.id === resizing) : undefined
   const near: LineSide = NEAR_LINE[seat.role]
   const nearLine = fighters.filter((fighter) => fighter.side === near)
   const farLine = fighters.filter((fighter) => fighter.side !== near)
@@ -298,6 +303,11 @@ function FightShown({ pack, fight, party, seat, playable, onAsk, pending, refuse
     fighterOf: byId,
     sideOf: (fighter) => (fighter.side === near ? 'near' : 'far'),
     moves: [...fight.combatants.flatMap((combatant) => combatant.moves.map((each) => each.id)), ...fight.enemies.flatMap((enemy) => enemy.moves.map((each) => each.id))],
+    forms: fight.combatants.flatMap((combatant) => {
+      const form = transformOf(pack, combatant.species, combatant.item || undefined, combatant.moves.map((each) => each.id))
+      return form?.transform ? transformAnimations(form.transform.by, form.id) : []
+    }),
+    maxMoves: fight.combatants.some((combatant) => combatant.dynamax !== undefined || combatant.item === DYNAMAX_STONE),
     terrain: fight.field.terrain?.id,
     on: animationsOn,
     reduced,
@@ -394,6 +404,8 @@ function FightShown({ pack, fight, party, seat, playable, onAsk, pending, refuse
       cue: animations.animates(fighter.id) ? undefined : cueOf(step?.motion, fighter.id, beat),
       animated: animations.animatedOf(fighter.id),
       doll: dollOf(fighter.id, side),
+      giant: fighter.giant,
+      ...(fighter.id === resizing && resizedFrom?.species ? { resizedFrom: battleSpriteUrl(resizedFrom.species, { back: side === 'near', female: resizedFrom.gender === 'F' }) ?? MISSING_SPRITE_URL } : {}),
     }
   }
   /** A press on a Pokémon in a line of the command screen puts it on the scene, to be looked at (decision 272). The game master then plays it, when it is theirs to play. */
@@ -452,7 +464,13 @@ function FightShown({ pack, fight, party, seat, playable, onAsk, pending, refuse
   const farShown = drawnOnScene(scene.far, 'far')
   const nearPicture = nearShown && (nearShown.doll ?? nearShown.url)
   const farPicture = farShown && (farShown.doll ?? farShown.url)
-  useEffect(() => prepareFightScene(place, [nearPicture, farPicture]), [place, nearPicture, farPicture])
+  // So does every other picture the fight may show from this seat, the forms it may bring among them: one not here when it is
+  // needed covers the fight until it is (decision 558).
+  const pictures = fighters
+    .flatMap((fighter) => [fighter.species, ...looksItMayTake(fighter, pack)].map((looks) => looks && battleSpriteUrl(looks, { back: fighter.side === near, female: fighter.gender === 'F' })))
+    .filter((url) => url !== undefined)
+    .join(' ')
+  useEffect(() => prepareFightScene(place, [nearPicture, farPicture, ...pictures.split(' ')]), [place, nearPicture, farPicture, pictures])
   // What was asked and refused is heard as the games' buzzer (decision 440).
   useEffect(() => {
     if (refused) sound.cue({ cue: 'refused' })
@@ -689,7 +707,12 @@ function FightShown({ pack, fight, party, seat, playable, onAsk, pending, refuse
         // For a player with nothing to choose, or once locked, the touch screen is the party's list (decision 149).
         if (!gm && (view.at === 'party' || !canChoose || locked)) return { name: 'party', kind: 'menu', content: roster() }
         return { name: 'home', kind: 'touch', content: commands() }
-      case 'moves':
+      case 'moves': {
+        // An extra move comes with nothing done once a fight; Dynamaxing, the moves are its Max Moves.
+        const gimmicks = mine.addingExtra ? [] : (request?.gimmicks ?? [])
+        const gimmick = view.gimmick !== undefined && gimmicks.includes(view.gimmick) ? view.gimmick : undefined
+        const options = (gimmick === 'dynamax' ? request?.maxMoves : request?.moves) ?? []
+        const withGimmick = gimmick ? { gimmick } : {}
         return {
           name: 'moves',
           kind: 'touch',
@@ -699,14 +722,16 @@ function FightShown({ pack, fight, party, seat, playable, onAsk, pending, refuse
             <div className="dn-moves">
               {strip}
               <div className="dn-moves__grid">
-                {(request?.moves ?? []).map((option) => {
-                  const data = pack.moves[option.id]
+                {options.map((option) => {
+                  // A Max Move is shown by its own name and kind: Max Guard for a status move.
+                  const shown = option.max ?? option.id
+                  const data = pack.moves[shown]
                   const type = data?.type ?? 'Normal'
                   const category = data?.category ?? 'Physical'
                   return (
                     <MoveButton
                       key={option.id}
-                      name={moveName(option.id)}
+                      name={moveName(shown)}
                       type={type}
                       typeLabel={pack.types[type.toLowerCase()]?.name[language] ?? type}
                       category={category}
@@ -717,14 +742,23 @@ function FightShown({ pack, fight, party, seat, playable, onAsk, pending, refuse
                       // A move with nobody in its reach cannot be locked (decision 69).
                       disabled={option.disabled || (option.needsTarget && option.targets.length === 0)}
                       onSelect={() => {
-                        if (option.id === 'allyswitch') show({ at: 'allySwitch' })
-                        else if (option.needsTarget) show({ at: 'target', move: option.id })
-                        else chooseMove({ move: option.id })
+                        if (option.id === 'allyswitch' && !option.max) show({ at: 'allySwitch' })
+                        else if (option.needsTarget) show({ at: 'target', move: option.id, ...withGimmick })
+                        else chooseMove({ move: option.id, ...withGimmick })
                       }}
                     />
                   )
                 })}
               </div>
+              {gimmicks.length > 0 && (
+                <div className="dn-moves__foot">
+                  {gimmicks.map((each) => (
+                    <OptionButton key={each} selected={gimmick === each} primary={gimmick === each} onClick={() => show({ at: 'moves', ...(gimmick === each ? {} : { gimmick: each }) })}>
+                      {text.gimmick[each]}
+                    </OptionButton>
+                  ))}
+                </div>
+              )}
               {/* The game master's own: an enemy's extra moves, lined up before the move that locks them (decisions 30 and 61). */}
               {gm && actor?.side === 'enemies' && (
                 <div className="dn-moves__foot">
@@ -751,15 +785,18 @@ function FightShown({ pack, fight, party, seat, playable, onAsk, pending, refuse
             </div>
           ),
         }
+      }
       case 'target': {
-        const targets = request?.moves.find((option) => option.id === view.move)?.targets ?? []
+        const { gimmick } = view
+        const option = (gimmick === 'dynamax' ? request?.maxMoves : request?.moves)?.find((each) => each.id === view.move)
+        const targets = option?.targets ?? []
         return {
           name: view.at,
           kind: 'menu',
           content: picker(
-            text.target(moveName(view.move)),
+            text.target(moveName(option?.max ?? view.move)),
             (fighter) => targets.includes(fighter.id),
-            (fighter) => chooseMove({ move: view.move, target: fighter.id }),
+            (fighter) => chooseMove({ move: view.move, target: fighter.id, ...(gimmick ? { gimmick } : {}) }),
           ),
         }
       }
@@ -1012,6 +1049,8 @@ function FightShown({ pack, fight, party, seat, playable, onAsk, pending, refuse
           bw={animations.bw}
           fan={animations.view}
           terrain={lasting.terrain ? animations.pictures[`weather-${lasting.terrain}`] : undefined}
+          changes={animationsOn}
+          pictures={pictures.split(' ').filter((url) => url !== '')}
           label={[scene.far?.name, scene.near?.name].filter((name) => name !== undefined).join(', ')}
           onReady={setSceneReady}
         />

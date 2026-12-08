@@ -33,7 +33,9 @@ import type { MoveAccess } from '../../../src/game-rules/eligibility.ts'
 import { isEligible } from '../../../src/game-rules/eligibility.ts'
 import { type LearnsetEntry, mergeStages } from '../../../src/game-rules/learnset.ts'
 import { ROLES, TYPE_NAMES } from '../../../src/game-rules/roles.ts'
+import { OWN_ENGINE_ITEMS } from '../../../src/battle/engine/own-items.ts'
 import { type BagTable, readBagTable } from './bag-table.ts'
+import { gmaxMoveNames, swordShieldText } from './battle-text.ts'
 import { type EvolutionRecord, type EvolutionRuling, mapEvolutions, needProblems } from './evolutions.ts'
 import { type FormRulings, buildForms, evolutionRecords, sortedForms } from './form-build.ts'
 import { formNames } from './form-names.ts'
@@ -66,6 +68,19 @@ interface Rulings extends FormRulings {
   learnsetAdditions?: Record<string, LearnsetAddition>
   /** An Ability the engine gives a species and the game data leaves out, by the species' id (decision 411). */
   abilitiesLeftOut?: Record<string, AbilityLeftOut>
+  /** Items of Denborn's own, which no source has (decisions 562 and 563), by id: their names, descriptions and PokéAPI icon proposed on the board. */
+  ownItems?: Record<string, OwnItem>
+}
+
+/** An item of Denborn's own. */
+export interface OwnItem {
+  decision: number
+  name: Localized
+  description: Localized
+  /** PokéAPI's item whose icon it is shown with. */
+  icon: string
+  holdable: boolean
+  gmaxFactor?: true
 }
 
 /** The files the app shows, with their checksums (data-sources/sprites.lock.json): Showdown's, PokéAPI's, and the fan pack's converted ones (decision 388). */
@@ -259,6 +274,7 @@ export async function buildDataPack(): Promise<BuildResult> {
     else if (genders.includes('F')) data.femaleSprite = pinned(data.sprite, `${entry.id}-f`)
     if (hidden) data.hiddenAbility = hidden
     if (entry.maxHP) data.maxHp = entry.maxHP
+    if (entry.cannotDynamax) data.cannotDynamax = true
     if (!entry.gender) data.genderRatio = { M: entry.genderRatio.M, F: entry.genderRatio.F }
     else if (female) {
       // The engine gives the male form all of it: the share is its earlier stage's, or PokéAPI's when it has none.
@@ -316,14 +332,14 @@ export async function buildDataPack(): Promise<BuildResult> {
   // -------------------------------------------------------------------------
   // Every other form (decision 389): for life, of looks only, changed, given by an item or a move, brought by a fight
   // -------------------------------------------------------------------------
-  // Decision 394: an item that exists only to give a form is in, "past" or not; a Z-Crystal gives nothing in Denborn.
+  // Decision 394: an item that exists only to give a form is in, "past" or not; a Z-Crystal gives nothing in Denborn, but the
+  // Ultranecrozium Z, which an Ultra Burst needs (decision 566). The Mega Stones and the orbs come in with their forms (decisions 564, 565).
   const formItems = new Set(
     sorted.forms
-      .filter(({ kind }) => kind === 'item')
-      .flatMap(({ entry }) => [...(entry.requiredItems ?? []), ...(entry.requiredItem ? [entry.requiredItem] : [])])
-      .map((name) => Dex.items.get(name))
-      .filter((item) => item.exists && !item.zMove)
-      .map((item) => item.id),
+      .filter(({ kind, transform }) => kind === 'item' || transform !== undefined)
+      .flatMap(({ entry, transform }) => [...(entry.requiredItems ?? []), ...(entry.requiredItem ? [entry.requiredItem] : [])].map((name) => ({ item: Dex.items.get(name), transform })))
+      .filter(({ item, transform }) => item.exists && (!item.zMove || transform === 'ultra'))
+      .map(({ item }) => item.id),
   )
   const heldItems = Dex.items.all().filter((entry) => entry.exists && !entry.isPokeball && (!entry.isNonstandard || formItems.has(entry.id)))
   problems.push(...formRows.problems(new Set([...sorted.forms.map(({ entry }) => entry.id), ...femaleForms])))
@@ -367,6 +383,8 @@ export async function buildDataPack(): Promise<BuildResult> {
   // -------------------------------------------------------------------------
   const moveNames = await nameFinder('moves', 'move_names', 'move_id')
   const moveTexts = await texts.flavor('move_flavor_text', 'move_id')
+  // The G-Max Moves (decision 559) are named in Sword and Shield's own text, which PokéAPI's tables do not reach.
+  const gmaxNames = gmaxMoveNames(await swordShieldText())
 
   const inSupplement = (move: Move): boolean =>
     move.exists &&
@@ -381,7 +399,9 @@ export async function buildDataPack(): Promise<BuildResult> {
 
   const moves: Record<string, MoveData> = {}
   const supplement = Dex.moves.all().filter(inSupplement)
-  const moveIds = [...new Set([...usedMoves, ...supplement.map((move) => move.id)])].sort()
+  // The Max Moves a Dynamax turns every move into, and the G-Max Moves, are named in a fight (decision 559); never in the supplement.
+  const maxMoves = Dex.moves.all().filter((move) => move.exists && move.isMax)
+  const moveIds = [...new Set([...usedMoves, ...supplement.map((move) => move.id), ...maxMoves.map((move) => move.id)])].sort()
   for (const id of moveIds) {
     const move = Dex.moves.get(id)
     if (!move.exists) {
@@ -395,7 +415,7 @@ export async function buildDataPack(): Promise<BuildResult> {
     if (!english) problems.push(`No description for the move ${move.name}`)
     moves[id] = {
       id,
-      name: moveNames.localized(id, move.name),
+      name: typeof move.isMax === 'string' && gmaxNames.has(move.name) ? { en: move.name, fr: gmaxNames.get(move.name) ?? move.name } : moveNames.localized(id, move.name),
       description: { en: english, fr: text?.fr ?? english },
       type: move.type,
       category: move.category,
@@ -538,6 +558,22 @@ export async function buildDataPack(): Promise<BuildResult> {
     else problems.push(`An evolution spends the item "${id}", which is not in the pack`)
   }
 
+  // Denborn's own items (decisions 562 and 563): a held one must be the engine's too, through Denborn's mod.
+  for (const [id, own] of Object.entries(rulings.ownItems ?? {})) {
+    if (items[id]) problems.push(`The item of Denborn's own "${id}" (decision ${own.decision}) has the id of an item the sources have`)
+    if (!(`sprites/items/${own.icon}.png` in sprites.pokeapi.files)) problems.push(`No icon pinned for the item of Denborn's own ${own.name.en} (${own.icon})`)
+    if (own.holdable && !(id in OWN_ENGINE_ITEMS)) problems.push(`The held item of Denborn's own ${own.name.en} is not one the engine knows (src/battle/engine/own-items.ts)`)
+    items[id] = {
+      id,
+      name: own.name,
+      description: own.description,
+      icon: { from: 'pokeapi', file: own.icon },
+      holdable: own.holdable,
+      berry: false,
+      ...(own.gmaxFactor ? { gmaxFactor: true } : {}),
+    }
+  }
+
   // Every item of the Bag categories is either given an effect or left out for a stated reason.
   for (const row of itemRows) {
     const category = categories.get(row.category_id ?? '')?.identifier ?? ''
@@ -610,7 +646,7 @@ export async function buildDataPack(): Promise<BuildResult> {
   const evolving = [
     ...Object.values(species).map((entry) => ({ name: entry.name.en, learnset: entry.learnset, abilities: entry.abilities, evolutions: entry.evolutions })),
     ...Object.values(built.forms).flatMap((form) => {
-      if (form.kind === 'fight' || form.kind === 'gender') return []
+      if (form.kind === 'fight' || form.kind === 'gender' || form.kind === 'gigantamax') return []
       if (form.kind === 'looks') return [{ name: form.name.en, learnset: species[form.of]?.learnset ?? [], abilities: [], evolutions: form.evolutions }]
       return [{ name: form.name.en, learnset: form.learnset ?? species[form.of]?.learnset ?? [], abilities: form.abilities, evolutions: form.evolutions }]
     }),

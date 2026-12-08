@@ -21,7 +21,8 @@ import { readGif, shownFrames } from '../assets/lib/gif-read.ts'
 import { roundedAlpha } from '../assets/lib/pack.ts'
 import type { PackForms } from '../assets/lib/pack-sprites.ts'
 import { type Picture, type Rect, cut, pngIndices, pngPicture } from '../assets/lib/png.ts'
-import { type EssentialsNames, type PackFrame, type PackMetrics, type PackPicture, drawnBox, formNames, layStrip, metricsFor, namePackPicture, packFrameOf, readMetrics, sameShare, squareLead } from '../assets/lib/sprite-frames.ts'
+import { type EssentialsNames, type PackFrame, type PackMetrics, type PackPicture, drawnBox, formNames, gamesForm, layStrip, metricsFor, namePackPicture, packFrameOf, readMetrics, sameShare, squareLead } from '../assets/lib/sprite-frames.ts'
+import { buildDataPack } from '../data/lib/build.ts'
 import { CACHE, ROOT, readJson, sha256 } from '../data/lib/pinned.ts'
 
 export const CENSUS_PATH = join(ROOT, 'tmp/sprite-placement/census.json')
@@ -150,18 +151,19 @@ interface Sprite {
   species: string
   form?: string
   female: boolean
-  /** The games' number of the form (the place of its name in the species' `formeOrder`; proven by the games' sprites lying on Showdown's). */
-  formIndex: number
+  /** The games' number of the form (`gamesForm`); none for a form the games do not have. */
+  formIndex: number | undefined
   /** Showdown's name of the form shown ("Origin", "Meadow" for Vivillon's own); empty for a species of one look. */
   forme: string
 }
 
-/** Each sprite file's name (no folder, no extension) and the Pokémon it shows, from the game data. */
+/**
+ * Each sprite file's name (no folder, no extension) and the Pokémon it shows, from the game data as the build makes it:
+ * made here, not read from `src/data/generated/pack.json`, which cannot be written until every picture's point is pinned.
+ */
 async function spritesByFile(): Promise<Map<string, Sprite>> {
-  const pack = await readJson<{
-    species: Record<string, { num: number; id: string; femaleSprite?: boolean }>
-    forms: Record<string, { num: number; id: string; of: string; spriteFile?: string; femaleSprite?: boolean }>
-  }>(join(ROOT, 'src/data/generated/pack.json'))
+  const { pack, problems } = await buildDataPack()
+  if (problems.length > 0) throw new Error(`The game data cannot be made, so neither can the census:\n  - ${problems.join('\n  - ')}`)
   const byFile = new Map<string, Sprite>()
   for (const species of Object.values(pack.species)) {
     const forme = Dex.species.get(species.id).baseForme
@@ -170,14 +172,13 @@ async function spritesByFile(): Promise<Map<string, Sprite>> {
     if (species.femaleSprite) byFile.set(`${species.id}-f`, { num: species.num, species: species.id, female: true, formIndex: 0, forme })
   }
   for (const form of Object.values(pack.forms)) {
-    const order = Dex.species.get(form.of).formeOrder ?? []
-    const index = order.indexOf(Dex.species.get(form.id).name)
-    const file = form.spriteFile ?? form.id
+    const formIndex = gamesForm(Dex.species.get(form.of).formeOrder ?? [], Dex.species.get(form.id).name)
+    const file = form.spriteFile
     // A female form is drawn with its species' female pictures (decision 409): its file is the species', already listed.
     if (byFile.has(file)) continue
     const forme = Dex.species.get(form.id).forme
-    byFile.set(file, { num: form.num, species: form.of, form: form.id, female: false, formIndex: Math.max(index, 0), forme })
-    if (form.femaleSprite) byFile.set(`${file}-f`, { num: form.num, species: form.of, form: form.id, female: true, formIndex: Math.max(index, 0), forme })
+    byFile.set(file, { num: form.num, species: form.of, form: form.id, female: false, formIndex, forme })
+    if (form.femaleSprite) byFile.set(`${file}-f`, { num: form.num, species: form.of, form: form.id, female: true, formIndex, forme })
   }
   return byFile
 }
@@ -291,7 +292,9 @@ export async function runCensus(): Promise<Census> {
     const entry: CensusEntry = { file, side, source, set, num: sprite.num, species: sprite.species, form: sprite.form, female: sprite.female, size, frames, drawn }
 
     // The games' own origin (Generations 1 to 5): their first frame laid on this file's.
-    if (sprite.num <= LAST_IN_BW && set === 'gen5ani') {
+    const inBw = sprite.num <= LAST_IN_BW && set === 'gen5ani'
+    if (inBw && sprite.formIndex === undefined) entry.games = { problem: `a form outside ${sprite.species}'s forms (${sprite.forme}): Black and White 2 do not have it` }
+    else if (inBw && sprite.formIndex !== undefined) {
       const species = join(bwRoot, bwFolderName(Dex.species.get(sprite.species).name))
       const forms = (JSON.parse(await readFile(join(species, 'data.json'), 'utf8')) as { forms?: { count?: number; sprite_offset?: number } }).forms
       // A form the games have no sprite of its own for is drawn with the species' puppet in other colours (Arceus's types).
@@ -330,9 +333,19 @@ export async function runCensus(): Promise<Census> {
       if (found.from) packEntry.from = found.from
     }
     const strip = chosen ? stripOf(side, chosen.picture) : undefined
+    /** The pack's frame of a strip, or why it has none: a strip that is no row of square frames is drawn nowhere (Gigantamax Corviknight's). */
+    const frameOrWhy = (picture: Picture, name: string): ReturnType<typeof packFrameOf> | string => {
+      try {
+        return packFrameOf(picture, name)
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error)
+      }
+    }
+    const chosenFrame = chosen && strip ? frameOrWhy(strip, chosen.picture) : undefined
     if (!chosen || !strip) packEntry.problem = named.pictures.length === 0 ? 'the pack has no picture of it' : `the pack has no ${side} picture ${packEntry.picture}`
-    else {
-      const frame = packFrameOf(strip, chosen.picture)
+    else if (typeof chosenFrame === 'string') packEntry.problem = chosenFrame
+    else if (chosenFrame) {
+      const frame = chosenFrame
       packEntry.frame = frame
       packEntry.lead = squareLead(frame)
       if (source === 'pack') {
@@ -348,10 +361,17 @@ export async function runCensus(): Promise<Census> {
           firstShare: sameShare(croppedFirst(strip, frame), first),
         }
         // Showdown's picture borrows the pack's frame only where one of the pack's frames lies on its first frame exactly.
+        const unreadable: string[] = []
         const candidates = named.pictures.flatMap((one) => {
           const own = stripOf(side, one.picture)
-          const laid = own && layStrip(first, own, one.picture)
-          return laid ? [{ one, laid }] : []
+          if (!own) return []
+          try {
+            const laid = layStrip(first, own, one.picture)
+            return laid ? [{ one, laid }] : []
+          } catch (error) {
+            unreadable.push(error instanceof Error ? error.message : String(error))
+            return []
+          }
         })
         const holds = new Set(candidates.map(({ laid }) => `${laid.hold.x},${laid.hold.y}`))
         const offsets = new Set(candidates.map(({ one }) => JSON.stringify(side === 'front' ? metricsOf(one).metrics?.front : metricsOf(one).metrics?.back)))
@@ -363,6 +383,7 @@ export async function runCensus(): Promise<Census> {
           if (found.metrics) packEntry.metrics = found.metrics
           if (found.from) packEntry.from = found.from
         } else if (candidates.length > 1) packEntry.problem = `${candidates.length} of the pack's pictures lie on it, with other holds or offsets: which one is not known`
+        else if (unreadable.length > 0) packEntry.problem = `none of the pack's pictures lies on it; unreadable: ${unreadable.join('; ')}`
       }
     }
     entry.pack = packEntry

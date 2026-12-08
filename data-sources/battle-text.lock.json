@@ -8,5 +8,14 @@
   },
   "licence": "The tool is GPL-3.0. The texts are those of Pokémon Scarlet and Violet (© Nintendo, Creatures Inc., GAME FREAK inc.): read at build time, never committed.",
   "path": "corpus/ScarletViolet",
-  "repository": "abcboy101/poke-corpus"
+  "repository": "abcboy101/poke-corpus",
+  "swordShield": {
+    "files": {
+      "en_common.txt": "ce697e6d09320f7c64dde442dcb9c8302b2de96a7f1fab430e62691925a186d2",
+      "fr_common.txt": "33c4af8628c9cccf775706cbc9402873d4fbcc83de29758d4cdd4825ac5ae86e",
+      "qid_common.txt": "2cb88b8c08ba6de12e9dae3b28974306630daa3d166c7c1b77bfa051fb34dd5e"
+    },
+    "licence": "The texts are those of Pokémon Sword and Shield (© Nintendo, Creatures Inc., GAME FREAK inc.): read at build time, never committed.",
+    "path": "corpus/SwordShield"
+  }
 }

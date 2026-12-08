@@ -34,6 +34,10 @@ export interface CombatantState {
   crits?: number
   /** The HP of recoil it took in this fight and stood through (decision 430); none counted in a fight kept before forms. */
   recoil?: number
+  /** It has Dynamaxed in this fight: once a fight (decision 562), even if it fell since and was revived. */
+  dynamaxed?: boolean
+  /** An enemy that started the fight giant: its Dynamax does not run out (decision 560). */
+  giant?: boolean
   /**
    * The moves the fight renamed as it started, by the engine's id of the new one: the crowned Zacian's Iron Head is
    * Behemoth Blade (decisions 412 and 419). The PP it started with were the sheet's move's; what it spends comes off them.

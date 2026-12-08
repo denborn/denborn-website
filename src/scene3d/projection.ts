@@ -26,11 +26,16 @@ export interface Quad {
   alpha: number
   /** Whether the 3D world can hide it: drawn through the battle's camera, not on the flat layer. */
   world: boolean
+  /**
+   * Each corner's depth in front of the camera, for a picture laid in the world in perspective (the ground): its picture
+   * is then spread as the world is, not flat across the screen, where two triangles would each bend it their own way.
+   */
+  depths?: readonly number[]
 }
 
-/** The perspective matrix of view_camera.c (column-major, WebGL clip space). */
-export function projection(): number[] {
-  const f = 1 / TANGENT
+/** The perspective matrix of view_camera.c (column-major, WebGL clip space), its view `wide` times wider: pulled back for a giant. */
+export function projection(wide = 1): number[] {
+  const f = 1 / (TANGENT * wide)
   return [f / ASPECT, 0, 0, 0, 0, f, 0, 0, 0, 0, (FAR + NEAR) / (NEAR - FAR), -1, 0, 0, (2 * FAR * NEAR) / (NEAR - FAR), 0]
 }
 
@@ -92,9 +97,9 @@ export const bwAngle = (rotation: number): number => -((rotation / 4096) * 360) 
 
 /**
  * A Pokémon's quad: flat (its pixel a fixed number of DS pixels) or in depth (its size following the camera), turned by
- * Black and White's script when one plays, then moved as `move` says.
+ * Black and White's script when one plays, then moved as `move` says. `grow`: how many times larger a giant is drawn.
  */
-export function pokemonQuad(side: 0 | 1, picture: Picture, camera: BwCamera, sprite: BwSprite | undefined, move: ScreenMove = UNMOVED): Quad {
+export function pokemonQuad(side: 0 | 1, picture: Picture, camera: BwCamera, sprite: BwSprite | undefined, move: ScreenMove = UNMOVED, grow = 1): Quad {
   const point: Vec = sprite
     ? [sprite.position[0] + sprite.offset[0], sprite.position[1] + sprite.offset[1], sprite.position[2] + sprite.offset[2]]
     : SINGLE_POSITIONS[side]
@@ -113,6 +118,9 @@ export function pokemonQuad(side: 0 | 1, picture: Picture, camera: BwCamera, spr
     kx *= sprite.scale[0] / FX
     ky *= sprite.scale[1] / FX
   }
+  // A giant is drawn larger from the point it stands by (decision 276).
+  kx *= grow
+  ky *= grow
   const flat = !sprite?.depth
   const z = flat ? flatClipZ(depth) : clipZ(depth)
   // Where each corner lands on the screen, in DS pixels, before it is moved.
@@ -144,12 +152,12 @@ export function pokemonQuad(side: 0 | 1, picture: Picture, camera: BwCamera, spr
  * The shadow laid on the ground in perspective (`view_multi_cell_sprite.c:467-474`, `pml_multi_cell_sprite.c:411-426`):
  * the picture of this frame, black, at half the Pokémon's opacity, tilted onto the floor (decision 508).
  */
-export function shadowQuad(side: 0 | 1, picture: Picture, camera: BwCamera, sprite: BwSprite | undefined): Quad {
+export function shadowQuad(side: 0 | 1, picture: Picture, camera: BwCamera, sprite: BwSprite | undefined, grow = 1): Quad {
   const base: Vec = sprite ? sprite.position : SINGLE_POSITIONS[side]
   const at: Vec = [(base[0] + (sprite?.offset[0] ?? 0)) / FX - 0.25, base[1] / FX, (base[2] + (sprite?.offset[2] ?? 0)) / FX - 0.375]
   const tilt = (0xc400 / 65536) * 2 * Math.PI
   const turn = (0xf800 / 65536) * 2 * Math.PI
-  const s = DEPTH_SCALE[side] / 16
+  const s = (DEPTH_SCALE[side] / 16) * grow
   const corner = (px: number, py: number): [number, number, number] => {
     // The picture's pixel in the sprite's own plane, turned about its depth, then tilted about x.
     const lx = (px - picture.origin.x) * s
@@ -169,6 +177,49 @@ export function shadowQuad(side: 0 | 1, picture: Picture, camera: BwCamera, spri
     alpha: (sprite ? sprite.alpha / 31 : 1) / 2,
     world: true,
   }
+}
+
+/**
+ * A quad on the screen as a camera `wide` times wider sees it: that much smaller about the screen's middle, as the world
+ * drawn through `projection(wide)` is. What covers the whole screen (a background, a plane) is not given to it.
+ */
+export function widened(quad: Quad, wide: number): Quad {
+  if (wide === 1) return quad
+  return { ...quad, corners: quad.corners.map(([x, y, z]): [number, number, number] => [x / wide, y / wide, z]) }
+}
+
+/**
+ * A picture laid flat on the world's ground, a square `radius` world units from its middle each way, `centre` in world
+ * units, drawn through the camera in perspective: it lies at the angle the ground does (a giant's glow on its base).
+ */
+export function groundQuad(texture: string, centre: readonly [number, number, number], radius: number, camera: BwCamera): Quad {
+  const seenAt = (dx: number, dz: number): Vec => inView([(centre[0] + dx) * FX, centre[1] * FX, (centre[2] + dz) * FX], camera)
+  const seen = [seenAt(-radius, -radius), seenAt(radius, -radius), seenAt(radius, radius), seenAt(-radius, radius)]
+  return {
+    texture,
+    corners: seen.map(([x, y, z]): [number, number, number] => [x / -z / (TANGENT * ASPECT), y / -z / TANGENT, clipZ(-z)]),
+    uv: [[0, 0], [1, 0], [1, 1], [0, 1]],
+    color: [1, 1, 1],
+    alpha: 1,
+    world: true,
+    depths: seen.map(([, , z]) => -z),
+  }
+}
+
+/**
+ * How much the depth buffer's depth changes across a pixel of the 256 by 192 screen over a quad laid on the ground, at
+ * most, with half again for good measure: the world's depth is one point of a pixel, which on the ground seen nearly
+ * edge on can lie nearer than its middle by more than a picture laid on the ground stands over it. What a world test of
+ * such a picture lets pass (overlay's `slack`).
+ */
+export function depthSlack(quad: Quad): number {
+  let most = 0
+  quad.corners.forEach(([x, y, z], at) => {
+    const [nx, ny, nz] = quad.corners[(at + 1) % quad.corners.length] ?? [x, y, z]
+    const pixels = Math.hypot((nx - x) * 128, (ny - y) * 96)
+    if (pixels > 0) most = Math.max(most, Math.abs(nz - z) / 2 / pixels)
+  })
+  return most * 1.5
 }
 
 /** The particles of a frame of Black and White's own animation, as Denborn's player gives them. */

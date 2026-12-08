@@ -116,17 +116,12 @@
   "formsOut": {
     "araquanidtotem": {"decision": 433, "why": "A Totem form"},
     "eeveestarter": {"decision": 390, "why": "A Let's Go starter"},
-    "eternatuseternamax": {"decision": 423, "why": "Eternatus's Dynamax form: later, with Mega and Gigantamax"},
     "gumshoostotem": {"decision": 433, "why": "A Totem form"},
     "kommoototem": {"decision": 433, "why": "A Totem form"},
     "lurantistotem": {"decision": 433, "why": "A Totem form"},
-    "magearnaoriginalmega": {"decision": 390, "why": "A Mega form of Legends: Z-A the engine does not flag as Mega"},
     "marowakalolatotem": {"decision": 433, "why": "A Totem form"},
-    "meowsticfmega": {"decision": 390, "why": "A Mega form of Legends: Z-A the engine does not flag as Mega"},
-    "meowsticmmega": {"decision": 390, "why": "A Mega form of Legends: Z-A the engine does not flag as Mega"},
     "mimikyubustedtotem": {"decision": 433, "why": "A Totem form"},
     "mimikyutotem": {"decision": 433, "why": "A Totem form"},
-    "necrozmaultra": {"decision": 423, "why": "Taken in a fight by a Z-Crystal: later, with Mega"},
     "ogerponcornerstonetera": {"decision": 2, "why": "Taken by Terastallization, which is not in Denborn"},
     "ogerponhearthflametera": {"decision": 2, "why": "Taken by Terastallization, which is not in Denborn"},
     "ogerpontealtera": {"decision": 2, "why": "Taken by Terastallization, which is not in Denborn"},
@@ -136,13 +131,13 @@
     "ribombeetotem": {"decision": 433, "why": "A Totem form"},
     "rockruffdusk": {"decision": 424, "why": "A Rockruff with Own Tempo, as the engine plays it: its Ability, not a form, gives Dusk"},
     "salazzletotem": {"decision": 433, "why": "A Totem form"},
-    "tatsugiricurlymega": {"decision": 390, "why": "A Mega form of Legends: Z-A the engine does not flag as Mega"},
-    "tatsugiridroopymega": {"decision": 390, "why": "A Mega form of Legends: Z-A the engine does not flag as Mega"},
-    "tatsugiristretchymega": {"decision": 390, "why": "A Mega form of Legends: Z-A the engine does not flag as Mega"},
     "terapagosstellar": {"decision": 2, "why": "Taken by Terastallization, which is not in Denborn"},
     "togedemarutotem": {"decision": 433, "why": "A Totem form"},
     "vikavolttotem": {"decision": 433, "why": "A Totem form"},
     "xerneasneutral": {"decision": 432, "why": "The engine's own (Custom): Xerneas is shown in Active Mode, which the engine plays"}
+  },
+  "enemyForms": {
+    "eternatuseternamax": {"decision": 567, "why": "Eternamax Eternatus: only enemies are it, giant all fight"}
   },
   "formMoves": {
     "calyrexice": {"decision": 434, "moves": ["glaciallance"], "source": "The games: Calyrex learns Glacial Lance when it fuses with Glastrier (Sword and Shield, Scarlet and Violet); the engine has it as a level move of the form"},
@@ -162,5 +157,9 @@
   },
   "spentLooks": {
     "alcremie": {"decision": 427}
+  },
+  "ownItems": {
+    "dynamaxstone": {"decision": 562, "holdable": true, "icon": "dynite-ore", "name": {"en": "Dynamax Stone", "fr": "Pierre Dynamax"}, "description": {"en": "A stone pulsing with Dynamax Energy. A Pokémon holding it can Dynamax once a fight, for three turns.", "fr": "Une pierre qui palpite d’énergie Dynamax. Un Pokémon qui la tient peut se dynamaxer une fois par combat, pendant trois tours."}},
+    "maxsoup": {"decision": 563, "holdable": false, "icon": "max-mushrooms", "gmaxFactor": true, "name": {"en": "Max Soup", "fr": "Soupe Max"}, "description": {"en": "A soup cooked with Max Mushrooms. A Pokémon that can Gigantamax gains the G-Max Factor for good.", "fr": "Une soupe cuisinée avec des Maxi Champis. Un Pokémon capable de se gigamaxer acquiert pour de bon le facteur Gigamax."}}
   }
 }

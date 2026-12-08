@@ -70,26 +70,65 @@ describe('the sort of every form, by what the engine says of it', () => {
     expect(kinds(records)).toEqual(['Cosplay: life from vane', 'Rock Star: change from vanecosplay', 'Cosplay Zen: fight from vanecosplay'])
   })
 
-  it('leaves out Mega, Primal and Gigantamax forms by the engine\'s flags (decision 390), and a form by a ruling', () => {
-    const result = sorted([any('Mega', { isMega: true }), any('Primal', { isPrimal: true }), any('Gmax'), any('Neutral')], { formsOut: { vaneneutral: { decision: 9, why: 'the engine\'s own' } } })
-    expect(result.forms).toEqual([])
-    expect(result.out.map(({ entry, decision }) => `${entry.forme} ${decision}`)).toEqual(['Mega 390', 'Primal 390', 'Gmax 390', 'Neutral 9'])
+  it('takes a Mega Evolution, a Primal Reversion and an Ultra Burst as forms a fight brings, each with how it is taken (decisions 559 to 566)', () => {
+    const result = sorted([
+      any('Mega', { isMega: true, battleOnly: 'Vane', requiredItem: 'Vanite' }),
+      any('Mega Z', { battleOnly: 'Vane', requiredItem: 'Vanite Z', isNonstandard: 'Future' }),
+      any('Mega Sky', { isMega: true, battleOnly: 'Vane', requiredMove: 'Sky Song' }),
+      any('Primal', { isPrimal: true, battleOnly: 'Vane', requiredItem: 'Old Orb' }),
+      any('Ultra', { battleOnly: ['Vane', 'Vane-Mega'], requiredItem: 'Light Z' }),
+    ])
+    expect(result.forms.map(({ entry, kind, from, alsoFrom, transform }) => `${entry.forme}: ${kind} ${transform} from ${[from, ...(alsoFrom ?? [])].join(' or ')}`)).toEqual([
+      'Mega: fight mega from vane',
+      'Mega Z: fight mega from vane',
+      'Mega Sky: fight mega from vane',
+      'Primal: fight primal from vane',
+      'Ultra: fight ultra from vane or vanemega',
+    ])
     expect(result.problems).toEqual([])
   })
 
-  it('stops on what it cannot sort: a Mega the engine does not flag, another flag than "Past", a form a fight brings by an item', () => {
-    const result = sorted([any('Mega Z'), any('Starter', { isNonstandard: 'LGPE' }), any('Crowned', { battleOnly: 'Vane', requiredItem: 'Old Sword' })])
+  it('takes a Gigantamax form as what a Dynamax shows of the Pokémon it changes from (decisions 559 and 563)', () => {
+    expect(kinds([any('Gmax', { changesFrom: 'Vane' }), any('Cosplay'), any('Cosplay Gmax', { changesFrom: 'Vane-Cosplay', battleOnly: 'Vane-Cosplay' })])).toEqual([
+      'Gmax: gigantamax from vane',
+      'Cosplay: life from vane',
+      'Cosplay Gmax: gigantamax from vanecosplay',
+    ])
+  })
+
+  it('takes a form a ruling says only enemies are (decision 567), and leaves out a form by a ruling', () => {
+    const result = sorted([any('Max'), any('Neutral')], { enemyForms: { vanemax: { decision: 9, why: 'enemies only' } }, formsOut: { vaneneutral: { decision: 9, why: 'the engine\'s own' } } })
+    expect(result.forms.map(({ entry, kind }) => `${entry.forme}: ${kind}`)).toEqual(['Max: enemy'])
+    expect(result.out.map(({ entry, decision }) => `${entry.forme} ${decision}`)).toEqual(['Neutral 9'])
+    expect(result.problems).toEqual([])
+  })
+
+  it('takes a form from one built apart, as a female form is', () => {
+    const records = [any('F Mega', { battleOnly: 'Vane-F', requiredItem: 'Vanite' })]
+    expect(sortForms(records, playable, {}).problems).toHaveLength(1)
+    expect(sortForms(records, playable, {}, new Set(['vanef'])).problems).toEqual([])
+  })
+
+  it('stops on what it cannot sort: another flag than "Past" ("Future" but for a Mega), a form a fight brings by an item that is no Mega, Primal or Ultra form, a Mega nothing brings', () => {
+    const result = sorted([
+      any('Starter', { isNonstandard: 'LGPE' }),
+      any('Alola', { isNonstandard: 'Future' }),
+      any('Crowned', { battleOnly: 'Vane', requiredItem: 'Old Sword' }),
+      any('Mega', { isMega: true, battleOnly: 'Vane' }),
+    ])
     expect(result.forms).toEqual([])
-    expect(result.problems).toHaveLength(3)
+    expect(result.problems).toHaveLength(4)
   })
 
   it('takes a "Past" form in, as Past species are', () => {
     expect(kinds([any('Alola', { isNonstandard: 'Past' })])).toEqual(['Alola: life from vane'])
   })
 
-  it('stops on a ruling that answers no form, or one the engine\'s flags already leave out', () => {
+  it('stops on a ruling that answers no form', () => {
     expect(sorted([], { formsOut: { vanegone: { decision: 9, why: 'gone' } } }).problems).toHaveLength(1)
-    expect(sorted([any('Mega', { isMega: true })], { formsOut: { vanemega: { decision: 9, why: 'twice' } } }).problems).toHaveLength(1)
+    expect(sorted([], { enemyForms: { vanegone: { decision: 9, why: 'gone' } } }).problems).toHaveLength(1)
+    // A ruling naming a Gigantamax form as one only enemies are answers no form for life.
+    expect(sorted([any('Gmax', { changesFrom: 'Vane' })], { enemyForms: { vanegmax: { decision: 9, why: 'no' } } }).problems).toHaveLength(1)
   })
 
   it('stops on a form taken from one that is not in the game data', () => {

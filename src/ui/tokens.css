@@ -195,6 +195,8 @@
   --dn-status-par: #a56600; /* measured #ad6b00; a shade deeper so that its white letters reach 4.5 to 1 (decision 198) */
   /* Denborn's own: Agony has no counterpart in the games. */
   --dn-agony: #2b0a12;
+  /* The G-Max Factor's mark, Denborn's own (decision 563): the deepest red of the Dynamax clouds (public/dynamax-clouds.png, decision 276). */
+  --dn-gmax: #941230;
   --dn-agony-pip: #fb3041;
   --dn-agony-pip-spent: #5a2a30;
   --dn-agony-pip-shade: #b8182c; /* the lower row of an Agony bar, as an HP bar has its shade */

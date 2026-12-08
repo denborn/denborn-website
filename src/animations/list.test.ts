@@ -14,6 +14,7 @@ const LIST = {
     backgrounds: {},
     paletteAnimations: {},
   },
+  aliases: { maxmadeup: 'madeup' },
 }
 /** A fetch that answers with this body: only what the loader reads of a response, `ok` and `json`. */
 const answering = (body: unknown, ok = true): typeof fetch => (() => Promise.resolve({ ok, json: () => Promise.resolve(body) } as Response))
@@ -59,5 +60,15 @@ describe("a list pinned before Black and White's own animations", () => {
     const older: Partial<typeof LIST> = { ...LIST }
     delete older.bw
     expect((await load(answering(older))).bw).toEqual({ moves: {}, particles: {}, backgrounds: {}, paletteAnimations: {} })
+  })
+})
+
+describe('a list pinned before the Max Moves', () => {
+  it('has no move playing another', async () => {
+    vi.resetModules()
+    const { loadAnimationList: load } = await import('./list')
+    const older: Partial<typeof LIST> = { ...LIST }
+    delete older.aliases
+    expect((await load(answering(older))).aliases).toEqual({})
   })
 })

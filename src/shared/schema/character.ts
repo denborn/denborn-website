@@ -13,9 +13,10 @@ export const CHARACTER_KIND = 'denborn.character'
  * 2 since the rules have roles and move groups (decisions 310 and 315); 3 since a character keeps its creation date and its
  * time in sessions (decision 328); 4 since it keeps the moves it sketched (decision 386); 5 since it counts its uses of
  * the moves an evolution asks to be used (decisions 397 and 398); 6 since it may be a form of its species (decision 389)
- * and keeps what the evolutions of three forms count (decisions 428 and 430).
+ * and keeps what the evolutions of three forms count (decisions 428 and 430); 7 since it may have the G-Max Factor
+ * (decision 563).
  */
-export const CHARACTER_SCHEMA_VERSION = 6
+export const CHARACTER_SCHEMA_VERSION = 7
 
 export const attributePoints = z.object({
   strength: whole(0, 95),
@@ -87,6 +88,8 @@ export const characterDocument = z.object({
   critsInOneFight: whole(1, MOVE_USES_MAX).optional(),
   /** The HP of recoil it took in fights, counted from fight to fight (decision 430). */
   recoilTaken: whole(1, MOVE_USES_MAX).optional(),
+  /** It has the G-Max Factor, for good, from the Max Soup it was given (decision 563): Dynamaxed, it is its Gigantamax form. */
+  gigantamaxFactor: z.literal(true).optional(),
 
   /** One item, taken out of the bag while it is held. */
   heldItem: dataId.optional(),

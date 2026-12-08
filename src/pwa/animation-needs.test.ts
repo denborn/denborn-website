@@ -11,6 +11,7 @@ const list = (names: string[]): AnimationList => ({
   sounds: { boom: '/animations/sounds/boom.wav' },
   pictures: { 'doll-front': '/animations/pictures/doll-front.png', 'weather-hail': '/animations/pictures/weather-hail.png' },
   bw: { moves: {}, particles: {}, backgrounds: {}, paletteAnimations: {} },
+  aliases: {},
 })
 const part = (sheet: string | null, timings: AnimationData['timings'] = []): AnimationData => ({ sheet, frames: [], timings })
 

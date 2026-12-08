@@ -17,11 +17,15 @@ const combatantId = documentId
 /** A word of the battle engine: a status, an effect, a way of targeting. */
 const engineWord = z.string().max(40)
 
+/** What a Pokémon may do once a fight with its move: Mega Evolve, Ultra Burst, Dynamax (decisions 562, 564 and 566). */
+const gimmick = z.enum(['mega', 'ultra', 'dynamax'])
+
 const moveChoice = z.object({
   move: dataId,
   target: combatantId.optional(),
   /** For the move Ally Switch: the two party members who trade places. */
   allySwitch: z.tuple([combatantId, combatantId]).optional(),
+  gimmick: gimmick.optional(),
 })
 
 /** What a player may give their Pokémon to do. */
@@ -58,6 +62,9 @@ export type Intent = z.infer<typeof intent>
 
 const moveView = z.object({ id: dataId, pp: whole(0, 99), maxPp: whole(0, 99) })
 
+/** A Dynamaxed Pokémon's HP are doubled (decision 562): past 999 for the bulkiest. */
+const HP_MAX = 9_999
+
 const combatant = z.object({
   id: combatantId,
   side: z.enum(['players', 'enemies']),
@@ -65,8 +72,8 @@ const combatant = z.object({
   species: dataId,
   /** The combatant it passes for while its Illusion holds (decision 384). */
   disguisedAs: combatantId.optional(),
-  hp: whole(0, 999),
-  maxHp: whole(1, 999),
+  hp: whole(0, HP_MAX),
+  maxHp: whole(1, HP_MAX),
   status: engineWord,
   downed: z.boolean(),
   dead: z.boolean(),
@@ -81,6 +88,8 @@ const combatant = z.object({
   sketched: z.array(dataId).max(SKETCHED_MAX).optional(),
   /** The moves a player's Pokémon used itself in this fight, and how many times each (decisions 397 and 398). */
   moveUses: z.record(dataId, whole(1, 9_999)).optional(),
+  /** While it is Dynamaxed: the rounds left, none for an enemy giant all fight (decision 560), and its HP undoubled. */
+  dynamax: z.object({ turns: whole(0, 3).optional(), gigantamax: z.boolean(), hp: whole(0, 999), maxHp: whole(1, 999) }).optional(),
 })
 
 /** Something in effect: its id in the engine, the turns it still lasts, its layers. */
@@ -95,13 +104,25 @@ const field = z.object({
   pokemon: z.record(combatantId, z.array(effect).max(60)),
 })
 
+const moveOption = moveView.extend({
+  /** The Max Move it is used as; the target fields are then the Max Move's. */
+  max: dataId.optional(),
+  disabled: z.boolean(),
+  target: engineWord,
+  needsTarget: z.boolean(),
+  targets: z.array(combatantId).max(2 * LINE_MAX),
+})
+
 const actionRequest = z.object({
   canAct: z.boolean(),
   /** The move the Pokémon is locked into, when it has no choice. */
   forced: engineWord.nullable(),
-  moves: z
-    .array(moveView.extend({ disabled: z.boolean(), target: engineWord, needsTarget: z.boolean(), targets: z.array(combatantId).max(2 * LINE_MAX) }))
-    .max(6),
+  /** Its moves; Dynamaxed, as Max Moves. */
+  moves: z.array(moveOption).max(6),
+  /** What it may do once a fight with its move this round. */
+  gimmicks: z.array(gimmick).max(3),
+  /** Its moves as Max Moves, for when it Dynamaxes this round. */
+  maxMoves: z.array(moveOption).max(6).optional(),
 })
 
 /** What Denborn's own rules did during a round (battle/contract.ts, DenbornEvent). */

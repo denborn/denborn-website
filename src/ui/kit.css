@@ -1046,6 +1046,22 @@
   background: var(--dn-agony);
 }
 
+/* The G-Max Factor (decision 563), Denborn's own, two looks to be ruled on the board: a badge as PAR or AGN are, in the
+   clouds' deepest red; or one of the Dynamax clouds itself, its first frame, at the clouds' own size. */
+.dn-status[data-status='gmax'] {
+  background: var(--dn-gmax);
+}
+
+.dn-gmax-cloud {
+  display: inline-block;
+  width: calc(32 * var(--dn-u));
+  height: calc(16 * var(--dn-u));
+  background-image: url('/dynamax-clouds.png');
+  background-size: calc(128 * var(--dn-u)) calc(96 * var(--dn-u));
+  background-position: 0 0;
+  image-rendering: pixelated;
+}
+
 /* Where there is no plate to put it on: the badge, then the bars. */
 .dn-agony {
   display: inline-flex;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { gifBytes } from './gif.ts'
 import { readGif } from './gif-read.ts'
 import { blank, setPixel } from './png.ts'
-import { type PointSource, drawnBox, formNames, layStrip, metricsFor, namePackPicture, opaqueBox, packFrameOf, packGap, pointOf, readMetrics, sameShare, squareLead, unionOf } from './sprite-frames.ts'
+import { type PointSource, drawnBox, formNames, gamesForm, layStrip, metricsFor, namePackPicture, opaqueBox, packFrameOf, packGap, pointOf, readMetrics, sameShare, squareLead, unionOf } from './sprite-frames.ts'
 
 const SOLID = [10, 20, 30, 255] as const
 
@@ -18,6 +18,15 @@ describe('opaqueBox and unionOf', () => {
   it('holds every box given, leaving out the empty ones', () => {
     expect(unionOf([{ x: 2, y: 1, width: 2, height: 2 }, undefined, { x: 0, y: 4, width: 1, height: 1 }])).toEqual({ x: 0, y: 1, width: 4, height: 4 })
     expect(unionOf([undefined])).toBeUndefined()
+  })
+})
+
+describe('gamesForm', () => {
+  it("is a form's place among its species' forms, and none for a form outside them", () => {
+    const order = ['Mew', 'Mew-Shadow', 'Mew-Bright']
+    expect(gamesForm(order, 'Mew')).toBe(0)
+    expect(gamesForm(order, 'Mew-Bright')).toBe(2)
+    expect(gamesForm(order, 'Mew-Giant')).toBeUndefined()
   })
 })
 
@@ -158,6 +167,10 @@ describe('namePackPicture', () => {
     expect(name('ALPHA', 'Curly', false, { name: 'ALPHA', form: 1, picture: 'ALPHA_1' }).pictures.map((one) => one.picture)).toEqual(['ALPHA_1'])
     expect(name('ALPHA', 'Curly').pictures).toEqual([{ picture: 'ALPHA', name: 'ALPHA', form: 0, female: false, essentials: { tag: 'v21.1', formName: 'Curly Form' } }])
     expect(name('ALPHA', 'Droopy').pictures.map((one) => one.picture)).toEqual(['ALPHA_1'])
+  })
+
+  it('takes a Mega form by Essentials\' Mega name, and that one only (decision 565)', () => {
+    expect(name('ALPHA', 'Curly-Mega').pictures).toEqual([{ picture: 'ALPHA_3', name: 'ALPHA', form: 3, female: false, essentials: { tag: 'v21.1', formName: 'Mega Alpha (Curly Form)' } }])
   })
 
   it('reads a region as Essentials’ adjective, and draws a form with no picture of its own with its species’', () => {

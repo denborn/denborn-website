@@ -459,6 +459,15 @@ export const en = {
       atZero: 'At 0 HP',
       faints: { name: 'It faints', hint: 'As in the games: at 0 HP it is out of the fight.' },
       agonizes: { name: 'It agonizes', hint: 'Like a character: it is downed with 3 Agony stacks, can be revived, and dies at 0 stacks.' },
+      /** How it starts every fight (decisions 559 and 560). */
+      startsAs: 'Starts as',
+      starts: {
+        asItIs: { name: 'As it is', hint: 'It may still Mega Evolve or Dynamax during the fight, holding its Mega Stone or a Dynamax Stone.' },
+        mega: { name: 'Mega Evolved', hint: 'By the Mega Stone it holds, from the first round to the fight’s end.' },
+        dynamax: { name: 'Dynamaxed', hint: 'Giant from the first round to the fight’s end, like a Max Raid boss: its HP doubled, its moves Max Moves.' },
+        gigantamax: { name: 'Gigantamaxed', hint: 'Giant in its Gigantamax form to the fight’s end, its G-Max Move among its Max Moves.' },
+      },
+      startsNone: 'Holding its Mega Stone, it may start Mega Evolved; it may start giant unless it holds one, or an orb or crystal of a form, or is Zacian, Zamazenta or Eternatus.',
       place: (letter: string, count: number) => `Place on the line: ${letter} of ${count}`,
       moveLeft: 'MOVE LEFT',
       moveRight: 'MOVE RIGHT',
@@ -495,6 +504,7 @@ export const en = {
         'no-encounter': 'This encounter is no longer in the campaign.',
         'fight-on': 'A fight is already on.',
         'same-id': 'Two Pokémon of this fight could not be told apart. Prepare the encounter again.',
+        'starts-as': 'An enemy cannot start this fight as it was prepared: Mega Evolved without its Mega Stone, or Gigantamaxed without a Gigantamax form. Prepare the encounter again.',
         engine: 'The battle engine could not start this fight.',
       },
       /** A fight kept from before the app closed (decision 139). */
@@ -836,7 +846,7 @@ export const en = {
       },
       showdown: {
         who: 'The Pokémon Showdown team',
-        theirs: 'Smogon and its many contributors: the battle simulator every fight runs on, its game data, the collection of sprites and icons, the cries and battle themes it keeps, and the way a fight is told line by line. The meadow of the first screen and the cave inside the den are its battle backdrops, drawn by Kyle Dove. A terrain lies over a fight in its pictures, Substitute’s doll is the one it keeps, and the seven moves the fan project lacks are drawn as it draws them.',
+        theirs: 'Smogon and its many contributors: the battle simulator every fight runs on, its game data, the collection of sprites and icons, the cries and battle themes it keeps, and the way a fight is told line by line. The meadow of the first screen and the cave inside the den are its battle backdrops, drawn by Kyle Dove. A terrain lies over a fight in its pictures, Substitute’s doll is the one it keeps, the seven moves the fan project lacks are drawn as it draws them, and the Max Moves play what it plays for them, its own drawings among them.',
       },
       pack: {
         who: 'Lucidious89 and the Smogon sprite projects',
@@ -1040,6 +1050,8 @@ export const en = {
         item: 'Item',
         exp: 'EXP',
         stats: 'Stats',
+        gmax: 'G-MAX',
+        gmaxLabel: (move: string) => `G-Max Factor: it Gigantamaxes when it Dynamaxes, its G-Max Move ${move}`,
       },
       campaign: {
         title: 'Choose a campaign',
@@ -1284,6 +1296,8 @@ export const en = {
       stillChoosing: 'choosing…',
       noChoice: (name: string) => `${name} has no choice this round.`,
       noChoiceShort: 'no choice',
+      /** What a Pokémon may do once a fight with its move (decisions 562, 564 and 566): a key on the move list, pressed or not. */
+      gimmick: { mega: 'MEGA EVOLVE', ultra: 'ULTRA BURST', dynamax: 'DYNAMAX' },
       takenBack: (name: string) => `${name}'s target is out of reach now. Choose again.`,
       refused: 'That cannot be done right now.',
       watching: 'Your Pokémon is not in this fight.',
@@ -1293,6 +1307,11 @@ export const en = {
         move: (move: string) => move,
         moveOn: (move: string, target: string) => `${move} on ${target}`,
         bag: (item: string, target: string) => `${item} on ${target}`,
+        gimmick: {
+          mega: (move: string) => `Mega Evolves, ${move}`,
+          ultra: (move: string) => `Ultra Bursts, ${move}`,
+          dynamax: (move: string) => `Dynamaxes, ${move}`,
+        },
         wait: 'Waits',
         byGm: 'chosen by the game master',
         byTimer: 'time ran out',
@@ -1404,6 +1423,13 @@ export const en = {
       ran: (a: string, b: string) => `${a} and ${b} swap places.`,
       timeout: (name: string) => `Time's up! ${name} has no choice but to struggle.`,
       waited: (name: string) => `${name} waits.`,
+      /** Denborn's own (decisions 559 to 567): the games' name a trainer's Key Stone or Dynamax Band. */
+      megaEvolved: (name: string) => `${name} has Mega Evolved!`,
+      primalReverted: (name: string) => `${name} reverted to its primal form!`,
+      ultraBurst: (name: string) => `${name} regained its true power through Ultra Burst!`,
+      dynamaxed: (name: string) => `${name} Dynamaxed!`,
+      gigantamaxed: (name: string) => `${name} Gigantamaxed!`,
+      dynamaxEnded: (name: string) => `${name} returned to its normal size.`,
     },
   },
 }

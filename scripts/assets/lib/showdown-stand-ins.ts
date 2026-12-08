@@ -9,6 +9,7 @@
  * proposed and heard on the board (decision 475).
  */
 import { type EffectPicture, type PictureVariant, type SceneSprite, ShowdownScene } from './showdown-scene.ts'
+import { SHOWDOWN_DRAWINGS } from './showdown-max-moves.ts'
 
 /** The pictures of Showdown's `fx/` folder these use, as its `BattleEffects` sizes them, with their checksums as served on 2026-12-05. CC0, as its licence note says of that folder. */
 export const SHOWDOWN_FX = {
@@ -25,6 +26,18 @@ export const SHOWDOWN_FX = {
   energyball: { w: 100, h: 100, sha256: '3e69c9ef298a14a124242ae56ac4f54351b62e05269dcbc096df676c45744156' },
   leaf1: { w: 32, h: 26, sha256: '608a387738675f34f9228be3e4f5a10089360c18a43f7df2809975657f34f15e' },
   leaf2: { w: 40, h: 26, sha256: 'f540f8a8dafcb2ab1c7a6458809971799e633f34f20e447e08a0913faa4bcf48' },
+  // Those the Max Moves' drawings use (showdown-max-moves.ts), as served on 2026-12-08: their `BattleEffects` size, to which Showdown stretches each.
+  electroball: { w: 100, h: 100, sha256: 'f50149077f6a166a244fbcab68bedbe51de60659e108bcda9edb13c2929a486e' },
+  fist: { w: 55, h: 49, sha256: '736557438945ea08fab6016e536514d4707bcd3171f4b9a00d5caeffca0fab86' },
+  greenmetal1: { w: 45, h: 45, sha256: '937bb2a30e6376456c1cd0cc5f28388cad80d2a97f8762b232bd522df49587aa' },
+  greenmetal2: { w: 45, h: 45, sha256: 'fdb3e0ab5f1e705b0dc510b49dc626689839cde37a1ddf94a415cda4494aa18f' },
+  impact: { w: 127, h: 119, sha256: '449609c8e60197bb6ebadee98a9766a5a45b9354fb00565a5d00cd54e752aa1d' },
+  lightning: { w: 41, h: 229, sha256: '9cd02417ef80d9ff187ba6cf73cfeffeaf3f55c950cb6402849e6d34a552478a' },
+  purplewisp: { w: 100, h: 100, sha256: '36ff479ebcdeea0d1946a9f70644e9623cc2d8591577b689ed4504728a8f4b14' },
+  rock1: { w: 64, h: 80, sha256: 'c6c30c369aad2b4c8211a8a9f75583d7ccd58d93d641c352b63fafd6e7253739' },
+  rock2: { w: 66, h: 72, sha256: '8c403a0a38b9e745329eddedce5c1eb9676be36f7aa8040732b0a8d5c90c516a' },
+  rocks: { w: 100, h: 100, sha256: '132c0725f1afd584ac5b754c337cca7568c5d5d49058c476601f0af37a98e6b8' },
+  shadowball: { w: 100, h: 100, sha256: '095793124bd03f8fb03449b865f8b6dba95bb6325105510eed5f598367c997d5' },
 } as const
 export type ShowdownFx = keyof typeof SHOWDOWN_FX
 
@@ -216,8 +229,8 @@ function ivyCudgel(scene: ShowdownScene, picture: (id: ShowdownFx, filter?: stri
   defender.anim({ time: 480 }, 'swing')
 }
 
-/** Every picture variant the stand-ins draw, in the order they come: their places in the sheet. */
-export function standInVariants(): { variants: PictureVariant[]; byMove: Map<string, { scene: ShowdownScene; sounds: StandIn['sounds'] }> } {
+/** Every picture variant the stand-ins and the Max Moves' drawings draw, in the order they come: their places in the sheet. */
+export function standInVariants(): { variants: PictureVariant[]; byMove: Map<string, { scene: ShowdownScene; sounds: StandIn['sounds'] }>; byDrawing: Map<string, ShowdownScene> } {
   const variants: PictureVariant[] = []
   const picture = (id: ShowdownFx, filter = ''): PictureVariant => {
     const found = variants.find((variant) => variant.picture.id === id && variant.filter === filter)
@@ -233,7 +246,22 @@ export function standInVariants(): { variants: PictureVariant[]; byMove: Map<str
     standIn.draw(scene, picture)
     byMove.set(standIn.move, { scene, sounds: standIn.sounds })
   }
-  return { variants, byMove }
+  const byDrawing = new Map<string, ShowdownScene>()
+  for (const [name, draw] of Object.entries(SHOWDOWN_DRAWINGS)) {
+    const scene = new ShowdownScene()
+    // Showdown's calls, as its drawings make them: an effect by its name.
+    draw(
+      {
+        showEffect: (effect, start, end, transition, after) => scene.showEffect(typeof effect === 'string' ? picture(effect) : effect, start, end, transition, after),
+        backgroundEffect: (css, duration, opacity, delay) => {
+          scene.backgroundEffect(css, duration, opacity, delay)
+        },
+      },
+      [scene.attacker, scene.defender],
+    )
+    byDrawing.set(name, scene)
+  }
+  return { variants, byMove, byDrawing }
 }
 
 export type { SceneSprite }

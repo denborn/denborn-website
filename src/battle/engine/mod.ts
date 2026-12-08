@@ -8,6 +8,8 @@
 import type { ActiveMove, Battle, Pokemon } from '@pkmn/sim'
 import { MOVES_MAX } from '../../game-rules/moves'
 import { isDirectlyOpposite } from '../../game-rules/reach'
+import { dynamaxCondition } from './dynamax'
+import { OWN_ENGINE_ITEMS } from './own-items'
 import { swapSlots } from './positions'
 import { findCombatant, spotOf, stateOf } from './state'
 
@@ -24,7 +26,12 @@ export function holdWeather(battle: Battle, weather: string): void {
 export const modData = {
   Scripts: { inherit: 'gen9', gen: 9 },
 
+  Items: OWN_ENGINE_ITEMS,
+
   Conditions: {
+    // Once a fight, and the giant boss's for the whole of it (decisions 560 and 562).
+    dynamax: dynamaxCondition,
+
     [ENCOUNTER_WEATHER]: {
       name: 'DenbornWeather',
       effectType: 'Condition' as const,

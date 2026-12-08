@@ -4,6 +4,7 @@
  * (its name, level and build) from the party or from the encounter.
  */
 import type { DataPack, SpeciesData, SpriteSource } from '../../data/types'
+import { gigantamaxFormOf, transformOf } from '../../domain/mega-and-gigantamax'
 import { pokemonNow } from '../../domain/pokemon-now'
 import { speciesEntry } from '../../domain/species-entry'
 import { type LineSide, type Spot, isAdjacent } from '../../game-rules/reach'
@@ -46,6 +47,8 @@ export interface Fighter {
   level: number
   /** Standing, downed, or gone: dead, or fainted as in the games, until a revival item is used on it. Its slot stays on the line. */
   state: FieldState
+  /** Dynamaxed, or giant by its form (Eternamax, decision 567): the scene draws it larger, under its clouds. */
+  giant: boolean
   /** Its stats before any stage, as its sheet gives them; nothing when its species is not in the game data. */
   stats: StatSpread | undefined
   /** True when it carries stat changes, or an effect of its own that the games have a name for. */
@@ -73,7 +76,9 @@ export function fightersOf(fight: PlayerFight, party: readonly CharacterDocument
     // As the engine leaves it: a fall takes away, without a line, what it had turned into and a form such as Zen Mode, while a
     // form that lasts the fight stays (Hero, the crowned ones, Terastal; DECISIONS.md 2.2).
     const form = pack.forms[now.species]
-    const turnedInto: Looks | undefined = speciesEntry(pack, now.species) ?? form
+    // Gigantamaxed, it is shown in its Gigantamax form while it is giant (decision 563).
+    const gigantamax = now.dynamax?.gigantamax ? gigantamaxFormOf(pack, now.species) : undefined
+    const turnedInto: Looks | undefined = gigantamax ?? speciesEntry(pack, now.species) ?? form
     const itself = { name: build?.nickname ?? own?.name[language] ?? now.species, species: turnedInto ?? own, gender: build?.gender ?? ('N' as const) }
     // A form of its own has its own base stats (decision 383); what it turned into by Transform does not change what its sheet works out.
     // A fight form is taken from what the sheet is, its form among it (Galarian Darmanitan's Zen Mode).
@@ -91,6 +96,7 @@ export function fightersOf(fight: PlayerFight, party: readonly CharacterDocument
       ...(looks ? { behind: itself } : {}),
       level: build?.level ?? 1,
       state: now.dead ? 'gone' : now.downed ? 'downed' : 'standing',
+      giant: now.dynamax !== undefined || form?.kind === 'enemy',
       stats: build && own && baseStats ? computeStats({ baseStats, fixedHp: own.maxHp, ivs: build.ivs, evs: build.evs, level: build.level, nature: natureOf(pack, build.nature) }) : undefined,
       changed: Object.keys(now.boosts).length > 0 || (fight.field.pokemon[now.id] ?? []).some((effect) => named.has(effect.id)),
       now,
@@ -98,6 +104,13 @@ export function fightersOf(fight: PlayerFight, party: readonly CharacterDocument
   })
   const rank = (fighter: Fighter): number => (fighter.side === 'players' ? 0 : LETTERS.length) + fighter.position
   return fighters.sort((a, b) => rank(a) - rank(b))
+}
+
+/** The looks a fight may yet give a Pokémon (decisions 559 to 565): the Mega, Primal or Ultra form its item or a move brings, and its Gigantamax form. */
+export function looksItMayTake(fighter: Fighter, pack: DataPack): SpriteSource[] {
+  const { species, item, moves } = fighter.now
+  const taken = transformOf(pack, species, item || undefined, moves.map((each) => each.id))
+  return [taken, gigantamaxFormOf(pack, species)].filter((looks) => looks !== undefined)
 }
 
 /** Whether a one-target move of `from` reaches `to`, by the rules' own geometry: allies beside it, foes facing it. */

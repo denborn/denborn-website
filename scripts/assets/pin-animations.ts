@@ -20,8 +20,9 @@
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, extname, join, relative } from 'node:path'
+import { Dex } from '@pkmn/dex'
 import { unzipSync } from 'fflate'
-import { type AnimationData, type AnimationFile, animationFile } from '../../src/animations/animation.ts'
+import { ANIMATION_FPS, type AnimationData, type AnimationFile, animationFile } from '../../src/animations/animation.ts'
 import { CACHE, ROOT, ensureFile, inBatches, readJson, sha256, stableJson, writeJson } from '../data/lib/pinned.ts'
 import type { BwList } from '../../src/animations/list.ts'
 import { ANIMATION_RELEASE, ANIMATION_RELEASES, type AnimationLock, writeAnimationArchive } from './lib/animation-lock.ts'
@@ -32,8 +33,9 @@ import { FAN_ARCHIVE, fanArchiveBytes } from './lib/fan-project.ts'
 import { encodeWav } from './lib/ffmpeg.ts'
 import { hueShifted } from './lib/hue.ts'
 import { readMarshal } from './lib/marshal.ts'
-import { blank, paste, pngBytes, pngPicture, readPng, trimmed } from './lib/png.ts'
-import { filteredPixels } from './lib/showdown-scene.ts'
+import { blank, paste, pngBytes, pngPicture, readPng, resized, trimmed } from './lib/png.ts'
+import { DRAWING_SOUNDS, drawnAs } from './lib/showdown-max-moves.ts'
+import { type Background, cellFit, filteredPixels, gradientPicture } from './lib/showdown-scene.ts'
 import { SHOWDOWN_FX, standInVariants } from './lib/showdown-stand-ins.ts'
 
 const OUT = join(ROOT, 'public', 'animations')
@@ -63,6 +65,8 @@ export interface AnimationList {
   pictures: Record<string, string>
   /** Black and White 2's own move animations (decision 483). */
   bw: BwList
+  /** The move whose animation each Max Move and G-Max Move plays (decisions 559 to 571), where it is another's. */
+  aliases: Record<string, string>
 }
 
 /**
@@ -235,7 +239,7 @@ for (const name of [...new Set(wanted)]) {
 const SHOWDOWN_SHEET = 'showdown-stand-ins'
 const SHEET_CELL = 192
 const SHEET_COLUMNS = 5
-const { variants, byMove } = standInVariants()
+const { variants, byMove, byDrawing } = standInVariants()
 for (const [move, { scene, sounds }] of byMove) {
   const name = `Move:${move}`
   if (!moves.includes(move) || files.has(name)) continue
@@ -253,6 +257,37 @@ for (const [move, { scene, sounds }] of byMove) {
     applied.push(`${name} → Showdown's drawing (decision 475), with ${sounds.map((sound) => `"${sound.sound}" at ${sound.at} ms`).join(' and ')}`)
   }
 }
+// --- The Max Moves, as Showdown draws them (decisions 559 to 571) ----------------------------
+
+/** Showdown's gradients the Max Moves lay behind the Pokémon, by their id among the sheets. */
+const gradients = new Map<string, Extract<Background, { from: unknown }>>()
+const hex = (rgb: readonly number[]): string => rgb.map((value) => value.toString(16).padStart(2, '0')).join('')
+const gradientOf = (gradient: Extract<Background, { from: unknown }>): string => {
+  const id = `showdown-bg-${hex(gradient.from)}-${String(Math.round(gradient.until * 100))}-${hex(gradient.to)}`
+  gradients.set(id, gradient)
+  return id
+}
+for (const [drawing, scene] of byDrawing) {
+  const name = `Move:${drawing.toUpperCase()}`
+  const borrowed = DRAWING_SOUNDS[drawing]
+  const from = borrowed === undefined ? undefined : files.get(`Move:${borrowed}`)?.parts[0]
+  if (!from) problems.push(`${name} (Showdown's): the sounds of Move:${borrowed ?? '?'} are not there`)
+  const sounds = (from?.timings ?? []).flatMap((timing) => (timing.kind === 'sound' && timing.sound !== null ? [{ at: (timing.frame * 1000) / ANIMATION_FPS, sound: timing.sound, volume: timing.volume, pitch: timing.pitch }] : []))
+  const checked = animationFile.safeParse({ parts: [scene.sample(variants, SHOWDOWN_SHEET, sounds, gradientOf)] })
+  if (!checked.success) problems.push(`${name} (Showdown's): it does not pass the app's check: ${checked.error.message.slice(0, 300)}`)
+  else {
+    files.set(name, checked.data)
+    applied.push(`${name} → Showdown's drawing (decisions 559 to 571), with the sounds of Move:${borrowed ?? '?'}`)
+  }
+}
+const maxMoves = Dex.moves
+  .all()
+  .filter((each) => each.isMax)
+  .map((each) => ({ id: each.id, type: each.type, gmax: typeof each.isMax === 'string', status: each.category === 'Status' }))
+const played = drawnAs(maxMoves, (id) => files.has(`Move:${id.toUpperCase()}`))
+for (const id of played.missing) problems.push(`${id}: no animation to play for this Max Move`)
+for (const [id, as] of Object.entries(played.aliases).sort()) applied.push(`${id} plays ${as}'s animation`)
+
 /** Showdown's pictures, each with its filter laid on once, in squares of a sheet as Essentials cuts its own. */
 async function showdownSheet(): Promise<Uint8Array> {
   const sheet = blank(SHEET_CELL * SHEET_COLUMNS, SHEET_CELL * Math.ceil(variants.length / SHEET_COLUMNS))
@@ -260,7 +295,11 @@ async function showdownSheet(): Promise<Uint8Array> {
     const fx = SHOWDOWN_FX[variant.picture.id as keyof typeof SHOWDOWN_FX]
     const path = join(CACHE, 'effects-packs', 'showdown-fx', `${variant.picture.id}.png`)
     await ensureFile({ url: `https://play.pokemonshowdown.com/fx/${variant.picture.id}.png`, path, sha256: fx.sha256 })
-    const picture = await readPng(path)
+    // At the size Showdown stretches it to, made smaller where that is more than a square.
+    const fit = cellFit(variant.picture)
+    const read = await readPng(path)
+    const [width, height] = [Math.round(variant.picture.w * fit), Math.round(variant.picture.h * fit)]
+    const picture = read.width === width && read.height === height ? read : resized(read, width, height)
     const filtered = variant.filter === '' ? picture : { ...picture, pixels: filteredPixels(picture.pixels, variant.filter) }
     const x = (index % SHEET_COLUMNS) * SHEET_CELL + Math.floor((SHEET_CELL - picture.width) / 2)
     const y = Math.floor(index / SHEET_COLUMNS) * SHEET_CELL + Math.floor((SHEET_CELL - picture.height) / 2)
@@ -283,7 +322,7 @@ async function write(path: string, content: Uint8Array): Promise<void> {
   await writeFile(join(OUT, path), content)
   written.set(path, content)
 }
-const list: AnimationList = { version: '', animations: {}, sheets: {}, sounds: {}, pictures: {}, bw: { moves: {}, particles: {}, backgrounds: {}, paletteAnimations: {} } }
+const list: AnimationList = { version: '', animations: {}, sheets: {}, sounds: {}, pictures: {}, bw: { moves: {}, particles: {}, backgrounds: {}, paletteAnimations: {} }, aliases: played.aliases }
 for (const [id, { entry, hue }] of [...sheetsUsed].sort()) {
   const raw = media[entry]
   if (!raw) throw new Error(`the archive has no ${entry}`)
@@ -316,6 +355,13 @@ for (const [id, picture] of Object.entries(SHOWDOWN_PICTURES)) {
   const path = `sheets/${SHOWDOWN_SHEET}.png`
   await write(path, png)
   list.sheets[SHOWDOWN_SHEET] = { url: `/animations/${path}`, ...pngSize(png) }
+}
+// A gradient covers the back plane's height once: the plane draws 384 of a sheet's pixels down the screen.
+for (const [id, gradient] of [...gradients].sort(([a], [b]) => (a < b ? -1 : 1))) {
+  const png = pngBytes(gradientPicture(gradient, 384))
+  const path = `sheets/${id}.png`
+  await write(path, png)
+  list.sheets[id] = { url: `/animations/${path}`, ...pngSize(png) }
 }
 for (const [name, file] of [...files].sort(([a], [b]) => a.localeCompare(b))) {
   const path = `data/${slug(name)}.json`
@@ -357,8 +403,8 @@ const lock: AnimationLock = {
   },
   made: {
     'list.json': 'where each animation, sheet, sound and picture is, and each sheet\'s size: what the app reads',
-    'data/': `each animation of the fan project's ${FAN_ARCHIVE.data} (a stand-in's where data-sources/animation-stand-ins.json names one), read as data and converted to the app's own; the seven moves of decision 475 sampled from Showdown's drawing of them, translated by hand from its CC0 table`,
-    'sheets/': `the fan project's ${FAN_ARCHIVE.sheets}<name>.png, its hue turned where the name ends ~h<degrees>; ${SHOWDOWN_SHEET}.png laid out from Showdown's fx/ pictures with their filters`,
+    'data/': `each animation of the fan project's ${FAN_ARCHIVE.data} (a stand-in's where data-sources/animation-stand-ins.json names one), read as data and converted to the app's own; the seven moves of decision 475 sampled from Showdown's drawing of them, translated by hand from its CC0 table; Showdown's own drawings of the Max Moves (decisions 559 to 571), taken from that table`,
+    'sheets/': `the fan project's ${FAN_ARCHIVE.sheets}<name>.png, its hue turned where the name ends ~h<degrees>; ${SHOWDOWN_SHEET}.png laid out from Showdown's fx/ pictures with their filters; showdown-bg-<colour>-<stop>-<colour>.png, the gradients Showdown lays behind the Pokémon, drawn here`,
     'sounds/': `the fan project's ${FAN_ARCHIVE.sounds}<name>, made WAV`,
     'pictures/': "Showdown's pictures of sources.showdown.pictures, a doll cut down to what is seen of it",
     'bw/': "Black and White 2's own (decision 483), from sources.bw: each move's script compiled to the app's program (bw/moves/), each particle set it loads with its textures laid side by side (bw/particles/), each background it lays drawn with its palettes (bw/backgrounds/)",

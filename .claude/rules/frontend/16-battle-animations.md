@@ -20,5 +20,6 @@ paths:
 - **Files** (decision 467): nothing under `public/animations/` is committed. The pin writes the archive and `data-sources/animations.lock.json`; `scripts/assets/sync-animations.ts` puts them in place at build time; the release is published by the owner only (decision 477).
 - Off in the Options (Battle Scene) or with reduced motion, no animation plays; reduced motion keeps the sounds; a doll, a weather and a terrain still show, standing still (decisions 468, 476). No whole-screen flash more than three times a second (decision 479).
 - A step's length is fixed as it begins: the longer of its animation and its text (decision 470); NEXT and SKIP never wait on an animation.
+- **Max Moves** (decisions 559 to 571): a Max Move plays the move its list's `aliases` name (Showdown's table followed by the pin, `scripts/assets/lib/showdown-max-moves.ts`); Showdown's own drawings are taken as written and run on `showdown-scene.ts`. Never draw a Max Move by hand.
 - Substitute's doll moves as Black and White move it (`doll.ts`, decisions 471, 472). Hazards, screens and rooms wait on the owner's references (decision 474): show nothing invented.
 - Every new animation, stand-in or lasting picture goes on the board (Screens/Animations) before a fight plays it. Tests use made-up animations; none asserts what the fan project or a game holds.

@@ -32,6 +32,13 @@ export const enemy = z.object({
   heldItem: dataId.optional(),
   /** True for an enemy that is downed and agonizes like a character instead of fainting. Off unless the game master turns it on. */
   agony: z.boolean(),
+  /** It has the G-Max Factor (decision 563): Dynamaxed, it is its Gigantamax form. */
+  gigantamax: z.literal(true).optional(),
+  /**
+   * How it starts every fight, as the game master prepared it (decision 559): Mega Evolved by the Mega Stone it holds, or
+   * giant, Dynamaxed to the fight's end (decision 560). As it is when absent.
+   */
+  startsAs: z.enum(['mega', 'giant']).optional(),
   /** Minion, elite or boss: the game master's own label, which sets what it pays (decisions 133 and 134). */
   class: z.enum(MOB_CLASSES),
 })

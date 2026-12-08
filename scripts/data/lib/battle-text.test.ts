@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { coverageProblems, itemGrammarOf, namedIn, ownMessagesOf, sentenceOf, sharedSentence, unbroken } from './battle-text.ts'
+import { coverageProblems, gmaxMoveNames, itemGrammarOf, namedIn, ownMessagesOf, sentenceOf, sharedSentence, unbroken } from './battle-text.ts'
 
 // Made-up lines in the form of the games' text files: the tests are about how a line is read, not about what the games say.
 describe('a line of the games\' text, as a sentence with named gaps', () => {
@@ -115,5 +115,16 @@ describe('the Abilities\' own messages', () => {
 
   it('make a problem of an unsaid entry that is no message of the game data\'s Abilities, or that gives no reason', () => {
     expect(coverageProblems(['start.slowpace'], new Set(), { 'start.slowpace': '  ', 'start.gone': 'Its Ability left the game data.' })).toHaveLength(2)
+  })
+})
+
+describe("the G-Max Moves' names in Sword and Shield's text (decision 559)", () => {
+  it('are its "gwazaname" lines, French by English, and nothing else', () => {
+    const names = gmaxMoveNames({
+      ids: ['swsh.gwazaname.GWAZANAME_000', 'swsh.btl_state.BTR_STATE_78_01', 'swsh.gwazaname.GWAZANAME_001'],
+      en: ['G-Max Vane', 'G-Max Vane', ''],
+      fr: ['Girouette G-Max', 'Autre chose', 'Vide'],
+    })
+    expect([...names]).toEqual([['G-Max Vane', 'Girouette G-Max']])
   })
 })

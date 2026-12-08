@@ -199,6 +199,16 @@ export function trimmed(picture: Picture): Picture {
   return right < 0 ? picture : cut(picture, { x: left, y: top, width: right - left + 1, height: bottom - top + 1 })
 }
 
+/** A picture drawn at another size, each pixel taken from the nearest of the picture's own. */
+export function resized(picture: Picture, width: number, height: number): Picture {
+  const out = blank(width, height)
+  for (let y = 0; y < height; y++) {
+    const from = Math.min(picture.height - 1, Math.floor(((y + 0.5) * picture.height) / height))
+    for (let x = 0; x < width; x++) setPixel(out, x, y, pixelAt(picture, Math.min(picture.width - 1, Math.floor(((x + 0.5) * picture.width) / width)), from))
+  }
+  return out
+}
+
 /** Puts a picture onto another, its top left corner at `x` and `y`. */
 export function paste(onto: Picture, piece: Picture, x: number, y: number): void {
   for (let row = 0; row < piece.height; row++) {

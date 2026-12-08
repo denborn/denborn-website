@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DenbornBattle } from '../../battle/denborn-battle'
 import { progressPack } from '../../domain/progress-pack'
 import { newcomer, testPack } from '../../domain/test-pack'
+import type { DataPack, FightFormData, GigantamaxFormData } from '../../data/types'
 import type { CharacterDocument } from '../../shared/schema/character'
 import type { Encounter, Enemy } from '../../shared/schema/encounter'
 import { fightSetup, seedFrom } from './fight-setup'
@@ -81,6 +82,39 @@ describe('the battle an encounter makes', () => {
     const order = (launch: typeof plain) => DenbornBattle.start(launch.setup).turnOrder({})
     // Level 20 Pikachu against level 12 Geodude: faster either way; what matters is that the engine takes both.
     expect(order(plain)).toEqual(order(hasty))
+  })
+})
+
+describe('Mega Evolution and Gigantamax as the fight starts (decisions 559 to 563)', () => {
+  const look = { num: 1, name: { en: 'Form', fr: 'Forme' }, formName: { en: 'Form', fr: 'Forme' }, types: ['Normal'], baseStats: SPREAD, iconCell: 1, sprite: 'gen5ani' as const, femaleSprite: false }
+  const gmax: GigantamaxFormData = { ...look, id: 'pikachugmax', of: 'pikachu', kind: 'gigantamax', from: 'pikachu', move: 'gmaxvoltcrash', spriteFile: 'pikachu-gmax' }
+  const mega: FightFormData = { ...look, id: 'geodudemega', of: 'geodude', kind: 'fight', from: 'geodude', transform: { by: 'mega', items: ['geodudite'] }, spriteFile: 'geodude-mega' }
+  const pack: DataPack = { ...testPack, forms: { ...testPack.forms, pikachugmax: gmax, geodudemega: mega } }
+
+  it('gives the engine a character\'s G-Max Factor only in a Pokémon that has a Gigantamax form', () => {
+    const launch = fightSetup(encounter(foe('enemy-one-001')), [hero('hero-one-0001', { gigantamaxFactor: true }), hero('hero-two-0001', { species: 'sparkcat', gigantamaxFactor: true })], SEED, pack)
+    if (!launch.ok) throw new Error(launch.problem)
+    expect(launch.setup.players.map((combatant) => combatant.gigantamax)).toEqual([true, undefined])
+  })
+
+  it('starts an enemy Mega Evolved by the stone it holds, or giant, as the game master prepared it', () => {
+    const launch = fightSetup(
+      encounter(foe('enemy-one-001', { heldItem: 'geodudite', startsAs: 'mega' }), foe('enemy-two-001', { species: 'pikachu', ability: 'static', gigantamax: true, startsAs: 'giant' })),
+      [hero('hero-one-0001')],
+      SEED,
+      pack,
+    )
+    if (!launch.ok) throw new Error(launch.problem)
+    expect(launch.setup.enemies).toMatchObject([{ species: 'geodudemega', item: 'geodudite' }, { species: 'pikachu', gigantamax: true, giant: true }])
+  })
+
+  it('is not made with an enemy that cannot start as prepared', () => {
+    const party = [hero('hero-one-0001')]
+    expect(fightSetup(encounter(foe('enemy-one-001', { startsAs: 'mega' })), party, SEED, pack)).toEqual({ ok: false, problem: 'starts-as' })
+    expect(fightSetup(encounter(foe('enemy-one-001', { gigantamax: true })), party, SEED, pack)).toEqual({ ok: false, problem: 'starts-as' })
+    expect(fightSetup(encounter(foe('enemy-one-001', { startsAs: 'giant', gigantamax: true })), party, SEED, pack)).toEqual({ ok: false, problem: 'starts-as' })
+    // Holding its Mega Stone, it cannot Dynamax: the engine would not let it.
+    expect(fightSetup(encounter(foe('enemy-one-001', { heldItem: 'geodudite', startsAs: 'giant' })), party, SEED, pack)).toEqual({ ok: false, problem: 'starts-as' })
   })
 })
 

@@ -31,13 +31,20 @@ interface LocalTable {
  * A fight of the board's own: three characters meet the quarry, with no network and nobody else at the table.
  * With `carrierDown`, Mousse carries the party's Revive and has already gone down when the board opens.
  */
-/** Who fights on the board: the first 151, Pokémon of Generations 2 to 5, of Generations 6 to 9, or in forms. */
-type Roster = 'first' | 'later' | 'newest' | 'forms' | 'large'
+/** Who fights on the board: the first 151, Pokémon of Generations 2 to 5, of Generations 6 to 9, in forms, the largest, or against a giant. */
+type Roster = 'first' | 'later' | 'newest' | 'forms' | 'large' | 'giant'
 
 function openTable(pack: DataPack, timerSeconds: number, carrierDown = false, generations: Roster = 'first'): LocalTable {
   const rules = sampleRules(pack, 2, 2, 4)
   const heroes =
-    generations === 'forms'
+    generations === 'giant'
+      ? [
+          // Each of what is done once a fight (decisions 562 to 564): Gigantamax with the Dynamax Stone and the G-Max Factor, Mega Evolution, plain Dynamax.
+          { ...sampleHero(pack, rules, 'hero-volt-00001', 'pikachu', 30, 'Volt', ['thunderbolt', 'quickattack', 'irontail', 'protect'], { heldItem: 'dynamaxstone' }), gigantamaxFactor: true as const },
+          sampleHero(pack, rules, 'hero-braise-0001', 'charizard', 36, 'Braise', ['flamethrower', 'airslash', 'dragonclaw', 'roost'], { heldItem: 'charizarditey' }),
+          sampleHero(pack, rules, 'hero-mousse-0001', 'venusaur', 32, 'Mousse', ['razorleaf', 'sludgebomb', 'sleeppowder', 'synthesis'], { heldItem: 'dynamaxstone' }),
+        ]
+      : generations === 'forms'
       ? [
           // Forms (decision 389): one for life, one an item gives, and a form of a form a fight brings (Zen Mode under half its HP).
           sampleHero(pack, rules, 'hero-givre-00001', 'vulpix', 30, 'Givre', ['powdersnow', 'icywind', 'aurorabeam', 'iceshard'], { form: 'vulpixalola' }),
@@ -67,7 +74,14 @@ function openTable(pack: DataPack, timerSeconds: number, carrierDown = false, ge
   const party = carrierDown ? heroes.map((hero) => (hero.nickname === 'Mousse' ? { ...hero, hp: 1, bag: [{ item: 'revive', quantity: 1 }, { item: 'potion', quantity: 2 }] } : hero)) : heroes
   // The largest pictures face the party: a front picture larger than Black and White's box is drawn smaller to fit in it.
   const encounter =
-    generations === 'large'
+    generations === 'giant'
+      ? {
+          ...sampleQuarry(pack, rules),
+          name: 'Le pactole',
+          // The playtest's boss (decision 559): Gigantamax Meowth, giant to the fight's end (decision 560).
+          enemies: [{ ...sampleEnemy(pack, rules, 'enemy-miaouss-01', 'meowth', 30, 'boss', false, 'Miaouss'), startsAs: 'giant' as const, gigantamax: true as const }],
+        }
+      : generations === 'large'
       ? {
           ...sampleQuarry(pack, rules),
           enemies: [
@@ -395,6 +409,28 @@ export const LargePictures: StoryObj<typeof meta> = {
         Kleavor, Koraidon and Yveltal face the party, their pictures from the fan pack. No Pokémon’s picture is drawn larger than the largest
         of Black and White’s own, 153 by 119 of its pixels at its scale (Lugia’s width, the height of Braviary’s back): Koraidon’s, 156 by
         130, is drawn a tenth smaller. Black and White’s own all fit, and are drawn as before.
+      </Note>
+    </>
+  ),
+}
+
+/** Mega Evolution, Dynamax and Gigantamax (decisions 559 to 567), against the playtest's boss. */
+export const GiantBoss: StoryObj<typeof meta> = {
+  name: 'Mega Evolution, Dynamax and the giant boss',
+  args: { generations: 'giant' },
+  render: (args) => (
+    <>
+      <Table key={args.timer} {...args} />
+      <Note>
+        New, to be approved (decisions 559 to 567). The foe is Gigantamax Meowth, giant from the first round to the fight’s end like a
+        Max Raid boss: twice its HP, its moves Max Moves, G-Max Gold Rush among them; drawn 1.4 times larger from its feet, under the
+        three red clouds of November (decisions 267 and 276), in a pink glow with its motes. Volt holds a Dynamax Stone and has the
+        G-Max Factor: under FIGHT, DYNAMAX shows its moves as Max Moves; chosen, it Gigantamaxes for three rounds, once a fight. Braise
+        holds Charizardite Y: MEGA EVOLVE, then a move; the fan project’s two animations play, before the form changes and after.
+        Mousse holds a Dynamax Stone without the factor: a plain Dynamax. Each says it in Denborn’s own words. A Dynamax beginning
+        and ending is Denborn’s own (no source draws one): the pink gathers, the Gigantamax picture comes under it, it grows in three
+        steps, the clouds come down. While a giant is on the scene the camera pulls back to show its size, 1.8 times wider (decisions
+        568 to 570, the giant kept at 1.4). To judge: the change, the clouds, the glow, the motes, the keys and their words.
       </Note>
     </>
   ),

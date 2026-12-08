@@ -19,8 +19,18 @@ export interface PackForms {
     repository: string
     tags: Record<string, { commit: string; files: Record<string, string> }>
   }
-  files: Record<string, { essentials: string; name: string; form: number; formName: string; picture: string; sweet?: string }>
+  /**
+   * A row with `gmax` is a Gigantamax picture (decision 559), which Essentials does not name: the plugin's own
+   * `PBS/pokemon_metrics_gmax.txt` does, by its section "[NAME,form]"; its `formName` is empty.
+   */
+  files: Record<string, { essentials: string; name: string; form: number; formName: string; picture: string; sweet?: string; gmax?: true }>
 }
+
+/** The plugin's file that names every Gigantamax picture of the pack by its section, "[MEOWTH,3]". */
+export const GMAX_METRICS = 'PBS/pokemon_metrics_gmax.txt'
+
+/** The sections of a metrics file, "MEOWTH,3". */
+export const sectionsOf = (text: string): Set<string> => new Set([...text.matchAll(/^\[([^\]]+)\]/gm)].map((match) => match[1] ?? ''))
 
 /** What a tag of Essentials says of the forms: its two PBS files, and its form script where it is pinned. */
 export interface EssentialsData {
@@ -74,11 +84,22 @@ const LAST_IN_21 = 898
 const tagOf = (num: number): string => (num > LAST_IN_21 ? 'v22' : 'v21.1')
 
 /** Which picture of the pack each sprite is, checked against Essentials' own names of the forms. */
-export function picturesFor(needs: readonly PackNeed[], table: PackForms['files'], essentials: Readonly<Record<string, EssentialsData>>): { pictures: Map<string, Picture>; problems: string[] } {
+export function picturesFor(
+  needs: readonly PackNeed[],
+  table: PackForms['files'],
+  essentials: Readonly<Record<string, EssentialsData>>,
+  gmaxSections: ReadonlySet<string> = new Set(),
+): { pictures: Map<string, Picture>; problems: string[] } {
   const pictures = new Map<string, Picture>()
   const problems: string[] = []
   for (const need of needs) {
     const row = table[need.file]
+    if (row?.gmax) {
+      if (!gmaxSections.has(`${row.name},${row.form}`)) problems.push(`${need.file}: the plugin's ${GMAX_METRICS} has no section [${row.name},${row.form}]`)
+      if (row.picture !== `${row.name}_${row.form}`) problems.push(`${need.file}: its picture ${row.picture} is not the pack's name for [${row.name},${row.form}]`)
+      pictures.set(need.file, { picture: row.picture, name: row.name, form: row.form, female: false })
+      continue
+    }
     if (row) {
       const data = essentials[row.essentials]
       // A look by a Sweet: its cream is the form Essentials names, its Sweet's place is the script's.
@@ -132,17 +153,27 @@ async function essentialsData(forms: PackForms): Promise<Record<string, Essentia
 
 const SPRITES_FOLDER = 'Animated Pokemon Sprites/Graphics/Pokemon'
 
-/** The GIFs of the sprites needed, by their path under the sprites' folder (`gen5ani/kingambit.gif`), and what stopped any. */
-export async function convertPack(needs: readonly PackNeed[], forms: PackForms, archives: PackArchives): Promise<{ files: Map<string, Uint8Array>; problems: string[]; notes: string[] }> {
+/**
+ * The GIFs of the sprites needed, by their path under the sprites' folder (`gen5ani/kingambit.gif`), and what stopped
+ * any. `unconvertible` names the sprites whose picture is no GIF to make (more colours than a GIF holds, a strip that is
+ * no row of square frames), each with why; they are among the problems too.
+ */
+export async function convertPack(
+  needs: readonly PackNeed[],
+  forms: PackForms,
+  archives: PackArchives,
+): Promise<{ files: Map<string, Uint8Array>; problems: string[]; notes: string[]; unconvertible: Map<string, string> }> {
   const notes: string[] = []
-  const { pictures, problems } = picturesFor(needs, forms.files, await essentialsData(forms))
+  const metrics = await archive(archives, 'plugin', (name) => /^PBS\/pokemon_metrics.*\.txt$/.test(name))
+  const gmax = metrics[GMAX_METRICS]
+  const { pictures, problems } = picturesFor(needs, forms.files, await essentialsData(forms), gmax ? sectionsOf(new TextDecoder().decode(gmax)) : new Set())
   const strips = new Set([...pictures.values()].flatMap(({ picture }) => [`${SPRITES_FOLDER}/Front/${picture}.png`, `${SPRITES_FOLDER}/Back/${picture}.png`]))
   const images = await archive(archives, 'sprites', (name) => strips.has(name))
-  const metrics = await archive(archives, 'plugin', (name) => /^PBS\/pokemon_metrics.*\.txt$/.test(name))
   const { speeds, problems: speedProblems } = animationSpeeds(Object.entries(metrics).map(([name, bytes]) => ({ name, text: new TextDecoder().decode(bytes) })))
   problems.push(...speedProblems)
   const optionalFiles = new Set(needs.filter((need) => need.optional).map((need) => need.file))
   const files = new Map<string, Uint8Array>()
+  const unconvertible = new Map<string, string>()
   for (const [file, picture] of pictures) {
     // A female picture is had from both sides, or not at all.
     const sides = [`${SPRITES_FOLDER}/Front/${picture.picture}.png`, `${SPRITES_FOLDER}/Back/${picture.picture}.png`]
@@ -160,9 +191,11 @@ export async function convertPack(needs: readonly PackNeed[], forms: PackForms, 
         if (rounded > 0) notes.push(`${path}: ${rounded} half transparent pixels made clear or solid`)
         files.set(`${folder}/${file}.gif`, stripGif(shown, set, path))
       } catch (error) {
-        problems.push(`${path}: ${error instanceof Error ? error.message : String(error)}`)
+        const why = `${path}: ${error instanceof Error ? error.message : String(error)}`
+        problems.push(why)
+        unconvertible.set(file, why)
       }
     }
   }
-  return { files, problems, notes }
+  return { files, problems, notes, unconvertible }
 }

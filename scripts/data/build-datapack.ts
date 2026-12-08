@@ -93,7 +93,7 @@ if (report) {
   // rules and the owner's rulings make them (decisions 7, 379 to 382 and 424 to 430): of species, then of forms.
   const evolving = [
     ...Object.values(pack.species).map((species) => ({ id: species.id, num: species.num, name: species.name.en, evolutions: species.evolutions })),
-    ...Object.values(pack.forms).flatMap((form) => (form.kind === 'fight' || form.kind === 'gender' ? [] : [{ id: form.of, num: form.num, name: form.name.en, evolutions: form.evolutions }])),
+    ...Object.values(pack.forms).flatMap((form) => (form.kind === 'fight' || form.kind === 'gender' || form.kind === 'gigantamax' ? [] : [{ id: form.of, num: form.num, name: form.name.en, evolutions: form.evolutions }])),
   ]
   const evolutions = evolving
     .sort((a, b) => a.num - b.num)
@@ -136,8 +136,15 @@ if (report) {
   const forms = Object.values(pack.forms).sort((a, b) => a.num - b.num || (a.id < b.id ? -1 : 1))
   const fightForms = forms.filter((form) => form.kind === 'fight')
   const femaleForms = forms.filter((form) => form.kind === 'gender')
-  const keptForms = forms.filter((form) => form.kind !== 'fight' && form.kind !== 'gender')
-  const KIND_WORDS: Record<string, string> = { life: 'for life', looks: 'looks only', change: 'can be changed', item: 'an item gives it', move: 'a move gives it' }
+  const gigantamaxForms = forms.filter((form) => form.kind === 'gigantamax')
+  const keptForms = forms.filter((form) => form.kind !== 'fight' && form.kind !== 'gender' && form.kind !== 'gigantamax')
+  const KIND_WORDS: Record<string, string> = { life: 'for life', looks: 'looks only', change: 'can be changed', item: 'an item gives it', move: 'a move gives it', enemy: 'enemies only' }
+  const TRANSFORM_WORDS: Record<string, string> = { mega: 'Mega Evolution', primal: 'Primal Reversion', ultra: 'Ultra Burst' }
+  /** How a form a fight brings is taken: by an Ability or a move of the fight, or by an item held or a move known (decisions 559 to 566). */
+  const brought = (form: FormData): string =>
+    form.kind === 'fight' && form.transform
+      ? `${TRANSFORM_WORDS[form.transform.by] ?? form.transform.by}: ${[...form.transform.items.map((item) => pack.items[item]?.name.en ?? item), ...(form.transform.move ? [pack.moves[form.transform.move]?.name.en ?? form.transform.move] : [])].join(', ')}`
+      : 'in the fight'
   /** What a form asks for, or who it fuses with. */
   const asked = (form: FormData): string =>
     form.kind === 'item' ? form.items.map((item) => pack.items[item]?.name.en ?? item).join(', ') : form.kind === 'move' ? (pack.moves[form.move]?.name.en ?? form.move) : form.kind === 'change' && form.partners ? `beside ${form.partners.map(speciesName).join(' or ')}` : ''
@@ -187,7 +194,11 @@ if (report) {
     '',
     `## Forms a fight brings (${fightForms.length})`,
     '',
-    ...(fightForms.length ? ['| Form | Of | Types | Sprites |', '|---|---|---|---|', ...fightForms.map((form) => `| \`${form.id}\` | ${speciesName(form.of)} | ${form.types.join(', ')} | \`${form.sprite}/${form.spriteFile}\` |`)] : ['None.']),
+    ...(fightForms.length ? ['| Form | Of | How | Types | Sprites |', '|---|---|---|---|---|', ...fightForms.map((form) => `| \`${form.id}\` | ${speciesName(form.of)} | ${brought(form)} | ${form.types.join(', ')} | \`${form.sprite}/${form.spriteFile}\` |`)] : ['None.']),
+    '',
+    `## Gigantamax forms, what a Dynamax shows with the G-Max Factor (${gigantamaxForms.length})`,
+    '',
+    ...(gigantamaxForms.length ? ['| Form | Of | G-Max Move | Sprites |', '|---|---|---|---|', ...gigantamaxForms.map((form) => `| \`${form.id}\` | ${speciesName(form.of)} | ${pack.moves[form.move]?.name.en ?? form.move} | \`${form.sprite}/${form.spriteFile}\` |`)] : ['None.']),
     '',
     `## Female forms, a female's by her gender (${femaleForms.length})`,
     '',

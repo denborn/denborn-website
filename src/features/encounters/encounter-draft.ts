@@ -10,6 +10,7 @@
 import { DEFAULT_SCENE } from '../../data/battle-scene.ts'
 import type { DataPack } from '../../data/types.ts'
 import { type EncounterProblem, type EnemyProblem, checkEncounter, checkEnemy } from '../../domain/encounter-check.ts'
+import { type EnemyStart, startFields, startOf } from '../../domain/mega-and-gigantamax.ts'
 import { tidyNickname } from '../../game-rules/nickname.ts'
 import { LINE_MAX } from '../../game-rules/party.ts'
 import type { MobClass } from '../../game-rules/rewards.ts'
@@ -31,6 +32,8 @@ export interface EnemyDraft {
   build: CreationDraft
   /** The PP Ups its moves were given, by move: only moves it knows, and only those given some. */
   ppUps: Readonly<Record<string, number>>
+  /** How it starts every fight (decisions 559 and 560); as it is when absent. */
+  start?: EnemyStart | undefined
 }
 
 export interface EncounterDraft {
@@ -83,6 +86,7 @@ export function enemyOf(draft: EnemyDraft, rules: CampaignRules): Enemy | undefi
     ...(build.heldItem ? { heldItem: build.heldItem } : {}),
     ...(build.form ? { form: build.form } : {}),
     agony: draft.agony,
+    ...startFields(draft.start),
     class: draft.class,
   }
 }
@@ -103,7 +107,8 @@ export function draftOfEnemy(enemy: Enemy): EnemyDraft {
     ...(enemy.form ? { form: enemy.form } : {}),
   }
   const ppUps = Object.fromEntries(enemy.moves.filter((slot) => slot.ppUps > 0).map((slot) => [slot.id, slot.ppUps]))
-  return { id: enemy.id, level: enemy.level, class: enemy.class, agony: enemy.agony, build, ppUps }
+  const start = startOf(enemy)
+  return { id: enemy.id, level: enemy.level, class: enemy.class, agony: enemy.agony, build, ppUps, ...(start ? { start } : {}) }
 }
 
 export function draftOfEncounter(encounter: Encounter): EncounterDraft {

@@ -229,6 +229,67 @@ describe('a form a fight brings (decision 383)', () => {
   })
 })
 
+describe('Mega Evolution, Primal Reversion and Dynamax (decisions 559 to 567)', () => {
+  type Standing = ReturnType<DenbornBattle['combatants']>
+  const facts = (all: Standing) => all.map(({ id, hp, maxHp, species, dynamax }) => ({ id, hp, maxHp, species, giant: dynamax !== undefined, gigantamax: dynamax?.gigantamax }))
+  const withGimmick = (id: string, target: string, gimmick: 'mega' | 'dynamax'): RoundAction => ({ type: 'move', move: id, target, gimmick })
+
+  it('plays the Mega Evolution before the form is taken and after, then says it in Denborn\'s own words', () => {
+    const battle = start([player('lizard', 'Charizard', ['ember'], { item: 'charizarditey' })], [enemy('foe', 'Blissey', ['splash'])])
+    const { before, script, after } = play(battle, { lizard: withGimmick('ember', 'foe', 'mega') })
+    const at = script.steps.findIndex((step) => step.change?.species === 'charizardmegay')
+    expect(script.steps[at - 1]).toEqual({ show: ['lizard'], animation: { kind: 'common', name: 'MegaEvolution', user: 'lizard' } })
+    expect(script.steps[at]).toMatchObject({ show: ['lizard'], animation: { kind: 'common', name: 'MegaEvolution2', user: 'lizard' } })
+    expect(script.steps[at + 1]).toMatchObject({ said: { key: 'own.megaEvolved', pokemon: ['lizard'] }, show: ['lizard'] })
+    expect(facts(standingAfter(before, script.steps, script.steps.length))).toEqual(facts(after))
+    expect(script.unknown).toEqual([])
+  })
+
+  it('plays and says a Primal Reversion as the fight opens', () => {
+    const battle = start([player('land', 'Groudon', ['splash'], { item: 'redorb' })], [enemy('foe', 'Blissey', ['splash'])])
+    const script = roundScript(told(battle, battle.opening))
+    expect(script.steps.find((step) => step.animation?.kind === 'common' && step.animation.name === 'PrimalGroudon2')?.change).toEqual({ id: 'land', species: 'groudonprimal' })
+    expect(script.steps.map((step) => step.said?.key)).toContain('own.primalReverted')
+  })
+
+  it('grows a Pokémon that Dynamaxes, doubles its HP bar with no healing played, and shrinks it three rounds on', () => {
+    const battle = start([player('hero', 'Snorlax', ['bodyslam'], { item: 'dynamaxstone' })], [enemy('foe', 'Blissey', ['splash'], { level: 100 })])
+    const grown = play(battle, { hero: withGimmick('bodyslam', 'foe', 'dynamax') })
+    const at = grown.script.steps.findIndex((step) => step.change?.dynamax)
+    expect(grown.script.steps[at]).toMatchObject({ said: { key: 'own.dynamaxed', pokemon: ['hero'] }, change: { id: 'hero', dynamax: { gigantamax: false } } })
+    expect(grown.script.steps[at + 1]).toMatchObject({ change: { id: 'hero', maxHp: grown.after[0]?.maxHp } })
+    expect(grown.script.steps[at + 1]?.animation).toBeUndefined()
+    expect(facts(standingAfter(grown.before, grown.script.steps, grown.script.steps.length))).toEqual(facts(grown.after))
+    play(battle, { hero: move('bodyslam', 'foe') })
+    const back = play(battle, { hero: move('bodyslam', 'foe') })
+    expect(back.keys).toContain('own.dynamaxEnded')
+    expect(facts(standingAfter(back.before, back.script.steps, back.script.steps.length))).toEqual(facts(back.after))
+    expect(back.script.unknown).toEqual([])
+  })
+
+  it('says the giant boss Gigantamaxed as the fight opens', () => {
+    const battle = start([player('hero', 'Snorlax', ['splash'])], [enemy('boss', 'Meowth', ['payday'], { gigantamax: true, giant: true })])
+    const script = roundScript(told(battle, battle.opening))
+    expect(script.steps.find((step) => step.said?.key === 'own.gigantamaxed')).toMatchObject({ change: { id: 'boss', dynamax: { gigantamax: true } } })
+    expect(script.unknown).toEqual([])
+  })
+
+  it('says nothing of a Dynamax a fall ends: it shrinks, and its fall is said', () => {
+    const battle = start([player('hero', 'Snorlax', ['bodyslam'], { item: 'dynamaxstone', hp: 1 })], [enemy('foe', 'Machamp', ['closecombat'], { level: 100 })])
+    const { before, script, after, keys } = play(battle, { hero: withGimmick('bodyslam', 'foe', 'dynamax'), foe: move('closecombat', 'hero') })
+    expect(keys).not.toContain('own.dynamaxEnded')
+    const shrinks = script.steps.findIndex((step) => step.change?.dynamax === null)
+    expect(shrinks).toBeGreaterThanOrEqual(0)
+    expect(shrinks).toBeLessThan(script.steps.findIndex((step) => step.change?.downed))
+    expect(facts(standingAfter(before, script.steps, script.steps.length))).toEqual(facts(after))
+  })
+
+  it('says Max Guard as the games say Protect', () => {
+    expect(keysOf(['|-singleturn|a|Max Guard'])).toEqual(['start.protect'])
+    expect(keysOf(['|-activate|b|move: Max Guard'])).toEqual(['block.protect'])
+  })
+})
+
 describe('which message a line gets', () => {
   it('is the first one the games have a sentence for, from the effect\'s own to the one said of any', () => {
     const line = ['|-heal|a|50/100|[from] item: Leftovers']
@@ -237,7 +298,7 @@ describe('which message a line gets', () => {
     expect(keysOf(line, {}, having('healFromItem', 'heal'))).toEqual(['healFromItem'])
     expect(keysOf(line, {}, having('heal'))).toEqual(['heal'])
     // With none, nothing is said, and the HP still changes; a move that is not announced is still played.
-    expect(scriptOf(line, {}, having()).steps).toEqual([{ show: ['a'], change: { id: 'a', hp: 50 }, animation: { kind: 'common', name: 'HealthUp', user: 'a' } }])
+    expect(scriptOf(line, {}, having()).steps).toEqual([{ show: ['a'], change: { id: 'a', hp: 50, maxHp: 100 }, animation: { kind: 'common', name: 'HealthUp', user: 'a' } }])
     expect(scriptOf(['|move|a|Tackle|b', '|-crit|b'], {}, having()).steps).toEqual([
       { show: ['a', 'b'], motion: { attack: 'a' }, animation: { kind: 'move', move: 'tackle', user: 'a', target: 'b', targets: 1, hit: 0 } },
     ])
@@ -250,7 +311,7 @@ describe('which message a line gets', () => {
 
   it('is nothing for a line the engine marked silent, which still changes what it changes', () => {
     expect(scriptOf(['|-heal|a|50/100|[from] item: Leftovers|[silent]', '|-status|b|psn|[from] ability: Poison Point|[of] a|[silent]']).steps).toEqual([
-      { show: ['a'], change: { id: 'a', hp: 50 }, animation: { kind: 'common', name: 'HealthUp', user: 'a' } },
+      { show: ['a'], change: { id: 'a', hp: 50, maxHp: 100 }, animation: { kind: 'common', name: 'HealthUp', user: 'a' } },
       { show: ['b'], change: { id: 'b', status: 'psn' }, animation: { kind: 'common', name: 'Poison', user: 'b' } },
     ])
   })
@@ -349,8 +410,8 @@ describe('which message a line gets', () => {
     expect(saidOf(['|-damage|a|10/100|[from] item: Sticky Barb'], {}, sentences)).toMatchObject([{ key: 'damageFromItem', pokemon: ['a'], item: 'stickybarb' }])
     // A hit is shown by the sprite; damage from something else is not.
     expect(scriptOf(['|-damage|a|10/100', '|-damage|a|5/100|[from] psn'], {}, sentences).steps).toEqual([
-      { show: ['a'], change: { id: 'a', hp: 10 }, motion: { hit: 'a' } },
-      { show: ['a'], change: { id: 'a', hp: 5 }, animation: { kind: 'common', name: 'Poison', user: 'a' } },
+      { show: ['a'], change: { id: 'a', hp: 10, maxHp: 100 }, motion: { hit: 'a' } },
+      { show: ['a'], change: { id: 'a', hp: 5, maxHp: 100 }, animation: { kind: 'common', name: 'Poison', user: 'a' } },
     ])
   })
 

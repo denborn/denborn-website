@@ -8,7 +8,7 @@ import { type SheetNumbers, sheetNumbers } from '../../domain/sheet'
 import { expForLevel } from '../../game-rules/exp'
 import { maxPp } from '../../game-rules/pp'
 import type { CharacterDocument } from '../../shared/schema/character'
-import { DualScreenFrame } from '../../ui'
+import { DualScreenFrame, type GmaxLook } from '../../ui'
 import { Device, Note, Phone, usePack } from '../../ui/stories/board'
 import { useLanguage, useMessages } from '../../i18n'
 import { Account } from '../account/Account'
@@ -245,6 +245,40 @@ export const Forms: StoryObj<FormedArgs> = {
   args: { pokemon: 'Alolan Vulpix', page: 'profile', width: 412 },
   argTypes: { pokemon: { control: 'select', options: Object.keys(FORMED) }, page: { control: 'inline-radio', options: ['profile', 'species'] }, width: { control: 'inline-radio', options: [320, 412, 480] } },
   render: (args) => <Formed {...args} />,
+}
+
+interface GmaxArgs {
+  look: GmaxLook
+  width: number
+}
+
+/** The sample with the G-Max Factor (decision 563), its mark in one look or the other. */
+function Gmax({ look, width }: GmaxArgs) {
+  const sample = useSample('standing')
+  if (!sample) return null
+  const character: CharacterDocument = { ...sample.character, gigantamaxFactor: true }
+  return (
+    <Phone>
+      <Device width={width} height={Math.round(width * 1.5) + 40}>
+        <DualScreenFrame route="sheet" depth={0}>
+          <CharacterSheet {...sample} character={character} origin={ORIGIN} {...NO_WAY} gmaxLook={look} />
+        </DualScreenFrame>
+      </Device>
+      <Note>
+        New, to be approved. A character with the G-Max Factor (decision 563, from Max Soup) has a mark in the corner of its plate, Denborn’s own
+        as no Pokémon game of Black and White’s kind has one. The control <code>look</code> gives the two candidates: <code>badge</code>, G-MAX in
+        a condition’s badge, in the deepest red of the Dynamax clouds; <code>cloud</code>, one of the Dynamax clouds itself, at its own size. Either
+        says, for a screen reader, that it Gigantamaxes and its G-Max Move.
+      </Note>
+    </Phone>
+  )
+}
+
+export const GmaxFactor: StoryObj<GmaxArgs> = {
+  name: 'The G-Max Factor',
+  args: { look: 'badge', width: 412 },
+  argTypes: { look: { control: 'inline-radio', options: ['badge', 'cloud'] }, width: { control: 'inline-radio', options: [320, 412, 480] } },
+  render: (args) => <Gmax {...args} />,
 }
 
 /** The sheet and another page, in the app's own frame, to go between as the app does. */

@@ -36,6 +36,8 @@ export interface FightLeft {
   recoil?: number | undefined
   /** The engine's name for what it is as the fight ends. */
   species?: string | undefined
+  /** While it is still Dynamaxed as the fight ends: its HP and maximum undoubled. */
+  dynamax?: { hp: number; maxHp: number } | undefined
 }
 
 const STATUSES = ['psn', 'tox', 'brn', 'par', 'slp', 'frz'] as const
@@ -45,12 +47,14 @@ export const MONEY_MAX = 999_999_999
 /**
  * Its HP once the fight is over, against its sheet's own maximum. A form the
  * fight brought with another maximum is gone, and the damage it took stays
- * (decision 413): never below 1 for one still standing.
+ * (decision 413): never below 1 for one still standing. A Dynamax the fight
+ * ends on ends with it: its HP are those it has undoubled (decision 562).
  */
 function hpAfter(character: CharacterDocument, left: FightLeft, pack: DataPack): number {
+  const { hp, maxHp } = left.dynamax ?? left
   const sheet = maxHpOf(character, pack)
-  if (sheet === undefined || left.maxHp === sheet) return left.hp
-  return Math.min(sheet, Math.max(1, sheet - (left.maxHp - left.hp)))
+  if (sheet === undefined || maxHp === sheet) return hp
+  return Math.min(sheet, Math.max(1, sheet - (maxHp - hp)))
 }
 
 /**

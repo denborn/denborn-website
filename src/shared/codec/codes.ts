@@ -29,12 +29,12 @@ import { maskToNumbers, numbersToMask } from './species-mask.ts'
  * app could not tell what it is. Characters went to 2 with their play
  * record (decision 328), two fields at the end, to 3 with the moves they
  * sketched (decision 386), one more, to 4 with their uses of the moves an
- * evolution counts (decisions 397 and 398), one more, and to 5 with their form
+ * evolution counts (decisions 397 and 398), one more, to 5 with their form
  * and what the evolutions of three forms count (decisions 389, 428 and 430),
- * three more.
+ * three more, and to 6 with the G-Max Factor (decision 563), one more.
  */
 const RULES_FORMAT = 3
-const CHARACTER_FORMAT = 5
+const CHARACTER_FORMAT = 6
 const RULES_TAG = 'dnr'
 const CHARACTER_TAG = 'dnc'
 /** Longest code read, in characters, and the most it may inflate to, in bytes. */
@@ -239,6 +239,7 @@ export function encodeCharacterCode(character: CharacterDocument): string {
     character.form ?? 0,
     character.critsInOneFight ?? 0,
     character.recoilTaken ?? 0,
+    character.gigantamaxFactor ? 1 : 0,
   ])}`
 }
 
@@ -281,6 +282,8 @@ export function decodeCharacterCode(text: string): CodeResult<CharacterDocument>
     form = 0,
     critsInOneFight = 0,
     recoilTaken = 0,
+    // One of the first five, before the G-Max Factor.
+    gigantamaxFactor = 0,
   ] = opened.value.fields
   const absent = (value: unknown): unknown => (value === 0 ? undefined : value)
   const parsed = characterDocument.safeParse({
@@ -324,6 +327,7 @@ export function decodeCharacterCode(text: string): CodeResult<CharacterDocument>
     form: absent(form),
     critsInOneFight: absent(critsInOneFight),
     recoilTaken: absent(recoilTaken),
+    gigantamaxFactor: gigantamaxFactor === 1 ? true : absent(gigantamaxFactor),
   })
   return parsed.success ? { ok: true, value: parsed.data } : { ok: false, reason: 'damaged' }
 }

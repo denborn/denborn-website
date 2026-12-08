@@ -73,6 +73,12 @@ interface SceneArgs {
   hp: number
   /** The Agony stacks left to the near line's third Pokémon. */
   stacks: number
+  /** Which side's Pokémon is Dynamaxed: changing it plays the Dynamax beginning or ending. */
+  giant: 'none' | 'far' | 'near' | 'both'
+  /** The far Pokémon is the playtest's boss, Meowth, Gigantamaxed when giant. */
+  boss: boolean
+  /** How many times wider the camera sees while a giant is on the scene: the candidates. */
+  pullBack: number
 }
 
 /** How long Flamethrower is given before it starts again. */
@@ -117,6 +123,8 @@ const FAR: readonly Member[] = [
   { id: 'gastly', level: 15, gender: 'F' },
   { id: 'rhyhorn', level: 16, gender: 'M' },
 ]
+/** The playtest's boss (decision 559). */
+const BOSS: Member = { id: 'meowth', level: 30, gender: 'M' }
 const NEAR: readonly Member[] = [
   { id: 'pikachu', level: 16, gender: 'F' },
   { id: 'charmeleon', level: 17, gender: 'M' },
@@ -126,12 +134,12 @@ const NEAR: readonly Member[] = [
   { id: 'snorlax', level: 20, gender: 'M' },
 ]
 
-function Scene({ place, weather, hour, shot, idleNow, trickRoom, far, near, hp, stacks }: SceneArgs) {
+function Scene({ place, weather, hour, shot, idleNow, trickRoom, far, near, hp, stacks, giant, boss, pullBack }: SceneArgs) {
   const pack = usePack()
   const locale = useLocale()
   const text = useBattleText()
   const name = (id: string): string => pack.species[id]?.name[locale] ?? id
-  const lines = { far: FAR.slice(0, far), near: NEAR.slice(0, near) }
+  const lines = { far: boss ? [BOSS, ...FAR.slice(0, far - 1)] : FAR.slice(0, far), near: NEAR.slice(0, near) }
   const [asked, setAsked] = useState<Record<SceneSide, string | undefined>>({ far: undefined, near: undefined })
   const shownOf = (side: SceneSide): Member | undefined => lines[side].find((member) => member.id === asked[side]) ?? lines[side][0]
   /** The played Pokémon: the first of the near line. */
@@ -140,10 +148,12 @@ function Scene({ place, weather, hour, shot, idleNow, trickRoom, far, near, hp, 
   /** One side's Pokémon as the scene draws it: the near line's third is downed. */
   const fighter = (side: SceneSide): SceneFighter | undefined => {
     const member = shownOf(side)
-    const species = member && pack.species[member.id]
+    const dynamaxed = giant === side || giant === 'both'
+    // The boss Gigantamaxes: its Gigantamax picture while it is giant.
+    const species = member && ((member === BOSS && dynamaxed ? pack.forms.meowthgmax : undefined) ?? pack.species[member.id])
     if (!member || !species) return undefined
     const url = battleSpriteUrl(species, { back: side === 'near', female: member.gender === 'F' })
-    return { id: member.id, url: url ?? MISSING_SPRITE_URL, mirrored: side === 'near' && url === undefined, pose: side === 'near' && member.id === NEAR[2]?.id ? 'downed' : 'standing' }
+    return { id: member.id, url: url ?? MISSING_SPRITE_URL, mirrored: side === 'near' && url === undefined, pose: side === 'near' && member.id === NEAR[2]?.id ? 'downed' : 'standing', giant: dynamaxed }
   }
   const plate = (side: SceneSide) => {
     const member = shownOf(side)
@@ -203,7 +213,12 @@ function Scene({ place, weather, hour, shot, idleNow, trickRoom, far, near, hp, 
           The plates are where the games put theirs and never move (decision 278); nothing on this screen is pressed (decision 272): a press on a
           Pokémon in the lines below puts it on the scene. The near line’s third Pokémon is downed: its Agony (decisions 266 and 280) is the badge
           AGN among its conditions and three bars in the HP bar’s place (the control <code>stacks</code>). The kit comes from the release{' '}
-          <code>scenes-1</code> (decision 520).
+          <code>scenes-1</code> (decision 520). New, to be approved: <code>giant</code> Dynamaxes the Pokémon of a side; changing it plays
+          the Dynamax beginning or ending, Denborn’s own as no source draws one (the pink gathers on it and its glow on the ground, it grows
+          from its feet in three steps, its clouds come down onto their turn; ending, they rise away and it comes back to its size). While a
+          giant is on the scene the camera pulls back to show its size (the owner’s ask of 2026-12-08), as it changes:{' '}
+          <code>pullBack</code> is how many times wider it then sees: 1.8, as decision 569 ruled (the others were its candidates; 1 keeps it where it is). <code>boss</code> puts the
+          playtest’s boss on the far line, Meowth, Gigantamaxed while giant.
         </Note>
         <Screen kind="scene" label="Scene">
           <FightScene
@@ -216,6 +231,7 @@ function Scene({ place, weather, hour, shot, idleNow, trickRoom, far, near, hp, 
             near={fighter('near')}
             far={fighter('far')}
             bw={frame}
+            pullBack={pullBack}
             label={[shownOf('far'), shownOf('near')].flatMap((member) => (member ? [name(member.id)] : [])).join(', ')}
           />
           {plate('far')}
@@ -242,7 +258,7 @@ export const TheStrip: StoryObj = { render: () => <Strip /> }
 
 export const TheScene: StoryObj<typeof Scene> = {
   render: (args) => <Scene {...args} />,
-  args: { place: 'forest', weather: 'clear', hour: 12, shot: 'choosing', idleNow: false, trickRoom: false, far: 3, near: 3, hp: 37, stacks: 2 },
+  args: { place: 'forest', weather: 'clear', hour: 12, shot: 'choosing', idleNow: false, trickRoom: false, far: 3, near: 3, hp: 37, stacks: 2, giant: 'none', boss: false, pullBack: 1.8 },
   argTypes: {
     place: { control: 'select', options: [...SCENES, ...CANDIDATES] },
     weather: { control: 'select', options: WEATHERS },
@@ -252,5 +268,7 @@ export const TheScene: StoryObj<typeof Scene> = {
     near: { control: { type: 'range', min: 1, max: 6, step: 1 } },
     hp: { control: { type: 'range', min: 0, max: 46, step: 1 } },
     stacks: { control: { type: 'range', min: 0, max: 3, step: 1 } },
+    giant: { control: 'inline-radio', options: ['none', 'far', 'near', 'both'] },
+    pullBack: { control: 'inline-radio', options: [1, 1.15, 1.3, 1.45, 1.6, 1.8] },
   },
 }

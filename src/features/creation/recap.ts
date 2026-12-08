@@ -6,6 +6,7 @@
  * this gives.
  */
 import type { DataPack, Gender, NatureData, SpeciesData } from '../../data/types.ts'
+import { gigantamaxFormOf } from '../../domain/mega-and-gigantamax.ts'
 import { abilityNow, pokemonNow } from '../../domain/pokemon-now.ts'
 import type { SheetNumbers } from '../../domain/sheet.ts'
 import type { AttributePoints } from '../../game-rules/attributes.ts'
@@ -43,6 +44,8 @@ export interface Recap {
   profile: { base: StatSpread; trained: StatSpread; stats: StatSpread } | undefined
   /** A character made: its HP now and at most, its status, and whether it stands, is downed or is dead. Nothing during creation. */
   vitals?: Vitals | undefined
+  /** It has the G-Max Factor (decision 563): the G-Max Move its Gigantamax form gives it. */
+  gigantamax?: string | undefined
 }
 
 export interface Vitals {
@@ -117,5 +120,6 @@ export function recapOfCharacter(character: CharacterDocument, numbers: SheetNum
     attributes: numbers.attributes,
     profile: species ? { base: species.baseStats, trained: trainedProfile(species.baseStats, numbers.tv, nature ?? {}), stats: numbers.stats } : undefined,
     vitals: { hp: character.hp, maxHp: numbers.stats.hp, status: character.status, condition: character.condition },
+    gigantamax: character.gigantamaxFactor && species ? gigantamaxFormOf(pack, species.engineSpecies)?.move : undefined,
   }
 }

@@ -347,6 +347,41 @@ function BwBoard({ list }: { list: AnimationList }) {
   )
 }
 
+/** The Max Moves (decisions 559 to 571): each animation they play, with the moves that play it, from either side. */
+function MaxBoard({ list }: { list: AnimationList }) {
+  const [asked, setAsked] = useState<Asked | undefined>(undefined)
+  const [runs, setRuns] = useState(0)
+  const play = (move: string, acting: Acting): void => {
+    setRuns(runs + 1)
+    setAsked({ key: `max ${runs + 1}`, name: move, acting })
+  }
+  const byPlayed = new Map<string, string[]>()
+  for (const [move, played] of Object.entries(list.aliases).sort(([a], [b]) => a.localeCompare(b))) byPlayed.set(played, [...(byPlayed.get(played) ?? []), move])
+  // A move of Generations 1 to 5 plays Black and White 2's own (decision 483); the others the fan project's, or Showdown's drawing.
+  const games = asked !== undefined && asked.name in list.bw.moves
+  return (
+    <Section title="The Max Moves (decisions 559 to 571)">
+      <Note>
+        New, to be approved. Each Max Move plays what Showdown draws it as (its table of move animations, CC0): its type&rsquo;s Z-Move, which is
+        another move&rsquo;s animation or a drawing of Showdown&rsquo;s own. The other move plays as in a fight (Black and White 2&rsquo;s own for
+        Generations 1 to 5, else the fan project&rsquo;s); Showdown&rsquo;s own drawings, translated, carry the fan project&rsquo;s sounds of a move
+        drawn alike, my proposals (listed in <code>data-sources/reports/animations.md</code>). A G-Max Move Showdown does not draw plays its
+        type&rsquo;s Max Move, as Showdown does for those it has; G-Max Gold Rush plays Pay Day&rsquo;s (decision 571); Max Guard is Showdown&rsquo;s
+        Baneful Bunker. Each line: the animation, then the moves that play it.
+      </Note>
+      {games ? <BwStage list={list} asked={asked} /> : <Stage list={list} asked={asked && { ...asked, name: `Move:${asked.name.toUpperCase()}` }} lasting={{}} />}
+      {[...byPlayed].map(([played, maxMoves]) => (
+        <div key={played} className="dn-row">
+          <OptionButton onClick={() => play(played, 'near')}>
+            {played}: {maxMoves.join(', ')}, near
+          </OptionButton>
+          <OptionButton onClick={() => play(played, 'far')}>far</OptionButton>
+        </div>
+      ))}
+    </Section>
+  )
+}
+
 function Board() {
   const [list, setList] = useState<AnimationList | undefined>(undefined)
   const [asked, setAsked] = useState<Asked | undefined>(undefined)
@@ -431,6 +466,7 @@ function Board() {
         </div>
       </Section>
       <DollBoard list={list} />
+      <MaxBoard list={list} />
       <Section title="The moves the fan project lacks (decision 475)">
         <Note>
           Drawn as Pokémon Showdown draws them, translated from its table of move animations (CC0) and played by the same player; Showdown&rsquo;s are

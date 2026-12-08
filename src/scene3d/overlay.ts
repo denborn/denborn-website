@@ -30,6 +30,8 @@ export interface Flat {
   bright?: number
   /** A Pokémon writes its depth, so that a particle behind it is hidden by it. */
   solid?: boolean
+  /** How much nearer the world may be and not hide it, in the depth buffer's units: a picture laid on the ground (`depthSlack`). */
+  slack?: number
 }
 
 /** What is drawn over the world, in this order. */
@@ -45,16 +47,16 @@ export const NO_LAYERS: Layers = { shadows: [], back: [], flat: [], particles: [
 
 const QUAD_VS = /* glsl */ `
 precision highp float;
-attribute vec3 position; attribute vec2 uv; attribute vec4 color;
+attribute vec4 position; attribute vec2 uv; attribute vec4 color;
 varying vec2 v_uv; varying vec4 v_color;
-void main() { v_uv = uv; v_color = color; gl_Position = vec4(position, 1.0); }`
+void main() { v_uv = uv; v_color = color; gl_Position = position; }`
 const QUAD_FS = /* glsl */ `
 precision highp float;
-uniform sampler2D map; uniform sampler2D worldDepth; uniform vec2 size; uniform bool testWorld;
+uniform sampler2D map; uniform sampler2D worldDepth; uniform vec2 size; uniform bool testWorld; uniform float slack;
 uniform vec4 tone; uniform vec4 flash; uniform vec2 pose;
 varying vec2 v_uv; varying vec4 v_color;
 void main() {
-  if (testWorld && gl_FragCoord.z > texture2D(worldDepth, gl_FragCoord.xy / size).r + 0.000001) discard;
+  if (testWorld && gl_FragCoord.z > texture2D(worldDepth, gl_FragCoord.xy / size).r + 0.000001 + slack) discard;
   vec4 t = texture2D(map, v_uv);
   if (t.a <= 0.0) discard;
   vec3 c = t.rgb / t.a * v_color.rgb;
@@ -86,7 +88,7 @@ function fill(geometry: THREE.BufferGeometry, quads: readonly Quad[]): void {
   const room = (geometry.getAttribute('position') as THREE.BufferAttribute | undefined)?.count ?? 0
   if (room < vertices) {
     const grown = Math.max(6, vertices * 2)
-    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(grown * 3), 3).setUsage(THREE.DynamicDrawUsage))
+    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(grown * 4), 4).setUsage(THREE.DynamicDrawUsage))
     geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(grown * 2), 2).setUsage(THREE.DynamicDrawUsage))
     geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(grown * 4), 4).setUsage(THREE.DynamicDrawUsage))
   }
@@ -98,7 +100,9 @@ function fill(geometry: THREE.BufferGeometry, quads: readonly Quad[]): void {
     for (const c of [0, 1, 2, 0, 2, 3]) {
       const corner = quad.corners[c] ?? [0, 0, 0]
       const st = quad.uv[c] ?? [0, 0]
-      position.setXYZ(k, corner[0], corner[1], corner[2])
+      // A corner given its depth is handed to the chip undivided, so that its picture is mapped with the perspective.
+      const w = quad.depths?.[c] ?? 1
+      position.setXYZW(k, corner[0] * w, corner[1] * w, corner[2] * w, w)
       uv.setXY(k, st[0], st[1])
       color.setXYZW(k, quad.color[0], quad.color[1], quad.color[2], quad.alpha)
       k++
@@ -140,6 +144,7 @@ export function createOverlay(renderer: THREE.WebGLRenderer, world: THREE.Scene)
         worldDepth: { value: null },
         size: { value: new THREE.Vector2() },
         testWorld: { value: false },
+        slack: { value: 0 },
         tone: { value: new THREE.Vector4() },
         flash: { value: new THREE.Vector4() },
         pose: { value: new THREE.Vector2(0, 1) },
@@ -174,6 +179,7 @@ export function createOverlay(renderer: THREE.WebGLRenderer, world: THREE.Scene)
     setUniform(material, 'worldDepth', worldDepth)
     setUniform(material, 'size', size)
     setUniform(material, 'testWorld', item.testWorld)
+    setUniform(material, 'slack', item.slack ?? 0)
     setUniform(material, 'tone', item.tone ? new THREE.Vector4(...item.tone) : NO_TONE)
     setUniform(material, 'flash', item.flash ? new THREE.Vector4(...item.flash) : NO_FLASH)
     setUniform(material, 'pose', new THREE.Vector2(item.grey ?? 0, item.bright ?? 1))

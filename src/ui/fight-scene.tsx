@@ -19,13 +19,14 @@ import { type PlaneState, planesAt } from '../animations/timeline'
 import { loadSpritePoints, spritePointOf } from '../data/sprite-points'
 import { MISSING_SPRITE_URL } from '../data/sprites'
 import { type Track, follow, gone, lookAt } from '../scene3d/battler-motion'
+import { type CameraMove, type ChangeAt, CLOUDS, GIANT, cameraMoveOf, changeAt, cloudsAt, glowAt, motesAt, wideAt } from '../scene3d/dynamax'
 import { frameAt } from '../scene3d/gif'
 import { type Waiting, startWaiting, waitFrame } from '../scene3d/idle'
-import type { SceneName } from '../scene3d/layout'
+import { CIRCLE_RADIUS, GROUNDS, GROUND_TOP, type SceneName } from '../scene3d/layout'
 import type { Weather } from '../scene3d/moods'
 import type { Flat, Wrap } from '../scene3d/overlay'
 import { pictureFrames } from '../scene3d/pictures'
-import { COMMAND_ZOOM, type Picture, type Quad, UNMOVED, particleKey, particleQuads, pokemonQuad, shadowQuad } from '../scene3d/projection'
+import { COMMAND_ZOOM, type Picture, type Quad, UNMOVED, depthSlack, groundQuad, particleKey, particleQuads, pokemonQuad, shadowQuad, widened } from '../scene3d/projection'
 import type { SceneView } from '../scene3d/renderer'
 import { DURATION } from './motion'
 import { usePrefersReducedMotion } from './reduced-motion'
@@ -44,6 +45,10 @@ export interface SceneFighter {
   animated?: BattlerAnimated | undefined
   /** The doll standing in its place (Substitute, decision 471), drawn instead of it. */
   doll?: string | undefined
+  /** Dynamaxed, or giant by its form (Eternamax): drawn larger, under its clouds, in its glow (decisions 276, 559 and 567). */
+  giant?: boolean | undefined
+  /** It becomes giant, or stops being, on the step shown, and this was its picture before: its change plays even where it is shown only now. */
+  resizedFrom?: string | undefined
 }
 
 /** Where each Pokémon stands on the screen, as it stands before a move's animation moves it: what the fan project's pictures are placed by. */
@@ -71,6 +76,12 @@ export interface FightSceneProps {
   fan?: AnimationView | undefined
   /** The terrain's picture over the field (decision 473). */
   terrain?: string | undefined
+  /** Whether a Dynamax's beginning and end are played (Battle Scene on in the Options); else a Pokémon is giant or not at once. */
+  changes?: boolean
+  /** How many times wider the camera sees while a giant is on the scene (`GIANT.wide`): the board tries others. */
+  pullBack?: number
+  /** Every other picture the fight may show, put into the scene ahead: a Pokémon coming onto it is drawn at once, never covered while its picture comes. */
+  pictures?: readonly string[]
   /** What the scene shows, for those who do not see it. */
   label: string
   /**
@@ -93,6 +104,12 @@ const DEPTH: Readonly<Record<SceneSide, number>> = { near: 50, far: 45 }
 const SIDES: readonly SceneSide[] = ['near', 'far']
 const WHITE = 'white'
 const BACKGROUND = 'bw-background'
+const GLOW = 'dynamax-glow'
+/** The pinks of a giant's light (decision 276, chosen by eye on Sword and Shield's pictures): a mote before it, one behind it. */
+const MOTE_BEFORE = [255, 156, 203, 255] as const
+const MOTE_BEHIND = [248, 48, 140, 255] as const
+/** How far a Pokémon is drawn towards that pink at the height of its Dynamax's change. */
+const PINK_MOST = 0.7
 const CANVAS: Partial<CSSStyleDeclaration> = { display: 'block', width: '100%', height: '100%', imageRendering: 'pixelated' }
 const ease = (t: number): number => t * t * (3 - 2 * t)
 
@@ -128,6 +145,20 @@ function cellQuad(texture: string, x: number, y: number, width: number, height: 
     alpha,
     world: false,
   }
+}
+
+/** The glow on a giant's base: a disc of two pinks, its middle lighter (decision 276), laid on the ground in perspective. */
+function glowPicture(): HTMLCanvasElement {
+  const glow = Object.assign(document.createElement('canvas'), { width: 32, height: 32 })
+  const context = glow.getContext('2d')
+  if (!context) return glow
+  for (const [scale, colour] of [[1, 'rgba(232, 40, 128, 0.6)'], [0.55, 'rgba(255, 150, 205, 0.85)']] as const) {
+    context.fillStyle = colour
+    context.beginPath()
+    context.arc(16, 16, 16 * scale, 0, 2 * Math.PI)
+    context.fill()
+  }
+  return glow
 }
 
 /** A quad's box on the screen, in DS pixels. */
@@ -175,7 +206,7 @@ export function prepareFightScene(place: SceneName, pictures: readonly (string |
   for (const url of pictures) if (url) pictureFrames(url).catch(() => undefined)
 }
 
-export function FightScene({ place, hour, weather, trickRoom = false, waiting, waited = 0, near, far, bw, fan, terrain, label, onReady, ref }: FightSceneProps) {
+export function FightScene({ place, hour, weather, trickRoom = false, waiting, waited = 0, near, far, bw, fan, terrain, changes = true, pullBack = GIANT.wide, pictures = [], label, onReady, ref }: FightSceneProps) {
   const reduced = usePrefersReducedMotion()
   const holder = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement | undefined>(undefined)
@@ -192,6 +223,10 @@ export function FightScene({ place, hour, weather, trickRoom = false, waiting, w
   const idle = useRef<{ key: string; state: Waiting; frame: number; start: number } | undefined>(undefined)
   const negative = useRef<{ amount: number; time: number | undefined }>({ amount: 0, time: undefined })
   const field = useRef<{ terrain: string | undefined; since: number }>({ terrain: undefined, since: 0 })
+  /** Whether each Pokémon is giant, and since when: it grows or shrinks as it changes, with the picture drawn before (`before`) until the pink covers it; `last`, the picture drawn last. */
+  const giants = useRef(new Map<string, { giant: boolean; since: number; before: string; last: string }>())
+  /** How many times wider the camera sees: pulled back while a giant is on the scene, moving as the giant changes. */
+  const pulled = useRef<{ from: number; to: number; since: number; move: CameraMove } | undefined>(undefined)
   const geometry = useRef<SceneGeometry>({})
   const background = useRef<HTMLCanvasElement | undefined>(undefined)
   const drawn = useRef(-Infinity)
@@ -242,6 +277,7 @@ export function FightScene({ place, hour, weather, trickRoom = false, waiting, w
           context.fillRect(0, 0, 1, 1)
         }
         created.texture(WHITE, white)
+        created.texture(GLOW, glowPicture(), { s: 'clamp', t: 'clamp' })
         loaded.current = new Map()
         images.current = new Set()
         setView(created)
@@ -300,6 +336,7 @@ export function FightScene({ place, hour, weather, trickRoom = false, waiting, w
       drawn.current = time
     }
     view.weather(weather)
+    for (const url of pictures) pictureOf(url)
     const flip = negative.current
     const seconds = flip.time === undefined ? 0 : (time - flip.time) / 1000
     flip.time = time
@@ -318,6 +355,23 @@ export function FightScene({ place, hour, weather, trickRoom = false, waiting, w
       for (; run.frame < reached; run.frame++) run.state = waitFrame(run.state, Math.random)
       camera = run.state.camera
     } else idle.current = undefined
+
+    // Pulled back while a giant is on the scene, to show its size: at once for one there from the first, else as it changes.
+    const wanted: Record<SceneSide, SceneFighter | undefined> = { near, far }
+    const giantShown = SIDES.some((side) => wanted[side]?.giant)
+    const wideWanted = giantShown ? pullBack : 1
+    const widthOf = (run: NonNullable<typeof pulled.current>): number => wideAt(run.from, run.to, (time - run.since) / 1000, run.move, reduced)
+    if (pulled.current?.to !== wideWanted) {
+      // One that changes on the scene moves it as it changes; one that comes giant onto it, or leaves it, plainly.
+      const changing = SIDES.some((side) => {
+        const shown = wanted[side]
+        const known = shown && giants.current.get(shown.id)
+        return shown !== undefined && known !== undefined && known.giant !== Boolean(shown.giant)
+      })
+      const move = !changes ? { delay: 0, length: 0 } : cameraMoveOf(changing ? (giantShown ? 'grows' : 'shrinks') : 'none')
+      pulled.current = { from: pulled.current ? widthOf(pulled.current) : wideWanted, to: wideWanted, since: pulled.current ? time : -Infinity, move }
+    }
+    const wide = widthOf(pulled.current)
 
     const shadows: Quad[] = []
     const back: Flat[] = []
@@ -343,7 +397,6 @@ export function FightScene({ place, hour, weather, trickRoom = false, waiting, w
     if (bw && !bw.stage.hidden && !bw.stage.fieldHidden && bw.stage.fade.evy > 0) back.push({ quad: screenQuad(WHITE, bw.stage.fade.evy / 16), depth: 0, flash: [...rgbOf(bw.stage.fade.color), 255] })
 
     // The two Pokémon, each with the one leaving its place.
-    const wanted: Record<SceneSide, SceneFighter | undefined> = { near, far }
     for (const side of SIDES) {
       const fighter = wanted[side]
       const list = tracks.current[side]
@@ -359,7 +412,18 @@ export function FightScene({ place, hour, weather, trickRoom = false, waiting, w
       const index = side === 'near' ? 0 : 1
       const sprite = bw?.sprites[index]
       for (const { track, fighter: shown } of tracks.current[side]) {
-        const url = shown.doll ?? shown.url
+        const giant = Boolean(shown.giant)
+        const own = shown.doll ?? shown.url
+        const known = giants.current.get(shown.id)
+        // A Pokémon first seen giant is so at once; one that grows or comes back to its size does so before the eyes.
+        if (!known && shown.resizedFrom !== undefined) giants.current.set(shown.id, { giant, since: time, before: shown.resizedFrom, last: shown.resizedFrom })
+        else if (!known || known.giant !== giant) giants.current.set(shown.id, { giant, since: known ? time : -Infinity, before: known?.last ?? own, last: own })
+        const state = giants.current.get(shown.id)
+        const change = changeAt(giant, (time - (state?.since ?? -Infinity)) / 1000, reduced || !changes)
+        // A Gigantamax picture comes, or goes, under the pink at its height: it is made ready meanwhile.
+        const url = change.before && state ? state.before : own
+        if (state) state.last = url
+        if (url !== own) pictureOf(own)
         const picture = pictureOf(url)
         if (!picture) continue
         // A Pokémon not standing, or under less motion, keeps the frame it was on.
@@ -380,24 +444,35 @@ export function FightScene({ place, hour, weather, trickRoom = false, waiting, w
           aboutFeet: animated?.aboutFeet ?? false,
         }
         const seen = look.opacity * (animated ? (animated.hidden ? 0 : animated.opacity) : 1)
-        const quad = pokemonQuad(index, drawn, camera, leaving ? undefined : sprite, move)
-        const flash = animated?.color ?? (sprite && !leaving && sprite.fade.evy > 0 ? ([...rgbOf(sprite.fade.color), Math.round((sprite.fade.evy / 16) * 255)] as const) : undefined)
+        const grow = change.size
+        const quad = pokemonQuad(index, drawn, camera, leaving ? undefined : sprite, move, grow)
+        const pink = change.pink > 0 ? ([MOTE_BEHIND[0], MOTE_BEHIND[1], MOTE_BEHIND[2], Math.round(change.pink * PINK_MOST * 255)] as const) : undefined
+        const flash = animated?.color ?? pink ?? (sprite && !leaving && sprite.fade.evy > 0 ? ([...rgbOf(sprite.fade.color), Math.round((sprite.fade.evy / 16) * 255)] as const) : undefined)
         flat.push({ quad: { ...quad, alpha: quad.alpha * seen }, depth: DEPTH[side], tone: animated?.tone, flash, grey: look.grey, bright: look.bright, solid: true })
         if (!leaving && sprite?.shadow !== false) {
-          const shadow = shadowQuad(index, drawn, camera, sprite)
+          const shadow = shadowQuad(index, drawn, camera, sprite, grow)
           shadows.push({ ...shadow, alpha: shadow.alpha * look.opacity })
         }
         if (!leaving) {
           // Where it stands before a move's animation moves it: the fan project's pictures are placed by this.
-          const box = boxOf(pokemonQuad(index, drawn, camera, undefined, { ...UNMOVED, dx: look.dx, dy: look.dy, mirror: shown.mirrored ?? false }))
+          const box = boxOf(pokemonQuad(index, drawn, camera, undefined, { ...UNMOVED, dx: look.dx, dy: look.dy, mirror: shown.mirrored ?? false }, grow))
           measured[side] = { centre: { x: box.x + box.width / 2, y: box.y + box.height / 2 }, copy: { url: drawn.key, width: box.width, height: box.height } }
+        }
+        if (!leaving && (giant || change.glow > 0) && shown.pose === 'standing' && seen > 0) {
+          // Its glow lies on its battle base, on its top, centred on it and as wide.
+          const ground = GROUNDS[index]
+          const radius = CIRCLE_RADIUS * GIANT.glow.reach * glowAt(time / 1000, reduced) * change.glow
+          const glow = ground && radius > 0 ? groundQuad(GLOW, [ground[0], GROUND_TOP + GIANT.glow.lift, ground[2]], radius, camera) : undefined
+          if (glow) flat.push({ quad: glow, depth: DEPTH[side] - 0.6, slack: depthSlack(glow) })
+          flat.push(...giantLight(quad, drawn, DEPTH[side], time / 1000, reduced, image(CLOUDS.url, { s: 'clamp', t: 'clamp' }), giant, change))
         }
       }
     }
     geometry.current = measured
     const here = SIDES.every((side) => {
       const shown = wanted[side]
-      const got = shown && loaded.current.get(shown.doll ?? shown.url)
+      // The picture drawn now: the one it had, while its change keeps it.
+      const got = shown && loaded.current.get(giants.current.get(shown.id)?.last ?? shown.doll ?? shown.url)
       return !shown || (got !== undefined && got !== 'loading')
     })
     if (here !== whole) setWhole(here)
@@ -446,7 +521,9 @@ export function FightScene({ place, hour, weather, trickRoom = false, waiting, w
       const cut = particleTexture(quad.set, quad.texture)
       if (cut) view.texture(key, cut.canvas, cut.wrap)
     }
-    view.draw(camera, { shadows, back, flat, particles, front }, time / 1000)
+    // What stands in the world is seen as the world is, through the camera pulled back; what covers the screen is not.
+    const seenWide = (quad: Quad): Quad => widened(quad, wide)
+    view.draw(camera, { shadows: shadows.map(seenWide), back, flat: flat.map((item) => ({ ...item, quad: seenWide(item.quad) })), particles: particles.map(seenWide), front }, time / 1000, wide)
   })
 
   return (
@@ -455,6 +532,36 @@ export function FightScene({ place, hour, weather, trickRoom = false, waiting, w
       {failed && <p className="dn-fight-scene__failed">{failed}</p>}
     </>
   )
+}
+
+/**
+ * What a giant stands under, as drawn round its quad (decision 276): the motes climbing from its feet, then its clouds,
+ * those on the far half of their turn behind it, the others before it, each lit as lightning strikes. While it changes
+ * (`change`), the clouds as high as the change has them; the motes only while it is giant. Its glow is on its base.
+ */
+function giantLight(quad: Quad, picture: Picture, depth: number, seconds: number, still: boolean, cloudsHere: boolean, giant: boolean, change: ChangeAt): Flat[] {
+  const [topLeft, topRight, , bottomLeft] = quad.corners.map(([cx, cy]) => [(cx + 1) * 128, (1 - cy) * 96] as const)
+  if (!topLeft || !topRight || !bottomLeft) return []
+  // One pixel of its picture, in DS pixels, and the point it stands by: its feet.
+  const pixel = Math.abs(topRight[0] - topLeft[0]) / picture.width
+  const feet = { x: topLeft[0] + picture.origin.x * pixel * Math.sign(topRight[0] - topLeft[0]), y: topLeft[1] + ((bottomLeft[1] - topLeft[1]) * picture.origin.y) / picture.height }
+  const middle = (topLeft[0] + topRight[0]) / 2
+  const lights: Flat[] = []
+  for (const mote of giant ? motesAt(seconds, picture.width, picture.height, still) : []) {
+    lights.push({ quad: cellQuad(WHITE, feet.x + mote.x * pixel, feet.y + mote.y * pixel, mote.wide * pixel, mote.tall * pixel, 1, 1, 0, false, [0, 0, 1, 1], 1), depth: depth + (mote.before ? 0.4 : -0.4), flash: mote.before ? MOTE_BEFORE : MOTE_BEHIND })
+  }
+  const [cellU, cellV] = [1 / CLOUDS.frames, 1 / (2 * CLOUDS.clouds)]
+  const above = change.cloudsAbove
+  if (!cloudsHere || above === undefined) return lights
+  for (const cloud of cloudsAt(seconds, picture.width, still)) {
+    const at = { x: middle + cloud.x * pixel, y: topLeft[1] + (cloud.y - above) * pixel }
+    const rows = cloud.lit ? [cloud.cloud, CLOUDS.clouds + cloud.cloud] : [cloud.cloud]
+    for (const row of rows) {
+      const uv = [cloud.frame * cellU, row * cellV, (cloud.frame + 1) * cellU, (row + 1) * cellV] as const
+      lights.push({ quad: cellQuad(CLOUDS.url, at.x, at.y, CLOUDS.width * pixel, CLOUDS.height * pixel, 1, 1, 0, false, uv, 1), depth: depth + (cloud.behind ? -0.5 : 0.5) })
+    }
+  }
+  return lights
 }
 
 /** A particle's texture cut from its set's picture, and how it repeats. */

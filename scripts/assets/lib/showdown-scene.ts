@@ -5,14 +5,17 @@
  * `battle-animations.ts` (commit ce010f8d, MIT): an effect is shown at a
  * start and moved to an end, each Pokémon delayed and moved, every move
  * queued one after the other on what it moves, as jQuery does; a place is
- * projected by its depth (`pos`), eased as `posT` and its easings say. None
- * of its code runs here: the animations that call this are translated from
- * its CC0 table (showdown-stand-ins.ts). The sampled result is cells of the
- * app's own form, at Essentials' 20 frames a second, placed on the line from
- * the user to the target (focus 3) so that they land on Denborn's scene as
- * the fan project's do.
+ * projected by its depth (`pos`), eased as `posT` and its easings say; a
+ * background is laid behind the Pokémon, faded in and out (`backgroundEffect`).
+ * None of its code runs here: the animations that call this are translated
+ * from its CC0 table (showdown-stand-ins.ts, showdown-max-moves.ts). The
+ * sampled result is cells of the app's own form, at Essentials' 20 frames a
+ * second, placed on the line from the user to the target (focus 3) so that
+ * they land on Denborn's scene as the fan project's do; a background is the
+ * back plane.
  */
-import { ANIMATION_FPS, type AnimationCell, type AnimationData, FOCUS_TARGET, FOCUS_USER } from '../../../src/animations/animation.ts'
+import { ANIMATION_FPS, type AnimationCell, type AnimationData, type AnimationTiming, FOCUS_TARGET, FOCUS_USER, SHEET_CELL } from '../../../src/animations/animation.ts'
+import { type Picture, blank, setPixel } from './png.ts'
 
 /** A place of Showdown's scene: x across, y up, z from the near side (0) to the far one (200). */
 export interface ScenePos {
@@ -39,6 +42,52 @@ export interface PictureVariant {
   filter: string
 }
 
+/** A Pokémon's own picture shown as an effect (Showdown's `attacker.sp`): a copy of the user or of the target. */
+export interface SpriteCopy {
+  copy: 'user' | 'target'
+}
+
+/**
+ * How much smaller a picture is drawn in a square of the sheet than Showdown draws it: Showdown stretches a picture to
+ * the size its `BattleEffects` gives, which may be larger than a square (its lightning is 229 tall).
+ */
+export const cellFit = (picture: EffectPicture): number => Math.min(1, SHEET_CELL / Math.max(picture.w, picture.h))
+
+/** A background as Showdown lays one (`backgroundEffect`): one colour, or CSS's gradient from the top, one colour down to `until` (0 to 1) then towards the other. */
+export type Background = { colour: Rgb } | { from: Rgb; until: number; to: Rgb }
+type Rgb = [number, number, number]
+
+/** Showdown's background of an animation, read: a colour (`#rrggbb`), or `linear-gradient(#rrggbb p%, #rrggbb)` (its closing bracket may be missing, as CSS allows). */
+export function readBackground(css: string): Background {
+  const colour = (hex: string): Rgb => [0, 2, 4].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)) as Rgb
+  const plain = /^#([0-9a-f]{6})$/i.exec(css.trim())
+  if (plain?.[1]) return { colour: colour(plain[1]) }
+  const gradient = /^linear-gradient\(\s*#([0-9a-f]{6})\s+(\d+)%\s*,\s*#([0-9a-f]{6})\s*\)?$/i.exec(css.trim())
+  if (gradient?.[1] && gradient[2] && gradient[3]) return { from: colour(gradient[1]), until: Number(gradient[2]) / 100, to: colour(gradient[3]) }
+  throw new Error(`a background this does not know: ${css}`)
+}
+
+/** A gradient as CSS draws it from the top of a picture `height` tall (a few pixels wide: the back plane repeats it across). */
+export function gradientPicture(gradient: Extract<Background, { from: Rgb }>, height: number): Picture {
+  const picture = blank(4, height)
+  for (let y = 0; y < height; y++) {
+    const t = (y + 0.5) / height
+    const towards = t <= gradient.until ? 0 : (t - gradient.until) / (1 - gradient.until)
+    const colour = gradient.from.map((from, at) => Math.round(from + ((gradient.to[at] ?? from) - from) * towards))
+    for (let x = 0; x < picture.width; x++) setPixel(picture, x, y, [colour[0] ?? 0, colour[1] ?? 0, colour[2] ?? 0, 255])
+  }
+  return picture
+}
+
+/** How long a background takes to come and to go, as Showdown fades it (`backgroundEffect`), in milliseconds. */
+const BACKGROUND_FADE = 250
+interface BackgroundShown {
+  background: Background
+  delay: number
+  duration: number
+  opacity: number
+}
+
 type Easing = 'linear' | 'swing' | 'quadUp' | 'quadDown' | 'ballisticUp' | 'ballisticDown'
 /** What jQuery moves: the picture's top left corner, its size, its opacity. */
 interface Box {
@@ -57,6 +106,8 @@ interface Step {
 interface SceneElement {
   kind: 'effect' | 'user' | 'target'
   variant?: PictureVariant
+  /** An effect that is a Pokémon's own picture. */
+  copy?: SpriteCopy['copy']
   /** Set at once, when the animation is made. */
   initial: Partial<Box>
   queue: Step[]
@@ -122,11 +173,14 @@ export interface SceneSprite {
   behind: (offset: number) => number
   delay: (time: number) => SceneSprite
   anim: (end: ScenePos, transition?: string) => SceneSprite
+  /** Its picture, to be shown as an effect. */
+  sp: SpriteCopy
 }
 
 /** One recorded animation: what is shown, how it moves, and when its sounds play. */
 export class ShowdownScene {
   private readonly elements: SceneElement[] = []
+  private readonly backgrounds: BackgroundShown[] = []
   readonly attacker: SceneSprite
   readonly defender: SceneSprite
 
@@ -142,6 +196,7 @@ export class ShowdownScene {
       x: 0,
       y: 0,
       z,
+      sp: { copy: kind },
       leftof: (offset) => sprite.x + (front ? 1 : -1) * offset,
       behind: (offset) => sprite.z + (front ? 1 : -1) * offset,
       delay: (time) => {
@@ -164,16 +219,23 @@ export class ShowdownScene {
     element.queueEnd += duration
   }
 
-  /** `showEffect`: a new picture, then moved as `animateEffect` moves it. Gives what a chain moves on. */
-  showEffect(variant: PictureVariant, start: ScenePos, end: ScenePos, transition: string, after?: string): SceneElement {
-    const element: SceneElement = { kind: 'effect', variant, initial: {}, queue: [], queueEnd: 0 }
+  /** `showEffect`: a new picture, or a copy of a Pokémon's, then moved as `animateEffect` moves it. Gives what a chain moves on. */
+  showEffect(shown: PictureVariant | SpriteCopy, start: ScenePos, end: ScenePos, transition: string, after?: string): SceneElement {
+    const element: SceneElement = { kind: 'effect', ...('copy' in shown ? { copy: shown.copy } : { variant: shown }), initial: {}, queue: [], queueEnd: 0 }
     this.elements.push(element)
     return this.animateEffect(element, start, end, transition, after)
+  }
+
+  /** `backgroundEffect`: laid behind the Pokémon after `delay`, faded in, held, faded out, all in `duration` and one fade more. */
+  backgroundEffect(css: string, duration: number, opacity = 1, delay = 0): void {
+    this.backgrounds.push({ background: readBackground(css), delay, duration, opacity })
   }
 
   /** `animateEffect`, step for step: shown where it starts (hidden until its time if it has one), moved to its end, then faded or burst. */
   animateEffect(element: SceneElement, start: ScenePos, end: ScenePos, transition: string, after?: string): SceneElement {
     const size = element.variant?.picture ?? SPRITE
+    // A Pokémon's own picture grows with nearness as a sprite does.
+    const sprite = element.copy !== undefined
     // Showdown reads a time of 0 as none: no delay, and an end half a second after the start.
     const begin = { ...start, time: start.time || 0 }
     const finish: ScenePos = { ...end, time: end.time || begin.time + 500 }
@@ -181,28 +243,28 @@ export class ShowdownScene {
     if (!finish.xscale && finish.xscale !== 0 && begin.xscale) finish.xscale = begin.xscale
     if (!finish.yscale && finish.yscale !== 0 && begin.yscale) finish.yscale = begin.yscale
     const whole = { ...begin, ...finish }
-    const startpos = pos(begin, size, false)
+    const startpos = pos(begin, size, sprite)
     if (begin.time) {
       Object.assign(element.initial, { ...startpos, opacity: 0 })
       element.queueEnd += begin.time
       this.queue(element, linear({ opacity: startpos.opacity }), 1)
     } else if (element.queue.length > 0) this.queue(element, linear(startpos), 0)
     else Object.assign(element.initial, startpos)
-    this.queue(element, posT(whole, size, false, transition, begin), whole.time - begin.time)
+    this.queue(element, posT(whole, size, sprite, transition, begin), whole.time - begin.time)
     if (after === 'fade') this.queue(element, linear({ opacity: 0 }), 100)
     if (after === 'explode') {
       const burst = { ...whole, opacity: 0 }
       if (burst.scale) burst.scale *= 3
       if (burst.xscale) burst.xscale *= 3
       if (burst.yscale) burst.yscale *= 3
-      this.queue(element, linear(pos(burst, size, false)), 200)
+      this.queue(element, linear(pos(burst, size, sprite)), 200)
     }
     return element
   }
 
-  /** How long it lasts, in milliseconds: until the last of its queues is over. */
+  /** How long it lasts, in milliseconds: until the last of its queues, and of its backgrounds, is over. */
   length(): number {
-    return Math.max(0, ...this.elements.map((element) => element.queueEnd))
+    return Math.max(0, ...this.elements.map((element) => element.queueEnd), ...this.backgrounds.map((shown) => shown.delay + shown.duration + BACKGROUND_FADE))
   }
 
   /** Each picture and sprite as it stands at a moment. */
@@ -221,8 +283,18 @@ export class ShowdownScene {
     })
   }
 
-  /** The animation, sampled at Essentials' frames: its sprites in slots 0 and 1, its pictures after, placed on the line from the user to the target. */
-  sample(variants: readonly PictureVariant[], sheet: string, sounds: readonly { at: number; sound: string; volume: number; pitch: number }[]): AnimationData {
+  /**
+   * The animation, sampled at Essentials' frames: its sprites in slots 0 and 1, its pictures after, placed on the line
+   * from the user to the target; its backgrounds on the back plane, a gradient as the picture `gradientOf` names.
+   */
+  sample(
+    variants: readonly PictureVariant[],
+    sheet: string,
+    sounds: readonly { at: number; sound: string; volume: number; pitch: number }[],
+    gradientOf: (gradient: Extract<Background, { from: Rgb }>) => string = () => {
+      throw new Error('a gradient with no picture to draw it')
+    },
+  ): AnimationData {
     const frames: AnimationCell[][] = []
     const count = Math.ceil((this.length() * ANIMATION_FPS) / 1000) + 1
     const rest = { user: pos({ z: 0 }, SPRITE, true), target: pos({ z: 200 }, SPRITE, true) }
@@ -245,17 +317,25 @@ export class ShowdownScene {
           })
           continue
         }
-        const index = element.variant ? variants.indexOf(element.variant) : -1
         const at = slot++
-        if (index < 0 || box.opacity <= 0 || box.width <= 0 || box.height <= 0 || !element.variant) continue
+        if (box.opacity <= 0 || box.width <= 0 || box.height <= 0) continue
+        if (element.copy) {
+          // A copy of a Pokémon, as large as it stands at rest when it is at its place.
+          const restBox = rest[element.copy]
+          cells.push({ slot: at, ...centre, pattern: element.copy === 'user' ? -1 : -2, focus: 3, priority: 1, zoomX: (100 * box.width) / restBox.width, zoomY: (100 * box.height) / restBox.height, opacity: Math.round(Math.min(1, box.opacity) * 255) })
+          continue
+        }
+        const index = element.variant ? variants.indexOf(element.variant) : -1
+        if (index < 0 || !element.variant) continue
+        const fit = cellFit(element.variant.picture)
         cells.push({
           slot: at,
           ...centre,
           pattern: index,
           focus: 3,
           priority: 1,
-          zoomX: (100 * box.width * TO_ESSENTIALS) / element.variant.picture.w,
-          zoomY: (100 * box.height * TO_ESSENTIALS) / element.variant.picture.h,
+          zoomX: (100 * box.width * TO_ESSENTIALS) / (element.variant.picture.w * fit),
+          zoomY: (100 * box.height * TO_ESSENTIALS) / (element.variant.picture.h * fit),
           opacity: Math.round(Math.min(1, box.opacity) * 255),
         })
       }
@@ -264,10 +344,36 @@ export class ShowdownScene {
     return {
       sheet,
       frames,
-      timings: sounds.map((each) => ({ frame: Math.floor((each.at * ANIMATION_FPS) / 1000), kind: 'sound' as const, sound: each.sound, volume: each.volume, pitch: each.pitch })),
+      timings: [...this.backPlane(gradientOf), ...sounds.map((each) => ({ frame: frameOf(each.at), kind: 'sound' as const, sound: each.sound, volume: each.volume, pitch: each.pitch }))],
     }
   }
+
+  /**
+   * The backgrounds on the back plane, one at a time: each faded in, held and faded out as Showdown does; one that comes
+   * while another shows takes the plane at the opacity the other had, and the other's fading out is left to it.
+   */
+  private backPlane(gradientOf: (gradient: Extract<Background, { from: Rgb }>) => string): AnimationTiming[] {
+    const shown = [...this.backgrounds].sort((a, b) => a.delay - b.delay)
+    const fade = frameOf(BACKGROUND_FADE)
+    return shown.flatMap((each, at): AnimationTiming[] => {
+      const before = shown[at - 1]
+      const next = shown[at + 1]
+      const showing = before !== undefined && before.delay + before.duration + BACKGROUND_FADE > each.delay
+      const look = 'colour' in each.background ? { picture: null, color: [...each.background.colour, 255] as [number, number, number, number] } : { picture: gradientOf(each.background), color: [0, 0, 0, 0] as [number, number, number, number] }
+      const start = frameOf(each.delay)
+      const opacity = Math.round(each.opacity * 255)
+      const timings: AnimationTiming[] = [
+        { frame: start, kind: 'set', plane: 'back', picture: look.picture, x: 0, y: 0, opacity: showing ? Math.round(before.opacity * 255) : 0, color: look.color },
+        { frame: start, kind: 'change', plane: 'back', x: null, y: null, opacity, color: [null, null, null, null], over: fade },
+      ]
+      const takenOver = next !== undefined && next.delay < each.delay + each.duration + BACKGROUND_FADE
+      if (!takenOver) timings.push({ frame: frameOf(each.delay + each.duration), kind: 'change', plane: 'back', x: null, y: null, opacity: 0, color: [null, null, null, null], over: fade })
+      return timings
+    })
+  }
 }
+
+const frameOf = (milliseconds: number): number => Math.floor((milliseconds * ANIMATION_FPS) / 1000)
 
 /** A Generation 5 sprite's box, for Showdown's projection of a Pokémon. */
 const SPRITE = { w: 96, h: 96 }

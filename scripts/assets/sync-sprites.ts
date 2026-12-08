@@ -99,7 +99,9 @@ const pair = (set: string, file: string, suffix = ''): [string, string] => {
 }
 
 const bagTable = await readBagTable()
-const pokeapiItems = [...Object.keys(bagTable.effects), ...Object.keys(bagTable.ppUps), ...bagTable.evolution]
+// Denborn's own items are shown with a PokéAPI item's icon (decisions 562 and 563).
+const ownItems = (await readJson<{ ownItems?: Record<string, { icon: string }> }>(join(ROOT, 'data-sources/rulings.json'))).ownItems ?? {}
+const pokeapiItems = [...Object.keys(bagTable.effects), ...Object.keys(bagTable.ppUps), ...bagTable.evolution, ...Object.values(ownItems).map((item) => item.icon)]
   // Items that are among Showdown's held items (the Berries) use its icon sheet instead.
   .filter((identifier) => {
     const item = Dex.items.get(identifier.replace(/-/g, ''))

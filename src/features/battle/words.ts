@@ -21,11 +21,12 @@ export function moveName(id: string, { pack, language, messages }: Wording): str
   return pack.moves[id]?.name[language] ?? (id === 'struggle' ? messages.battle.choosing.struggle : id)
 }
 
-/** A move with whom it is aimed at, such as "Tackle on Onix". */
+/** A move with whom it is aimed at, such as "Tackle on Onix", and what is done with it once a fight. */
 export function moveWords(choice: MoveChoice, wording: Wording): string {
   const text = wording.messages.battle.choosing.action
   const name = moveName(choice.move, wording)
-  return choice.target ? text.moveOn(name, wording.nameOf(choice.target)) : text.move(name)
+  const words = choice.target ? text.moveOn(name, wording.nameOf(choice.target)) : text.move(name)
+  return choice.gimmick ? text.gimmick[choice.gimmick](words) : words
 }
 
 /** What a Pokémon was given to do this round, in a few words (decision 146). */
@@ -74,6 +75,12 @@ export function tellingOf(wording: Wording, battleText: BattleText): Telling {
       bagBlocked: own.bagBlocked,
       bagNoEffect: own.bagNoEffect,
       waited: own.waited,
+      megaEvolved: own.megaEvolved,
+      primalReverted: own.primalReverted,
+      ultraBurst: own.ultraBurst,
+      dynamaxed: own.dynamaxed,
+      gigantamaxed: own.gigantamaxed,
+      dynamaxEnded: own.dynamaxEnded,
     },
     nameOf: wording.nameOf,
     moveName: (id) => moveName(id, wording),

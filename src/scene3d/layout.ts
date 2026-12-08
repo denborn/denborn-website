@@ -21,7 +21,7 @@ export const GROUNDS: readonly (readonly [number, number, number])[] = [
 ]
 export const CIRCLE_RADIUS = 5.48
 /** The grounds' top under the Pokémon (measured: report section 2). */
-const GROUND_TOP = 0.109
+export const GROUND_TOP = 0.109
 /** The room kept clear round a circle. */
 const CIRCLE_ROOM = 0.3
 

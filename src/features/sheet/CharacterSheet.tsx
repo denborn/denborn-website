@@ -4,7 +4,7 @@ import type { DataPack } from '../../data/types'
 import type { SheetNumbers } from '../../domain/sheet'
 import { useLanguage, useMessages } from '../../i18n'
 import type { CharacterDocument } from '../../shared/schema/character'
-import { DualScreen, ItemIconImage, QrCode, Screen } from '../../ui'
+import { DualScreen, type GmaxLook, ItemIconImage, QrCode, Screen } from '../../ui'
 import { DexKey, DexPage, StepBar } from '../../ui/dex'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
 import { DEX } from '../creation/Creation'
@@ -44,6 +44,8 @@ export interface CharacterSheetProps {
   tabs?: readonly SheetTab[]
   /** The tab it opens on: its profile unless said (decision 365). */
   opening?: SheetTab
+  /** How the G-Max Factor is marked (decision 563): the board shows both looks. */
+  gmaxLook?: GmaxLook
 }
 
 /**
@@ -56,7 +58,7 @@ export interface CharacterSheetProps {
  * changes nothing.
  */
 export function CharacterSheet(props: CharacterSheetProps) {
-  const { pack, character, numbers, origin, notice, onBack, onSaveFile, onPrint, onRemove, onPlacePoints, tabs = SHEET_TABS, opening = 'profile' } = props
+  const { pack, character, numbers, origin, notice, onBack, onSaveFile, onPrint, onRemove, onPlacePoints, tabs = SHEET_TABS, opening = 'profile', gmaxLook } = props
   const language = useLanguage()
   const messages = useMessages()
   const text = messages.sheet
@@ -107,7 +109,7 @@ export function CharacterSheet(props: CharacterSheetProps) {
         </Screen>
       ) : (
         <Screen key={DEX} kind="dex" label={character.nickname}>
-          <RecapScreen pack={pack} recap={recapOfCharacter(character, numbers, pack)} language={language} messages={messages} arrive />
+          <RecapScreen pack={pack} recap={recapOfCharacter(character, numbers, pack)} language={language} messages={messages} arrive gmaxLook={gmaxLook} />
         </Screen>
       )}
       <Screen key={`${own} ${tab}`} kind="dex" label={text.tabs[tab]}>

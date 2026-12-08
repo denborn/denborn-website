@@ -30,12 +30,14 @@ const animationList = z.object({
   /** Showdown's pictures of a weather and a terrain (decision 473); a list pinned before them has none. */
   pictures: z.record(z.string().min(1).max(160), url).default({}),
   bw: bwList.default(NO_BW),
+  /** The move whose animation each Max Move and G-Max Move plays (decisions 559 to 571); a list pinned before them has none. */
+  aliases: z.record(z.string().min(1).max(64), z.string().min(1).max(64)).default({}),
 })
 
 export type AnimationList = z.infer<typeof animationList>
 
 /** No animation at all: what stands when the list cannot be had. */
-export const NO_ANIMATIONS: AnimationList = { version: 'none', animations: {}, sheets: {}, sounds: {}, pictures: {}, bw: NO_BW }
+export const NO_ANIMATIONS: AnimationList = { version: 'none', animations: {}, sheets: {}, sounds: {}, pictures: {}, bw: NO_BW, aliases: {} }
 
 let listed: Promise<AnimationList> | undefined
 

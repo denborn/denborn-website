@@ -25,8 +25,10 @@ import {
   type CombatantSetup,
   type CombatantView,
   type DenbornEvent,
+  type DynamaxView,
   type EffectView,
   type FieldView,
+  type Gimmick,
   type MoveChoice,
   type MoveOption,
   type Outcome,
@@ -34,6 +36,7 @@ import {
   type RoundInput,
   type RoundResult,
 } from './contract'
+import { canEverDynamax, dynamaxTurnsLeft, startGiant } from './engine/dynamax'
 import { type SetExtras, assertDenbornBattle, registerDenborn } from './engine/format'
 import { lockedAction } from './engine/locks'
 import { ENCOUNTER_WEATHER, holdWeather } from './engine/mod'
@@ -48,6 +51,7 @@ export * from './contract'
 // ---------------------------------------------------------------------------
 
 const SIDE_NAMES: Record<LineSide, string> = { players: 'players', enemies: 'enemies' }
+const GIMMICK_WORDS: Record<Gimmick, string> = { mega: 'Mega Evolve', ultra: 'Ultra Burst', dynamax: 'Dynamax' }
 const MAX_LINE = 6
 
 /** Kinds of move for which the target is chosen when the action is locked. Engine: BattleActions.targetTypeChoices. */
@@ -63,6 +67,8 @@ interface QueuedAction {
   choice: 'move' | 'event'
   pokemon: Pokemon
   moveid?: string
+  /** The Max Move the move is used as. */
+  maxMove?: string
   targetLoc?: number
   event?: string
   priority?: number
@@ -74,6 +80,7 @@ interface OrderedTurn {
   pokemon: Pokemon
   choice?: 'move'
   move?: ReturnType<Battle['dex']['getActiveMove']>
+  maxMove?: string
   priority: number
   fractionalPriority: number
   speed: number
@@ -114,6 +121,7 @@ function validateSetup(setup: BattleSetup): void {
       if (combatant.hp !== undefined && combatant.hp < 1) {
         fail('no-hp', 'A Pokémon at 0 HP sits the encounter out and cannot be placed on a line', id)
       }
+      if (combatant.giant && label === 'players') fail('giant', 'Only an enemy starts a fight giant (decision 560)', id)
     }
   }
   if (setup.weather !== undefined && !ENGINE_ENCOUNTER_WEATHERS.has(setup.weather)) fail('bad-weather', `"${setup.weather}" is no weather an encounter can start under`)
@@ -142,6 +150,7 @@ function toSet(combatant: CombatantSetup, name: string): PokemonSet {
     level: combatant.level,
     denborn: extras,
   }
+  if (combatant.gigantamax) set.gigantamax = true
   return set
 }
 
@@ -206,6 +215,9 @@ export class DenbornBattle {
         for (const move of combatant.moves) {
           if (!battle.dex.moves.get(move.id).exists) fail('unknown-move', `Unknown move "${move.id}"`, combatant.id)
         }
+        if (combatant.gigantamax && !battle.dex.species.get(combatant.species).canGigantamax) {
+          fail('no-gigantamax', `"${combatant.species}" has no Gigantamax form`, combatant.id)
+        }
       }
     }
 
@@ -218,6 +230,12 @@ export class DenbornBattle {
       name: SIDE_NAMES.enemies,
       team: setup.enemies.map((combatant, index) => toSet(combatant, `E${index + 1}`)),
     })
+    // Enemies that start the fight giant are so once they are on the field (decision 560).
+    for (const combatant of setup.enemies.filter((enemy) => enemy.giant)) {
+      const pokemon = findCombatant(battle, combatant.id)
+      if (!pokemon || !canEverDynamax(pokemon)) fail('cannot-dynamax', `${combatant.species} cannot Dynamax`, combatant.id)
+      startGiant(pokemon)
+    }
     // The encounter's weather holds from the start and comes back when a move's ends (decisions 521 and 524).
     if (setup.weather) {
       battle.field.addPseudoWeather(ENCOUNTER_WEATHER)
@@ -323,8 +341,15 @@ export class DenbornBattle {
   /** What the Pokémon may lock this round. Inside a Dondozo, Tatsugiri does nothing (Commander). */
   request(id: string): ActionRequest {
     const pokemon = this.find(id)
-    if (pokemon.fainted || this.battle.ended || pokemon.volatiles['commanding']) return { canAct: false, forced: null, moves: [] }
-    return { canAct: true, forced: lockedAction(pokemon)?.move ?? null, moves: this.moveOptions(pokemon) }
+    if (pokemon.fainted || this.battle.ended || pokemon.volatiles['commanding']) return { canAct: false, forced: null, moves: [], gimmicks: [] }
+    const gimmicks = this.gimmicksOf(pokemon)
+    return {
+      canAct: true,
+      forced: lockedAction(pokemon)?.move ?? null,
+      moves: this.optionsFor(pokemon),
+      gimmicks,
+      ...(gimmicks.includes('dynamax') ? { maxMoves: this.maxOptions(pokemon) } : {}),
+    }
   }
 
   /**
@@ -395,6 +420,9 @@ export class DenbornBattle {
         if (moveId) {
           turn.choice = 'move'
           turn.move = battle.dex.getActiveMove(moveId)
+          // A Max Move has its own priority (Max Guard's): the engine reads it from the action's Max Move.
+          const dynamaxing = action?.type === 'move' && action.gimmick === 'dynamax'
+          if (!forced && (pokemon.volatiles['dynamax'] || dynamaxing)) turn.maxMove = this.maxMoveOf(pokemon, moveId)
         }
         // The engine's own computation: a move's priority with what changes it (Prankster, Gale Wings), and the Speed turns are ordered by.
         battle.getActionSpeed(turn)
@@ -474,34 +502,92 @@ export class DenbornBattle {
       ...(sideOf(pokemon) === 'players' && Object.keys(state.used).length > 0 ? { moveUses: { ...state.used } } : {}),
       ...(sideOf(pokemon) === 'players' && state.crits ? { crits: state.crits } : {}),
       ...(sideOf(pokemon) === 'players' && state.recoil ? { recoil: state.recoil } : {}),
+      ...(pokemon.volatiles['dynamax'] ? { dynamax: this.dynamaxView(pokemon) } : {}),
     }
   }
 
+  private dynamaxView(pokemon: Pokemon): DynamaxView {
+    const turns = dynamaxTurnsLeft(pokemon)
+    return {
+      ...(turns !== undefined ? { turns } : {}),
+      gigantamax: pokemon.gigantamax,
+      hp: pokemon.getUndynamaxedHP(),
+      maxHp: pokemon.baseMaxhp,
+    }
+  }
+
+  /**
+   * What it may do once a fight with its move this round (decisions 562, 564 and 566), as the engine would offer it: not
+   * while locked into a move, nor with Struggle as its only move.
+   */
+  private gimmicksOf(pokemon: Pokemon): Gimmick[] {
+    if (lockedAction(pokemon)) return []
+    if (this.moveOptions(pokemon).every((option) => option.disabled || option.id === 'struggle')) return []
+    const gimmicks: Gimmick[] = []
+    if (pokemon.canMegaEvo) gimmicks.push('mega')
+    if (pokemon.canUltraBurst) gimmicks.push('ultra')
+    if (pokemon.getDynamaxRequest()) gimmicks.push('dynamax')
+    return gimmicks
+  }
+
+  /**
+   * Its moves as it may lock them: as Max Moves while it is Dynamaxed, or Dynamaxes with its move. With none of those
+   * usable, it is left Struggle, as the engine has it.
+   */
+  private optionsFor(pokemon: Pokemon, dynamaxing = false): MoveOption[] {
+    if (!pokemon.volatiles['dynamax'] && !dynamaxing) return this.moveOptions(pokemon)
+    const max = this.maxOptions(pokemon)
+    return max.some((option) => !option.disabled) ? max : this.moveOptions(pokemon)
+  }
+
   private moveOptions(pokemon: Pokemon): MoveOption[] {
-    const everyone = this.battle.getAllPokemon()
     const moves = pokemon.getMoves()
     if (!moves.length) {
       // No move can be used: the engine leaves Struggle as the only one.
       return [{ id: 'struggle', pp: 1, maxPp: 1, disabled: false, target: 'randomNormal', needsTarget: false, targets: [] }]
     }
-    return moves.map((move) => {
-      const target = move.target ?? 'normal'
-      const needsTarget = CHOSEN_TARGET_KINDS.has(target)
-      const targets = needsTarget
-        ? everyone
-            .filter((other) => !stateOf(other).dead && this.battle.validTarget(other, pokemon, target))
-            .map((other) => stateOf(other).id)
-        : []
+    return moves.map((move) => ({
+      id: move.id,
+      pp: move.pp ?? 0,
+      maxPp: move.maxpp ?? 0,
+      disabled: Boolean(move.disabled),
+      ...this.reach(pokemon, move.target ?? 'normal'),
+    }))
+  }
+
+  /**
+   * Its moves as Max Moves, in the order of its moves. Engine: Pokemon.getDynamaxRequest, which does the same: a Max
+   * Move is disabled when its move has no PP left, and Max Guard under Taunt or an Assault Vest.
+   */
+  private maxOptions(pokemon: Pokemon): MoveOption[] {
+    return pokemon.moveSlots.map((slot) => {
+      const max = this.battle.actions.getMaxMove(this.battle.dex.moves.get(slot.id), pokemon)
       return {
-        id: move.id,
-        pp: move.pp ?? 0,
-        maxPp: move.maxpp ?? 0,
-        disabled: Boolean(move.disabled),
-        target,
-        needsTarget,
-        targets,
+        id: slot.id,
+        pp: slot.pp,
+        maxPp: slot.maxpp,
+        ...(max ? { max: max.id } : {}),
+        disabled: !max || pokemon.maxMoveDisabled(slot.id),
+        ...this.reach(pokemon, max?.target ?? slot.target ?? 'normal'),
       }
     })
+  }
+
+  /** The Max Move it uses in this move's place: its G-Max Move when it has the G-Max Factor and the move is of that type. */
+  private maxMoveOf(pokemon: Pokemon, moveId: string): string | undefined {
+    return this.battle.actions.getMaxMove(this.battle.dex.moves.get(moveId), pokemon)?.id
+  }
+
+  /** How a move of this kind of target is aimed, and at whom it may be from where its user stands. */
+  private reach(pokemon: Pokemon, target: string): Pick<MoveOption, 'target' | 'needsTarget' | 'targets'> {
+    const needsTarget = CHOSEN_TARGET_KINDS.has(target)
+    const targets = needsTarget
+      ? this.battle
+          .getAllPokemon()
+          .filter((other) => !stateOf(other).dead && this.battle.validTarget(other, pokemon, target))
+          .map((other) => stateOf(other).id)
+      : []
+    return { target, needsTarget, targets }
   }
 
   /** Refuses the whole round, before anything is played, if any locked action breaks a rule. */
@@ -531,7 +617,10 @@ export class DenbornBattle {
     } else if (!action) {
       fail('no-action', 'Every standing Pokémon needs an action', id)
     } else if (action.type === 'move') {
-      this.checkMove(pokemon, action)
+      if (action.gimmick !== undefined && !this.gimmicksOf(pokemon).includes(action.gimmick)) {
+        fail('gimmick', `This Pokémon cannot ${GIMMICK_WORDS[action.gimmick]} now`, id)
+      }
+      this.checkMove(pokemon, action, action.gimmick === 'dynamax')
     } else if (action.type === 'bag') {
       this.checkBag(action.use, id)
     }
@@ -539,14 +628,19 @@ export class DenbornBattle {
     if (extras.length && sideOf(pokemon) !== 'enemies') {
       fail('extra-moves', 'Only enemies can be given extra moves', id)
     }
-    for (const extra of extras) this.checkMove(pokemon, extra)
+    const dynamaxing = action?.type === 'move' && action.gimmick === 'dynamax'
+    for (const extra of extras) {
+      if (extra.gimmick !== undefined) fail('gimmick', 'An extra move comes with nothing done once a fight', id)
+      this.checkMove(pokemon, extra, dynamaxing)
+    }
   }
 
-  private checkMove(pokemon: Pokemon, choice: MoveChoice): void {
+  /** Refuses a move it cannot use as things stand; as a Max Move while it is Dynamaxed or `dynamaxing` this round. */
+  private checkMove(pokemon: Pokemon, choice: MoveChoice, dynamaxing: boolean): void {
     const { id } = stateOf(pokemon)
     const moveId = toID(choice.move)
     // An extra move is checked against the Pokémon's own moves even while it is locked into another.
-    const option = this.moveOptions(pokemon).find((candidate) => candidate.id === moveId)
+    const option = this.optionsFor(pokemon, dynamaxing).find((candidate) => candidate.id === moveId)
     if (!option) fail('unknown-move', `This Pokémon does not know ${choice.move}`, id)
     if (option.disabled) fail('move-disabled', `${choice.move} cannot be used right now`, id)
 
@@ -616,10 +710,20 @@ export class DenbornBattle {
         push(side, { choice: 'move', pokemon, moveid: locked.move, targetLoc: locked.targetLoc })
       } else if (action?.type === 'move') {
         if (action.allySwitch) state.allySwitch.push(action.allySwitch)
-        // The engine's own check: PP, Disable, Taunt, Choice items, reach.
-        if (!side.chooseMove(toID(action.move), this.locOf(pokemon, action))) {
+        if (action.gimmick === 'dynamax') {
+          // The engine reads whether it may Dynamax from the round's request, made as the round opened: a Run may have
+          // moved it since, and the request's slots with it.
+          const request = side.activeRequest
+          if (request && 'active' in request) request.active[pokemon.position] = pokemon.getMoveRequestData()
+        }
+        // The engine's own check: PP, Disable, Taunt, Choice items, reach, and what it may do once a fight.
+        if (!side.chooseMove(toID(action.move), this.locOf(pokemon, action), action.gimmick ?? '')) {
           fail('engine-refused', side.choice.error, state.id)
         }
+        // The engine allows one of each a side and a round; in Denborn each Pokémon has its own (decisions 562 and 564).
+        side.choice.mega = false
+        side.choice.ultra = false
+        side.choice.dynamax = false
       } else if (action?.type === 'bag') {
         state.bag = action.use
         // Priority +1: after +2 moves, in Speed order among +1 actions, before every ordinary move.
@@ -632,12 +736,16 @@ export class DenbornBattle {
         push(side, { choice: 'move', pokemon, moveid: 'struggle' })
       }
 
+      // Dynamaxed, or Dynamaxing with its move this round, its extra moves are Max Moves too.
+      const asMax = Boolean(pokemon.volatiles['dynamax']) || (action?.type === 'move' && action.gimmick === 'dynamax')
       for (const [index, extra] of (input.extraMoves?.[state.id] ?? []).entries()) {
         if (extra.allySwitch) state.allySwitch.push(extra.allySwitch)
+        const maxMove = asMax ? this.maxMoveOf(pokemon, toID(extra.move)) : undefined
         afterSlots.push({
           choice: 'move',
           pokemon,
           moveid: toID(extra.move),
+          ...(maxMove ? { maxMove } : {}),
           targetLoc: this.locOf(pokemon, extra),
           // Decision 61: among one enemy's moves of equal priority, the order they were entered in.
           subOrder: index + 1,

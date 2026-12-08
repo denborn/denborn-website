@@ -1190,6 +1190,13 @@ button.dn-dex-bar:disabled {
   overflow: clip;
 }
 
+.dn-recap__gmax {
+  position: absolute;
+  top: calc(4 * var(--dn-u));
+  right: calc(4 * var(--dn-u));
+  line-height: 0;
+}
+
 .dn-recap__sprite,
 .dn-dex-showcase__sprite {
   display: block;

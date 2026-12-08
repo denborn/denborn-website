@@ -40,6 +40,10 @@ describe('a character as a fight left it (decisions 58 and 136)', () => {
     expect(afterFight(hero, left({ maxHp: sheetMax + 40, hp: 0, downed: true, stacks: 3 }), [], testPack).hp).toBe(0)
   })
 
+  it('gives back the HP of a fight that ends with it Dynamaxed as they are undoubled (decision 562)', () => {
+    expect(afterFight(hero, left({ maxHp: 2 * sheetMax, hp: 2 * sheetMax - 10, dynamax: { hp: sheetMax - 5, maxHp: sheetMax } }), [], testPack).hp).toBe(sheetMax - 5)
+  })
+
   it('leaves alone the PP of a move the fight says nothing of', () => {
     expect(afterFight(hero, left({ moves: [] }), [], testPack).moves).toEqual(hero.moves)
   })

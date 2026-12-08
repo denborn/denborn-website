@@ -43,8 +43,13 @@ export interface SpriteFrames {
 const stemOf = (file: string): string => file.replace(/^[^/]+\//, '').replace(/\.(gif|png)$/, '')
 const placed = (entry: CensusEntry): boolean => (entry.games !== undefined && 'origin' in entry.games) || (entry.pack?.hold !== undefined && entry.pack.metrics !== undefined)
 
+/** The sprites whose picture of the pack is no GIF to make, each with why, found by a conversion: never switched to. */
+const unconvertible = new Map<string, string>()
+
 /** Why a side with no point cannot take the pack's picture instead, or nothing when it can. */
 function notSwitchable(entry: CensusEntry): string | undefined {
+  const failed = unconvertible.get(stemOf(entry.file))
+  if (failed) return `the pack's picture of it is no GIF to make (${failed})`
   const chosen = entry.pack?.chosen
   if (!chosen) return entry.pack?.problem ?? `no picture of the pack is named for it (${entry.pack?.named ?? 'not looked for'})`
   if (!entry.pack?.frame) return entry.pack?.problem ?? `the pack has no ${entry.side} picture ${chosen.picture}`
@@ -123,7 +128,8 @@ async function switchRound(): Promise<{ switched: number; unplaced: Map<string, 
 
   if (switching.length === 0) return { switched: 0, unplaced, census }
   {
-    // The rows the conversion needs, checked by it against Essentials' own names; written as the file's own lines are.
+    // The rows the conversion needs, checked by it against Essentials' own names; written as the file's own lines are,
+    // once the conversion has made every picture.
     const added: string[] = []
     const species = new Set(toSpecies.map((entry) => entry.file))
     for (const entry of switching) {
@@ -134,19 +140,27 @@ async function switchRound(): Promise<{ switched: number; unplaced: Map<string, 
       forms.files[stem] = row
       added.push(`    ${JSON.stringify(stem)}: ${JSON.stringify({ ...row, note: why }).replace(/,"/g, ', "').replace(/":/g, '": ')}`)
     }
-    if (added.length > 0) {
-      const text = await readFile(FORMS_PATH, 'utf8')
-      const end = text.lastIndexOf('\n  }\n}')
-      if (end < 0) throw new Error(`${FORMS_PATH} does not end as it did: its rows cannot be added`)
-      await writeFile(FORMS_PATH, `${text.slice(0, end)},\n${added.join(',\n')}${text.slice(end)}`)
-    }
     const needs = [...new Map(switching.map((entry): [string, PackNeed] => {
       const stem = stemOf(entry.file)
       const forme = entry.form ? Dex.species.get(entry.form).forme : entry.female ? 'F' : Dex.species.get(entry.species).baseForme
       return [stem, { file: stem, num: entry.num, species: entry.species, forme, female: entry.female && !(stem in forms.files) }]
     })).values()]
     const converted = await convertPack(needs, forms, { ...lock.pack.archives, folder: join(ROOT, lock.pack.archives.folder) })
+    // A picture that is no GIF to make is never switched to: the next round finds its sides unplaced, and decision 498 holds.
+    if (converted.unconvertible.size > 0) {
+      for (const [stem, why] of converted.unconvertible) {
+        unconvertible.set(stem, why)
+        console.log(`${stem}: the pack's picture is no GIF to make, so it is not switched to: ${why}`)
+      }
+      return { switched: converted.unconvertible.size, unplaced, census }
+    }
     if (converted.problems.length) throw new Error(`The pack's pictures cannot be converted:\n  - ${converted.problems.join('\n  - ')}`)
+    if (added.length > 0) {
+      const text = await readFile(FORMS_PATH, 'utf8')
+      const end = text.lastIndexOf('\n  }\n}')
+      if (end < 0) throw new Error(`${FORMS_PATH} does not end as it did: its rows cannot be added`)
+      await writeFile(FORMS_PATH, `${text.slice(0, end)},\n${added.join(',\n')}${text.slice(end)}`)
+    }
     for (const entry of switching) {
       const stem = stemOf(entry.file)
       const animated = converted.files.get(`${entry.side === 'front' ? 'gen5ani' : 'gen5ani-back'}/${stem}.gif`)
@@ -182,7 +196,8 @@ async function switchRound(): Promise<{ switched: number; unplaced: Map<string, 
 
 let round = await switchRound()
 for (let rounds = 1; round.switched > 0; rounds++) {
-  if (rounds === 4) throw new Error('Four rounds of switching and still sides to switch: something switches back and forth')
+  // A round that only finds pictures no GIF can be made of switches nothing: two more rounds than switching alone needs.
+  if (rounds === 6) throw new Error('Six rounds of switching and still sides to switch: something switches back and forth')
   round = await switchRound()
 }
 const { census: final, unplaced } = round

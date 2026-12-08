@@ -46,6 +46,14 @@ function fight(combatants: Combatant[], enemies: PlayerFight['enemies'] = [], po
 }
 
 describe('the Pokémon of a fight as the screens draw them', () => {
+  it('shows a giant as one, in its Gigantamax form while it is Gigantamaxed (decisions 559 and 563)', () => {
+    const look = { num: 1, name: { en: 'G', fr: 'G' }, formName: { en: 'G', fr: 'G' }, types: ['Electric'], baseStats: SPREAD, iconCell: 1, sprite: 'gen5ani' as const, femaleSprite: false }
+    const pack = { ...testPack, forms: { ...testPack.forms, sparkmousegmax: { ...look, id: 'sparkmousegmax', of: 'sparkmouse', kind: 'gigantamax' as const, from: 'sparkmouse', move: 'gmaxspark', spriteFile: 'sparkmouse-gmax' } } }
+    const dynamax = (gigantamax: boolean): Combatant['dynamax'] => ({ gigantamax, hp: 10, maxHp: 20 })
+    const shown = fightersOf(fight([on('a', 'players', 0, { dynamax: dynamax(true) }), on('b', 'players', 1, { dynamax: dynamax(false) }), on('c', 'players', 2)]), [], pack, 'en')
+    expect(shown.map((fighter) => [fighter.giant, fighter.species?.id])).toEqual([[true, 'sparkmousegmax'], [true, 'sparkmouse'], [false, 'sparkmouse']])
+  })
+
   it('lists the party first, each line from the left, with the letter of each place', () => {
     const shown = fightersOf(fight([on('foe-2', 'enemies', 1), on('hero-b', 'players', 1), on('foe-1', 'enemies', 0), on('hero-a', 'players', 0)]), [], testPack, 'en')
     expect(shown.map((fighter) => `${fighter.id} ${fighter.letter}`)).toEqual(['hero-a A', 'hero-b B', 'foe-1 A', 'foe-2 B'])

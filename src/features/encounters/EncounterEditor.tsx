@@ -3,6 +3,7 @@ import { DEFAULT_HOUR } from '../../data/battle-scene'
 import { MISSING_SPRITE_URL, battleSpriteUrl } from '../../data/sprites'
 import type { DataPack } from '../../data/types'
 import type { EnemyProblem } from '../../domain/encounter-check'
+import { possibleStarts } from '../../domain/mega-and-gigantamax'
 import { ENCOUNTER_WEATHERS, changesTheFight } from '../../game-rules/encounter-weather'
 import { LINE_MAX } from '../../game-rules/party'
 import { PP_UPS_MAX, maxPp } from '../../game-rules/pp'
@@ -29,7 +30,7 @@ import { PlaceWheel } from './PlaceWheel'
 import { type EncounterDraft, type EnemyDraft, type EnemyState, NEW_ENCOUNTER, changedEnemy, draftOfEncounter, encounterOf, encounterState, enemyContext, hasChanges, moved, newEnemy } from './encounter-draft'
 
 /** What of an enemy can be opened by itself. */
-export const ENEMY_FIELDS = ['species', 'level', 'identity', 'training', 'moves', 'ppUps', 'held', 'mobClass', 'atZero'] as const
+export const ENEMY_FIELDS = ['species', 'level', 'identity', 'training', 'moves', 'ppUps', 'held', 'startsAs', 'mobClass', 'atZero'] as const
 export type EnemyField = (typeof ENEMY_FIELDS)[number]
 
 /** Where the game master is in the encounter: its page, its name, its scene or the scene's place, its Bag, one enemy, or one thing of one enemy. */
@@ -312,6 +313,7 @@ function fieldTitle(field: EnemyField, text: Messages['encounters']): string {
     moves: text.enemy.moves,
     ppUps: text.enemy.ppUps,
     held: text.enemy.held,
+    startsAs: text.enemy.startsAs,
     mobClass: text.enemy.mobClass,
     atZero: text.enemy.atZero,
   }
@@ -389,6 +391,7 @@ function EnemyPage({ enemy, state, pack, rules, language, messages, onOpen }: En
     },
     { field: 'ppUps', value: wrong(['pp-ups-not-allowed']) ? text.toFix : ppUpsGiven === 0 ? text.enemy.ppUpsNone : text.enemy.ppUpsCount(ppUpsGiven), pending: wrong(['pp-ups-not-allowed']) },
     { field: 'held', value: wrong(['held-item']) ? text.toFix : build.heldItem ? (pack.items[build.heldItem]?.name[language] ?? build.heldItem) : text.enemy.nothing, pending: wrong(['held-item']) },
+    { field: 'startsAs', value: wrong(['starts-as']) ? text.toFix : text.enemy.starts[enemy.start ?? 'asItIs'].name, pending: wrong(['starts-as']) },
     { field: 'mobClass', value: text.enemy.classes[enemy.class] },
     { field: 'atZero', value: enemy.agony ? text.enemy.agonizes.name : text.enemy.faints.name },
   ]
@@ -468,6 +471,29 @@ function EnemyFieldScreen({ field, enemy, pack, rules, language, messages, onCha
       )
     case 'held':
       return <HeldItem pack={pack} held={build.heldItem} language={language} text={text} onChange={(heldItem) => setBuild({ heldItem })} />
+    case 'startsAs': {
+      // Only what the engine lets it start as, with what it holds and knows (decisions 559 and 560).
+      const engineSpecies = draftPokemon(build, pack)?.engineSpecies ?? build.species ?? ''
+      const possible = possibleStarts(pack, { species: build.species ?? '', heldItem: build.heldItem, moves: build.moves.map((id) => ({ id })) }, engineSpecies)
+      const offered = [undefined, ...possible, ...(enemy.start && !possible.includes(enemy.start) ? [enemy.start] : [])]
+      return (
+        <>
+          {offered.map((start) => {
+            const choice = text.starts[start ?? 'asItIs']
+            const chosen = enemy.start === start
+            return (
+              <Slot key={start ?? 'asItIs'} selected={chosen} state={chosen ? (start === undefined || possible.includes(start) ? 'ok' : 'down') : 'normal'} onClick={() => onChange({ start })}>
+                <span className="dn-slot__text">
+                  <span className="dn-text-shadow">{choice.name}</span>
+                  <span className="dn-note">{choice.hint}</span>
+                </span>
+              </Slot>
+            )
+          })}
+          <p className="dn-note">{text.startsNone}</p>
+        </>
+      )
+    }
     case 'mobClass':
       return (
         <>

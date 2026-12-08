@@ -219,3 +219,29 @@ describe('what a Bag offers to use outside a fight', () => {
     expect(ids(isForOneMove)).toEqual(['ether', 'ppup', 'ppmax'])
   })
 })
+
+describe('Max Soup (decision 563)', () => {
+  const look = { num: 1, name: { en: 'G', fr: 'G' }, formName: { en: 'G', fr: 'G' }, types: ['Electric'], baseStats: { hp: 1, atk: 1, def: 1, spa: 1, spd: 1, spe: 1 }, iconCell: 1, sprite: 'gen5ani' as const, femaleSprite: false }
+  const tonic = progressPack.items.tonic
+  if (!tonic) throw new Error('The test pack has no tonic')
+  // A tonic with no effect from the Bag, but the factor.
+  const maxsoup = { ...tonic, id: 'maxsoup', gmaxFactor: true as const }
+  delete maxsoup.bag
+  const soupPack = {
+    ...progressPack,
+    items: { ...progressPack.items, maxsoup },
+    forms: { ...progressPack.forms, [`${member('x').species}gmax`]: { ...look, id: `${member('x').species}gmax`, of: member('x').species, kind: 'gigantamax' as const, from: member('x').species, move: 'gmaxspark', spriteFile: 'g' } },
+  }
+  const soup = (party: CharacterDocument[], pack = soupPack) => withItemUsed(party, { user: 'character-ann', item: 'maxsoup', target: 'character-ann' }, pack)
+
+  it('gives the G-Max Factor for good to a Pokémon that has a Gigantamax form, and leaves the Bag', () => {
+    const result = soup([member('ann', { bag: bagOf('maxsoup') })])
+    expect(after(result, 'ann')).toMatchObject({ gigantamaxFactor: true, bag: [] })
+    expect(worksOutsideFight(maxsoup)).toBe(true)
+  })
+
+  it('does nothing, and stays in the Bag, for one that has the factor already or no Gigantamax form', () => {
+    expect(soup([member('ann', { bag: bagOf('maxsoup'), gigantamaxFactor: true })])).toEqual({ ok: false, problem: 'no-effect' })
+    expect(soup([member('ann', { bag: bagOf('maxsoup') })], { ...soupPack, forms: progressPack.forms })).toEqual({ ok: false, problem: 'no-effect' })
+  })
+})

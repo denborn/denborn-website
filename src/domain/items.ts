@@ -1,7 +1,7 @@
 /**
- * Items outside a fight (decisions 3, 6, 12, 171 to 173 and 175): a Bag item
- * used on anyone in the party, a PP Up, the item a character holds, and the
- * Bag of a teammate who is downed or dead, open to the others.
+ * Items outside a fight (decisions 3, 6, 12, 171 to 173, 175 and 563): a Bag
+ * item used on anyone in the party, a PP Up, Max Soup, the item a character
+ * holds, and the Bag of a teammate who is downed or dead, open to the others.
  *
  * In a fight the engine applies an item's effect (src/battle/engine/bag.ts);
  * here the same effect is applied to the character's sheet. What only means
@@ -14,6 +14,8 @@ import type { CharacterDocument, MoveSlot } from '../shared/schema/character.ts'
 import { countOf, withFewer, withMore } from './bag.ts'
 import { type Changed, type PartyChanged, revised } from './changed.ts'
 import { maxHpOf } from './character-check.ts'
+import { gigantamaxFormOf } from './mega-and-gigantamax.ts'
+import { pokemonNow } from './pokemon-now.ts'
 
 /** An item used from a Bag, outside a fight. */
 export interface ItemUse {
@@ -43,7 +45,7 @@ const isDown = (character: CharacterDocument): boolean => character.condition.st
 /** Whether an item does anything when used from a Bag outside a fight: a Bag offers to use it only then. */
 export function worksOutsideFight(item: ItemData): boolean {
   const effect = item.bag
-  return item.ppUps !== undefined || (effect !== undefined && (effect.heal !== undefined || effect.cure !== undefined || effect.revive !== undefined || effect.reviveAll === true || effect.restorePp !== undefined))
+  return item.ppUps !== undefined || item.gmaxFactor === true || (effect !== undefined && (effect.heal !== undefined || effect.cure !== undefined || effect.revive !== undefined || effect.reviveAll === true || effect.restorePp !== undefined))
 }
 
 /** Whether using it asks which move it is for: a PP item for one move, a PP Up. */
@@ -79,6 +81,11 @@ function withEffect(target: CharacterDocument, item: ItemData, moveId: string | 
   // A revival item works on a Pokémon that is down and on nothing else; nothing else works on one that is down.
   if (effect.revive) return isDown(target) ? revived(target, effect.revive === 'full' ? maxHp : Math.floor(maxHp / 2)) : undefined
   if (isDown(target)) return undefined
+  // Max Soup gives the G-Max Factor for good (decision 563), to a Pokémon that has a Gigantamax form and not yet the factor.
+  if (item.gmaxFactor) {
+    const engineSpecies = pokemonNow(pack, target)?.engineSpecies ?? target.species
+    return !target.gigantamaxFactor && gigantamaxFormOf(pack, engineSpecies) ? { ...target, gigantamaxFactor: true } : undefined
+  }
 
   let next = target
   if (effect.heal !== undefined && target.hp < maxHp) {

@@ -5,7 +5,7 @@ import type { StatSpread } from '../../game-rules/stats'
 import type { AttributeId } from '../../game-rules/attributes'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
-import { AgonyBadge, HpBar, ItemIconImage, PokemonSprite, ScrollingText, StatusBadge, TypeLabel } from '../../ui'
+import { AgonyBadge, type GmaxLook, GmaxMark, HpBar, ItemIconImage, PokemonSprite, ScrollingText, StatusBadge, TypeLabel } from '../../ui'
 import { Flap, type ProfileCorner, ProfileGraph } from '../../ui/dex'
 import { DURATION, EASE } from '../../ui/motion'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
@@ -41,6 +41,8 @@ export interface RecapScreenProps {
   who?: string | undefined
   /** The stats it has now, where the screen shows it as it would be (another form looked at, decision 436): each higher or lower one is said so. */
   before?: StatSpread | undefined
+  /** How the G-Max Factor is marked on the plate (decision 563): the board shows both looks. */
+  gmaxLook?: GmaxLook
 }
 
 /** How long the Pokémon of a screen that has just come waits before it comes up: the Pokédex's shutters part first. */
@@ -52,7 +54,7 @@ const ARRIVAL_DELAY = DURATION.quick * 2
  * is chosen comes with a move of its own, since the screen itself stays from
  * step to step and is given none by the frame.
  */
-export function RecapScreen({ pack, recap, language, messages, arrive = false, who, before }: RecapScreenProps) {
+export function RecapScreen({ pack, recap, language, messages, arrive = false, who, before, gmaxLook = 'badge' }: RecapScreenProps) {
   const text = messages.creation
   const still = usePrefersReducedMotion()
   const unknown = text.dex.unknown
@@ -108,6 +110,12 @@ export function RecapScreen({ pack, recap, language, messages, arrive = false, w
               )}
             </AnimatePresence>
             {!species && <span className="dn-recap__unknown">{unknown}</span>}
+            {/* The G-Max Factor, in the plate's corner (decision 563). */}
+            {recap.gigantamax && (
+              <span className="dn-recap__gmax">
+                <GmaxMark look={gmaxLook} text={text.dex.recap.gmax} label={text.dex.recap.gmaxLabel(pack.moves[recap.gigantamax]?.name[language] ?? recap.gigantamax)} />
+              </span>
+            )}
             {/* A character made: its HP and condition on a band along the plate's foot, the Pokémon standing on it. */}
             {vitals && (
               <span className="dn-recap__vitals">

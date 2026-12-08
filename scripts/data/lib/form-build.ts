@@ -11,7 +11,7 @@ import { type LearnsetEntry, mergeStages } from '../../../src/game-rules/learnse
 import type { EvolutionRecord } from './evolutions.ts'
 import { type FormNames, localizedNames } from './form-names.ts'
 import { type FormKind, type SortRecord, type SortedForm, formSpriteFile, lookSpriteFile, sortForms } from './forms.ts'
-import type { FightFormRuling, FormOutRuling } from './forms.ts'
+import type { EnemyFormRuling, FightFormRuling, FormOutRuling } from './forms.ts'
 import { toId } from './texts.ts'
 
 /** The engine's records, as far as the forms go. */
@@ -46,6 +46,7 @@ export interface FormMovesRuling {
 export interface FormRulings {
   fightForms?: Readonly<Record<string, FightFormRuling>>
   formsOut?: Readonly<Record<string, FormOutRuling>>
+  enemyForms?: Readonly<Record<string, EnemyFormRuling>>
   formMoves?: Readonly<Record<string, FormMovesRuling>>
   partners?: Readonly<Record<string, PartnerRuling>>
   spentLooks?: Readonly<Record<string, SpentLooksRuling>>
@@ -84,7 +85,7 @@ export function sortedForms(source: FormSource, species: ReadonlySet<string>, fe
     cosmetic: cosmetic.has(entry.id),
     species: entry,
   }))
-  return sortForms(sortable, species, rulings)
+  return sortForms(sortable, species, rulings, femaleForms)
 }
 
 /** The kinds a Pokémon keeps on its sheet, which evolve as a Pokémon does. */
@@ -228,6 +229,17 @@ function earlierStagesOf(source: FormSource, entry: Species): string[] {
   return stages
 }
 
+/** How a Mega Evolution, a Primal Reversion or an Ultra Burst is taken: the items of the game data that bring it, or the move known that does. */
+function transformOf(form: Sorted, entry: Species, items: ReadonlySet<string>): { by: 'mega' | 'primal' | 'ultra'; items: string[]; move?: string } | undefined {
+  if (!form.transform) return undefined
+  const named = [...(entry.requiredItems ?? []), ...(entry.requiredItem ? [entry.requiredItem] : [])].map((item) => toId(item))
+  return {
+    by: form.transform,
+    items: named.filter((item, at, all) => all.indexOf(item) === at && items.has(item)),
+    ...(entry.requiredMove ? { move: toId(entry.requiredMove) } : {}),
+  }
+}
+
 /** Every form of the game data, but the female ones. */
 export function buildForms(context: FormContext): BuiltForms {
   const { source, sorted, names, rulings } = context
@@ -286,12 +298,24 @@ export function buildForms(context: FormContext): BuiltForms {
       case 'looks':
         forms[entry.id] = { ...base, kind: 'looks', evolutions: context.evolutions.get(entry.id) ?? [] }
         break
-      case 'fight':
-        forms[entry.id] = { ...base, kind: 'fight', from: form.from }
+      case 'fight': {
+        const transform = form.transform && transformOf(form, entry, context.items)
+        if (transform && transform.items.length === 0 && transform.move === undefined) problems.push(`No item of the game data or move brings the form ${entry.name}`)
+        forms[entry.id] = { ...base, kind: 'fight', from: form.from, ...(form.alsoFrom ? { alsoFrom: form.alsoFrom } : {}), ...(transform ? { transform } : {}) }
         break
+      }
+      case 'gigantamax': {
+        // The G-Max Move is said of the Pokémon it is of (Meowth's "G-Max Gold Rush").
+        const move = toId(source.get(entry.changesFrom ?? entry.baseSpecies).canGigantamax ?? '')
+        if (move === '') problems.push(`The engine names no G-Max Move for ${entry.name}`)
+        else usedMoves.add(move)
+        forms[entry.id] = { ...base, kind: 'gigantamax', from: form.from, move }
+        break
+      }
       default: {
         const { made, taught } = pokemon(form, names.rowOf(entry.id))
         if (form.kind === 'life') forms[entry.id] = { ...base, ...made, kind: 'life' }
+        else if (form.kind === 'enemy') forms[entry.id] = { ...base, ...made, kind: 'enemy' }
         else if (form.kind === 'change') {
           const partners = rulings.partners?.[entry.id]?.partners
           for (const move of taught) usedMoves.add(move)

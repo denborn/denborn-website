@@ -51,11 +51,16 @@ import { intent, intentRefusal, playerFight } from './battle.ts'
  * the game master's offer (decisions 389, 436 and 441): a device without these
  * would drop the form it was sent and could not ask for one.
  *
+ * 11: a Pokémon may Mega Evolve, Ultra Burst or Dynamax with its move, its
+ * moves are Max Moves while it is Dynamaxed, its HP may pass 999, and a
+ * character may have the G-Max Factor (decisions 559 to 567): a device without
+ * these would refuse what it is sent and drop the factor.
+ *
  * The game master's music (decision 456) came without a new version: it is
  * presentation, and a device that does not know it skips the message and the
  * field, hears its own music, and loses nothing it needs.
  */
-export const SESSION_VERSION = 10
+export const SESSION_VERSION = 11
 
 /**
  * What a member asks to change of a sheet outside a fight (milestone 7):

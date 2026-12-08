@@ -14,6 +14,7 @@ import {
   type CombatantView,
   type DenbornEvent,
   type FieldView,
+  type Gimmick,
   type MoveChoice,
   type Outcome,
   type RoundAction,
@@ -44,7 +45,8 @@ export interface FightEngine {
 
 /** What a Pokémon is given to do this round, in the table's words. */
 export type Choice =
-  | { do: 'move'; move: string; target?: string; allySwitch?: [string, string] }
+  /** `gimmick`: what it does once a fight along with the move (decisions 562, 564 and 566). */
+  | { do: 'move'; move: string; target?: string; allySwitch?: [string, string]; gimmick?: Gimmick }
   /** An item of its side's Bag, on any Pokémon on the field (decision 19); `move` names the move a PP item restores. */
   /** `from` names the downed or dead teammate whose Bag the item comes from, in place of the Pokémon's own (decision 175). */
   | { do: 'bag'; item: string; target: string; move?: string; from?: string }
@@ -404,6 +406,7 @@ function actionOf(choice: Choice, context: FightContext): RoundAction | undefine
       const action: RoundAction = { type: 'move', move: choice.move }
       if (choice.target !== undefined) action.target = choice.target
       if (choice.allySwitch) action.allySwitch = choice.allySwitch
+      if (choice.gimmick) action.gimmick = choice.gimmick
       return action
     }
     case 'bag': {

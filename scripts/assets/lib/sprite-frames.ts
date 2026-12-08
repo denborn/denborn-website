@@ -228,6 +228,9 @@ export interface EssentialsNames {
   v22: ReadonlyMap<string, EssentialsForm[]>
 }
 
+/** Whether a form's name is a Mega Evolution's, a Primal Reversion's or a Gigantamax form's, as Showdown ("Mega-X", "Gmax") and Essentials ("Mega Charizard X") write it. */
+const transformed = (name: string): boolean => /\b(Mega|Primal|Gigantamax|Gmax)\b/.test(name)
+
 /** Showdown names a regional form by its region, Essentials by the region's adjective ("Alola", "Alolan Form"). */
 const REGIONS: Readonly<Record<string, string>> = { Alola: 'Alolan', Galar: 'Galarian', Hisui: 'Hisuian', Paldea: 'Paldean' }
 
@@ -270,8 +273,8 @@ export function namePackPicture(asked: {
   const forme = shown === '' && sprite.female && !has(`${id}_female`) && [...(essentials.v21.get(id) ?? []), ...(essentials.v22.get(id) ?? [])].some((form) => sameForm('F', form.name)) ? 'F' : shown
   if (forme === '') return { pictures: [{ picture: pictureOf(0, sprite.female), name: id, form: 0, female: sprite.female }], how: 'its species' }
   for (const tag of ['v21', 'v22'] as const) {
-    // Mega, Primal and Gigantamax forms are not in the game data (decision 390): they never stand for another.
-    const found = (essentials[tag].get(id) ?? []).filter((form) => !/\b(Mega|Primal|Gigantamax)\b/.test(form.name ?? '') && (sameForm(forme, form.name) || sameForm(REGIONS[forme] ?? forme, form.name)))
+    // A Mega, Primal or Gigantamax form is named so by both sides: an ordinary form is never one of them ("Curly" is not "Mega Tatsugiri (Curly Form)").
+    const found = (essentials[tag].get(id) ?? []).filter((form) => transformed(form.name ?? '') === transformed(forme) && (sameForm(forme, form.name) || sameForm(REGIONS[forme] ?? forme, form.name)))
     const [only] = found
     const female = sprite.female && forme !== 'F'
     const essentialsTag = tag === 'v21' ? 'v21.1' : 'v22'
@@ -286,6 +289,16 @@ export function namePackPicture(asked: {
     .filter((one) => has(one.picture))
   const numbered = [id, ...Array.from({ length: 40 }, (_, at) => `${id}_${at + 1}`)].filter((picture) => has(picture) && !all.some((one) => one.picture === picture))
   return { pictures: [...all, ...numbered.map((picture): PackPicture => ({ picture, name: id, form: picture === id ? 0 : Number(picture.slice(id.length + 1)), female: false }))], how: 'no form of that name: every picture of its species' }
+}
+
+/**
+ * The games' number of a form: the place of its name in its species' `formeOrder` (proven by the games' sprites lying on
+ * Showdown's). None for a form outside that order (Gigantamax): the games have no picture of it, and their species'
+ * picture laid on it gave a point anywhere (Gigantamax Meowth's in the middle of its body).
+ */
+export function gamesForm(order: readonly string[], name: string): number | undefined {
+  const index = order.indexOf(name)
+  return index < 0 ? undefined : index
 }
 
 /** What a picture's point is worked out from: the games' origin of it, or the pack's hold point and offset for it. */

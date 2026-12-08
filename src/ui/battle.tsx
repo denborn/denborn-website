@@ -93,6 +93,28 @@ export function StatusBadge({ status, text, label }: StatusBadgeProps) {
   )
 }
 
+/** How the G-Max Factor is marked: two looks, to be ruled on the board. */
+export type GmaxLook = 'badge' | 'cloud'
+
+export interface GmaxMarkProps {
+  look: GmaxLook
+  /** The badge's letters, in the app's language. */
+  text: string
+  /** What it means, for assistive technology: the factor and the G-Max Move it gives. */
+  label: string
+}
+
+/** A Pokémon has the G-Max Factor (decision 563), Denborn's own mark: a badge as a condition's, or one of the Dynamax clouds. */
+export function GmaxMark({ look, text, label }: GmaxMarkProps) {
+  return look === 'badge' ? (
+    <span className="dn-status" data-status="gmax" role="img" aria-label={label}>
+      {text}
+    </span>
+  ) : (
+    <span className="dn-gmax-cloud" role="img" aria-label={label} />
+  )
+}
+
 export interface AgonyProps {
   /** Stacks left, from 0 to `of`. */
   stacks: number

@@ -8,9 +8,15 @@ import { type NicknameProblem, checkNickname, tidyNickname } from '../game-rules
 import type { Encounter, Enemy } from '../shared/schema/encounter.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
 import { type BuildProblem, checkBuild } from './build-check.ts'
+import { possibleStarts, startOf } from './mega-and-gigantamax.ts'
+import { pokemonNow } from './pokemon-now.ts'
 import { repeated } from './repeated.ts'
 
-export type EnemyProblem = BuildProblem | { kind: 'nickname'; problem: NicknameProblem | 'untidy' }
+export type EnemyProblem =
+  | BuildProblem
+  | { kind: 'nickname'; problem: NicknameProblem | 'untidy' }
+  /** It cannot start the fight as it was set to (decisions 559 and 560): Mega Evolved without its stone, giant when it cannot Dynamax. */
+  | { kind: 'starts-as' }
 
 export type EncounterProblem =
   /** Something is wrong with one enemy: which one, by its place on the line, and what. */
@@ -29,6 +35,10 @@ export function checkEnemy(enemy: Enemy, rules: CampaignRules, pack: DataPack): 
     if (nickname) problems.push({ kind: 'nickname', problem: nickname })
     else if (tidyNickname(enemy.nickname) !== enemy.nickname) problems.push({ kind: 'nickname', problem: 'untidy' })
   }
+  const start = startOf(enemy)
+  const engineSpecies = pokemonNow(pack, enemy)?.engineSpecies ?? enemy.species
+  const factorAlone = enemy.gigantamax === true && start !== 'gigantamax'
+  if (factorAlone || (start !== undefined && !possibleStarts(pack, enemy, engineSpecies).includes(start))) problems.push({ kind: 'starts-as' })
   return [...problems, ...checkBuild(enemy, rules, pack)]
 }
 

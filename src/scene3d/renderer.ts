@@ -43,8 +43,8 @@ export interface SceneView {
   /** Whether a picture is already there. */
   has(key: string): boolean
   texture(key: string, source: TexImageSource, wrap?: Wrap): void
-  /** One frame: the camera, what stands over the world, and the scene's own clock in seconds. */
-  draw(camera: BwCamera, layers: Layers, seconds: number): void
+  /** One frame: the camera, what stands over the world, the scene's own clock in seconds, and how many times wider the camera sees (a giant on the scene). */
+  draw(camera: BwCamera, layers: Layers, seconds: number, wide?: number): void
   /** What the last frame cost the device, for the board. */
   info(): { drawCalls: number; triangles: number }
   /** Drawn without a graphics chip (a software renderer): lighter, and to be drawn less often. */
@@ -348,6 +348,7 @@ export async function createScene(canvas: HTMLCanvasElement, look: SceneLook): P
   composer.addPass(negative)
   const overlay = createOverlay(renderer, scene)
   const worldView = new THREE.Matrix4()
+  let wideShown = 1
 
   /** Everything a weather changes, the place kept as it is (decision 514). */
   const apply = (next: Weather): void => {
@@ -410,8 +411,13 @@ export async function createScene(canvas: HTMLCanvasElement, look: SceneLook): P
     texture: (key, source, wrap) => {
       overlay.texture(key, source, wrap)
     },
-    draw(bw, layers, seconds) {
+    draw(bw, layers, seconds, wide = 1) {
       const time = look.still ? 0 : seconds
+      if (wide !== wideShown) {
+        wideShown = wide
+        camera.projectionMatrix.fromArray(projection(wide))
+        camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+      }
       clock.value = time
       setUniform(skyMaterial, 'uSkyTime', time * mood.cloudSpeed)
       setUniform(shaftMaterial, 'uShaftTime', time)

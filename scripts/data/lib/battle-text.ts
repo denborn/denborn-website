@@ -24,6 +24,11 @@ export interface BattleTextLock {
   licence: string
   /** SHA-256 of each file, by file name. */
   files: Record<string, string>
+  /**
+   * Sword and Shield's text, at the same commit (decision 559): the names of the G-Max Moves, which neither Scarlet
+   * and Violet nor PokéAPI have. Read at build time, never committed.
+   */
+  swordShield?: { path: string; licence: string; files: Record<string, string> }
 }
 
 /** Which Pokémon a variable of a line names: the one the engine's line is about, the one it came from, the one it is aimed at. */
@@ -76,6 +81,36 @@ export async function ensureBattleText(pin = false): Promise<BattleTextLock> {
   }
   if (pin) await writeJson(BATTLE_TEXT_LOCK, { ...lock, files: sums })
   return lock
+}
+
+/** Sword and Shield's three files of common text, downloaded and checked as Scarlet and Violet's are; with `pin`, recorded instead. Line for line. */
+export async function swordShieldText(pin = false): Promise<{ ids: string[]; en: string[]; fr: string[] }> {
+  const lock = await readJson<BattleTextLock>(BATTLE_TEXT_LOCK)
+  const corpus = lock.swordShield
+  if (!corpus) throw new Error(`${BATTLE_TEXT_LOCK} pins no Sword and Shield text`)
+  const base = `https://raw.githubusercontent.com/${lock.repository}/${lock.commit}/${corpus.path}`
+  const sums: Record<string, string> = {}
+  const lines: Record<string, string[]> = {}
+  for (const [key, file] of Object.entries(FILES)) {
+    const expected = corpus.files[file]
+    if (expected === undefined && !pin) throw new Error(`Sword and Shield's ${file} has no checksum in ${BATTLE_TEXT_LOCK}; run the script with --pin after reviewing the source`)
+    const path = join(CACHE, 'battle-text', lock.commit, 'SwordShield', file)
+    sums[file] = await ensureFile({ url: `${base}/${file}`, path, sha256: expected })
+    lines[key] = (await readFile(path, 'utf8')).split('\n')
+  }
+  if (pin) await writeJson(BATTLE_TEXT_LOCK, { ...lock, swordShield: { ...corpus, files: sums } })
+  return { ids: lines.ids ?? [], en: lines.en ?? [], fr: lines.fr ?? [] }
+}
+
+/** The G-Max Moves' names in Sword and Shield's text (its "gwazaname" lines), French by English. */
+export function gmaxMoveNames(text: { ids: readonly string[]; en: readonly string[]; fr: readonly string[] }): Map<string, string> {
+  const names = new Map<string, string>()
+  text.ids.forEach((id, at) => {
+    const en = text.en[at]
+    const fr = text.fr[at]
+    if (id.startsWith('swsh.gwazaname.') && en && fr) names.set(en, fr)
+  })
+  return names
 }
 
 /** What kind of thing a variable of the games' text stands for, by its code. */

@@ -2,18 +2,20 @@
 
 Written by scripts/assets/pin-animations.ts. Nothing here is committed but this report; the files are in `public/animations/`, git-ignored.
 
-- Animations: 1227 files (every move the fan project animates with its foe's version and later parts, and the shared ones), 15193 KiB.
-- Sheets and plane pictures: 554, 11353 KiB; 33 of them shifted in hue.
+- Animations: 1238 files (every move the fan project animates with its foe's version and later parts, and the shared ones), 15533 KiB.
+- Sheets and plane pictures: 554, 11465 KiB; 33 of them shifted in hue.
 - Sounds: 1063, made WAV, 60346 KiB.
-- All of it: 95096 KiB. Version `d5fb3f10258c`.
-- Black and White 2's own (decision 483): 557 moves, 569 particle sets, 60 backgrounds, 21 palette animations, from the decompilation at commit `0d9be105`. Moves of the game data it has no script for (the fan project's play): 275.
-- One move with its foe's version, data, sheets and sounds: middle 125 KiB (SCALESHOT); heaviest FIERYWRATH 1801 KiB, HORNDRILL 1489 KiB, EXPANDINGFORCE 1244 KiB, FUSIONBOLT 1085 KiB, MINDBLOWN 1045 KiB.
+- All of it: 95551 KiB. Version `981fb5f07775`.
+- Black and White 2's own (decision 483): 557 moves, 569 particle sets, 60 backgrounds, 21 palette animations, from the decompilation at commit `0d9be105`. Moves of the game data it has no script for (the fan project's play): 327.
+- One move with its foe's version, data, sheets and sounds: middle 125 KiB (BONEMERANG); heaviest FIERYWRATH 1801 KiB, HORNDRILL 1489 KiB, EXPANDINGFORCE 1244 KiB, FUSIONBOLT 1085 KiB, MINDBLOWN 1045 KiB.
 
 ## Stand-ins applied (decisions 466, 475, 478, 480), to be seen and heard on the board
 
 - Common:Hail → the animation "Move:HAIL"
 - Common:Illusion: "Darkness2" (RPG Maker) → "PRSFX- Dark Pulse1"
 - Common:Snow → the animation "Move:SNOWSCAPE"
+- Move:ACIDDOWNPOUR → Showdown's drawing (decisions 559 to 571), with the sounds of Move:GUNKSHOT
+- Move:ALLOUTPUMMELING → Showdown's drawing (decisions 559 to 571), with the sounds of Move:CLOSECOMBAT
 - Move:AQUACUTTER: "Water2" (RPG Maker) → "PRSFX- Water Pulse"
 - Move:AQUASTEP: "Water3" (RPG Maker) → "PRSFX- Surf"
 - Move:ARMORCANNON: "Blow7" (RPG Maker) → "PRSFX- Double Edge1"
@@ -36,8 +38,10 @@ Written by scripts/assets/pin-animations.ts. Nothing here is committed but this 
 - Move:COACHING: "Blow5" (RPG Maker) → "PRSFX- Karate Chop1"
 - Move:COMBATTORQUE → Showdown's drawing (decision 475), with "PRSFX- Shift Gear" at 0 ms and "PRSFX- Close Combat" at 720 ms
 - Move:COMEUPPANCE → the animation "Move:PAYBACK"
+- Move:CONTINENTALCRUSH → Showdown's drawing (decisions 559 to 571), with the sounds of Move:STONEEDGE
 - Move:COREENFORCER: "Fire2" (RPG Maker) → "PRSFX- Flamethrower"
 - Move:COREENFORCER: "Saint6" (RPG Maker) → "PRSFX- Healing Pulse"
+- Move:CORKSCREWCRASH → Showdown's drawing (decisions 559 to 571), with the sounds of Move:IRONHEAD
 - Move:DECORATE: "Saint3" (RPG Maker) → "PRSFX- Moonlight"
 - Move:DECORATE: "Saint7" (RPG Maker) → "PRSFX- Wish"
 - Move:DIRECLAW: "Slash11" (RPG Maker) → "PRSFX- Slash"
@@ -59,7 +63,9 @@ Written by scripts/assets/pin-animations.ts. Nothing here is committed but this 
 - Move:FLIPTURN: "Water3" (RPG Maker) → "PRSFX- Surf"
 - Move:FLOWERTRICK: "uwu.png" (missing) → "GEN9- Flower Trick"
 - Move:FUTURESIGHT: "PRAS- Darkness BG.png" (missing) → "PRAS- Black BG"
+- Move:GIGAVOLTHAVOC → Showdown's drawing (decisions 559 to 571), with the sounds of Move:THUNDER
 - Move:GLACIALLANCE: "Blow4" (RPG Maker) → "PRSFX- Body Slam1"
+- Move:GMAXSTEELSURGE → Showdown's drawing (decisions 559 to 571), with the sounds of Move:IRONHEAD
 - Move:GRAVAPPLE: "Blow1" (RPG Maker) → "PRSFX- Pound"
 - Move:HARDPRESS → Showdown's drawing (decision 475), with "PRSFX- Heavy Slam1" at 450 ms
 - Move:HOLDBACK: "Blow1" (RPG Maker) → "PRSFX- Pound"
@@ -67,6 +73,7 @@ Written by scripts/assets/pin-animations.ts. Nothing here is committed but this 
 - Move:HYPERSPACEFURY: "Darkness2" (RPG Maker) → "PRSFX- Dark Pulse1"
 - Move:ICESPINNER: "Ice8" (RPG Maker) → "PRSFX- Powder Snow1"
 - Move:INFERNALPARADE: "Fire2" (RPG Maker) → "PRSFX- Flamethrower"
+- Move:INFERNOOVERDRIVE → Showdown's drawing (decisions 559 to 571), with the sounds of Move:FIREBLAST
 - Move:IVYCUDGEL → Showdown's drawing (decision 475), with "PRSFX- Wood Hammer" at 420 ms
 - Move:KOWTOWCLEAVE → the animation "Move:NIGHTSLASH"
 - Move:LANDSWRATH: "Earth1" (RPG Maker) → "PRSFX- Earthquake1"
@@ -88,6 +95,7 @@ Written by scripts/assets/pin-animations.ts. Nothing here is committed but this 
 - Move:MOONGEISTBEAM: "Saint9" (RPG Maker) → "PRSFX- Wish2"
 - Move:MOONLIGHT: "Saint9" (RPG Maker) → "PRSFX- Wish2"
 - Move:MORTALSPIN: "Blow4" (RPG Maker) → "PRSFX- Body Slam1"
+- Move:NEVERENDINGNIGHTMARE → Showdown's drawing (decisions 559 to 571), with the sounds of Move:SHADOWBALL
 - Move:NORETREAT: "Wind8" (RPG Maker) → "PRSFX- Whirlwind"
 - Move:NOXIOUSTORQUE → Showdown's drawing (decision 475), with "PRSFX- Shift Gear" at 0 ms and "PRSFX- Poison Jab1" at 720 ms
 - Move:OBLIVIONWING: "Saint9" (RPG Maker) → "PRSFX- Wish2"
@@ -98,6 +106,7 @@ Written by scripts/assets/pin-animations.ts. Nothing here is committed but this 
 - Move:PRECIPICEBLADES: "Earth1" (RPG Maker) → "PRSFX- Earthquake1"
 - Move:PRECIPICEBLADES: "Earth5" (RPG Maker) → "PRSFX- Bulldoze"
 - Move:PSYBLADE: "Darkness2" (RPG Maker) → "PRSFX- Dark Pulse1"
+- Move:PULVERIZINGPANCAKE → Showdown's drawing (decisions 559 to 571), with the sounds of Move:BODYSLAM
 - Move:PYROBALL: "Explosion1" (RPG Maker) → "PRSFX- Explosion"
 - Move:PYROBALL: "Fire1" (RPG Maker) → "PRSFX- Ember"
 - Move:PYROBALL: "Fire2" (RPG Maker) → "PRSFX- Flamethrower"
@@ -117,6 +126,7 @@ Written by scripts/assets/pin-animations.ts. Nothing here is committed but this 
 - Move:SUNSTEELSTRIKE: "Fire3" (RPG Maker) → "PRSFX- Fire Blast"
 - Move:SUNSTEELSTRIKE: "Fire5" (RPG Maker) → "PRSFX- Fire Spin"
 - Move:SUPERCELLSLAM: "Thunder1" (RPG Maker) → "PRSFX- Thunderbolt1"
+- Move:SUPERSONICSKYSTRIKE → Showdown's drawing (decisions 559 to 571), with the sounds of Move:BRAVEBIRD
 - Move:SURGINGSTRIKES: "Blow3" (RPG Maker) → "PRSFX- Tackle"
 - Move:SURGINGSTRIKES: "Water1" (RPG Maker) → "PRSFX- Water Gun"
 - Move:TAKEHEART: "Saint6" (RPG Maker) → "PRSFX- Healing Pulse"
@@ -127,6 +137,7 @@ Written by scripts/assets/pin-animations.ts. Nothing here is committed but this 
 - Move:THUNDERCLAP: "Thunder3" (RPG Maker) → "PRSFX- Thunder"
 - Move:THUNDEROUSKICK: "Blow3" (RPG Maker) → "PRSFX- Tackle"
 - Move:TIDYUP: "Wind7" (RPG Maker) → "PRSFX- Gust"
+- Move:TWINKLETACKLE → Showdown's drawing (decisions 559 to 571), with the sounds of Move:MOONBLAST
 - Move:VICTORYDANCE → the animation "Move:QUIVERDANCE"
 - Move:WAVECRASH: "Water5" (RPG Maker) → "PRSFX- Waterfall1"
 - Move:WICKEDTORQUE → Showdown's drawing (decision 475), with "PRSFX- Shift Gear" at 0 ms and "PRSFX- Night Slash1" at 720 ms
@@ -166,3 +177,54 @@ Written by scripts/assets/pin-animations.ts. Nothing here is committed but this 
 - OppMove:TERABLAST → the animation "OppMove:SCALD"
 - OppMove:THUNDERCLAP: "Blow4" (RPG Maker) → "PRSFX- Body Slam1"
 - OppMove:THUNDERCLAP: "Thunder3" (RPG Maker) → "PRSFX- Thunder"
+- gmaxbefuddle plays electroweb's animation
+- gmaxcannonade plays originpulse's animation
+- gmaxcentiferno plays infernooverdrive's animation
+- gmaxchistrike plays alloutpummeling's animation
+- gmaxcuddle plays gigaimpact's animation
+- gmaxdepletion plays dragonpulse's animation
+- gmaxdrumsolo plays petaldance's animation
+- gmaxfinale plays twinkletackle's animation
+- gmaxfireball plays infernooverdrive's animation
+- gmaxfoamburst plays originpulse's animation
+- gmaxgoldrush plays payday's animation
+- gmaxgravitas plays psychic's animation
+- gmaxhydrosnipe plays originpulse's animation
+- gmaxmalodor plays aciddownpour's animation
+- gmaxmeltdown plays corkscrewcrash's animation
+- gmaxoneblow plays alloutpummeling's animation
+- gmaxrapidflow plays alloutpummeling's animation
+- gmaxreplenish plays gigaimpact's animation
+- gmaxresonance plays sheercold's animation
+- gmaxsandblast plays precipiceblades's animation
+- gmaxsmite plays twinkletackle's animation
+- gmaxsnooze plays pulverizingpancake's animation
+- gmaxstonesurge plays originpulse's animation
+- gmaxstunshock plays gigavolthavoc's animation
+- gmaxsweetness plays petaldance's animation
+- gmaxtartness plays petaldance's animation
+- gmaxterror plays neverendingnightmare's animation
+- gmaxvinelash plays petaldance's animation
+- gmaxvolcalith plays continentalcrush's animation
+- gmaxvoltcrash plays gigavolthavoc's animation
+- gmaxwildfire plays infernooverdrive's animation
+- gmaxwindrage plays supersonicskystrike's animation
+- maxairstream plays supersonicskystrike's animation
+- maxdarkness plays pulverizingpancake's animation
+- maxflare plays infernooverdrive's animation
+- maxflutterby plays electroweb's animation
+- maxgeyser plays originpulse's animation
+- maxguard plays banefulbunker's animation
+- maxhailstorm plays sheercold's animation
+- maxknuckle plays alloutpummeling's animation
+- maxlightning plays gigavolthavoc's animation
+- maxmindstorm plays psychic's animation
+- maxooze plays aciddownpour's animation
+- maxovergrowth plays petaldance's animation
+- maxphantasm plays neverendingnightmare's animation
+- maxquake plays precipiceblades's animation
+- maxrockfall plays continentalcrush's animation
+- maxstarfall plays twinkletackle's animation
+- maxsteelspike plays corkscrewcrash's animation
+- maxstrike plays gigaimpact's animation
+- maxwyrmwind plays dragonpulse's animation

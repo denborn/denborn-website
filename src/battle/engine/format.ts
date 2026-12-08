@@ -2,8 +2,8 @@
  * Registers Denborn's battle format with the engine.
  *
  * The format sits on the engine's Doubles rules and carries every override.
- * The engine copies `battle`, `pokemon` and `actions` onto each object it
- * builds, including when it rebuilds a battle from a snapshot, so a restored
+ * The engine copies `battle`, `side`, `pokemon` and `actions` onto each object
+ * it builds, including when it rebuilds a battle from a snapshot, so a restored
  * battle gets the same overrides as long as the format is registered first.
  */
 import { Dex, toID } from '@pkmn/sim'
@@ -11,8 +11,10 @@ import type { Battle, Pokemon } from '@pkmn/sim'
 import { FORMAT_ID, FORMAT_NAME, MOD_ID } from '../versions'
 import { agonyActionOverrides, agonyBattleOverrides, agonyHandlers } from './agony'
 import { bagHandlers } from './bag'
+import { dynamaxHandlers, dynamaxPokemonOverrides, dynamaxSideOverrides } from './dynamax'
 import { battleTargetingOverrides, pokemonOverrides } from './lines'
 import { lockActionOverrides } from './locks'
+import { megaActionOverrides } from './mega'
 import { modData } from './mod'
 import { runHandlers } from './run'
 import { newCombatantState, stateOf } from './state'
@@ -44,12 +46,9 @@ function prepare(battle: Battle, pokemon: Pokemon): void {
   const extras = extrasOf(pokemon)
   pokemon.m.denborn = newCombatantState(extras.id, extras.agony)
 
-  // No Terastallization, Mega Evolution or Z-moves in Denborn.
+  // No Terastallization in Denborn (decision 559). Nor Z-Moves (decisions 71 and 566): the adapter never asks the engine
+  // for one, and the Ultranecrozium Z is held for Ultra Burst only.
   pokemon.canTerastallize = null
-  pokemon.canMegaEvo = null
-  pokemon.canMegaEvoX = null
-  pokemon.canMegaEvoY = null
-  pokemon.canUltraBurst = null
 
   // The engine starts every move at its maximum PP, as if three PP Ups were spent on it.
   // Denborn starts at base PP and counts the PP Ups each move really has (decision 3).
@@ -106,11 +105,14 @@ const format = {
   name: FORMAT_NAME,
   mod: MOD_ID,
   gameType: 'doubles',
-  ruleset: [],
+  // Only for Mega Rayquaza, which Mega Evolves knowing Dragon Ascent and holding no stone (decision 564): the engine reads
+  // this rule nowhere else in a battle.
+  ruleset: ['+Past'],
 
   battle: { ...battleTargetingOverrides, ...agonyBattleOverrides, ...turnOrderOverrides },
-  pokemon: { ...pokemonOverrides, ...useCountOverrides },
-  actions: { ...agonyActionOverrides, ...lockActionOverrides, ...countActionOverrides },
+  side: { ...dynamaxSideOverrides },
+  pokemon: { ...pokemonOverrides, ...useCountOverrides, ...dynamaxPokemonOverrides },
+  actions: { ...agonyActionOverrides, ...lockActionOverrides, ...countActionOverrides, ...megaActionOverrides },
 
   /**
    * Runs once the engine has given each Pokémon what its species takes at the start, before anyone enters (Zacian and
@@ -131,6 +133,7 @@ const format = {
   },
 
   ...agonyHandlers,
+  ...dynamaxHandlers,
   ...bagHandlers,
   ...waitHandlers,
   ...runHandlers,

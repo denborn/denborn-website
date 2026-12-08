@@ -41,6 +41,10 @@ export interface CombatantSetup {
   status?: MajorStatus
   /** True when 0 HP means Agony: always for players, per enemy for the GM. */
   agony: boolean
+  /** It has the G-Max Factor (decision 563): Dynamaxed, it is its Gigantamax form, with its G-Max Move. */
+  gigantamax?: boolean
+  /** An enemy that starts the fight Dynamaxed, and stays so to its end, like a Max Raid boss (decisions 560 and 561). */
+  giant?: boolean
 }
 
 export interface BattleSetup {
@@ -59,12 +63,24 @@ export interface BattleSetup {
 // Actions
 // ---------------------------------------------------------------------------
 
+/**
+ * What a Pokémon may do once a fight, first thing in the round, with the move it locks (decisions 562, 564 and 566):
+ * Mega Evolve, Ultra Burst or Dynamax.
+ */
+export type Gimmick = 'mega' | 'ultra' | 'dynamax'
+
+/** Denborn's own held item a Pokémon Dynamaxes by (decision 562), by its id in the game data. */
+export const DYNAMAX_STONE = 'dynamaxstone'
+
 export interface MoveChoice {
+  /** The move it knows; Dynamaxed, or Dynamaxing with it, it uses that move's Max Move. */
   move: string
   /** Combatant id of the target, for moves that take a chosen target. */
   target?: string
   /** For the move Ally Switch: the two party members who trade places. */
   allySwitch?: [string, string]
+  /** What it does once a fight along with the move. Never with an extra move. */
+  gimmick?: Gimmick
 }
 
 export type RoundAction =
@@ -124,6 +140,18 @@ export interface CombatantView {
   /** For a player's Pokémon, its own critical hits in this fight (decision 428) and the HP of recoil it took and stood through (decision 430). */
   crits?: number
   recoil?: number
+  /** While it is Dynamaxed: its `hp` and `maxHp` are then doubled. */
+  dynamax?: DynamaxView
+}
+
+export interface DynamaxView {
+  /** Rounds it stays so, the coming one counted; absent for an enemy giant to the end of the fight (decision 560). */
+  turns?: number
+  /** Gigantamaxed: its Gigantamax form, with its G-Max Move. */
+  gigantamax: boolean
+  /** Its HP and maximum as they are once its Dynamax ends. */
+  hp: number
+  maxHp: number
 }
 
 /** Something in effect: a weather, a screen, what sits on a Pokémon. */
@@ -149,6 +177,8 @@ export interface FieldView {
 }
 
 export interface MoveOption extends MoveView {
+  /** The Max Move it is used as, for a Pokémon Dynamaxed or Dynamaxing: the target fields below are then the Max Move's. */
+  max?: string
   disabled: boolean
   /** How the move picks its target, in the engine's vocabulary. */
   target: string
@@ -166,7 +196,12 @@ export interface ActionRequest {
   canAct: boolean
   /** The move the Pokémon is locked into (a rampage, a charging move, a recharge). It then has no choice. */
   forced: string | null
+  /** Its moves; Dynamaxed, as Max Moves. */
   moves: MoveOption[]
+  /** What it may do once a fight with its move this round. */
+  gimmicks: Gimmick[]
+  /** Its moves as Max Moves, for when it Dynamaxes this round. */
+  maxMoves?: MoveOption[]
 }
 
 export type BagOutcome = 'used' | 'failed' | 'blocked'

@@ -83,6 +83,8 @@ export interface SpeciesData {
   baseExp: number
   /** Showdown's tags, such as "Sub-Legendary" or "Mythical", for the GM's species filters. */
   tags: string[]
+  /** The engine never lets it Dynamax, nor any form of it (Zacian, Zamazenta, Eternatus). */
+  cannotDynamax?: true
   /** Earlier stages, nearest first. Stages from later generations are listed too: they only feed the learnset. */
   earlierStages: string[]
   /** Evolutions into other playable species. */
@@ -193,13 +195,41 @@ export interface MoveFormData extends FormBase, FormPokemon {
 
 /**
  * A form a Pokémon takes inside a fight and nowhere else (decision 383): one
- * its Ability or a move brings, or the fight itself. A fight shows it, with
- * its own picture, types and stats; nobody is created as one.
+ * its Ability or a move brings, or the fight itself; or a Mega Evolution, a
+ * Primal Reversion or an Ultra Burst, by an item held or a move known
+ * (decisions 559 to 566). A fight shows it, with its own picture, types and
+ * stats; nobody is created as one.
  */
 export interface FightFormData extends FormBase {
   kind: 'fight'
   /** The Pokémon it is taken from: its species, or a form (Galarian Darmanitan's Zen Mode). */
   from: string
+  /** The others it may be taken from, where there are several (Ultra Necrozma from either fusion). */
+  alsoFrom?: string[]
+  /** How it is taken, for a Mega Evolution, a Primal Reversion or an Ultra Burst: the items of the game data that bring it, any one held, or the move known that does (Mega Rayquaza's Dragon Ascent). */
+  transform?: { by: 'mega' | 'primal' | 'ultra'; items: string[]; move?: string }
+}
+
+/**
+ * What a Dynamax shows of a Pokémon with the G-Max Factor (decisions 559 and
+ * 563): its Gigantamax picture, while it is giant. Its types and stats are
+ * those of the Pokémon it is of; its G-Max Move takes the place of the Max Move
+ * of that move's type.
+ */
+export interface GigantamaxFormData extends FormBase {
+  kind: 'gigantamax'
+  /** The Pokémon it is of: its species, or a form for life (Low Key Toxtricity, Rapid Strike Urshifu). */
+  from: string
+  /** Its G-Max Move. */
+  move: string
+}
+
+/**
+ * A form only the game master's enemies are (decision 567): Eternamax
+ * Eternatus, drawn giant all fight. Nobody is created as one.
+ */
+export interface EnemyFormData extends FormBase, FormPokemon {
+  kind: 'enemy'
 }
 
 /**
@@ -220,7 +250,7 @@ export interface GenderFormData extends FormBase {
 /** A form that is all a Pokémon is, with data of its own. */
 export type FullFormData = LifeFormData | ChangeFormData | ItemFormData | MoveFormData
 
-export type FormData = LooksFormData | FullFormData | FightFormData | GenderFormData
+export type FormData = LooksFormData | FullFormData | FightFormData | GenderFormData | GigantamaxFormData | EnemyFormData
 
 export interface MoveData {
   id: string
@@ -267,6 +297,8 @@ export interface ItemData {
   ppUps?: number
   /** True when an evolution spends it. */
   evolution?: true
+  /** True when using it outside a fight gives a Pokémon that can Gigantamax the G-Max Factor for good (decision 563): Max Soup. */
+  gmaxFactor?: true
 }
 
 export interface NatureData {

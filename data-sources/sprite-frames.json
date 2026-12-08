@@ -12,215 +12,17 @@
     }
   },
   "points": {
-    "gen5-back/gourgeist-large.png": {
-      "from": "pack",
-      "sha256": "ddac620361028fc6bc38a78321b3e2622ddc28e866fe1318e231d61f662d7266",
-      "x": 23.17,
-      "y": 77
-    },
-    "gen5-back/gourgeist-super.png": {
-      "from": "pack",
-      "sha256": "ddac620361028fc6bc38a78321b3e2622ddc28e866fe1318e231d61f662d7266",
-      "x": 23.17,
-      "y": 77
-    },
-    "gen5-back/greninja-bond.png": {
-      "from": "pack",
-      "sha256": "7f85053757037b174d30e7770a19f6a55a8fa9384dfc837149cd333a6fff55b3",
-      "x": 43.83,
-      "y": 56.67
-    },
-    "gen5-back/pikachu-belle.png": {
-      "from": "pack",
-      "sha256": "534010b91eafedfabe99cf7d93f710890f84d046ade1ab3affbefeab00a83e45",
-      "x": 24,
-      "y": 56.33
-    },
-    "gen5-back/pikachu-cosplay.png": {
-      "from": "pack",
-      "sha256": "534010b91eafedfabe99cf7d93f710890f84d046ade1ab3affbefeab00a83e45",
-      "x": 24,
-      "y": 56.33
-    },
-    "gen5-back/pikachu-libre.png": {
-      "from": "pack",
-      "sha256": "534010b91eafedfabe99cf7d93f710890f84d046ade1ab3affbefeab00a83e45",
-      "x": 24,
-      "y": 56.33
-    },
-    "gen5-back/pikachu-phd.png": {
-      "from": "pack",
-      "sha256": "534010b91eafedfabe99cf7d93f710890f84d046ade1ab3affbefeab00a83e45",
-      "x": 24,
-      "y": 56.33
-    },
-    "gen5-back/pikachu-popstar.png": {
-      "from": "pack",
-      "sha256": "534010b91eafedfabe99cf7d93f710890f84d046ade1ab3affbefeab00a83e45",
-      "x": 24,
-      "y": 56.33
-    },
-    "gen5-back/pikachu-rockstar.png": {
-      "from": "pack",
-      "sha256": "534010b91eafedfabe99cf7d93f710890f84d046ade1ab3affbefeab00a83e45",
-      "x": 24,
-      "y": 56.33
-    },
-    "gen5-back/pikachu-world.png": {
-      "from": "pack",
-      "sha256": "534010b91eafedfabe99cf7d93f710890f84d046ade1ab3affbefeab00a83e45",
-      "x": 24,
-      "y": 56.33
-    },
-    "gen5-back/poltchageist-artisan.png": {
-      "from": "pack",
-      "sha256": "a50e2dbeaa2ee45f504a728f7e6396a0f021513bfde2b331271f90903e0f2dce",
-      "x": 26.67,
-      "y": 75
-    },
-    "gen5-back/polteageist-antique.png": {
-      "from": "pack",
-      "sha256": "e5cbf634381c531f52234b5f350ba7eb79658f9e68b3f1f11bfaedff3cfe64e8",
-      "x": 32.17,
-      "y": 68.67
-    },
-    "gen5-back/pumpkaboo-large.png": {
-      "from": "pack",
-      "sha256": "9db883ca6180927f0c7d79dbec5eac250a8b30109a7566ff6fe9e8b0b5135bde",
-      "x": 19.83,
-      "y": 53.33
-    },
-    "gen5-back/pumpkaboo-super.png": {
-      "from": "pack",
-      "sha256": "9db883ca6180927f0c7d79dbec5eac250a8b30109a7566ff6fe9e8b0b5135bde",
-      "x": 19.83,
-      "y": 53.33
-    },
-    "gen5-back/sinistcha-masterpiece.png": {
-      "from": "pack",
-      "sha256": "07fed81afa396cf2efd1f7cadf193608fa4dadc6df112794987c68b1904e60a9",
-      "x": 31.17,
-      "y": 68.67
-    },
-    "gen5-back/sinistea-antique.png": {
-      "from": "pack",
-      "sha256": "82a4e367c1e468afca6f897d5000d23427aef1f34cbcb2330878f8c8568fc4e0",
-      "x": 21.17,
-      "y": 45.67
-    },
-    "gen5-back/zarude-dada.png": {
-      "from": "pack",
-      "sha256": "b293e263b4929a4a2f9a3a46620950543955d6c13283b71fa4f1f63bbcdccf8f",
-      "x": 44.17,
-      "y": 58.67
-    },
-    "gen5/gourgeist-large.png": {
-      "from": "pack",
-      "sha256": "c52d49896e35519d866e7b119b6e1ff615420ad3dfa5612907847877972f1e63",
-      "x": 33.5,
-      "y": 71
-    },
-    "gen5/gourgeist-super.png": {
-      "from": "pack",
-      "sha256": "c52d49896e35519d866e7b119b6e1ff615420ad3dfa5612907847877972f1e63",
-      "x": 33.5,
-      "y": 71
-    },
-    "gen5/greninja-bond.png": {
-      "from": "pack",
-      "sha256": "6f74a60b67b0ed8541958321be267404590498e2add5d61bbc27cd2db2df11c8",
-      "x": 40.5,
-      "y": 66
-    },
-    "gen5/pikachu-belle.png": {
-      "from": "pack",
-      "sha256": "94de02c04409473b5db46f15a257354e48fe2693e345b1537147458533a7a2d0",
-      "x": 16.5,
-      "y": 47
-    },
-    "gen5/pikachu-cosplay.png": {
-      "from": "pack",
-      "sha256": "94de02c04409473b5db46f15a257354e48fe2693e345b1537147458533a7a2d0",
-      "x": 16.5,
-      "y": 47
-    },
-    "gen5/pikachu-libre.png": {
-      "from": "pack",
-      "sha256": "94de02c04409473b5db46f15a257354e48fe2693e345b1537147458533a7a2d0",
-      "x": 16.5,
-      "y": 47
-    },
-    "gen5/pikachu-phd.png": {
-      "from": "pack",
-      "sha256": "94de02c04409473b5db46f15a257354e48fe2693e345b1537147458533a7a2d0",
-      "x": 16.5,
-      "y": 47
-    },
-    "gen5/pikachu-popstar.png": {
-      "from": "pack",
-      "sha256": "94de02c04409473b5db46f15a257354e48fe2693e345b1537147458533a7a2d0",
-      "x": 16.5,
-      "y": 47
-    },
-    "gen5/pikachu-rockstar.png": {
-      "from": "pack",
-      "sha256": "94de02c04409473b5db46f15a257354e48fe2693e345b1537147458533a7a2d0",
-      "x": 16.5,
-      "y": 47
-    },
-    "gen5/pikachu-world.png": {
-      "from": "pack",
-      "sha256": "94de02c04409473b5db46f15a257354e48fe2693e345b1537147458533a7a2d0",
-      "x": 16.5,
-      "y": 47
-    },
-    "gen5/poltchageist-artisan.png": {
-      "from": "pack",
-      "sha256": "7c46ed1481010bb8aa0035b6f89877c1960adb4b5a571aeaac85e2431d99531d",
-      "x": 43.5,
-      "y": 73
-    },
-    "gen5/polteageist-antique.png": {
-      "from": "pack",
-      "sha256": "b01bdf5d53a41e33b8528b3a65ddd198ffdb3233a60e2a6dce9f75453089698f",
-      "x": 32.5,
-      "y": 76
-    },
-    "gen5/pumpkaboo-large.png": {
-      "from": "pack",
-      "sha256": "d1fb2f54a17408a29e921641453d281ba3a0985f210ca6bf1376805ff87660ac",
-      "x": 25.5,
-      "y": 62
-    },
-    "gen5/pumpkaboo-super.png": {
-      "from": "pack",
-      "sha256": "d1fb2f54a17408a29e921641453d281ba3a0985f210ca6bf1376805ff87660ac",
-      "x": 25.5,
-      "y": 62
-    },
-    "gen5/sinistcha-masterpiece.png": {
-      "from": "pack",
-      "sha256": "460c11c747e968899474d508c31a4d370eab4cfb70623700e4af78dccaad31c3",
-      "x": 30.5,
-      "y": 78
-    },
-    "gen5/sinistea-antique.png": {
-      "from": "pack",
-      "sha256": "7c7cbb55872d5af56d763041fc77791f6e96553c355410a4423c41c8eb6ed374",
-      "x": 20.5,
-      "y": 52
-    },
-    "gen5/zarude-dada.png": {
-      "from": "pack",
-      "sha256": "334f89c7dfb2e3f8b84871cc6214c4d023c89b1413e2751af2df32e1166b92c6",
-      "x": 44.5,
-      "y": 74
-    },
     "gen5ani-back/abomasnow-f.gif": {
       "from": "games",
       "sha256": "5919b3eb791767b4b85bb0630b3fbfc9c4724e5ebfaaca9433928a05034eb866",
       "x": 44,
       "y": 81
+    },
+    "gen5ani-back/abomasnow-mega.gif": {
+      "from": "pack",
+      "sha256": "b10db715c98522b1a4ff28f5ade29b61651e50ec604d97c7fa6860b3e488b09d",
+      "x": 48.17,
+      "y": 78.67
     },
     "gen5ani-back/abomasnow.gif": {
       "from": "games",
@@ -233,6 +35,18 @@
       "sha256": "ef87546789f4595cfaf36214aece3322e1eeaa1cc5057477d14135d4afea774c",
       "x": 34,
       "y": 52
+    },
+    "gen5ani-back/absol-mega.gif": {
+      "from": "pack",
+      "sha256": "d98407a31220bed4e7a9d93d6eee43570af5c1abc93e1f8057a8a971ccc8b64e",
+      "x": 44.83,
+      "y": 78
+    },
+    "gen5ani-back/absol-megaz.gif": {
+      "from": "pack",
+      "sha256": "5a43e76b419d5fb342b27facd69b6e2bcdfc052606f28e3522b4dba21bf9ee4f",
+      "x": 45.17,
+      "y": 76.33
     },
     "gen5ani-back/absol.gif": {
       "from": "games",
@@ -258,11 +72,23 @@
       "x": 48.17,
       "y": 81.33
     },
+    "gen5ani-back/aerodactyl-mega.gif": {
+      "from": "pack",
+      "sha256": "bac543884bdd8318e3c3495df3738e745ae85020f2d4d8c4002f1ab1f0337aac",
+      "x": 45.67,
+      "y": 81.67
+    },
     "gen5ani-back/aerodactyl.gif": {
       "from": "games",
       "sha256": "3377fd2dad0d6583d49a7bf2702b87a2da97af284d82de58b99ce26f1eb670d9",
       "x": 43,
       "y": 85
+    },
+    "gen5ani-back/aggron-mega.gif": {
+      "from": "pack",
+      "sha256": "ed76fd465e9356aeab3449cba1323fa6e063a30283167907a231d62363b467f1",
+      "x": 40.17,
+      "y": 67.33
     },
     "gen5ani-back/aggron.gif": {
       "from": "games",
@@ -287,6 +113,12 @@
       "sha256": "3ccad7b70e3d69bcaf458cb464ffbdc5a98a69b169014cb5305ef60cab8dd391",
       "x": 40,
       "y": 66
+    },
+    "gen5ani-back/alakazam-mega.gif": {
+      "from": "pack",
+      "sha256": "7ac7ebd1c95580fa9cca8844b1f0a5f6c383077e67634414bd81366ba9d49576",
+      "x": 45.17,
+      "y": 88.33
     },
     "gen5ani-back/alakazam.gif": {
       "from": "games",
@@ -335,6 +167,12 @@
       "sha256": "7c1d1030ec1925f05727fe723f5cdf5746e70e35efc99aaddbed38062c5570d3",
       "x": 21.17,
       "y": 61.67
+    },
+    "gen5ani-back/alcremie-gmax.gif": {
+      "from": "pack",
+      "sha256": "4811c45c9113bb46903673e4a40b9e94194da91f8624f370b0672ec49c930c0a",
+      "x": 40.67,
+      "y": 88.67
     },
     "gen5ani-back/alcremie-lemoncream-berrysweet.gif": {
       "from": "pack",
@@ -678,6 +516,12 @@
       "x": 18,
       "y": 94
     },
+    "gen5ani-back/altaria-mega.gif": {
+      "from": "pack",
+      "sha256": "c8e72a5d7ac9117851d39e5aca6e283b86a81b40ebf8a42e051102b45ed81132",
+      "x": 45.17,
+      "y": 87
+    },
     "gen5ani-back/altaria.gif": {
       "from": "games",
       "sha256": "1b844bf52f29e99478839c3e130bb6ec7c37adf06efd8bf95744607dc2a69129",
@@ -708,6 +552,12 @@
       "x": 29,
       "y": 59
     },
+    "gen5ani-back/ampharos-mega.gif": {
+      "from": "pack",
+      "sha256": "24ff5277c4eeb895f8d25d2e89a5e2c02249e33475e5fab1374441b4bd7b141c",
+      "x": 48.83,
+      "y": 81.33
+    },
     "gen5ani-back/ampharos.gif": {
       "from": "games",
       "sha256": "d94ffd4c54e4b49517c5ed862b996441699d671f7e08a5e595d2424a4e5b7411",
@@ -725,6 +575,12 @@
       "sha256": "fc9408dfdd8f32d7aaf794f7f38645631dc6aff5a5d6e60d5b0e32c04a844b1f",
       "x": 22,
       "y": 42
+    },
+    "gen5ani-back/appletun-gmax.gif": {
+      "from": "pack",
+      "sha256": "e097afaa01840dbb01ef7b3afcedef4133cc323745903e8d8bcc6c7e3cd4e8ac",
+      "x": 32.67,
+      "y": 87
     },
     "gen5ani-back/appletun.gif": {
       "from": "pack",
@@ -960,6 +816,12 @@
       "x": 31,
       "y": 87
     },
+    "gen5ani-back/audino-mega.gif": {
+      "from": "pack",
+      "sha256": "8e23ed78bfc81d3c9f831c8b7e4b6c58dcfbe47a157b0517fa5d47b1ba411eac",
+      "x": 24.5,
+      "y": 62
+    },
     "gen5ani-back/audino.gif": {
       "from": "games",
       "sha256": "d477066b77758ea264af6effba6ce92bdd714762deb56f985ac0af648f4fe186",
@@ -1020,11 +882,23 @@
       "x": 20,
       "y": 38
     },
+    "gen5ani-back/banette-mega.gif": {
+      "from": "pack",
+      "sha256": "7187d16a9004c784ba5e7a0dc4c28932682794585bff7d13b19544a29b8db281",
+      "x": 38.17,
+      "y": 68
+    },
     "gen5ani-back/banette.gif": {
       "from": "games",
       "sha256": "4af82514041ebef78313b8b3ca769eadf3d0dd0729f5f663d909aebd7b7367c8",
       "x": 31,
       "y": 52
+    },
+    "gen5ani-back/barbaracle-mega.gif": {
+      "from": "pack",
+      "sha256": "1feafed1f690f8e6d12bd4bac60757921ab622ad5d026b25bd04ee00c6628f80",
+      "x": 33.17,
+      "y": 77.67
     },
     "gen5ani-back/barbaracle.gif": {
       "from": "pack",
@@ -1080,6 +954,12 @@
       "x": 38,
       "y": 65
     },
+    "gen5ani-back/baxcalibur-mega.gif": {
+      "from": "pack",
+      "sha256": "4ed0b5d1cc6bda35d950c805835d51b2cccd9d4f2f202c350fdec24a7fd21d2c",
+      "x": 72.5,
+      "y": 106
+    },
     "gen5ani-back/baxcalibur.gif": {
       "from": "pack",
       "sha256": "18920984022ea50cb49848fb95c838a0fb01e89edc0b305c8073f2b1829ef82a",
@@ -1109,6 +989,12 @@
       "sha256": "2f375c5d5aa4589f5a5a97bf7961bd7c43419b333dee93ad007599864d9c74b5",
       "x": 50,
       "y": 80
+    },
+    "gen5ani-back/beedrill-mega.gif": {
+      "from": "pack",
+      "sha256": "235d2f9ce0e25990a25bcb291ebdffd115205e3247d0343840582eb0d8949ab4",
+      "x": 38.17,
+      "y": 79
     },
     "gen5ani-back/beedrill.gif": {
       "from": "games",
@@ -1200,6 +1086,18 @@
       "x": 36.5,
       "y": 132.67
     },
+    "gen5ani-back/blastoise-gmax.gif": {
+      "from": "pack",
+      "sha256": "5da7b864c9c437269257d66d448b62107a253bbb760aeb043a5aed879fef267a",
+      "x": 47.17,
+      "y": 81
+    },
+    "gen5ani-back/blastoise-mega.gif": {
+      "from": "pack",
+      "sha256": "a2d0f5b1006f59324dc25f6f26f349dccdc64af45d0ccf9184b2067b7a75b3f0",
+      "x": 33.17,
+      "y": 71.67
+    },
     "gen5ani-back/blastoise.gif": {
       "from": "games",
       "sha256": "49f3c32eac7191b462db6ece5bc084143e72b16479e8d68580961b08719cbf5d",
@@ -1211,6 +1109,12 @@
       "sha256": "100771595cbfd55bb1ead6ca82b86098f4fad4e536555cd51432e9a215aa70d6",
       "x": 32,
       "y": 71
+    },
+    "gen5ani-back/blaziken-mega.gif": {
+      "from": "pack",
+      "sha256": "a1bc8b2044c106fc86324de16225007e54e7d84a053ed65758092d1ad064a881",
+      "x": 47.17,
+      "y": 78.67
     },
     "gen5ani-back/blaziken.gif": {
       "from": "games",
@@ -1398,6 +1302,12 @@
       "x": 30,
       "y": 68
     },
+    "gen5ani-back/butterfree-gmax.gif": {
+      "from": "pack",
+      "sha256": "a93bf68d77a64a42ea7eaefc1d9ddbb8c4ecf6e3f74b892100fa3861d306497b",
+      "x": 29.17,
+      "y": 68.33
+    },
     "gen5ani-back/butterfree.gif": {
       "from": "games",
       "sha256": "ebe8aa1c8e4f9eb12ed0110104c5ed20f39faacf8d6c2c9569f549c3e529e94d",
@@ -1451,6 +1361,12 @@
       "sha256": "cffbff77b474394602f64ed8e654b339d210327195ede04f9c0bd674a855735f",
       "x": 43,
       "y": 62
+    },
+    "gen5ani-back/camerupt-mega.gif": {
+      "from": "pack",
+      "sha256": "2a209fe8e4b319c85c462f6ed54c72301c00168978c7c0c2b1a5564fe1c871be",
+      "x": 34.5,
+      "y": 67.67
     },
     "gen5ani-back/camerupt.gif": {
       "from": "games",
@@ -1542,6 +1458,12 @@
       "x": 50.67,
       "y": 100.33
     },
+    "gen5ani-back/centiskorch-gmax.gif": {
+      "from": "pack",
+      "sha256": "16255b03e843fa1fa858be6bdcf2a5aa7b1c0a883572c8c16e6f0c5e6892748d",
+      "x": 55,
+      "y": 81
+    },
     "gen5ani-back/centiskorch.gif": {
       "from": "pack",
       "sha256": "461eaa090eb78cc5801550bf05c15d3d7bbc4ca95f0b6eace1cb88ca23d5452e",
@@ -1566,6 +1488,12 @@
       "x": 32.17,
       "y": 47
     },
+    "gen5ani-back/chandelure-mega.gif": {
+      "from": "pack",
+      "sha256": "0d57802e09261ff26fa5caddb7399ebde1656ac30ad3e0df4871cd512f195bd6",
+      "x": 43.25,
+      "y": 121
+    },
     "gen5ani-back/chandelure.gif": {
       "from": "games",
       "sha256": "7c10c7b27b01ccd0a81ab26b075131cf62fece32f610d1303141ecc499299a22",
@@ -1583,6 +1511,24 @@
       "sha256": "22ad004efbe95c29b04128aa294b37acfcf51a9e02a2d40cdeff60eacf822fef",
       "x": 16.17,
       "y": 60.67
+    },
+    "gen5ani-back/charizard-gmax.gif": {
+      "from": "pack",
+      "sha256": "0c38d56a18a1a91a8879651eb1aecb8ddc2c46a8a7a7fbb7fa6d08c4e98b26d5",
+      "x": 48.17,
+      "y": 79.33
+    },
+    "gen5ani-back/charizard-megax.gif": {
+      "from": "pack",
+      "sha256": "fe177306a9d9c69a0bf4b68c676701f01b73b7b02d0424fff2aa032bee9a3b46",
+      "x": 48.83,
+      "y": 72.33
+    },
+    "gen5ani-back/charizard-megay.gif": {
+      "from": "pack",
+      "sha256": "87548bfe7fdd25bf2960eef5a050b45f67a88cd4f9c595f0963d28b4c886c6df",
+      "x": 47.17,
+      "y": 82.67
     },
     "gen5ani-back/charizard.gif": {
       "from": "games",
@@ -1632,6 +1578,12 @@
       "x": 22,
       "y": 37
     },
+    "gen5ani-back/chesnaught-mega.gif": {
+      "from": "pack",
+      "sha256": "f92a981ed669f4e88241e1e6c581d5757ba0d323c15264e2ff25ff25be3c4851",
+      "x": 53.5,
+      "y": 83.33
+    },
     "gen5ani-back/chesnaught.gif": {
       "from": "pack",
       "sha256": "35c55780e7cbdcc73b810d31b43b4128bd767e1592e1927e7f7062f38f41150d",
@@ -1668,6 +1620,12 @@
       "x": 22,
       "y": 55
     },
+    "gen5ani-back/chimecho-mega.gif": {
+      "from": "pack",
+      "sha256": "50e83790aa00dcf9930d6aa6a9ab9670caab747ba73e49655410108fd3460d8d",
+      "x": 58.67,
+      "y": 90.67
+    },
     "gen5ani-back/chimecho.gif": {
       "from": "games",
       "sha256": "7063f1ec1d16443539965179c892a674bb1a6bee11a45c9020f0f583da06cdca",
@@ -1698,6 +1656,12 @@
       "x": 34,
       "y": 57
     },
+    "gen5ani-back/cinderace-gmax.gif": {
+      "from": "pack",
+      "sha256": "8845558f4767292ed6a94d7d0037285d82638937d840daaca9a879b7868d858f",
+      "x": 57.5,
+      "y": 82.67
+    },
     "gen5ani-back/cinderace.gif": {
       "from": "pack",
       "sha256": "0aba76202631e3119d72c8d7f2694b9a2149c1e82482162aa3a74070cbec86cf",
@@ -1727,6 +1691,12 @@
       "sha256": "21c13368a63bd10056663e8d896d79635a038a52e6d5f824b967775044324402",
       "x": 34,
       "y": 78
+    },
+    "gen5ani-back/clefable-mega.gif": {
+      "from": "pack",
+      "sha256": "a8532f5f86c12efe8d77bd6969729bb0bf74724b1612e03dbc1fb189732571f0",
+      "x": 41.17,
+      "y": 65.33
     },
     "gen5ani-back/clefable.gif": {
       "from": "games",
@@ -1763,6 +1733,12 @@
       "sha256": "48676baf2dc3e997d05b350523154393adf0b37ebaff0751e155cd161a023023",
       "x": 36,
       "y": 72
+    },
+    "gen5ani-back/coalossal-gmax.gif": {
+      "from": "pack",
+      "sha256": "6bf8bdbf112836601058e30dd43a5e27e5385b098afed6f16fbbd361fe3ee558",
+      "x": 53.17,
+      "y": 82.33
     },
     "gen5ani-back/coalossal.gif": {
       "from": "pack",
@@ -1818,6 +1794,12 @@
       "x": 31,
       "y": 58
     },
+    "gen5ani-back/copperajah-gmax.gif": {
+      "from": "pack",
+      "sha256": "8bef246808068b246456fca8ae75ce9a08f5131acc4de391918a8e26bd9a2ef4",
+      "x": 39.17,
+      "y": 82.67
+    },
     "gen5ani-back/copperajah.gif": {
       "from": "pack",
       "sha256": "8f35adbd55549435d316b9b11804ac35d136a96ece061e4032d5d9205ee37141",
@@ -1841,6 +1823,12 @@
       "sha256": "3d305dafc01f989268169cea93bdd85fb9bff3c8998a49cbfc3a4c3f46d51d77",
       "x": 33,
       "y": 43
+    },
+    "gen5ani-back/corviknight-gmax.gif": {
+      "from": "pack",
+      "sha256": "70200259d0eae6311c5c315e92584928551f2c094cb87069bc3f106f5b345bb4",
+      "x": 30.17,
+      "y": 61.33
     },
     "gen5ani-back/corviknight.gif": {
       "from": "pack",
@@ -1871,6 +1859,12 @@
       "sha256": "df9c32cbe7e25966577436325308510369c7cd98adc9192bebb3bd51794f5d75",
       "x": 19,
       "y": 51
+    },
+    "gen5ani-back/crabominable-mega.gif": {
+      "from": "pack",
+      "sha256": "16ce25202b3f2de24a7241a2ba5448e2dff2286e59f35d4602f08a7b386a97f9",
+      "x": 61.17,
+      "y": 86
     },
     "gen5ani-back/crabominable.gif": {
       "from": "pack",
@@ -2016,6 +2010,12 @@
       "x": 28.67,
       "y": 58.67
     },
+    "gen5ani-back/darkrai-mega.gif": {
+      "from": "pack",
+      "sha256": "0969a54285459c7fc2ccaa21a871213b817852dab48c45ea71841a8a19a96e53",
+      "x": 63.5,
+      "y": 94
+    },
     "gen5ani-back/darkrai.gif": {
       "from": "games",
       "sha256": "42a8840039fa573036eada964540e365923c2a5ec824cb7872e829e6bb240b59",
@@ -2124,6 +2124,12 @@
       "x": 26,
       "y": 53
     },
+    "gen5ani-back/delphox-mega.gif": {
+      "from": "pack",
+      "sha256": "d641f919671567cda334bb0ec950729b89abef8981c74354902a2a9237087008",
+      "x": 56.17,
+      "y": 68.33
+    },
     "gen5ani-back/delphox.gif": {
       "from": "pack",
       "sha256": "649fbe28968a7f747fdf26b9a4d0fa15673534cfd9e8416ed5c468d4d07e297f",
@@ -2189,6 +2195,12 @@
       "sha256": "a3f3dd509d2e41f2069d598e40902abe5163d5ba9fb22e42768c7a6d78e7c489",
       "x": 54,
       "y": 86
+    },
+    "gen5ani-back/diancie-mega.gif": {
+      "from": "pack",
+      "sha256": "232094bcfc8605191b5127e79d232e79d64a54ba1379f4e5b893bab92fb6edd4",
+      "x": 40.83,
+      "y": 66.67
     },
     "gen5ani-back/diancie.gif": {
       "from": "pack",
@@ -2298,6 +2310,12 @@
       "x": 53.83,
       "y": 59
     },
+    "gen5ani-back/dragalge-mega.gif": {
+      "from": "pack",
+      "sha256": "8e1c25c53f4a150731f859758bb2ed54afaf7e72f4a29abe61c0555fe583d36b",
+      "x": 53.17,
+      "y": 79.33
+    },
     "gen5ani-back/dragalge.gif": {
       "from": "pack",
       "sha256": "e06601372c4817747e33ffc15521a117b7eb0681e5c7dccc507acae5ca1c818e",
@@ -2316,6 +2334,12 @@
       "x": 35,
       "y": 71
     },
+    "gen5ani-back/dragonite-mega.gif": {
+      "from": "pack",
+      "sha256": "8e341e267dce082d512a6aaf931776b9b2d09b5e1303c05e56ae5c8b6d8cb52c",
+      "x": 58.83,
+      "y": 81.67
+    },
     "gen5ani-back/dragonite.gif": {
       "from": "games",
       "sha256": "ba64e3b7260480813b3223fa3ae0a6dc7b276ea6e42a5da1c352722ce9343188",
@@ -2327,6 +2351,12 @@
       "sha256": "48601826263a3a87fa7e57e235ba3c3db4d06a4ae70343fdebdc6e2a989a1772",
       "x": 45.83,
       "y": 64
+    },
+    "gen5ani-back/drampa-mega.gif": {
+      "from": "pack",
+      "sha256": "4dd55797cc651a43b649b0748556becbbea2075b4f2a5e740985c137e4584074",
+      "x": 61.83,
+      "y": 79.67
     },
     "gen5ani-back/drampa.gif": {
       "from": "pack",
@@ -2345,6 +2375,12 @@
       "sha256": "412ff5ca80621f706283d5105abc06f914b932d4f4132032ec2ad9eed2203987",
       "x": 22,
       "y": 47
+    },
+    "gen5ani-back/drednaw-gmax.gif": {
+      "from": "pack",
+      "sha256": "ec1ca0ceb1a078979df045ee52bc5a381b6beb59551da813797dfec0cffc9df5",
+      "x": 47.67,
+      "y": 83
     },
     "gen5ani-back/drednaw.gif": {
       "from": "pack",
@@ -2442,6 +2478,12 @@
       "x": 32,
       "y": 68
     },
+    "gen5ani-back/duraludon-gmax.gif": {
+      "from": "pack",
+      "sha256": "6f38b1199bbb9d18e6e10831c626a199eee032533f6b9830fa21ab38d6659008",
+      "x": 38.17,
+      "y": 83
+    },
     "gen5ani-back/duraludon.gif": {
       "from": "pack",
       "sha256": "bbdc43c852ab4a82cb324986b3be827697e539a0015a799d0b0f9fa1aaf58c9a",
@@ -2496,11 +2538,23 @@
       "x": 28,
       "y": 73
     },
+    "gen5ani-back/eelektross-mega.gif": {
+      "from": "pack",
+      "sha256": "76f906b444c1da5a54106aed3f3acf06e6355bfe60d9f77b5b1bafca40b845c6",
+      "x": 74.17,
+      "y": 89.33
+    },
     "gen5ani-back/eelektross.gif": {
       "from": "games",
       "sha256": "bedcdd33a023b220abdb8bc8c3444dcd6cddec9290145cb8af1f145f4321c4c1",
       "x": 42,
       "y": 84
+    },
+    "gen5ani-back/eevee-gmax.gif": {
+      "from": "pack",
+      "sha256": "b26b3b4e37656e00c6194db3d09c154ca6a7d8c0206c3b229d4627b142ce9465",
+      "x": 38.17,
+      "y": 72
     },
     "gen5ani-back/eevee.gif": {
       "from": "games",
@@ -2574,6 +2628,12 @@
       "x": 15,
       "y": 60
     },
+    "gen5ani-back/emboar-mega.gif": {
+      "from": "pack",
+      "sha256": "d26e79e023930d1af4e43ce0bc5840bc833c8242837af13bba3785fa963d7c5b",
+      "x": 51.5,
+      "y": 81
+    },
     "gen5ani-back/emboar.gif": {
       "from": "games",
       "sha256": "13e10e1745171879c6c480aa212308153d20b9d2198c783d4a3935c1c0bc4b66",
@@ -2634,11 +2694,23 @@
       "x": 15.5,
       "y": 52.33
     },
+    "gen5ani-back/eternatus-eternamax.gif": {
+      "from": "pack",
+      "sha256": "db0dbbb8de150b20836e810e1e4f230f1fe24cdd051b25e0c4d3aea219311648",
+      "x": 57.67,
+      "y": 79
+    },
     "gen5ani-back/eternatus.gif": {
       "from": "pack",
       "sha256": "b2eaf12c603a04858ea1f754cf26e67ff5dda00d19b68f5fc5a9c23f36e18491",
       "x": 57.67,
       "y": 79
+    },
+    "gen5ani-back/excadrill-mega.gif": {
+      "from": "pack",
+      "sha256": "27a0b7f0a0523bfaa5c0c08749a90ad3bae0c1b591b686c9e5804ce0d5a53524",
+      "x": 41.83,
+      "y": 67.67
     },
     "gen5ani-back/excadrill.gif": {
       "from": "games",
@@ -2669,6 +2741,12 @@
       "sha256": "3e88b4d1377632412a1c923680ce7e8713e7f87894301bb47515845529021c30",
       "x": 42,
       "y": 70
+    },
+    "gen5ani-back/falinks-mega.gif": {
+      "from": "pack",
+      "sha256": "dcd32f1ac838669598ad604a6b5c836455912a7dea6ccc74208ce5d2e478774e",
+      "x": 42.83,
+      "y": 66.33
     },
     "gen5ani-back/falinks.gif": {
       "from": "pack",
@@ -2711,6 +2789,12 @@
       "sha256": "7952f19f08ede3441429434a665fb9e959f5117965d122d03779445aa0731611",
       "x": 23.17,
       "y": 54.33
+    },
+    "gen5ani-back/feraligatr-mega.gif": {
+      "from": "pack",
+      "sha256": "1b75eb53bf15de8679aafcb9bcc123e6fffcb6cb2f23ec9919cd7c41fd7e1894",
+      "x": 53.17,
+      "y": 84.67
     },
     "gen5ani-back/feraligatr.gif": {
       "from": "games",
@@ -2802,6 +2886,12 @@
       "x": 39.17,
       "y": 70.67
     },
+    "gen5ani-back/flapple-gmax.gif": {
+      "from": "pack",
+      "sha256": "8ef2a14bf6e8649f9ca131d95641cf9d0cfd4312e5908432c733f5f48e93c498",
+      "x": 32.67,
+      "y": 87
+    },
     "gen5ani-back/flapple.gif": {
       "from": "pack",
       "sha256": "1a52ac920ef7c457829d32987afcd95f1986934a1148d132d9285a39542c6b85",
@@ -2855,6 +2945,12 @@
       "sha256": "d97c027f2fcadfd85fe4d0dcc4517d5a8905fb2ac5facaf5e4cc907fc1a62736",
       "x": 34.17,
       "y": 80.67
+    },
+    "gen5ani-back/floette-mega.gif": {
+      "from": "pack",
+      "sha256": "568a641c16b70762e947aff69476e9763d9f5f2972b7a8837061475c36dc6ea6",
+      "x": 49.17,
+      "y": 77
     },
     "gen5ani-back/floette-orange.gif": {
       "from": "pack",
@@ -2982,6 +3078,12 @@
       "x": 37.5,
       "y": 51
     },
+    "gen5ani-back/froslass-mega.gif": {
+      "from": "pack",
+      "sha256": "0592beac32a48a1e3df030ff099f6b1c1e63a3107f51c118a7c2eb3243c7423d",
+      "x": 35.17,
+      "y": 80.33
+    },
     "gen5ani-back/froslass.gif": {
       "from": "games",
       "sha256": "2042f6faf07c887e3e6c2d8bdc997f1a9b32029c3ed2bc2ce03b4b654b05f543",
@@ -3078,6 +3180,12 @@
       "x": 36,
       "y": 60
     },
+    "gen5ani-back/gallade-mega.gif": {
+      "from": "pack",
+      "sha256": "72ef33e35de4030c16d8f9daa0f8e59dd1cbc8f045da59e4b659ce1bd272cd03",
+      "x": 42.17,
+      "y": 68
+    },
     "gen5ani-back/gallade.gif": {
       "from": "games",
       "sha256": "3db4ac30c63741c1cbac91b5b1315922d30206ecf0f4f5719a63fe0c48fc78e7",
@@ -3089,6 +3197,12 @@
       "sha256": "6b6151092c83af5141a549ca1a8b4f0fd90af3e9fbc6e289f0a888c02d9ad6aa",
       "x": 36,
       "y": 48
+    },
+    "gen5ani-back/garbodor-gmax.gif": {
+      "from": "pack",
+      "sha256": "c5d0a7d685f03103b66644c0de6d45a036b91b731cdc3c6e5cbf7565458156d6",
+      "x": 47.17,
+      "y": 81.67
     },
     "gen5ani-back/garbodor.gif": {
       "from": "games",
@@ -3102,11 +3216,29 @@
       "x": 45,
       "y": 76
     },
+    "gen5ani-back/garchomp-mega.gif": {
+      "from": "pack",
+      "sha256": "59623bc57dd1a2d246e400779146eba79eefda8f4b38fee094b3f58f8f753acd",
+      "x": 48.17,
+      "y": 74.67
+    },
+    "gen5ani-back/garchomp-megaz.gif": {
+      "from": "pack",
+      "sha256": "7ae082146f74d96be036481b856146d418b5aac62870ab7bed0568d7a1fb6306",
+      "x": 59.83,
+      "y": 78.67
+    },
     "gen5ani-back/garchomp.gif": {
       "from": "games",
       "sha256": "048ee35ed004eb382dab6f288750fadd3c98909ef9e50aa0d41e1f1f4d0d84f6",
       "x": 45,
       "y": 76
+    },
+    "gen5ani-back/gardevoir-mega.gif": {
+      "from": "pack",
+      "sha256": "4ce25133adf60ba83fc68af788ab50b2e11ca30519a293f50719f07bfea0b4b1",
+      "x": 48.17,
+      "y": 75.33
     },
     "gen5ani-back/gardevoir.gif": {
       "from": "games",
@@ -3167,6 +3299,18 @@
       "sha256": "e88ef0a06e2fecb74b811b90ee78bdfc1f93665841b2019b2c04587d5f076421",
       "x": 29,
       "y": 70
+    },
+    "gen5ani-back/gengar-gmax.gif": {
+      "from": "pack",
+      "sha256": "810c84b7fa6cc0076313d2302b39b38a91bd911e0a3bf9e96e4bb80caf805ad3",
+      "x": 47.17,
+      "y": 74.33
+    },
+    "gen5ani-back/gengar-mega.gif": {
+      "from": "pack",
+      "sha256": "e45538bf9c3ec71cf89d061ceada263e5511c2b08accc30672ed131f8b9a0733",
+      "x": 37.17,
+      "y": 59
     },
     "gen5ani-back/gengar.gif": {
       "from": "games",
@@ -3252,6 +3396,12 @@
       "x": 35,
       "y": 54
     },
+    "gen5ani-back/glalie-mega.gif": {
+      "from": "pack",
+      "sha256": "4f92be050dd4fea9d520193db4fb47cf353bd6188ce92ebace865e1a644c99f9",
+      "x": 30.17,
+      "y": 66.67
+    },
     "gen5ani-back/glalie.gif": {
       "from": "games",
       "sha256": "9cd4907648b60642e58b5c68d9d379b8e2209f85ef318dcfdc20cc6dc55ea20b",
@@ -3287,6 +3437,12 @@
       "sha256": "5f9cad722961966716441ba78042842fcff51709d7b6230679ecaed4503d91f8",
       "x": 28,
       "y": 59.67
+    },
+    "gen5ani-back/glimmora-mega.gif": {
+      "from": "pack",
+      "sha256": "79b9c140f9c0452cbf5e7aaa07ac591731270c34b9647b0c56caedadd8a71d8c",
+      "x": 71.67,
+      "y": 93
     },
     "gen5ani-back/glimmora.gif": {
       "from": "pack",
@@ -3366,11 +3522,23 @@
       "x": 24,
       "y": 59
     },
+    "gen5ani-back/golisopod-mega.gif": {
+      "from": "pack",
+      "sha256": "8caeb43bf222dacd755911155c0b9783da8e876bf1cfc05330e0b70743a49cf7",
+      "x": 53.83,
+      "y": 78.33
+    },
     "gen5ani-back/golisopod.gif": {
       "from": "pack",
       "sha256": "c2c3280fd2989b5bd7e6f039fcfef76b42784ff4b7f5b1cf5f6b474e6dc3acca",
       "x": 42.17,
       "y": 71
+    },
+    "gen5ani-back/golurk-mega.gif": {
+      "from": "pack",
+      "sha256": "9d284758bf018f1ca43dfdf1663bf1bdbb4a4bd060f967273691e18ca3be834d",
+      "x": 67.33,
+      "y": 88.67
     },
     "gen5ani-back/golurk.gif": {
       "from": "games",
@@ -3432,7 +3600,19 @@
       "x": 44.83,
       "y": 71.33
     },
+    "gen5ani-back/gourgeist-large.gif": {
+      "from": "pack",
+      "sha256": "6a8e9a8276c3130e6c5818425a084dd801afd5e237eb4453cea6e20f41f520e2",
+      "x": 23.17,
+      "y": 77
+    },
     "gen5ani-back/gourgeist-small.gif": {
+      "from": "pack",
+      "sha256": "6a8e9a8276c3130e6c5818425a084dd801afd5e237eb4453cea6e20f41f520e2",
+      "x": 23.17,
+      "y": 77
+    },
+    "gen5ani-back/gourgeist-super.gif": {
       "from": "pack",
       "sha256": "6a8e9a8276c3130e6c5818425a084dd801afd5e237eb4453cea6e20f41f520e2",
       "x": 23.17,
@@ -3498,6 +3678,18 @@
       "x": 70,
       "y": 80.33
     },
+    "gen5ani-back/greninja-bond.gif": {
+      "from": "pack",
+      "sha256": "f2d0cebaa96b91087be1ff57afd4d8d03129b861852e2dbe79d7860c2ff8ccb8",
+      "x": 43.83,
+      "y": 56.67
+    },
+    "gen5ani-back/greninja-mega.gif": {
+      "from": "pack",
+      "sha256": "42c32968006f79d0ee61f65de3ca529c88dee97d7ee825805ed8e8e2d26fe6b2",
+      "x": 48.5,
+      "y": 85
+    },
     "gen5ani-back/greninja.gif": {
       "from": "pack",
       "sha256": "f2d0cebaa96b91087be1ff57afd4d8d03129b861852e2dbe79d7860c2ff8ccb8",
@@ -3516,6 +3708,12 @@
       "x": 36,
       "y": 46
     },
+    "gen5ani-back/grimmsnarl-gmax.gif": {
+      "from": "pack",
+      "sha256": "c2dd2658afe2f37716151953a04818ff19e3e8d4ccd28aebe78114232821959c",
+      "x": 31.17,
+      "y": 81.33
+    },
     "gen5ani-back/grimmsnarl.gif": {
       "from": "pack",
       "sha256": "0fa62bb8429d35a67312ea10fb206b79815e7632b94b76bd1b6d351844bef67e",
@@ -3533,6 +3731,12 @@
       "sha256": "59b61be3c5e4e136cce2fe0ba9aa08770f88932330906e220b30792d3419bea3",
       "x": 30,
       "y": 62
+    },
+    "gen5ani-back/groudon-primal.gif": {
+      "from": "pack",
+      "sha256": "9ba5ab5bcdac9eacd8108d6242af75990a7c83a8aef757939cad091758311941",
+      "x": 44.17,
+      "y": 67.33
     },
     "gen5ani-back/groudon.gif": {
       "from": "games",
@@ -3606,6 +3810,12 @@
       "x": 59,
       "y": 88
     },
+    "gen5ani-back/gyarados-mega.gif": {
+      "from": "pack",
+      "sha256": "c8c0094cdec11ce77226d9a99be8af1b48946650c3c2572503c28fdc0cdd342b",
+      "x": 53.17,
+      "y": 78
+    },
     "gen5ani-back/gyarados.gif": {
       "from": "games",
       "sha256": "c09fa02315d0df9f052ac9dffaf7748c29c3c5c7bafc64959fe5468c161aed3a",
@@ -3636,6 +3846,12 @@
       "x": 21.67,
       "y": 54.33
     },
+    "gen5ani-back/hatterene-gmax.gif": {
+      "from": "pack",
+      "sha256": "81b6632f9892cefc0752f55d8d17f5838d8e4325563cbf49dc399eab45e4fa90",
+      "x": 38.17,
+      "y": 84.33
+    },
     "gen5ani-back/hatterene.gif": {
       "from": "pack",
       "sha256": "f48d9368e4851300190f9e9a7b2ba02da86957acddfc5558adf5cc0a74d56402",
@@ -3654,6 +3870,12 @@
       "x": 40,
       "y": 68
     },
+    "gen5ani-back/hawlucha-mega.gif": {
+      "from": "pack",
+      "sha256": "b33632362f1e6d03d74a82924d9457a1904be9e1ab285891e61682f7ac5f67ac",
+      "x": 44.17,
+      "y": 68.33
+    },
     "gen5ani-back/hawlucha.gif": {
       "from": "pack",
       "sha256": "35a2af94e3d98829a0fad79ae1046ef3db0119983f5d6a350bd6e69e2281dbb5",
@@ -3671,6 +3893,12 @@
       "sha256": "b133b6d5bc51c3870d38178730feb94a130547e63c66b264d7e65fbf96542d8d",
       "x": 41,
       "y": 53
+    },
+    "gen5ani-back/heatran-mega.gif": {
+      "from": "pack",
+      "sha256": "13bdbf098c0a1349d4d38391f9f788caa258031f1cc9cd4cd4d8595924a68b05",
+      "x": 63.17,
+      "y": 92
     },
     "gen5ani-back/heatran.gif": {
       "from": "games",
@@ -3695,6 +3923,12 @@
       "sha256": "e35c30ff79350130fcace629d02df9cd73e07b89895180d872bc53b894089bd2",
       "x": 26,
       "y": 71
+    },
+    "gen5ani-back/heracross-mega.gif": {
+      "from": "pack",
+      "sha256": "c4b63dd1709610b8e08a737603be6647db685c2dce295d4a6ade31cb79473fd2",
+      "x": 35.83,
+      "y": 77
     },
     "gen5ani-back/heracross.gif": {
       "from": "games",
@@ -3804,6 +4038,12 @@
       "x": 49,
       "y": 69
     },
+    "gen5ani-back/houndoom-mega.gif": {
+      "from": "pack",
+      "sha256": "d246866a59cee45657a0c27dfe4abaac51d7380c1d35bacd63cba1297921d8b4",
+      "x": 44.17,
+      "y": 77
+    },
     "gen5ani-back/houndoom.gif": {
       "from": "games",
       "sha256": "4ed299168597b08c47c8b0254ca47fba591bb3f4d326abd4cc08bf8b30a30eb8",
@@ -3899,6 +4139,12 @@
       "sha256": "9bb76ffda1d618bd48b1f07e815bb6fc3ab437f99829999a1468fc40dbf0eebb",
       "x": 18.17,
       "y": 60
+    },
+    "gen5ani-back/inteleon-gmax.gif": {
+      "from": "pack",
+      "sha256": "661f09770291d438845175c52253a074cad67880eb8ef0a886ec889892e085e9",
+      "x": 33.17,
+      "y": 79
     },
     "gen5ani-back/inteleon.gif": {
       "from": "pack",
@@ -4056,6 +4302,12 @@
       "x": 20,
       "y": 41
     },
+    "gen5ani-back/kangaskhan-mega.gif": {
+      "from": "pack",
+      "sha256": "d1b818cadcc460f3634534482b935ac08ff7ee835b500e845005c80b4ba66b89",
+      "x": 47.17,
+      "y": 60.33
+    },
     "gen5ani-back/kangaskhan.gif": {
       "from": "games",
       "sha256": "fa93fb9481f3458726585df0e31c1c54f860587a020567c7a27347e47b654564",
@@ -4109,6 +4361,12 @@
       "sha256": "0525abf6e66ddcea0bea47d0bb5a610e45f01ebfce68f457fe1ae7cb3260ab2c",
       "x": 30,
       "y": 94
+    },
+    "gen5ani-back/kingler-gmax.gif": {
+      "from": "pack",
+      "sha256": "b9e2c0e2d46e78ddc1e68256956c032c667398b8b968e816698c5397f303596f",
+      "x": 42.83,
+      "y": 81.67
     },
     "gen5ani-back/kingler.gif": {
       "from": "games",
@@ -4230,6 +4488,12 @@
       "x": 22.17,
       "y": 57.67
     },
+    "gen5ani-back/kyogre-primal.gif": {
+      "from": "pack",
+      "sha256": "ac1c0fe2b11f87eeb6ecf7794b2fae245dc1b404c131ef9dcaaae54c49b6c0fa",
+      "x": 49.67,
+      "y": 57.67
+    },
     "gen5ani-back/kyogre.gif": {
       "from": "games",
       "sha256": "46ddded7e2ce8a24d88a9ab2f54cf3b0a4bd871a3262da1525296c947e4df3a8",
@@ -4284,6 +4548,12 @@
       "x": 37,
       "y": 61
     },
+    "gen5ani-back/lapras-gmax.gif": {
+      "from": "pack",
+      "sha256": "459814d396ae19bfa557e1c3eec8450fdb696e9969b35c26a55dc6c7cff49142",
+      "x": 43.67,
+      "y": 83.67
+    },
     "gen5ani-back/lapras.gif": {
       "from": "games",
       "sha256": "684d3ca9c6a2fa42acbb92da8f5f02ca2b9c8819a3f30241ca704fe4d13ca4f9",
@@ -4302,11 +4572,23 @@
       "x": 16,
       "y": 52
     },
+    "gen5ani-back/latias-mega.gif": {
+      "from": "pack",
+      "sha256": "b24505eacc39204af8e5c4c171e298bffcc033e942348d295cf21dcbbb0e7b4d",
+      "x": 51.17,
+      "y": 56.67
+    },
     "gen5ani-back/latias.gif": {
       "from": "games",
       "sha256": "8ca5faf3fd8980d81ade6d492c55019ba5f20fdcc935b44ff3eab55ae451b15c",
       "x": 36,
       "y": 86
+    },
+    "gen5ani-back/latios-mega.gif": {
+      "from": "pack",
+      "sha256": "b24505eacc39204af8e5c4c171e298bffcc033e942348d295cf21dcbbb0e7b4d",
+      "x": 51.17,
+      "y": 56.67
     },
     "gen5ani-back/latios.gif": {
       "from": "games",
@@ -4440,6 +4722,12 @@
       "x": 22,
       "y": 53
     },
+    "gen5ani-back/lopunny-mega.gif": {
+      "from": "pack",
+      "sha256": "152f84c708c2d619a5634a34a1d2b4a5b5c69c021d6bc777ae9dc222c33a4f12",
+      "x": 32.17,
+      "y": 59
+    },
     "gen5ani-back/lopunny.gif": {
       "from": "games",
       "sha256": "ce3b0786442b7135554354da723a9f50f4f729f1c528e9ae114a0b06d1f1496e",
@@ -4457,6 +4745,18 @@
       "sha256": "0853a179ebe100226fd1d1c92e2502f25985afe9bbdfa5d2d66a8a84ec73f1e6",
       "x": 25,
       "y": 62
+    },
+    "gen5ani-back/lucario-mega.gif": {
+      "from": "pack",
+      "sha256": "7f6d9ed00d26a6bc7c6e8307e3c2f2a8d973b059bb2998d220de4ce2726804fd",
+      "x": 45.5,
+      "y": 74.67
+    },
+    "gen5ani-back/lucario-megaz.gif": {
+      "from": "pack",
+      "sha256": "d5d45d35b7e202e5445a17d31d3ee8ad308e06e8d9ac52946bfb4cb2099be40f",
+      "x": 36.83,
+      "y": 66
     },
     "gen5ani-back/lucario.gif": {
       "from": "games",
@@ -4566,6 +4866,12 @@
       "x": 35.17,
       "y": 53.67
     },
+    "gen5ani-back/machamp-gmax.gif": {
+      "from": "pack",
+      "sha256": "05caa36ce2c5e1c09902e2a58ee26cd88548d9cfe960e20c4579af438a7ec2c1",
+      "x": 43.67,
+      "y": 78.33
+    },
     "gen5ani-back/machamp.gif": {
       "from": "games",
       "sha256": "a2bd90ebfeaaa1ec26cea47d7e278edec79aa0d2f64f0eaa8028053a5bb5fe2c",
@@ -4596,11 +4902,23 @@
       "x": 23,
       "y": 61
     },
+    "gen5ani-back/magearna-mega.gif": {
+      "from": "pack",
+      "sha256": "5cd4d1490c0ea414f9eb11dfa742a5c71f3eac234111149406219cf99f998745",
+      "x": 47.33,
+      "y": 80.33
+    },
     "gen5ani-back/magearna-original.gif": {
       "from": "pack",
       "sha256": "9d386fbe9699d76fae2852bb2c1436a3ee58be6a4957b83ba1c3f0b64e199bec",
       "x": 22.67,
       "y": 66.33
+    },
+    "gen5ani-back/magearna-originalmega.gif": {
+      "from": "pack",
+      "sha256": "a3f5574286445449dcf395423e2ffe69e689d90d6f3868d84cf4780dc9848033",
+      "x": 47.33,
+      "y": 80.33
     },
     "gen5ani-back/magearna.gif": {
       "from": "pack",
@@ -4656,6 +4974,12 @@
       "x": 27,
       "y": 61
     },
+    "gen5ani-back/malamar-mega.gif": {
+      "from": "pack",
+      "sha256": "444bf8d28dd215b132c73c897858c58e9bc7549646a0e7615e81d200923807e6",
+      "x": 30.83,
+      "y": 83.67
+    },
     "gen5ani-back/malamar.gif": {
       "from": "pack",
       "sha256": "2c72731ef1d360c7e51ff5eae08dd9cb23988abfcdc45a6dfad52ef57d4a5b58",
@@ -4685,6 +5009,12 @@
       "sha256": "e7039d203beffa598e72b42bf9f6045e755482944df5217bffbcc84c25b09bff",
       "x": 27,
       "y": 71
+    },
+    "gen5ani-back/manectric-mega.gif": {
+      "from": "pack",
+      "sha256": "f4bb056beae037c42b3e9692dafdb14a05932e89b162df5ea09f46a0c3ab452b",
+      "x": 43.67,
+      "y": 86.33
     },
     "gen5ani-back/manectric.gif": {
       "from": "games",
@@ -4782,6 +5112,12 @@
       "x": 32.83,
       "y": 44
     },
+    "gen5ani-back/mawile-mega.gif": {
+      "from": "pack",
+      "sha256": "ab5081e715b6dc422d4d2251831c6146e4640b36793899e5d0a4a619d57385b1",
+      "x": 38.83,
+      "y": 80.67
+    },
     "gen5ani-back/mawile.gif": {
       "from": "games",
       "sha256": "256a1314cad1a9d6018ca43f923fada0763269659fa7c7d102d9622cc89540fc",
@@ -4793,6 +5129,12 @@
       "sha256": "2cc1d183a10ed53d8df04cff9f4feca87094d65a02051d5e26d704ddfb892d8a",
       "x": 20,
       "y": 72
+    },
+    "gen5ani-back/medicham-mega.gif": {
+      "from": "pack",
+      "sha256": "c02fe0c80b2a62bfc5e5c21fa1ab6bc72df2a5fb2e353e940778e35970f8dfaa",
+      "x": 41.17,
+      "y": 63
     },
     "gen5ani-back/medicham.gif": {
       "from": "games",
@@ -4818,11 +5160,23 @@
       "x": 28,
       "y": 80
     },
+    "gen5ani-back/meganium-mega.gif": {
+      "from": "pack",
+      "sha256": "7478dc36fb36112b6a3995f5487dc47241efde40c5c8b1015546525e2e67fdb2",
+      "x": 30.17,
+      "y": 81
+    },
     "gen5ani-back/meganium.gif": {
       "from": "games",
       "sha256": "57fd737073d3a9c371ecf731898520cb3a97f30c2a22a2ad536ce5ea8cde2b16",
       "x": 28,
       "y": 80
+    },
+    "gen5ani-back/melmetal-gmax.gif": {
+      "from": "pack",
+      "sha256": "dda81b85a1f66d0fc445f46604adfe1cfc35b6c658de9749137bc3500936c2f8",
+      "x": 43.67,
+      "y": 82
     },
     "gen5ani-back/melmetal.gif": {
       "from": "pack",
@@ -4860,6 +5214,18 @@
       "x": 37.25,
       "y": 76
     },
+    "gen5ani-back/meowstic-fmega.gif": {
+      "from": "pack",
+      "sha256": "90f73209702d76010cec33d5b843e9f92f6a1188a09204f9d23d2ca4991a0822",
+      "x": 30.17,
+      "y": 81.33
+    },
+    "gen5ani-back/meowstic-mmega.gif": {
+      "from": "pack",
+      "sha256": "90f73209702d76010cec33d5b843e9f92f6a1188a09204f9d23d2ca4991a0822",
+      "x": 30.17,
+      "y": 81.33
+    },
     "gen5ani-back/meowstic.gif": {
       "from": "pack",
       "sha256": "c4898c6e4287a5cc258e4de02f8b941582b70cc7982ce5ea6420d665f4cba5a0",
@@ -4878,6 +5244,12 @@
       "x": 19.33,
       "y": 65
     },
+    "gen5ani-back/meowth-gmax.gif": {
+      "from": "pack",
+      "sha256": "b53d00ef3458d1eb498182e9b3ac05566e835d4e1d5269fbed2e5c38ef68b868",
+      "x": 45.17,
+      "y": 72
+    },
     "gen5ani-back/meowth.gif": {
       "from": "games",
       "sha256": "2d5d6504fffddcafe54f6ec8bd5f48a698baa2250b45cb4bfd091f9c176ce84e",
@@ -4889,6 +5261,12 @@
       "sha256": "ff495d0f494d2291cb07675767e12615c6c9a3459bafcbb51202f5a9082b5717",
       "x": 27,
       "y": 89
+    },
+    "gen5ani-back/metagross-mega.gif": {
+      "from": "pack",
+      "sha256": "aab282b948618e4ab18811480d44ba1032c9962e9d9e3418d8dbae9a793fd06e",
+      "x": 43.17,
+      "y": 59
     },
     "gen5ani-back/metagross.gif": {
       "from": "games",
@@ -4913,6 +5291,18 @@
       "sha256": "4459f0e256dd1b46e09bbdb5dd66f2ec44a8d7c80e142b5af3dbafaffa6f5954",
       "x": 33,
       "y": 78
+    },
+    "gen5ani-back/mewtwo-megax.gif": {
+      "from": "pack",
+      "sha256": "35bf10d70525a333813b0e023dc0703f5144e7b049363d956f7047164351ec90",
+      "x": 26.5,
+      "y": 63.67
+    },
+    "gen5ani-back/mewtwo-megay.gif": {
+      "from": "pack",
+      "sha256": "5f85165f9b16c1ca207975b4d734225e924e4179d479438abcea72801a8b8fef",
+      "x": 27.17,
+      "y": 63
     },
     "gen5ani-back/mewtwo.gif": {
       "from": "games",
@@ -5226,6 +5616,12 @@
       "x": 55.83,
       "y": 72.67
     },
+    "gen5ani-back/necrozma-ultra.gif": {
+      "from": "pack",
+      "sha256": "316cb7f5fd22f7890f68265534933950b90f93a053e6a1f52c8ba771d555cad9",
+      "x": 51,
+      "y": 110.33
+    },
     "gen5ani-back/necrozma.gif": {
       "from": "pack",
       "sha256": "fa404ad86d83c0bf845d4d4d6b2b0a84e6ca1a80a6cd399bed0fb4ccb5f76c2c",
@@ -5447,6 +5843,12 @@
       "sha256": "fda369e7f3999436473526aac105539c332570378d66ae1db28d54b972159655",
       "x": 32.17,
       "y": 58.67
+    },
+    "gen5ani-back/orbeetle-gmax.gif": {
+      "from": "pack",
+      "sha256": "9b9616fdeed3a19697ded88aa99dc9fd18043904bf5cea21f9dab050cc74f282",
+      "x": 47.5,
+      "y": 71.67
     },
     "gen5ani-back/orbeetle.gif": {
       "from": "pack",
@@ -5694,6 +6096,12 @@
       "x": 20,
       "y": 49
     },
+    "gen5ani-back/pidgeot-mega.gif": {
+      "from": "pack",
+      "sha256": "ff8160fff77f31bbf66c5b1ef46c8ce35e6d725e4b7a7c94bbb551efb0a8efcc",
+      "x": 34.17,
+      "y": 63
+    },
     "gen5ani-back/pidgeot.gif": {
       "from": "games",
       "sha256": "f5075487cf09d2e9e997d3764c59ddccf6d95fb828fbcb34e0a742f5c1866b2d",
@@ -5730,11 +6138,29 @@
       "x": 24,
       "y": 56.33
     },
+    "gen5ani-back/pikachu-belle.gif": {
+      "from": "pack",
+      "sha256": "152e17858de47a48d45934816fbaec5d1014426e077790b731c47e56f5b10e63",
+      "x": 24,
+      "y": 56.33
+    },
+    "gen5ani-back/pikachu-cosplay.gif": {
+      "from": "pack",
+      "sha256": "152e17858de47a48d45934816fbaec5d1014426e077790b731c47e56f5b10e63",
+      "x": 24,
+      "y": 56.33
+    },
     "gen5ani-back/pikachu-f.gif": {
       "from": "games",
       "sha256": "a109ba6e4b4e2cd6437ba92b3ee013ff305b158f0ea94e430e61b0b25cf0e42d",
       "x": 25,
       "y": 47
+    },
+    "gen5ani-back/pikachu-gmax.gif": {
+      "from": "pack",
+      "sha256": "4f1761a2405681273e827e76382b0c2fbbf6c4a723705b49bd56aa3539ad20a8",
+      "x": 39.17,
+      "y": 85.33
     },
     "gen5ani-back/pikachu-hoenn.gif": {
       "from": "pack",
@@ -5743,6 +6169,12 @@
       "y": 48.33
     },
     "gen5ani-back/pikachu-kalos.gif": {
+      "from": "pack",
+      "sha256": "152e17858de47a48d45934816fbaec5d1014426e077790b731c47e56f5b10e63",
+      "x": 24,
+      "y": 56.33
+    },
+    "gen5ani-back/pikachu-libre.gif": {
       "from": "pack",
       "sha256": "152e17858de47a48d45934816fbaec5d1014426e077790b731c47e56f5b10e63",
       "x": 24,
@@ -5760,6 +6192,24 @@
       "x": 24,
       "y": 56.33
     },
+    "gen5ani-back/pikachu-phd.gif": {
+      "from": "pack",
+      "sha256": "152e17858de47a48d45934816fbaec5d1014426e077790b731c47e56f5b10e63",
+      "x": 24,
+      "y": 56.33
+    },
+    "gen5ani-back/pikachu-popstar.gif": {
+      "from": "pack",
+      "sha256": "152e17858de47a48d45934816fbaec5d1014426e077790b731c47e56f5b10e63",
+      "x": 24,
+      "y": 56.33
+    },
+    "gen5ani-back/pikachu-rockstar.gif": {
+      "from": "pack",
+      "sha256": "152e17858de47a48d45934816fbaec5d1014426e077790b731c47e56f5b10e63",
+      "x": 24,
+      "y": 56.33
+    },
     "gen5ani-back/pikachu-sinnoh.gif": {
       "from": "pack",
       "sha256": "8d1ef75a4bb852f463a7f1180546a95b24fa48c738610b7573c5aa25a3913a50",
@@ -5771,6 +6221,12 @@
       "sha256": "d00d0aadcf1533f8f583a1dbf6fc378a70e72ecff8a090f85f075ccc3a4810d8",
       "x": 24.33,
       "y": 48.33
+    },
+    "gen5ani-back/pikachu-world.gif": {
+      "from": "pack",
+      "sha256": "152e17858de47a48d45934816fbaec5d1014426e077790b731c47e56f5b10e63",
+      "x": 24,
+      "y": 56.33
     },
     "gen5ani-back/pikachu.gif": {
       "from": "games",
@@ -5807,6 +6263,12 @@
       "sha256": "94a201eeb1ef1a57fd5ce4d82031563fe4c1911d80799b1754a51bddf4bc337e",
       "x": 17,
       "y": 56
+    },
+    "gen5ani-back/pinsir-mega.gif": {
+      "from": "pack",
+      "sha256": "c8a93799693b9998710f089a155f7625608e2079ab56173aaf7c60d4415ff288",
+      "x": 49.17,
+      "y": 74
     },
     "gen5ani-back/pinsir.gif": {
       "from": "games",
@@ -5862,11 +6324,23 @@
       "x": 32,
       "y": 56
     },
+    "gen5ani-back/poltchageist-artisan.gif": {
+      "from": "pack",
+      "sha256": "15018ee5472d1532676f2b054bc76b90aa404816040586849bb0374d53ea574b",
+      "x": 26.67,
+      "y": 75
+    },
     "gen5ani-back/poltchageist.gif": {
       "from": "pack",
       "sha256": "15018ee5472d1532676f2b054bc76b90aa404816040586849bb0374d53ea574b",
       "x": 26.67,
       "y": 75
+    },
+    "gen5ani-back/polteageist-antique.gif": {
+      "from": "pack",
+      "sha256": "9607e921b82f348654a0da75710ec898089c0bc7aaa88410a24cc3c5205d3a4f",
+      "x": 32.17,
+      "y": 68.67
     },
     "gen5ani-back/polteageist.gif": {
       "from": "pack",
@@ -5946,7 +6420,19 @@
       "x": 19,
       "y": 45
     },
+    "gen5ani-back/pumpkaboo-large.gif": {
+      "from": "pack",
+      "sha256": "f22eed588c74d303719a8bb8e38318eceada56095c4685760806a9b24d9718eb",
+      "x": 19.83,
+      "y": 53.33
+    },
     "gen5ani-back/pumpkaboo-small.gif": {
+      "from": "pack",
+      "sha256": "f22eed588c74d303719a8bb8e38318eceada56095c4685760806a9b24d9718eb",
+      "x": 19.83,
+      "y": 53.33
+    },
+    "gen5ani-back/pumpkaboo-super.gif": {
       "from": "pack",
       "sha256": "f22eed588c74d303719a8bb8e38318eceada56095c4685760806a9b24d9718eb",
       "x": 19.83,
@@ -5981,6 +6467,12 @@
       "sha256": "1e9b4d79c9fd6c00a47dce9a43098d69a007d6b0d8d165ca2e429043a8b7ca73",
       "x": 58.67,
       "y": 66.67
+    },
+    "gen5ani-back/pyroar-mega.gif": {
+      "from": "pack",
+      "sha256": "2f4304e75cd46f6d002e5eb8631d5f940c4e10227b0521fe03f13e265efc8750",
+      "x": 52.83,
+      "y": 85.67
     },
     "gen5ani-back/pyroar.gif": {
       "from": "pack",
@@ -6078,6 +6570,18 @@
       "x": 31,
       "y": 73
     },
+    "gen5ani-back/raichu-megax.gif": {
+      "from": "pack",
+      "sha256": "898b9ce8b2f6aaeb4dcae7df04185c27e53901ef919f7ddc30f3f5904d1f0326",
+      "x": 50.83,
+      "y": 74.67
+    },
+    "gen5ani-back/raichu-megay.gif": {
+      "from": "pack",
+      "sha256": "041099a4e8c24ee03533debe677ae0e252e4b89af7b3d99bb4148116e8546cdb",
+      "x": 62.33,
+      "y": 81.33
+    },
     "gen5ani-back/raichu.gif": {
       "from": "games",
       "sha256": "5c8688e68b3ac4696521a5c01ef12e9b90313be56d3273834fad99ad09e5e228",
@@ -6149,6 +6653,12 @@
       "sha256": "b201625a93e3041726bc318636d2abcbdb0b3d45881e2e5c3a3df365c1ce4268",
       "x": 34,
       "y": 42
+    },
+    "gen5ani-back/rayquaza-mega.gif": {
+      "from": "pack",
+      "sha256": "6bba7d300adc300f666b6a0c8206531ecad94a4bee87fecd822106ef2c542fa3",
+      "x": 68.33,
+      "y": 80
     },
     "gen5ani-back/rayquaza.gif": {
       "from": "games",
@@ -6276,6 +6786,12 @@
       "x": 30.5,
       "y": 65.33
     },
+    "gen5ani-back/rillaboom-gmax.gif": {
+      "from": "pack",
+      "sha256": "29ab0e4dfedd68675b87007eb1fb6b991a6b15f0c69d391dfcb131cc61a32973",
+      "x": 42.17,
+      "y": 65
+    },
     "gen5ani-back/rillaboom.gif": {
       "from": "pack",
       "sha256": "42382bf468a5523015f52476ef519df3435ef917ad1996fac89e11051f2ba8c0",
@@ -6396,11 +6912,23 @@
       "x": 37.5,
       "y": 53
     },
+    "gen5ani-back/sableye-mega.gif": {
+      "from": "pack",
+      "sha256": "fc3436fcbf5da194713fe8dd7e336d045406982816d5c738cf18928ad39e4ef1",
+      "x": 27.83,
+      "y": 71
+    },
     "gen5ani-back/sableye.gif": {
       "from": "games",
       "sha256": "ab8c9faa83a2c737f60a3c6eb2e02f876930b27c8d66d88c89d1a02798e4f798",
       "x": 21,
       "y": 49
+    },
+    "gen5ani-back/salamence-mega.gif": {
+      "from": "pack",
+      "sha256": "1912ed81f46869975d4333429c185d90b468ab6a506d4608061fbb8db5fec5c3",
+      "x": 45.83,
+      "y": 61
     },
     "gen5ani-back/salamence.gif": {
       "from": "games",
@@ -6431,6 +6959,12 @@
       "sha256": "69904ce74a6332dbfc03d97fb5a266be852cdde5b3a832daafb21ae382016f77",
       "x": 40,
       "y": 91
+    },
+    "gen5ani-back/sandaconda-gmax.gif": {
+      "from": "pack",
+      "sha256": "fc2dc61cddc4905a4012fd0c98eb326855090b851dabfba8556dc04b84e78fc2",
+      "x": 44.83,
+      "y": 72.33
     },
     "gen5ani-back/sandaconda.gif": {
       "from": "pack",
@@ -6516,6 +7050,12 @@
       "x": 13.33,
       "y": 54.33
     },
+    "gen5ani-back/sceptile-mega.gif": {
+      "from": "pack",
+      "sha256": "aacf66b89640d02d89e01851087e86b23e418a310912e4cdf83d82fcb3e86e98",
+      "x": 36.83,
+      "y": 67.67
+    },
     "gen5ani-back/sceptile.gif": {
       "from": "games",
       "sha256": "b1d196acd5d1e8353e3397e655a18b2bc7fd2601a165fa1fde44690b41c7c1bd",
@@ -6528,11 +7068,23 @@
       "x": 30,
       "y": 74
     },
+    "gen5ani-back/scizor-mega.gif": {
+      "from": "pack",
+      "sha256": "003c7c3e6cd0d9f3114e9430f4b150126d7b030973e8b00b10540e78f65f4461",
+      "x": 47.5,
+      "y": 74.67
+    },
     "gen5ani-back/scizor.gif": {
       "from": "games",
       "sha256": "eaf3d02bdd24f2910dc95a1af9fa4d6728847f79049d87421ecc3d59757c2ab7",
       "x": 30,
       "y": 74
+    },
+    "gen5ani-back/scolipede-mega.gif": {
+      "from": "pack",
+      "sha256": "a76ba884a311985b829520b91f82bf38cc55c0dbe597838454eed057022ed786",
+      "x": 38.17,
+      "y": 92.33
     },
     "gen5ani-back/scolipede.gif": {
       "from": "games",
@@ -6546,11 +7098,23 @@
       "x": 19.17,
       "y": 57.33
     },
+    "gen5ani-back/scovillain-mega.gif": {
+      "from": "pack",
+      "sha256": "589977bf4e73db2ac6e8af9ed82b0bd4790445610626b0b7158667187ce0395a",
+      "x": 44.67,
+      "y": 68.67
+    },
     "gen5ani-back/scovillain.gif": {
       "from": "pack",
       "sha256": "0941192beaa91c7f7dcf5cfbbd030d6659ed757593f16bc34913ec2890fe3658",
       "x": 29.17,
       "y": 55.33
+    },
+    "gen5ani-back/scrafty-mega.gif": {
+      "from": "pack",
+      "sha256": "9097346b8f38156b18d45b2e179acacd70d54eea1289c1baabfbba9c23ebccff",
+      "x": 23.5,
+      "y": 69.33
     },
     "gen5ani-back/scrafty.gif": {
       "from": "games",
@@ -6653,6 +7217,12 @@
       "sha256": "1de6bfd8927b85386267b77cb940d541032e3a81fd4051886ddefc1a821743c8",
       "x": 13,
       "y": 41
+    },
+    "gen5ani-back/sharpedo-mega.gif": {
+      "from": "pack",
+      "sha256": "08a533e037abe6099679019ef8b3940c9e7105ef1907daf15d87046e0c7385b4",
+      "x": 34.17,
+      "y": 72
     },
     "gen5ani-back/sharpedo.gif": {
       "from": "games",
@@ -6912,11 +7482,23 @@
       "x": 37,
       "y": 59
     },
+    "gen5ani-back/sinistcha-masterpiece.gif": {
+      "from": "pack",
+      "sha256": "689adc0f3ffec8472cd312a53a24e80aac34beb85fa7f81cb4e3890596384834",
+      "x": 31.17,
+      "y": 68.67
+    },
     "gen5ani-back/sinistcha.gif": {
       "from": "pack",
       "sha256": "689adc0f3ffec8472cd312a53a24e80aac34beb85fa7f81cb4e3890596384834",
       "x": 31.17,
       "y": 68.67
+    },
+    "gen5ani-back/sinistea-antique.gif": {
+      "from": "pack",
+      "sha256": "bc8f677a3478770d7f020ff2d25893e65adf92a2fb144fa682bed0fca9506a31",
+      "x": 21.17,
+      "y": 45.67
     },
     "gen5ani-back/sinistea.gif": {
       "from": "pack",
@@ -6935,6 +7517,12 @@
       "sha256": "b771d2c36bb8d2a281e732ed6c079be5865be8d12e295e06faafb31b4bbec20b",
       "x": 24.17,
       "y": 45.33
+    },
+    "gen5ani-back/skarmory-mega.gif": {
+      "from": "pack",
+      "sha256": "9c10f8e16c7ca452c783ea3413aec9a2358849fdab7ddb53cbc8b923946c8881",
+      "x": 48.5,
+      "y": 77.33
     },
     "gen5ani-back/skarmory.gif": {
       "from": "games",
@@ -7025,6 +7613,12 @@
       "sha256": "5f1781f3a4e0b944110f8d141172e8030816288ef8c02ca62abf03d091d64724",
       "x": 37.67,
       "y": 56
+    },
+    "gen5ani-back/slowbro-mega.gif": {
+      "from": "pack",
+      "sha256": "ac34dba782716d736564377e92dd21b509183579fa3dbd539dfe67c3d1835ff3",
+      "x": 30.83,
+      "y": 58
     },
     "gen5ani-back/slowbro.gif": {
       "from": "games",
@@ -7121,6 +7715,12 @@
       "sha256": "0fc31ee683b1c22bdf80282f46c1e5d70896bfa9f8ed7db2b9fcf19f84fd4a8a",
       "x": 17.33,
       "y": 37.33
+    },
+    "gen5ani-back/snorlax-gmax.gif": {
+      "from": "pack",
+      "sha256": "5a75001dc69770b75cbf97849ee9c3cba62a87a5cdfb8277bf40c7de8e30d48b",
+      "x": 43.83,
+      "y": 70
     },
     "gen5ani-back/snorlax.gif": {
       "from": "games",
@@ -7290,6 +7890,12 @@
       "x": 41,
       "y": 66
     },
+    "gen5ani-back/staraptor-mega.gif": {
+      "from": "pack",
+      "sha256": "b8994c3f56e12f83fbfbf6d03670c98e5811fd83fef07b28eb712e5b5d331228",
+      "x": 56.5,
+      "y": 109
+    },
     "gen5ani-back/staraptor.gif": {
       "from": "games",
       "sha256": "133c8bb00852b75aef727989b2b5bdbbb9f5fb2102ce16eae6c60d4f072e93ca",
@@ -7320,6 +7926,12 @@
       "x": 22,
       "y": 42
     },
+    "gen5ani-back/starmie-mega.gif": {
+      "from": "pack",
+      "sha256": "f027012fe81cd942d5b754c4fcd4bf0fe91ed4ccaf24cf2c84a575c004e0f939",
+      "x": 37.17,
+      "y": 83.33
+    },
     "gen5ani-back/starmie.gif": {
       "from": "games",
       "sha256": "80156a9307287e6a381cf8ea2bb9335306ecc92be355c0a8d5ddb86d48fadccd",
@@ -7337,6 +7949,12 @@
       "sha256": "108d54d9964390b8aeefee2af598bd6691a0643d8d017b1c388bce503984dc1f",
       "x": 47,
       "y": 87
+    },
+    "gen5ani-back/steelix-mega.gif": {
+      "from": "pack",
+      "sha256": "69ab4b715337ad2edf019a219643f0b6f7aa10e6a5049a0cb0f73308db348172",
+      "x": 45.67,
+      "y": 78.33
     },
     "gen5ani-back/steelix.gif": {
       "from": "games",
@@ -7445,6 +8063,12 @@
       "sha256": "35338ec208cbd98ed487eb5cc1f14ad8d210823af91ee8cde21c8e67beb0d467",
       "x": 32,
       "y": 59
+    },
+    "gen5ani-back/swampert-mega.gif": {
+      "from": "pack",
+      "sha256": "34f8b15826b7b6aacd6c1ecfc17bdc7e8292e4ecaaf4efedccf87b2bcd6bf108",
+      "x": 41.5,
+      "y": 53.33
     },
     "gen5ani-back/swampert.gif": {
       "from": "games",
@@ -7560,17 +8184,35 @@
       "x": 22.67,
       "y": 53.33
     },
+    "gen5ani-back/tatsugiri-curlymega.gif": {
+      "from": "pack",
+      "sha256": "b72ab3f3b16973c3c8cc0868049b5b5be55c508ac56482c58cd270b8c05dcbc8",
+      "x": 59.75,
+      "y": 85
+    },
     "gen5ani-back/tatsugiri-droopy.gif": {
       "from": "pack",
       "sha256": "b6067526db83ae6c4dfa0cba593f2ca41524863ff75bca34736401a40e9835d9",
       "x": 21.5,
       "y": 43.67
     },
+    "gen5ani-back/tatsugiri-droopymega.gif": {
+      "from": "pack",
+      "sha256": "adda411295e431be185ba544efcdcc5a9008806e3f0615d441816afa220b4ff1",
+      "x": 55.75,
+      "y": 79
+    },
     "gen5ani-back/tatsugiri-stretchy.gif": {
       "from": "pack",
       "sha256": "5a75e67b38a6441b58d430f7ba78b8a0907298a3b622844ef9442557421702e8",
       "x": 20.67,
       "y": 45.33
+    },
+    "gen5ani-back/tatsugiri-stretchymega.gif": {
+      "from": "pack",
+      "sha256": "e1ddbe6c0eb645a2d6bb81d69528681e64481914a914b78f3ebde945679d3a79",
+      "x": 56.25,
+      "y": 81
     },
     "gen5ani-back/tatsugiri.gif": {
       "from": "pack",
@@ -7824,11 +8466,23 @@
       "x": 31,
       "y": 62
     },
+    "gen5ani-back/toxtricity-gmax.gif": {
+      "from": "pack",
+      "sha256": "c08f9cbfa1e1c90978b84eb3566dcd3be1dcd2f2f5c3ab1d6a6d218788491b49",
+      "x": 41.83,
+      "y": 75.67
+    },
     "gen5ani-back/toxtricity-lowkey.gif": {
       "from": "pack",
       "sha256": "5c5e2d016b6f29b44d120e14ef784c1c09f973bbbc084b883950f1219139e69d",
       "x": 24.83,
       "y": 63.33
+    },
+    "gen5ani-back/toxtricity-lowkeygmax.gif": {
+      "from": "pack",
+      "sha256": "c08f9cbfa1e1c90978b84eb3566dcd3be1dcd2f2f5c3ab1d6a6d218788491b49",
+      "x": 41.83,
+      "y": 75.67
     },
     "gen5ani-back/toxtricity.gif": {
       "from": "pack",
@@ -7925,6 +8579,12 @@
       "sha256": "b8f062a42ceecc7bfa1a27d2358c5e5f6aec047c2beb94ce0893a3365ee0855c",
       "x": 26,
       "y": 71
+    },
+    "gen5ani-back/tyranitar-mega.gif": {
+      "from": "pack",
+      "sha256": "1b1cafe6f90ad35227ae1460398bbb7ae7058da1e01fe13ffc92290b23328667",
+      "x": 49.33,
+      "y": 79
     },
     "gen5ani-back/tyranitar.gif": {
       "from": "games",
@@ -8160,11 +8820,23 @@
       "x": 29,
       "y": 79
     },
+    "gen5ani-back/urshifu-gmax.gif": {
+      "from": "pack",
+      "sha256": "993e3e7c577ef1da9aede73633c2b36a331a65f6d2bf4392dd00722cad257bb4",
+      "x": 39.17,
+      "y": 74.67
+    },
     "gen5ani-back/urshifu-rapidstrike.gif": {
       "from": "pack",
       "sha256": "90934ad3822343e969dd1191363c7a38f4e5557b836ad6b457a9f4ebad328063",
       "x": 29.83,
       "y": 67
+    },
+    "gen5ani-back/urshifu-rapidstrikegmax.gif": {
+      "from": "pack",
+      "sha256": "6a608837865c8c4b54f6a106ee30b387c2dc7a3cf310f45c1baeb4abf4cacd85",
+      "x": 33.5,
+      "y": 73.33
     },
     "gen5ani-back/urshifu.gif": {
       "from": "pack",
@@ -8238,6 +8910,18 @@
       "x": 43,
       "y": 64
     },
+    "gen5ani-back/venusaur-gmax.gif": {
+      "from": "pack",
+      "sha256": "a5c81e5f82c79577e7007f195d33b5008f652a5eaea7f9c1351928ebbfab3802",
+      "x": 41.5,
+      "y": 69.33
+    },
+    "gen5ani-back/venusaur-mega.gif": {
+      "from": "pack",
+      "sha256": "249fdb399f397e0284aac2e9a1e2daecdd484926cf4bb519ccc58792a78079ef",
+      "x": 47.17,
+      "y": 61.33
+    },
     "gen5ani-back/venusaur.gif": {
       "from": "games",
       "sha256": "a7e5b1097be07f765636edec3ed1ed5e3df8a11452a0fce1debdd4a1f1cee75f",
@@ -8261,6 +8945,12 @@
       "sha256": "d9ae8f84ffb9dd3e8e35abe2f884cd40360b4a90a28a7bcdd8393f0e5803ca5f",
       "x": 24,
       "y": 58
+    },
+    "gen5ani-back/victreebel-mega.gif": {
+      "from": "pack",
+      "sha256": "6347377c43b76c9b629d7e0e5862c4ad740e8a738686690866662f5177bed313",
+      "x": 39.17,
+      "y": 86
     },
     "gen5ani-back/victreebel.gif": {
       "from": "games",
@@ -8802,6 +9492,12 @@
       "x": 44,
       "y": 80
     },
+    "gen5ani-back/zarude-dada.gif": {
+      "from": "pack",
+      "sha256": "beaf9da07b7cc1fcc3950172224623153dc1e02ec5d2da46e2d0b2213ba87a7d",
+      "x": 44.17,
+      "y": 58.67
+    },
     "gen5ani-back/zarude.gif": {
       "from": "pack",
       "sha256": "beaf9da07b7cc1fcc3950172224623153dc1e02ec5d2da46e2d0b2213ba87a7d",
@@ -8819,6 +9515,12 @@
       "sha256": "9958ef0004d8175b42f7f1b5345830c7e1990d831439410bfea64c35309d3eb2",
       "x": 60,
       "y": 91
+    },
+    "gen5ani-back/zeraora-mega.gif": {
+      "from": "pack",
+      "sha256": "243f9cbd5065aae1609316c538bbfc69c9d4793ee3aea773597509577a0d5c76",
+      "x": 58.83,
+      "y": 89
     },
     "gen5ani-back/zeraora.gif": {
       "from": "pack",
@@ -8892,6 +9594,12 @@
       "x": 58.83,
       "y": 66.33
     },
+    "gen5ani-back/zygarde-mega.gif": {
+      "from": "pack",
+      "sha256": "82a2f1bc97171127b89eaa77d47adaeb8e84b44d528131d91d0de92a472bc597",
+      "x": 44.17,
+      "y": 91.67
+    },
     "gen5ani-back/zygarde.gif": {
       "from": "pack",
       "sha256": "5fcca6d0fa0e6991604a3c00e2fc9a2b974cf89ee938646f787121ae497b11fb",
@@ -8902,6 +9610,12 @@
       "from": "games",
       "sha256": "4ceafa793ec33757ea7276bdac8c4fac4718f4ca8c9bb54ffaad55105d86cfeb",
       "x": 46,
+      "y": 79
+    },
+    "gen5ani/abomasnow-mega.gif": {
+      "from": "pack",
+      "sha256": "7f7299d091f65fcada29dd7f26bb7332cbf366385b7a19c5403348c082d0a479",
+      "x": 44.5,
       "y": 79
     },
     "gen5ani/abomasnow.gif": {
@@ -8915,6 +9629,18 @@
       "sha256": "035b1db2b9e7be1852fe6b3abd4aa8b7b82888def4bf009e80e59d6e25b3550f",
       "x": 27,
       "y": 53
+    },
+    "gen5ani/absol-mega.gif": {
+      "from": "pack",
+      "sha256": "5986f76be71f930e9d46329cbb5fcbfbcba47cbd938f4b88e682c61ffca38bfa",
+      "x": 46.5,
+      "y": 72
+    },
+    "gen5ani/absol-megaz.gif": {
+      "from": "pack",
+      "sha256": "6d1073d0ffb7bfd0fca75fd2fe5b9d063cafe7e2fbc438f53b615cef288dd713",
+      "x": 41.5,
+      "y": 76
     },
     "gen5ani/absol.gif": {
       "from": "games",
@@ -8940,11 +9666,23 @@
       "x": 33,
       "y": 91
     },
+    "gen5ani/aerodactyl-mega.gif": {
+      "from": "pack",
+      "sha256": "6e23e1f73e08210b834fc6a045ee4154ee304635fba0129c453baab2c6482133",
+      "x": 46.5,
+      "y": 87
+    },
     "gen5ani/aerodactyl.gif": {
       "from": "games",
       "sha256": "f76bf043deaac3a2104d276132918eee7965a92cf384f4f8bff6e53d263d0d2c",
       "x": 47,
       "y": 82
+    },
+    "gen5ani/aggron-mega.gif": {
+      "from": "pack",
+      "sha256": "6c5cc724aea436d055105a6716b1c52e953dcc768cacedd556bcb18a8577e267",
+      "x": 46.5,
+      "y": 74
     },
     "gen5ani/aggron.gif": {
       "from": "games",
@@ -8969,6 +9707,12 @@
       "sha256": "f86b1656c9e55097badfe625d6c2a39e8a0102789f12eb35b70f6fb4e5839b2f",
       "x": 47,
       "y": 69
+    },
+    "gen5ani/alakazam-mega.gif": {
+      "from": "pack",
+      "sha256": "a4ce642dd7fccd4b8dd50a7784dc706b3133f46ca5d1060ceb4223aa2e6bc916",
+      "x": 44.5,
+      "y": 97
     },
     "gen5ani/alakazam.gif": {
       "from": "games",
@@ -9017,6 +9761,12 @@
       "sha256": "31b468f48d998776efef68eb6d2e96025d8915b7c292863824058017fd70e8e6",
       "x": 19.5,
       "y": 66
+    },
+    "gen5ani/alcremie-gmax.gif": {
+      "from": "pack",
+      "sha256": "fc8ed075eef998af3882f8a05d4b2a5b63edeac3c4331dc7fbecbf55c922e93e",
+      "x": 37.5,
+      "y": 94
     },
     "gen5ani/alcremie-lemoncream-berrysweet.gif": {
       "from": "pack",
@@ -9360,6 +10110,12 @@
       "x": 20,
       "y": 91
     },
+    "gen5ani/altaria-mega.gif": {
+      "from": "pack",
+      "sha256": "3c536e9f5b4a01478e4e5eab00bcb81b1663aeb5e39fd99682331593a5b8a96d",
+      "x": 58,
+      "y": 105
+    },
     "gen5ani/altaria.gif": {
       "from": "games",
       "sha256": "e8e73cfc3a0a434ca72dc6085af4c3044ca2ae534a26353c016ce0c6c78aaf62",
@@ -9390,6 +10146,12 @@
       "x": 32,
       "y": 56
     },
+    "gen5ani/ampharos-mega.gif": {
+      "from": "pack",
+      "sha256": "087932a0a7aeccb20579f7ad3825562a3e620ec16790458fdeed2ddbee26733f",
+      "x": 46.5,
+      "y": 80
+    },
     "gen5ani/ampharos.gif": {
       "from": "games",
       "sha256": "c31442c3edee95bd46e196e2145f3659673bc7a8094204a9c735880f5f1dae42",
@@ -9407,6 +10169,12 @@
       "sha256": "7c7c06110e70936e9dec424af6c284332b383d3f64f62df1c3e21097e352060e",
       "x": 22,
       "y": 58
+    },
+    "gen5ani/appletun-gmax.gif": {
+      "from": "pack",
+      "sha256": "fbeaa87237e445e0d2a5cab51ce5fc966c881326f87eaf9cd12c6fa2de7cdf0a",
+      "x": 30,
+      "y": 96
     },
     "gen5ani/appletun.gif": {
       "from": "pack",
@@ -9642,6 +10410,12 @@
       "x": 25,
       "y": 81
     },
+    "gen5ani/audino-mega.gif": {
+      "from": "pack",
+      "sha256": "1e61030528d8dbceee84bede0f0ca688b310106e08eefe71c1bd078c6ffd2c48",
+      "x": 23.5,
+      "y": 68
+    },
     "gen5ani/audino.gif": {
       "from": "games",
       "sha256": "c9dbd67e7ee95c3cdf7511bc312ad1ff2d3f15c3f83ac2863232e6908bd95e12",
@@ -9702,11 +10476,23 @@
       "x": 18,
       "y": 39
     },
+    "gen5ani/banette-mega.gif": {
+      "from": "pack",
+      "sha256": "9db68146514252dba8404253c1cb17d1dc4ec89565c8d8c4b2766585d6ffda72",
+      "x": 43.5,
+      "y": 77
+    },
     "gen5ani/banette.gif": {
       "from": "games",
       "sha256": "7ad7b0371408a447fe1b032b16e99dd8efe374ed76318fec0ce5b89b585d9811",
       "x": 22,
       "y": 51
+    },
+    "gen5ani/barbaracle-mega.gif": {
+      "from": "pack",
+      "sha256": "9ba7e5b9d897e0ee2c4575e11d8e3927ab66187fa4301a9059552d0ec6c412df",
+      "x": 42.5,
+      "y": 86
     },
     "gen5ani/barbaracle.gif": {
       "from": "pack",
@@ -9762,6 +10548,12 @@
       "x": 30,
       "y": 62
     },
+    "gen5ani/baxcalibur-mega.gif": {
+      "from": "pack",
+      "sha256": "0066885d365ae06a37958f3e6334b34c879f8bd42f938f294c9eef03280fd243",
+      "x": 61.5,
+      "y": 115
+    },
     "gen5ani/baxcalibur.gif": {
       "from": "pack",
       "sha256": "d5f5f4a4409411daf0c17d611bf81800110458ca85ac57815bbb5381ede32c0b",
@@ -9791,6 +10583,12 @@
       "sha256": "4568ff472f2a89de14c67d03949988da2ff6f00295022f008d66a259537cc776",
       "x": 29,
       "y": 73
+    },
+    "gen5ani/beedrill-mega.gif": {
+      "from": "pack",
+      "sha256": "41912f546d8e2b3818e162a8761946e3eef89a8b367f36a596eef8231c188505",
+      "x": 54,
+      "y": 94
     },
     "gen5ani/beedrill.gif": {
       "from": "games",
@@ -9882,6 +10680,18 @@
       "x": 53,
       "y": 143
     },
+    "gen5ani/blastoise-gmax.gif": {
+      "from": "pack",
+      "sha256": "94d1a026814d71dfd0bcb94da1f69679e5137460886e391df3efcfbbb9306790",
+      "x": 42.5,
+      "y": 89
+    },
+    "gen5ani/blastoise-mega.gif": {
+      "from": "pack",
+      "sha256": "3198feae322612aa962d8417eb67f85b2aefc6fca3e4dc6c81e318c69fe01206",
+      "x": 54.5,
+      "y": 84
+    },
     "gen5ani/blastoise.gif": {
       "from": "games",
       "sha256": "d6323dc2a62aaf72b088f1e02aadf65d4e3261c6ed870d05a319bf506f6c5c44",
@@ -9893,6 +10703,12 @@
       "sha256": "110b0178a347e972cf76f56e2c41a1db049b695f7ff484e9dfd2a035ff152131",
       "x": 29,
       "y": 74
+    },
+    "gen5ani/blaziken-mega.gif": {
+      "from": "pack",
+      "sha256": "820f6508dd1333b86b23fa01c9c10ed5ebab63c022123fcca5a333afc9e967ff",
+      "x": 39,
+      "y": 111
     },
     "gen5ani/blaziken.gif": {
       "from": "games",
@@ -10080,6 +10896,12 @@
       "x": 31,
       "y": 70
     },
+    "gen5ani/butterfree-gmax.gif": {
+      "from": "pack",
+      "sha256": "5be1ebdb7bf96b8ee2316b0d5024e0d6dd19d89b925783849464915066f1a55a",
+      "x": 29.5,
+      "y": 73
+    },
     "gen5ani/butterfree.gif": {
       "from": "games",
       "sha256": "46c977409223ca79acc99fcfb1498b6b12bd34551f87555066298b3a968e06d7",
@@ -10133,6 +10955,12 @@
       "sha256": "3abe86a98e0fed6d3ce4c83f0c719d623bb5161581e859b0878eb3c4cfad5e58",
       "x": 42,
       "y": 62
+    },
+    "gen5ani/camerupt-mega.gif": {
+      "from": "pack",
+      "sha256": "5836f0911364241d2c327e778104bc63ee44b74200d2f2b60ae2c9ea31b7ae32",
+      "x": 32.5,
+      "y": 75
     },
     "gen5ani/camerupt.gif": {
       "from": "games",
@@ -10224,6 +11052,12 @@
       "x": 46,
       "y": 110
     },
+    "gen5ani/centiskorch-gmax.gif": {
+      "from": "pack",
+      "sha256": "f37e4da199e1af4e14dbb91e204f149bcb41224e05a8217c03d5df1d48781097",
+      "x": 59,
+      "y": 90
+    },
     "gen5ani/centiskorch.gif": {
       "from": "pack",
       "sha256": "c3413600edf1638271fc97c8ca8334b0d5559d5e106247d06731cb9e93008682",
@@ -10248,6 +11082,12 @@
       "x": 24,
       "y": 40
     },
+    "gen5ani/chandelure-mega.gif": {
+      "from": "pack",
+      "sha256": "2db141533cdc763eaedc83dfb0706005a86f14995513ce830182933aebbc8e77",
+      "x": 35.5,
+      "y": 96
+    },
     "gen5ani/chandelure.gif": {
       "from": "games",
       "sha256": "f1213be661a8c2d5983ec05fe6bcdfe9ca48fee9cd09a1026a9bed25eb62e63b",
@@ -10265,6 +11105,24 @@
       "sha256": "29f3623d1116d41b9df6da154cc2dd061a39689f1c2fffb2ccedfa4e654c11b6",
       "x": 12.5,
       "y": 55
+    },
+    "gen5ani/charizard-gmax.gif": {
+      "from": "pack",
+      "sha256": "11df3c2df49c0bcd9c28881e9d260d7e9d3d1d9e758fd882d2887a29d39bbdcb",
+      "x": 37.5,
+      "y": 90
+    },
+    "gen5ani/charizard-megax.gif": {
+      "from": "pack",
+      "sha256": "c59949f201a04c4acaf28ee06cc87a56fb9a06a603313d5a95e940ee22f586e2",
+      "x": 49,
+      "y": 91
+    },
+    "gen5ani/charizard-megay.gif": {
+      "from": "pack",
+      "sha256": "fa1694ca3cb2131a3ade762067d6b4ec9d8728b318286aa73095aa3702365e73",
+      "x": 46.5,
+      "y": 82
     },
     "gen5ani/charizard.gif": {
       "from": "games",
@@ -10314,6 +11172,12 @@
       "x": 10,
       "y": 36
     },
+    "gen5ani/chesnaught-mega.gif": {
+      "from": "pack",
+      "sha256": "77a0e279cbc9ab0df039708614a85fd30c391b301a079c6e9574e2fe08b7a2a9",
+      "x": 47.5,
+      "y": 74
+    },
     "gen5ani/chesnaught.gif": {
       "from": "pack",
       "sha256": "e8a654fbd2d28e63d8ec36f154d256e6196d15079ae2ea71ae3901c1c7fbe770",
@@ -10350,6 +11214,12 @@
       "x": 17,
       "y": 55
     },
+    "gen5ani/chimecho-mega.gif": {
+      "from": "pack",
+      "sha256": "bffd37f472b052eff0f4c4edac6635b3e9218ca8ac1d39302f2dd72cbb8fc2ac",
+      "x": 55,
+      "y": 101
+    },
     "gen5ani/chimecho.gif": {
       "from": "games",
       "sha256": "551efb750ec1f05186c074d712beadf7ebbc0dcce6f855508da54487e5cdcf96",
@@ -10380,6 +11250,12 @@
       "x": 30,
       "y": 56
     },
+    "gen5ani/cinderace-gmax.gif": {
+      "from": "pack",
+      "sha256": "a0b59f8c0d233f963685f4fa537a58a594d526ecc051b9088cbf898a9863c1c7",
+      "x": 39.5,
+      "y": 95
+    },
     "gen5ani/cinderace.gif": {
       "from": "pack",
       "sha256": "060f10f41aaf3e403c6380f130052fb0808d0a28984e7bc2d9fbe0df92c10900",
@@ -10409,6 +11285,12 @@
       "sha256": "8dd3b1708968a161054ea073802ec113264d0c87f4399f22797b6b72f78f2b19",
       "x": 35,
       "y": 78
+    },
+    "gen5ani/clefable-mega.gif": {
+      "from": "pack",
+      "sha256": "e3d1ee52e93627e076024e7f63c1c241d4f17224bcebba21a1e36f1f07d8c773",
+      "x": 40.5,
+      "y": 67
     },
     "gen5ani/clefable.gif": {
       "from": "games",
@@ -10445,6 +11327,12 @@
       "sha256": "608cf1c78cad3a68792acc5a8dddfc1aab3e609d80cfe1a2dbba2985da55aa7e",
       "x": 29,
       "y": 65
+    },
+    "gen5ani/coalossal-gmax.gif": {
+      "from": "pack",
+      "sha256": "acaa80fcccab98658c3b1deff2e4be049e3c612b07ffbfa790cbe55f1c17efcb",
+      "x": 50,
+      "y": 91
     },
     "gen5ani/coalossal.gif": {
       "from": "pack",
@@ -10500,6 +11388,12 @@
       "x": 60,
       "y": 60
     },
+    "gen5ani/copperajah-gmax.gif": {
+      "from": "pack",
+      "sha256": "2c0f195f67e3d4f2ea1d2be72a5287b6cbe8592d3f684e6bf30680e1133c1a3f",
+      "x": 50.5,
+      "y": 82
+    },
     "gen5ani/copperajah.gif": {
       "from": "pack",
       "sha256": "78525596cc7c5c44dd88de609d8d6bc52e8bfc8a1628a9066143ac12f333bdbd",
@@ -10523,6 +11417,12 @@
       "sha256": "ed0dc150d22a5b466f52454940c50fa3c9a7b5f7687d7bb841c8f35eba7d61e7",
       "x": 24,
       "y": 42
+    },
+    "gen5ani/corviknight-gmax.gif": {
+      "from": "pack",
+      "sha256": "ad062c8d7858ede6767851f111b20e1c998607a7bcac40a5904e04e7fb51761f",
+      "x": 26.5,
+      "y": 67
     },
     "gen5ani/corviknight.gif": {
       "from": "pack",
@@ -10553,6 +11453,12 @@
       "sha256": "3a29b8510a23f66e4e884e9b2c8a3e9f573f48dd4b6238b1d19c5f1bbb524e5b",
       "x": 21,
       "y": 52
+    },
+    "gen5ani/crabominable-mega.gif": {
+      "from": "pack",
+      "sha256": "3a1ee11d968f7fba4c3a4e8d8be8b0766ff72da83ca3002046729b6c7e80fdbd",
+      "x": 70.5,
+      "y": 113
     },
     "gen5ani/crabominable.gif": {
       "from": "pack",
@@ -10698,6 +11604,12 @@
       "x": 67.5,
       "y": 50
     },
+    "gen5ani/darkrai-mega.gif": {
+      "from": "pack",
+      "sha256": "8a59f28129e168773c6ab4e9efa57c4260d0509a487a897045cf7088060d70e5",
+      "x": 70,
+      "y": 101
+    },
     "gen5ani/darkrai.gif": {
       "from": "games",
       "sha256": "f0031237eb083656753671047c87b292c477a449e6f42595eeaba3f2d374b102",
@@ -10806,6 +11718,12 @@
       "x": 25,
       "y": 52
     },
+    "gen5ani/delphox-mega.gif": {
+      "from": "pack",
+      "sha256": "19a52cdb17980a6b80f86944946009dccfa7daab8e119e56c2e6a9a254aa6512",
+      "x": 39.5,
+      "y": 86
+    },
     "gen5ani/delphox.gif": {
       "from": "pack",
       "sha256": "2daa329217edf1aaf42e93de3893d00bfdd8039fda07e2264c484254a95794af",
@@ -10871,6 +11789,12 @@
       "sha256": "b80468caa18f63d8157e78b2b5cd935565f3f651bea3a402e9ebe90ef3280b3d",
       "x": 39,
       "y": 87
+    },
+    "gen5ani/diancie-mega.gif": {
+      "from": "pack",
+      "sha256": "032e6f4b98e52c127d2f63dd8709668fbde0961af97b8c27948de6488ddd2c70",
+      "x": 49,
+      "y": 85
     },
     "gen5ani/diancie.gif": {
       "from": "pack",
@@ -10980,6 +11904,12 @@
       "x": 37,
       "y": 74
     },
+    "gen5ani/dragalge-mega.gif": {
+      "from": "pack",
+      "sha256": "a19895a123f3e38d1b8dc7cb6946c2ff2e125506ed6f16687828dd73c72de07b",
+      "x": 45.5,
+      "y": 86
+    },
     "gen5ani/dragalge.gif": {
       "from": "pack",
       "sha256": "ce4af9b2ba3dcb50c8816f9432738f3520d09487fe5cbeeda47057e937ec40ae",
@@ -10998,6 +11928,12 @@
       "x": 27,
       "y": 73
     },
+    "gen5ani/dragonite-mega.gif": {
+      "from": "pack",
+      "sha256": "03f594caa40ae3cc5580b6c9317565f6771282e80aa333b05822eaffa41888f1",
+      "x": 43.5,
+      "y": 111
+    },
     "gen5ani/dragonite.gif": {
       "from": "games",
       "sha256": "527321433e3b4fe08203a8cbbcb7ba50aa659113adfc5cf442ad54b2c9226ecb",
@@ -11009,6 +11945,12 @@
       "sha256": "db0f6747422ee8bec3f9280c4785e94072340656f51cefa1e0c2e23a6c3985d4",
       "x": 40.5,
       "y": 82
+    },
+    "gen5ani/drampa-mega.gif": {
+      "from": "pack",
+      "sha256": "63d4bf4cded72712af6da56410f4af7efbd7b3a831b64d405eba8dba3c7ea25b",
+      "x": 33.5,
+      "y": 81
     },
     "gen5ani/drampa.gif": {
       "from": "pack",
@@ -11027,6 +11969,12 @@
       "sha256": "a84352accbb6fe12f47f8fb93fa7ba0b13cdb91625b8b145fda0bfa8576d2134",
       "x": 20,
       "y": 47
+    },
+    "gen5ani/drednaw-gmax.gif": {
+      "from": "pack",
+      "sha256": "ce81ad718ad32c8649b65630e9e90e66014a72c67515a64bdb6deee8d217d82b",
+      "x": 51.5,
+      "y": 96
     },
     "gen5ani/drednaw.gif": {
       "from": "pack",
@@ -11124,6 +12072,12 @@
       "x": 33,
       "y": 67
     },
+    "gen5ani/duraludon-gmax.gif": {
+      "from": "pack",
+      "sha256": "1ff5be49690aa891b444b3a303fd8d33259ba643d67bd2a4674ff70e116da304",
+      "x": 43.5,
+      "y": 92
+    },
     "gen5ani/duraludon.gif": {
       "from": "pack",
       "sha256": "14aee2de22520f8e33c56e2a1606c6fa8f4c8f740eab645049795a950a7d9e90",
@@ -11178,11 +12132,23 @@
       "x": 22,
       "y": 68
     },
+    "gen5ani/eelektross-mega.gif": {
+      "from": "pack",
+      "sha256": "462e6537e4b7afe984ffb087e4d44f22d68c3c181acd4d589f03de81b6c0197f",
+      "x": 41.5,
+      "y": 71
+    },
     "gen5ani/eelektross.gif": {
       "from": "games",
       "sha256": "37c1a8c2dca0fdf431d1daaf2baef0995b830351564e421e8607477a9810368a",
       "x": 51,
       "y": 75
+    },
+    "gen5ani/eevee-gmax.gif": {
+      "from": "pack",
+      "sha256": "09152329423529f072b4058852f3b4d0ae1b03d7f679b54f489e434024518f5a",
+      "x": 31.5,
+      "y": 81
     },
     "gen5ani/eevee.gif": {
       "from": "games",
@@ -11256,6 +12222,12 @@
       "x": 18,
       "y": 60
     },
+    "gen5ani/emboar-mega.gif": {
+      "from": "pack",
+      "sha256": "22079359fec7eef0c22e4ac83729a787dc768b010ff7c0ce2ffb048d075cfaf3",
+      "x": 35.5,
+      "y": 91
+    },
     "gen5ani/emboar.gif": {
       "from": "games",
       "sha256": "63b74c92d8ca140a066df60fd5b47383460a4f403bff562b55b971758d97105c",
@@ -11316,11 +12288,23 @@
       "x": 15.5,
       "y": 44
     },
+    "gen5ani/eternatus-eternamax.gif": {
+      "from": "pack",
+      "sha256": "3726047004ad71c3b1a2609b563b6e0cde9af5527582b1a3b3ee78c5ba720991",
+      "x": 54,
+      "y": 101
+    },
     "gen5ani/eternatus.gif": {
       "from": "pack",
       "sha256": "c0f53b882d4e3b3e7cdc31075e1850e59e4e84f8286c0318bb19e93827873613",
       "x": 54,
       "y": 101
+    },
+    "gen5ani/excadrill-mega.gif": {
+      "from": "pack",
+      "sha256": "9fb987a3d878c9b2b229adb1b8d962535afad0c2b681a9851341ea32ec016e7a",
+      "x": 49.5,
+      "y": 70
     },
     "gen5ani/excadrill.gif": {
       "from": "games",
@@ -11351,6 +12335,12 @@
       "sha256": "b9207aad42ac42be2ff3fe83c5b8a6749b3d4467d6c80b90010f39c88955e7eb",
       "x": 34,
       "y": 68
+    },
+    "gen5ani/falinks-mega.gif": {
+      "from": "pack",
+      "sha256": "e52ac9797110c176ce20e5e705d81f8954ba0a1afb96740eac7dcd39f2582cad",
+      "x": 51.5,
+      "y": 69
     },
     "gen5ani/falinks.gif": {
       "from": "pack",
@@ -11393,6 +12383,12 @@
       "sha256": "c4458e4c0d523c7ff3a3c396d436ef3c924ad9f787aa507a1bf3069900c4bb82",
       "x": 24,
       "y": 49
+    },
+    "gen5ani/feraligatr-mega.gif": {
+      "from": "pack",
+      "sha256": "2240c8ecff2a98c95552cef1b76a6bbbc93dea0a52a372560203604564fed0c6",
+      "x": 40.5,
+      "y": 87
     },
     "gen5ani/feraligatr.gif": {
       "from": "games",
@@ -11484,6 +12480,12 @@
       "x": 36.5,
       "y": 70
     },
+    "gen5ani/flapple-gmax.gif": {
+      "from": "pack",
+      "sha256": "fbeaa87237e445e0d2a5cab51ce5fc966c881326f87eaf9cd12c6fa2de7cdf0a",
+      "x": 30,
+      "y": 96
+    },
     "gen5ani/flapple.gif": {
       "from": "pack",
       "sha256": "f43473b743ecfb497590f3e01a6057d75116827749989cddaa27699204757392",
@@ -11537,6 +12539,12 @@
       "sha256": "7ad5b4bc25f0652a9eeb1397f5dad3bff909201ab19d59c9b37c6f77353e0cea",
       "x": 23.5,
       "y": 80
+    },
+    "gen5ani/floette-mega.gif": {
+      "from": "pack",
+      "sha256": "ba5987c8fd88d24f309b93a49f98b7e699442da7f43a4edcf0bc78756bda85c9",
+      "x": 46.5,
+      "y": 88
     },
     "gen5ani/floette-orange.gif": {
       "from": "pack",
@@ -11664,6 +12672,12 @@
       "x": 30.5,
       "y": 45
     },
+    "gen5ani/froslass-mega.gif": {
+      "from": "pack",
+      "sha256": "6bdc9e5014cb1d9fa73953cbeaf671bb7fb267e19083e92ac2516ce5376d09e5",
+      "x": 41.5,
+      "y": 89
+    },
     "gen5ani/froslass.gif": {
       "from": "games",
       "sha256": "d85a2ea5ef0602ee1b7cf83721a7d10ff264a824b62690376d41f448631905ea",
@@ -11760,6 +12774,12 @@
       "x": 36,
       "y": 61
     },
+    "gen5ani/gallade-mega.gif": {
+      "from": "pack",
+      "sha256": "c251c759bf3e874d00dacbd3c0b6dbc81ad47f4daf7bba71ad55365b8e3c7b55",
+      "x": 35.5,
+      "y": 79
+    },
     "gen5ani/gallade.gif": {
       "from": "games",
       "sha256": "0ec0c496cec5f7afb83ef74a19a7a9751967a00978e5281edfbe7af2288ec3d4",
@@ -11771,6 +12791,12 @@
       "sha256": "e0e20a6cee1ec1b02ed67e0ce7ab9587a9c15726213070a99a4afd28645b326d",
       "x": 36,
       "y": 54
+    },
+    "gen5ani/garbodor-gmax.gif": {
+      "from": "pack",
+      "sha256": "9bb7f9c5a51820af60b9e09006f5ba2a9e9203cdce1c7c45e831c9014a9d3ae4",
+      "x": 59.5,
+      "y": 84
     },
     "gen5ani/garbodor.gif": {
       "from": "games",
@@ -11784,11 +12810,29 @@
       "x": 37,
       "y": 80
     },
+    "gen5ani/garchomp-mega.gif": {
+      "from": "pack",
+      "sha256": "aab6c8c1cae8c0b861efb1b06dbb74b56c841d3d8b65ab212d04a146a85ec7d9",
+      "x": 45,
+      "y": 77
+    },
+    "gen5ani/garchomp-megaz.gif": {
+      "from": "pack",
+      "sha256": "bfacf31ab59465f1d3fd4ebf94e7b49b0cae546a56a0eb57dad1f91912a43912",
+      "x": 49,
+      "y": 97
+    },
     "gen5ani/garchomp.gif": {
       "from": "games",
       "sha256": "6800dffe16e29383a7f3d6fdd60eb63a8b973acf3b00b40239b17084ff671eb9",
       "x": 37,
       "y": 80
+    },
+    "gen5ani/gardevoir-mega.gif": {
+      "from": "pack",
+      "sha256": "428e5502eb56dd0a9ec461d02b7d114b0eca7a0e75edd0d6d8efe93b353e6b40",
+      "x": 48.5,
+      "y": 84
     },
     "gen5ani/gardevoir.gif": {
       "from": "games",
@@ -11849,6 +12893,18 @@
       "sha256": "b71b67a3613ae8c8c771a2d9efdf382c2d3f4a04ef4c9bf0af9acaba1db07f29",
       "x": 37,
       "y": 71
+    },
+    "gen5ani/gengar-gmax.gif": {
+      "from": "pack",
+      "sha256": "93a297c0e89f441ecf99ed19f2d1bf7a1f1c256233296bc304b03c4b072f0787",
+      "x": 43.5,
+      "y": 81
+    },
+    "gen5ani/gengar-mega.gif": {
+      "from": "pack",
+      "sha256": "99766e58e5a1fc93dc17227016acb0539db573eba3fdde72bb543aa8d3886982",
+      "x": 40.5,
+      "y": 65
     },
     "gen5ani/gengar.gif": {
       "from": "games",
@@ -11934,6 +12990,12 @@
       "x": 38,
       "y": 54
     },
+    "gen5ani/glalie-mega.gif": {
+      "from": "pack",
+      "sha256": "1a14b90ac08cab51ce5352ce2bb22e1bb064fe087471aae5d16b0247191986d7",
+      "x": 31.5,
+      "y": 77
+    },
     "gen5ani/glalie.gif": {
       "from": "games",
       "sha256": "44e18f3f168d409f31a80e12b2645f66b2d179671437843886d3f8d584bf1a23",
@@ -11969,6 +13031,12 @@
       "sha256": "a967f69b5555cbffb7e0219b9ac0ece816977651f2dfb241883ae9e1a17a06a1",
       "x": 33,
       "y": 83
+    },
+    "gen5ani/glimmora-mega.gif": {
+      "from": "pack",
+      "sha256": "ff1b84488e5129f8d7a1fc16c60ec9cfaea37c53fb342c63704243b1f68b3db9",
+      "x": 61,
+      "y": 118
     },
     "gen5ani/glimmora.gif": {
       "from": "pack",
@@ -12048,11 +13116,23 @@
       "x": 26,
       "y": 56
     },
+    "gen5ani/golisopod-mega.gif": {
+      "from": "pack",
+      "sha256": "ed49c821b7ae7c3ae6faf1bfb45a40c1f079e92072f9f3d13840ad16bcd74e05",
+      "x": 43.5,
+      "y": 92
+    },
     "gen5ani/golisopod.gif": {
       "from": "pack",
       "sha256": "c14bffe13213fb890fc8242410db3fedd0c1011e0d1fde5e72803b51e262f406",
       "x": 41.5,
       "y": 78
+    },
+    "gen5ani/golurk-mega.gif": {
+      "from": "pack",
+      "sha256": "a51409716825fe8400356acb8b240ca6f24e45b07f8c0658fba6f1d7f1deb09e",
+      "x": 55.5,
+      "y": 102
     },
     "gen5ani/golurk.gif": {
       "from": "games",
@@ -12114,7 +13194,19 @@
       "x": 39.5,
       "y": 80
     },
+    "gen5ani/gourgeist-large.gif": {
+      "from": "pack",
+      "sha256": "f438aec5f908e662b7a10beee4650ac0f7854c8921b2047491a71b2006f3145d",
+      "x": 33.5,
+      "y": 71
+    },
     "gen5ani/gourgeist-small.gif": {
+      "from": "pack",
+      "sha256": "f438aec5f908e662b7a10beee4650ac0f7854c8921b2047491a71b2006f3145d",
+      "x": 33.5,
+      "y": 71
+    },
+    "gen5ani/gourgeist-super.gif": {
       "from": "pack",
       "sha256": "f438aec5f908e662b7a10beee4650ac0f7854c8921b2047491a71b2006f3145d",
       "x": 33.5,
@@ -12180,6 +13272,18 @@
       "x": 32.5,
       "y": 94
     },
+    "gen5ani/greninja-bond.gif": {
+      "from": "pack",
+      "sha256": "068eda3187bdcd4ce1f5dfd533d7708a03224424bbe578a7c3da3fc2867dfaff",
+      "x": 40.5,
+      "y": 66
+    },
+    "gen5ani/greninja-mega.gif": {
+      "from": "pack",
+      "sha256": "a78adb3d46af3df71b6bda58f4ef229a49d98596b0f7c8b174068e13bd8dcc4a",
+      "x": 34.5,
+      "y": 91
+    },
     "gen5ani/greninja.gif": {
       "from": "pack",
       "sha256": "068eda3187bdcd4ce1f5dfd533d7708a03224424bbe578a7c3da3fc2867dfaff",
@@ -12198,6 +13302,12 @@
       "x": 36,
       "y": 42
     },
+    "gen5ani/grimmsnarl-gmax.gif": {
+      "from": "pack",
+      "sha256": "4795a5a201d21fbdbd2088725c8fccbe56653b0c84608eb0e202f204611b8f49",
+      "x": 30.5,
+      "y": 95
+    },
     "gen5ani/grimmsnarl.gif": {
       "from": "pack",
       "sha256": "629795676806af15fa295357641aa35bffba7c68e09bda830408795d5fd405b0",
@@ -12215,6 +13325,12 @@
       "sha256": "17cb162f642b90bbef66b994a9280fcfceeea79f5438e4f42109c3f8bd8a91af",
       "x": 30,
       "y": 61
+    },
+    "gen5ani/groudon-primal.gif": {
+      "from": "pack",
+      "sha256": "27fad08c365e6e1f4dd7639d6e5e55e9e774ef9371bfe9810e6c1c4e76c403c5",
+      "x": 40.5,
+      "y": 74
     },
     "gen5ani/groudon.gif": {
       "from": "games",
@@ -12288,6 +13404,12 @@
       "x": 28,
       "y": 84
     },
+    "gen5ani/gyarados-mega.gif": {
+      "from": "pack",
+      "sha256": "2f8a3b39f096ffc7cf1ad3ff3386197b8d3cc3aee002548f1046cc599ffd95df",
+      "x": 44.5,
+      "y": 99
+    },
     "gen5ani/gyarados.gif": {
       "from": "games",
       "sha256": "f947439db16c6592c9734a101a0d3b285a6f5418c9142279674625aaa275fd5a",
@@ -12318,6 +13440,12 @@
       "x": 19.5,
       "y": 44
     },
+    "gen5ani/hatterene-gmax.gif": {
+      "from": "pack",
+      "sha256": "b1213097bb8228bf1a5a0a91e7bd22ca10494652d3db98ef062a063cda3c1bf9",
+      "x": 31.5,
+      "y": 95
+    },
     "gen5ani/hatterene.gif": {
       "from": "pack",
       "sha256": "19f564432c8e1d9ee01d3a31ab5a0111a729e8c70700197889d5f0a905faef00",
@@ -12336,6 +13464,12 @@
       "x": 37,
       "y": 71
     },
+    "gen5ani/hawlucha-mega.gif": {
+      "from": "pack",
+      "sha256": "d84fb8ca83fe8cf9dd71e8c2b17eb63e1ba2dd02f7b22b999c5f380aa7aae8a1",
+      "x": 38.5,
+      "y": 72
+    },
     "gen5ani/hawlucha.gif": {
       "from": "pack",
       "sha256": "41fcf13571e97043ac29376fba84343948fbf9853c9fd45f5c771a7da40be032",
@@ -12353,6 +13487,12 @@
       "sha256": "bae1ababfb3566eb58b284b7dfd14c8337257110ba54760181ee14bf1065efee",
       "x": 57,
       "y": 57
+    },
+    "gen5ani/heatran-mega.gif": {
+      "from": "pack",
+      "sha256": "6bdfc858f30dcea31c876a74751ee7c927bd0d3fbcde26ecafd85fa9fda4dd3a",
+      "x": 79,
+      "y": 102
     },
     "gen5ani/heatran.gif": {
       "from": "games",
@@ -12377,6 +13517,12 @@
       "sha256": "97521fa56021ec75cc09b72bf44304a778a32a5c98809a74593b312f0199dcff",
       "x": 31,
       "y": 65
+    },
+    "gen5ani/heracross-mega.gif": {
+      "from": "pack",
+      "sha256": "c7e758746815e8b2843cdf40e1e87d6443e6619a42769e7e9b467b3656ea025e",
+      "x": 44.5,
+      "y": 80
     },
     "gen5ani/heracross.gif": {
       "from": "games",
@@ -12486,6 +13632,12 @@
       "x": 34,
       "y": 72
     },
+    "gen5ani/houndoom-mega.gif": {
+      "from": "pack",
+      "sha256": "e26ba78452d34a3d4104dedd5435c5da19212720ffbf73277740e2835becd255",
+      "x": 26.5,
+      "y": 86
+    },
     "gen5ani/houndoom.gif": {
       "from": "games",
       "sha256": "ed8f5fb3dfb722483ce2be22f20620e5debb8a8e4988a4f39236cc8092b55a2b",
@@ -12581,6 +13733,12 @@
       "sha256": "2067b22147b7b9bf2fb43f2c10356fd7c2247b132f6da1c9d5fba0ad925bf091",
       "x": 23.5,
       "y": 73
+    },
+    "gen5ani/inteleon-gmax.gif": {
+      "from": "pack",
+      "sha256": "980b82a00ee40856f49fb2366e7820b780ffed8cce76c07745de28cb775151ba",
+      "x": 36.5,
+      "y": 95
     },
     "gen5ani/inteleon.gif": {
       "from": "pack",
@@ -12738,6 +13896,12 @@
       "x": 13,
       "y": 39
     },
+    "gen5ani/kangaskhan-mega.gif": {
+      "from": "pack",
+      "sha256": "6b0fe7413773eb16ea55d37b39bf9bdca6e1dda6443752a57a0727d96385c357",
+      "x": 34.5,
+      "y": 71
+    },
     "gen5ani/kangaskhan.gif": {
       "from": "games",
       "sha256": "028bc612ea57383169603654d0a0ec1bb6dd21fbeb91dd67aa6c68f2d22c24dd",
@@ -12791,6 +13955,12 @@
       "sha256": "884a5f8fc0d7047c0d370fe1ba275c5ec70f37ab658e20a21695f0a02e57f656",
       "x": 23,
       "y": 91
+    },
+    "gen5ani/kingler-gmax.gif": {
+      "from": "pack",
+      "sha256": "1e7e86b3be46881d61e060030e2d1c66c90b21d6497dc47e0750704a6a9f8a4e",
+      "x": 46.5,
+      "y": 90
     },
     "gen5ani/kingler.gif": {
       "from": "games",
@@ -12912,6 +14082,12 @@
       "x": 17.5,
       "y": 56
     },
+    "gen5ani/kyogre-primal.gif": {
+      "from": "pack",
+      "sha256": "124d86ef68479478c568c0273bd7a7d42f2df7f087cbde39185ca263fd1e064a",
+      "x": 59,
+      "y": 103
+    },
     "gen5ani/kyogre.gif": {
       "from": "games",
       "sha256": "2768ea503c7d003576f06c2cd2aa09b8abfc45416c943b269bbd52055c2ca201",
@@ -12966,6 +14142,12 @@
       "x": 37,
       "y": 60
     },
+    "gen5ani/lapras-gmax.gif": {
+      "from": "pack",
+      "sha256": "e2cec7b0a282cb0790bf2b6354ca3231083ecaea4eba7447fdd68e747b605c38",
+      "x": 45,
+      "y": 91
+    },
     "gen5ani/lapras.gif": {
       "from": "games",
       "sha256": "dfdd2b2a8886e66e0c61293b1ff7139409014a3f67c1bf610f6d799e2aa232c0",
@@ -12984,11 +14166,23 @@
       "x": 18,
       "y": 52
     },
+    "gen5ani/latias-mega.gif": {
+      "from": "pack",
+      "sha256": "3e653e4978f545c9746a55a164a5c5055c769f59eac84d2076ca18346ab2164a",
+      "x": 42,
+      "y": 92
+    },
     "gen5ani/latias.gif": {
       "from": "games",
       "sha256": "9f6c770df91a138f61a0d64cc8846cd71eb60d31e20bc009a6e78d94de436739",
       "x": 45,
       "y": 78
+    },
+    "gen5ani/latios-mega.gif": {
+      "from": "pack",
+      "sha256": "44a168d2fae56a1d062d1991730bcbdb8644c3e150b43879ad5054d672b9d8a4",
+      "x": 50.5,
+      "y": 100
     },
     "gen5ani/latios.gif": {
       "from": "games",
@@ -13122,6 +14316,12 @@
       "x": 24,
       "y": 52
     },
+    "gen5ani/lopunny-mega.gif": {
+      "from": "pack",
+      "sha256": "c17b6ca2b0122386b4fd232ed3f0ade3329b1f5a95d1e4710ba62901ba76f418",
+      "x": 36.5,
+      "y": 70
+    },
     "gen5ani/lopunny.gif": {
       "from": "games",
       "sha256": "c4f1647d5da26d844998617b7c82fa77f05bad11ecb146cbf483521d90382c1b",
@@ -13139,6 +14339,18 @@
       "sha256": "ece42b1bb2801fec1c688a5e6d05ad9389f35311b70112087c76287b09398cde",
       "x": 29,
       "y": 62
+    },
+    "gen5ani/lucario-mega.gif": {
+      "from": "pack",
+      "sha256": "6a8ca3ac767222a8b28868d7a8a7b6e069eba7239bc08b5b9c804565caa6ccf9",
+      "x": 46.5,
+      "y": 80
+    },
+    "gen5ani/lucario-megaz.gif": {
+      "from": "pack",
+      "sha256": "e0d6a84a79650642744b253ce52784ff3dbcd319a6dc0f4d8e73f5168c0f5725",
+      "x": 28.5,
+      "y": 69
     },
     "gen5ani/lucario.gif": {
       "from": "games",
@@ -13248,6 +14460,12 @@
       "x": 46.5,
       "y": 66
     },
+    "gen5ani/machamp-gmax.gif": {
+      "from": "pack",
+      "sha256": "7abd82ecabd8e6b27306221d6d2f8a7d13966bfa81f7c09985d4475cc9a802a5",
+      "x": 47,
+      "y": 93
+    },
     "gen5ani/machamp.gif": {
       "from": "games",
       "sha256": "f129fb3f5d1cca47acc8c61b6405844533d60243962fa8351edba86d9a965817",
@@ -13278,11 +14496,23 @@
       "x": 29,
       "y": 59
     },
+    "gen5ani/magearna-mega.gif": {
+      "from": "pack",
+      "sha256": "fa6bc13f4e1cf797237ac16da7e253c7e46c6b4bdb6da6500bab0511f16d5832",
+      "x": 52.5,
+      "y": 88
+    },
     "gen5ani/magearna-original.gif": {
       "from": "pack",
       "sha256": "c1d4b1e40703255906da4b8865e85a9a4c7f08f849007994641c66701bc8d604",
       "x": 23.5,
       "y": 67
+    },
+    "gen5ani/magearna-originalmega.gif": {
+      "from": "pack",
+      "sha256": "8b114fa6d8f07c14c998084c5de0d98df75eccfffd05e010b917962fce0282c4",
+      "x": 52.5,
+      "y": 88
     },
     "gen5ani/magearna.gif": {
       "from": "pack",
@@ -13338,6 +14568,12 @@
       "x": 31,
       "y": 63
     },
+    "gen5ani/malamar-mega.gif": {
+      "from": "pack",
+      "sha256": "9a82a364ee8dd9e4193dbb984b0778ce2ab847a23121974b9facced4e3dc7905",
+      "x": 73,
+      "y": 96
+    },
     "gen5ani/malamar.gif": {
       "from": "pack",
       "sha256": "f0026f6ceeffb9f9cc400e8ba6884c9761470e9654fc45b9c58c17b117eb86ed",
@@ -13367,6 +14603,12 @@
       "sha256": "18670056e97d5631ac6e2463a643a7ebab205fa7930b9b3d54c256f45408fce1",
       "x": 30,
       "y": 71
+    },
+    "gen5ani/manectric-mega.gif": {
+      "from": "pack",
+      "sha256": "40e48dc275979647a1d24996cacd868aca28fed1dc83e225b22be920de131b86",
+      "x": 45.5,
+      "y": 73
     },
     "gen5ani/manectric.gif": {
       "from": "games",
@@ -13464,6 +14706,12 @@
       "x": 37,
       "y": 41
     },
+    "gen5ani/mawile-mega.gif": {
+      "from": "pack",
+      "sha256": "362ee59679afc770a1a89a2cdc8a8bd65487a1c715368e263727ce63ea6bde81",
+      "x": 56.5,
+      "y": 84
+    },
     "gen5ani/mawile.gif": {
       "from": "games",
       "sha256": "1848f5f692cc62da1556899dc21edd8cbbe062bf54d07e7ec1020b0066dd04c9",
@@ -13475,6 +14723,12 @@
       "sha256": "e75af76a7bf1677586dfa861596f225a3fe5fa2829d558b99b5b19afe116acea",
       "x": 19,
       "y": 73
+    },
+    "gen5ani/medicham-mega.gif": {
+      "from": "pack",
+      "sha256": "42778f7808ca349083c2cb15b1494f2521725bdf5c6c168cddaa24c61810a637",
+      "x": 45,
+      "y": 81
     },
     "gen5ani/medicham.gif": {
       "from": "games",
@@ -13500,11 +14754,23 @@
       "x": 29,
       "y": 82
     },
+    "gen5ani/meganium-mega.gif": {
+      "from": "pack",
+      "sha256": "ca6b97865555eff81b3aeba1594c3b6f75a13e076eab195411f86fb554871f89",
+      "x": 34.5,
+      "y": 85
+    },
     "gen5ani/meganium.gif": {
       "from": "games",
       "sha256": "d90a07c36005dafa62d9047ba7b66793bd460ae82b0eaeb4c5c686c7f1a3cc63",
       "x": 29,
       "y": 82
+    },
+    "gen5ani/melmetal-gmax.gif": {
+      "from": "pack",
+      "sha256": "71adfbf753953a815d54ad0eefff54631050626f1ed3d4055363dfb5c6d5ed1d",
+      "x": 46.5,
+      "y": 94
     },
     "gen5ani/melmetal.gif": {
       "from": "pack",
@@ -13542,6 +14808,18 @@
       "x": 18.5,
       "y": 63
     },
+    "gen5ani/meowstic-fmega.gif": {
+      "from": "pack",
+      "sha256": "d0a3dd579240ce2a41fe5082f8a8d67eeafdf585753da84709917a4edb24dbf1",
+      "x": 25.5,
+      "y": 95
+    },
+    "gen5ani/meowstic-mmega.gif": {
+      "from": "pack",
+      "sha256": "d0a3dd579240ce2a41fe5082f8a8d67eeafdf585753da84709917a4edb24dbf1",
+      "x": 25.5,
+      "y": 95
+    },
     "gen5ani/meowstic.gif": {
       "from": "pack",
       "sha256": "96605c98045030c13de6a0b80b460ee7f1dd14c71fea42f1471982b7292113f3",
@@ -13560,6 +14838,12 @@
       "x": 25.5,
       "y": 65
     },
+    "gen5ani/meowth-gmax.gif": {
+      "from": "pack",
+      "sha256": "c9ff5a2c0e24b23e7c39cb2a269a7df799f01d548f2974fff4707c77072a8282",
+      "x": 48.5,
+      "y": 89
+    },
     "gen5ani/meowth.gif": {
       "from": "games",
       "sha256": "00bc917ce684f9d13ce887fcbff66646dc63d10495ee45201a0ffbd385083da1",
@@ -13571,6 +14855,12 @@
       "sha256": "400f9d0cead2ba6b2d5bc9b9f41d524d2183bc8f157fda48ff2e7f77d14e85f0",
       "x": 26,
       "y": 91
+    },
+    "gen5ani/metagross-mega.gif": {
+      "from": "pack",
+      "sha256": "e7cc924e1e69cf234f836724cd9b89b8fb9ceefc7b70314e49536a39cdf4a3a8",
+      "x": 53.5,
+      "y": 97
     },
     "gen5ani/metagross.gif": {
       "from": "games",
@@ -13595,6 +14885,18 @@
       "sha256": "42d89a9365d7a265b8c06c23d1702470f49c1b1442b4afc384782430942416ca",
       "x": 25,
       "y": 69
+    },
+    "gen5ani/mewtwo-megax.gif": {
+      "from": "pack",
+      "sha256": "685368f63a08bd64b0cab114657bc0d627d2770a4daac44ee74286f2f7d6192b",
+      "x": 26.5,
+      "y": 80
+    },
+    "gen5ani/mewtwo-megay.gif": {
+      "from": "pack",
+      "sha256": "198e8c279400898785b11bcf20f8741956c1eae163ff56f2f3d8a05ab8d24bd8",
+      "x": 29.5,
+      "y": 78
     },
     "gen5ani/mewtwo.gif": {
       "from": "games",
@@ -13908,6 +15210,12 @@
       "x": 43.5,
       "y": 94
     },
+    "gen5ani/necrozma-ultra.gif": {
+      "from": "pack",
+      "sha256": "98ab1fc5ec89df3a9d82ed082621ca867c98a138e81afee3b0117fe4aadc8fff",
+      "x": 56.5,
+      "y": 127
+    },
     "gen5ani/necrozma.gif": {
       "from": "pack",
       "sha256": "afc7d35ac6edb084b92550552400fc2db92782650ef5c83550755d923210f1bb",
@@ -14129,6 +15437,12 @@
       "sha256": "10b2fc6c556f6c11a296f14794e88df49b9fc077f1f34a9cd400a17a5ee5c8d5",
       "x": 33.5,
       "y": 70
+    },
+    "gen5ani/orbeetle-gmax.gif": {
+      "from": "pack",
+      "sha256": "db0436896e4a29a93b079e1a8a939d58173489d28e8538b2ec8c8bf9cf533d83",
+      "x": 47.5,
+      "y": 84
     },
     "gen5ani/orbeetle.gif": {
       "from": "pack",
@@ -14376,6 +15690,12 @@
       "x": 22,
       "y": 49
     },
+    "gen5ani/pidgeot-mega.gif": {
+      "from": "pack",
+      "sha256": "875c6b265cb1c55c986b57acdc3973aefeb86a0272c35a9d220175fcef2c207f",
+      "x": 21.5,
+      "y": 66
+    },
     "gen5ani/pidgeot.gif": {
       "from": "games",
       "sha256": "003ca892ac72399c26f9333983a6873de50869fc2626995366caf470fa737343",
@@ -14412,11 +15732,29 @@
       "x": 16.5,
       "y": 47
     },
+    "gen5ani/pikachu-belle.gif": {
+      "from": "pack",
+      "sha256": "f2795031428df5d502e3c554bf5c5dc5b04b1e395510b95b86232f41847153ef",
+      "x": 16.5,
+      "y": 47
+    },
+    "gen5ani/pikachu-cosplay.gif": {
+      "from": "pack",
+      "sha256": "f2795031428df5d502e3c554bf5c5dc5b04b1e395510b95b86232f41847153ef",
+      "x": 16.5,
+      "y": 47
+    },
     "gen5ani/pikachu-f.gif": {
       "from": "games",
       "sha256": "be4ce08198d5d99b1d30773f234b717df5520dd541ff6d7ac69ce5d1e7699b0f",
       "x": 15,
       "y": 47
+    },
+    "gen5ani/pikachu-gmax.gif": {
+      "from": "pack",
+      "sha256": "88fe98a8998ac14d641ff1f5286784448086731598648b5b678dda4ed3b959b9",
+      "x": 29.5,
+      "y": 94
     },
     "gen5ani/pikachu-hoenn.gif": {
       "from": "pack",
@@ -14425,6 +15763,12 @@
       "y": 45
     },
     "gen5ani/pikachu-kalos.gif": {
+      "from": "pack",
+      "sha256": "f2795031428df5d502e3c554bf5c5dc5b04b1e395510b95b86232f41847153ef",
+      "x": 16.5,
+      "y": 47
+    },
+    "gen5ani/pikachu-libre.gif": {
       "from": "pack",
       "sha256": "f2795031428df5d502e3c554bf5c5dc5b04b1e395510b95b86232f41847153ef",
       "x": 16.5,
@@ -14442,6 +15786,24 @@
       "x": 16.5,
       "y": 47
     },
+    "gen5ani/pikachu-phd.gif": {
+      "from": "pack",
+      "sha256": "f2795031428df5d502e3c554bf5c5dc5b04b1e395510b95b86232f41847153ef",
+      "x": 16.5,
+      "y": 47
+    },
+    "gen5ani/pikachu-popstar.gif": {
+      "from": "pack",
+      "sha256": "f2795031428df5d502e3c554bf5c5dc5b04b1e395510b95b86232f41847153ef",
+      "x": 16.5,
+      "y": 47
+    },
+    "gen5ani/pikachu-rockstar.gif": {
+      "from": "pack",
+      "sha256": "f2795031428df5d502e3c554bf5c5dc5b04b1e395510b95b86232f41847153ef",
+      "x": 16.5,
+      "y": 47
+    },
     "gen5ani/pikachu-sinnoh.gif": {
       "from": "pack",
       "sha256": "a3395772619d1ebb65ef1377531a0ba1efa349b3593e487c50943c3e8d0a08b6",
@@ -14453,6 +15815,12 @@
       "sha256": "abe60bbe42574c5f33a82109efa67167049bb48d7822f6ae2957a90d1d8fb302",
       "x": 15.5,
       "y": 45
+    },
+    "gen5ani/pikachu-world.gif": {
+      "from": "pack",
+      "sha256": "f2795031428df5d502e3c554bf5c5dc5b04b1e395510b95b86232f41847153ef",
+      "x": 16.5,
+      "y": 47
     },
     "gen5ani/pikachu.gif": {
       "from": "games",
@@ -14489,6 +15857,12 @@
       "sha256": "e536fc561e0c17884eab4db07d404a1bee976f9671c9e01de3e3e7dee67556bd",
       "x": 19,
       "y": 58
+    },
+    "gen5ani/pinsir-mega.gif": {
+      "from": "pack",
+      "sha256": "2c223ade118a9d33a11bce51efcc6cf4f04c71ea887e63d665848a08c74adbb4",
+      "x": 42.5,
+      "y": 91
     },
     "gen5ani/pinsir.gif": {
       "from": "games",
@@ -14544,11 +15918,23 @@
       "x": 38,
       "y": 57
     },
+    "gen5ani/poltchageist-artisan.gif": {
+      "from": "pack",
+      "sha256": "00f48eb34bc98a293226f6256388c287e08760aac7acfbaecad903dd9c268107",
+      "x": 43.5,
+      "y": 73
+    },
     "gen5ani/poltchageist.gif": {
       "from": "pack",
       "sha256": "00f48eb34bc98a293226f6256388c287e08760aac7acfbaecad903dd9c268107",
       "x": 43.5,
       "y": 73
+    },
+    "gen5ani/polteageist-antique.gif": {
+      "from": "pack",
+      "sha256": "f2ed8d727256fa594d188be8c80f1553c6a4eaf9ff1805b3e8cfbe6320c9d3c7",
+      "x": 32.5,
+      "y": 76
     },
     "gen5ani/polteageist.gif": {
       "from": "pack",
@@ -14628,7 +16014,19 @@
       "x": 15,
       "y": 46
     },
+    "gen5ani/pumpkaboo-large.gif": {
+      "from": "pack",
+      "sha256": "1a31126fc10f84949a887fbffbfdfded8c79a8f92303b2dfea24efd7c3be58c5",
+      "x": 25.5,
+      "y": 62
+    },
     "gen5ani/pumpkaboo-small.gif": {
+      "from": "pack",
+      "sha256": "1a31126fc10f84949a887fbffbfdfded8c79a8f92303b2dfea24efd7c3be58c5",
+      "x": 25.5,
+      "y": 62
+    },
+    "gen5ani/pumpkaboo-super.gif": {
       "from": "pack",
       "sha256": "1a31126fc10f84949a887fbffbfdfded8c79a8f92303b2dfea24efd7c3be58c5",
       "x": 25.5,
@@ -14663,6 +16061,12 @@
       "sha256": "b400195fa062bed495d2024712d2dfdb430175acf492291b912469af34302eec",
       "x": 29.5,
       "y": 74
+    },
+    "gen5ani/pyroar-mega.gif": {
+      "from": "pack",
+      "sha256": "fb84d14ecab2c6c02729e5e69e318f81b15ae3d0a128771e8cb1b567619380ce",
+      "x": 37.5,
+      "y": 82
     },
     "gen5ani/pyroar.gif": {
       "from": "pack",
@@ -14760,6 +16164,18 @@
       "x": 43,
       "y": 72
     },
+    "gen5ani/raichu-megax.gif": {
+      "from": "pack",
+      "sha256": "b08536b9cab60e63971308af981573c96e3cdee36314e2138feb3a8c1f25dae8",
+      "x": 41.5,
+      "y": 68
+    },
+    "gen5ani/raichu-megay.gif": {
+      "from": "pack",
+      "sha256": "c360dd76544f10451e9589b65f97890044f497c40df14385fe4723883b8888dc",
+      "x": 27.5,
+      "y": 63
+    },
     "gen5ani/raichu.gif": {
       "from": "games",
       "sha256": "abf9970168fdfb7e0ab84c631e7f1ba7e153fa7342069d3a330e1b3093d508a5",
@@ -14831,6 +16247,12 @@
       "sha256": "75fb59f79cfb97fdeff737a672bdd3ed157bb667bf69ab02b3d1450b2bfc70df",
       "x": 18,
       "y": 43
+    },
+    "gen5ani/rayquaza-mega.gif": {
+      "from": "pack",
+      "sha256": "eec8bedb1df978fb043a4e3fd14a4306fb6f09ba2daa498e1cbc78a2edb0a932",
+      "x": 46.5,
+      "y": 107
     },
     "gen5ani/rayquaza.gif": {
       "from": "games",
@@ -14958,6 +16380,12 @@
       "x": 17.5,
       "y": 77
     },
+    "gen5ani/rillaboom-gmax.gif": {
+      "from": "pack",
+      "sha256": "a43dfa902f0f6b9d2e612e502b1a9a64e0a36ba91ec0cbccd137ef2371189b67",
+      "x": 53.5,
+      "y": 93
+    },
     "gen5ani/rillaboom.gif": {
       "from": "pack",
       "sha256": "2bdf4d453ac69397c7f19bbce0770cfb58e7246bb5c3e63748c5b335bbee0e77",
@@ -15078,11 +16506,23 @@
       "x": 60.5,
       "y": 56
     },
+    "gen5ani/sableye-mega.gif": {
+      "from": "pack",
+      "sha256": "1fceedc8e56027b6e3770f0d102c550451cf7515427d1b6068683f7bc42b97e2",
+      "x": 29.5,
+      "y": 60
+    },
     "gen5ani/sableye.gif": {
       "from": "games",
       "sha256": "dbd3f876fe7f89998f78755f17d48e736d68d0097e8c1924b49dc76525b65863",
       "x": 21,
       "y": 48
+    },
+    "gen5ani/salamence-mega.gif": {
+      "from": "pack",
+      "sha256": "a60b37d5fceb8f7f6256e0d18e894e19d62a24857bfeb53ba6e6c2a2ac98c65b",
+      "x": 58.5,
+      "y": 74
     },
     "gen5ani/salamence.gif": {
       "from": "games",
@@ -15113,6 +16553,12 @@
       "sha256": "a398d4039175d582d6c725420b7bcb61d9a5b5abf967db0966efd1e08d62e31a",
       "x": 53,
       "y": 92
+    },
+    "gen5ani/sandaconda-gmax.gif": {
+      "from": "pack",
+      "sha256": "1cfbfede1cec03ea5b59902670cf64672bdb82f2bcdc441d558360835c7e369a",
+      "x": 47.5,
+      "y": 90
     },
     "gen5ani/sandaconda.gif": {
       "from": "pack",
@@ -15198,6 +16644,12 @@
       "x": 15.5,
       "y": 48
     },
+    "gen5ani/sceptile-mega.gif": {
+      "from": "pack",
+      "sha256": "3d54c04a2d42ccfd4d5930e96c39608850ce05d6d0fb764eadf6859d5fb6ca1a",
+      "x": 60.5,
+      "y": 86
+    },
     "gen5ani/sceptile.gif": {
       "from": "games",
       "sha256": "5129611843e03f7e2520154c1f4df3cefa6a57f4b3da4672eae2652427885b5b",
@@ -15210,11 +16662,23 @@
       "x": 45,
       "y": 73
     },
+    "gen5ani/scizor-mega.gif": {
+      "from": "pack",
+      "sha256": "83e55e92eddf792f76c0add773db7e5c6632e8b73bbe1190eea1b0acf5e84e71",
+      "x": 42.5,
+      "y": 80
+    },
     "gen5ani/scizor.gif": {
       "from": "games",
       "sha256": "e6ab6238406c65e8635b83bf1b185ec73b06bf38a6e3b4ea4363cfd8db412b3c",
       "x": 45,
       "y": 73
+    },
+    "gen5ani/scolipede-mega.gif": {
+      "from": "pack",
+      "sha256": "086f343e10d4ab15dc43cd478fb8802c2bb96d5dac2d240d1d1119f1f5d02216",
+      "x": 43.5,
+      "y": 91
     },
     "gen5ani/scolipede.gif": {
       "from": "games",
@@ -15228,11 +16692,23 @@
       "x": 15.5,
       "y": 55
     },
+    "gen5ani/scovillain-mega.gif": {
+      "from": "pack",
+      "sha256": "fd5b13e49457bf9109312fd9c09566a207a131fea2217d0a6d6514f56615ceed",
+      "x": 47,
+      "y": 80
+    },
     "gen5ani/scovillain.gif": {
       "from": "pack",
       "sha256": "5af2ba2da064ce7c299e9dd9a339d675fc1414952a9b0d1e0d8277cebee23e02",
       "x": 41.5,
       "y": 68
+    },
+    "gen5ani/scrafty-mega.gif": {
+      "from": "pack",
+      "sha256": "d5e52fd84c9c8ac9d6fd7eed2dbad6055915926519d93ede9dd90e91bd8bb198",
+      "x": 23.5,
+      "y": 65
     },
     "gen5ani/scrafty.gif": {
       "from": "games",
@@ -15335,6 +16811,12 @@
       "sha256": "a084a0ada6be450f56e6a0cb161df4710a9936ec5efc52f514562f14841615f0",
       "x": 16,
       "y": 36
+    },
+    "gen5ani/sharpedo-mega.gif": {
+      "from": "pack",
+      "sha256": "4179d1d4ee981aa6e597c741fafab6f31dd509a15b9391a3d3f6be6eb788cda6",
+      "x": 43.5,
+      "y": 89
     },
     "gen5ani/sharpedo.gif": {
       "from": "games",
@@ -15594,11 +17076,23 @@
       "x": 32,
       "y": 59
     },
+    "gen5ani/sinistcha-masterpiece.gif": {
+      "from": "pack",
+      "sha256": "907f96f4092b9ed1a7e1b0004378927499ef6a3fc5addd5d1eb1f4ffd3c06fe9",
+      "x": 30.5,
+      "y": 78
+    },
     "gen5ani/sinistcha.gif": {
       "from": "pack",
       "sha256": "907f96f4092b9ed1a7e1b0004378927499ef6a3fc5addd5d1eb1f4ffd3c06fe9",
       "x": 30.5,
       "y": 78
+    },
+    "gen5ani/sinistea-antique.gif": {
+      "from": "pack",
+      "sha256": "f2891caac2f466972400ad9f6cf566d166dfec28c4e2893bfe8c7d1ebdb9843c",
+      "x": 20.5,
+      "y": 52
     },
     "gen5ani/sinistea.gif": {
       "from": "pack",
@@ -15617,6 +17111,12 @@
       "sha256": "67b8b25e62da70841b770ea57d299affdbc81298bd79a755946c7fece5cc4df5",
       "x": 31.5,
       "y": 39
+    },
+    "gen5ani/skarmory-mega.gif": {
+      "from": "pack",
+      "sha256": "aca8285184a3b2b152e1c45befb7e800ad2f684adcc664a432d525e0cb2f6b0d",
+      "x": 40.5,
+      "y": 87
     },
     "gen5ani/skarmory.gif": {
       "from": "games",
@@ -15707,6 +17207,12 @@
       "sha256": "d65c7d6792e08d4961b11d3c63594ca123e45ce2a04f38b4f699447933973566",
       "x": 33.5,
       "y": 59
+    },
+    "gen5ani/slowbro-mega.gif": {
+      "from": "pack",
+      "sha256": "5e582d75766bca5207c9a52825b6337462c9bd05c0f69b42b981e4390507dec7",
+      "x": 38.5,
+      "y": 79
     },
     "gen5ani/slowbro.gif": {
       "from": "games",
@@ -15803,6 +17309,12 @@
       "sha256": "bca8ecefeb98bf55c5b71ffb579467b456a320c168aa7551eb28ad92a4c0eca9",
       "x": 16.5,
       "y": 27
+    },
+    "gen5ani/snorlax-gmax.gif": {
+      "from": "pack",
+      "sha256": "e1702800a76998d119083ed54064edb630ec4779e5d017272080106b51e82ee8",
+      "x": 46.5,
+      "y": 78
     },
     "gen5ani/snorlax.gif": {
       "from": "games",
@@ -15972,6 +17484,12 @@
       "x": 36,
       "y": 69
     },
+    "gen5ani/staraptor-mega.gif": {
+      "from": "pack",
+      "sha256": "1ab25d3cc7e87fd5494942be6e60d5605f9ac56b1e9e97a9f25627c0e3cfd84d",
+      "x": 68.5,
+      "y": 121
+    },
     "gen5ani/staraptor.gif": {
       "from": "games",
       "sha256": "4289b439cc4ecc266bc61d3dd8270a48dfcd57706e77c254179277c8badfe37d",
@@ -16002,6 +17520,12 @@
       "x": 18,
       "y": 41
     },
+    "gen5ani/starmie-mega.gif": {
+      "from": "pack",
+      "sha256": "49f3aef408bbaed6c43ce93a806f2fa17405295abba719a533c03668b0b9d1a5",
+      "x": 33.5,
+      "y": 73
+    },
     "gen5ani/starmie.gif": {
       "from": "games",
       "sha256": "520a2c4eb8e27fe6198cbda7ae370304d289f7baca15b662236974295f2d2c0d",
@@ -16019,6 +17543,12 @@
       "sha256": "c8cfdd71770c8d1efcc11635f7e3eb8c9fd2750066551b40c8d40709eb35c884",
       "x": 52,
       "y": 90
+    },
+    "gen5ani/steelix-mega.gif": {
+      "from": "pack",
+      "sha256": "fbf5de5156cbba5bb585d8719691234ac46dbba0b7d367a8d4857395cc9a8af1",
+      "x": 57.5,
+      "y": 91
     },
     "gen5ani/steelix.gif": {
       "from": "games",
@@ -16127,6 +17657,12 @@
       "sha256": "03eba98d5356c0d098de146f1d417ba0947594eb99f952565796e892bd2a2c41",
       "x": 34,
       "y": 62
+    },
+    "gen5ani/swampert-mega.gif": {
+      "from": "pack",
+      "sha256": "429296a14a6277ee1c2bf97514479385733a18dd13fb7b409af497500d63ef09",
+      "x": 57.5,
+      "y": 98
     },
     "gen5ani/swampert.gif": {
       "from": "games",
@@ -16242,17 +17778,35 @@
       "x": 21.5,
       "y": 54
     },
+    "gen5ani/tatsugiri-curlymega.gif": {
+      "from": "pack",
+      "sha256": "7a3eb3a6acb01450e326fded6a8ef7157f25ea58259f9646bfa1a9eacb48975a",
+      "x": 61.5,
+      "y": 101
+    },
     "gen5ani/tatsugiri-droopy.gif": {
       "from": "pack",
       "sha256": "3f49a4a344dac411cbf5ba1238a66c34e1af0b7230a6ae2512453ace38c9a33b",
       "x": 16.5,
       "y": 31
     },
+    "gen5ani/tatsugiri-droopymega.gif": {
+      "from": "pack",
+      "sha256": "6dc59bcbea951d872803310de0d2296377593cb0ab14cad574064521c1ea02c5",
+      "x": 58,
+      "y": 94
+    },
     "gen5ani/tatsugiri-stretchy.gif": {
       "from": "pack",
       "sha256": "a9700858ab3dfd26898b347c09984ab765bef4a1acaba7753f58568a9789178a",
       "x": 16.5,
       "y": 31
+    },
+    "gen5ani/tatsugiri-stretchymega.gif": {
+      "from": "pack",
+      "sha256": "e4858766472e82867a062be079b561daa653fcabfc620e2fe379e22475ef04f7",
+      "x": 54.5,
+      "y": 105
     },
     "gen5ani/tatsugiri.gif": {
       "from": "pack",
@@ -16506,11 +18060,23 @@
       "x": 35,
       "y": 60
     },
+    "gen5ani/toxtricity-gmax.gif": {
+      "from": "pack",
+      "sha256": "dc8755740d9b588053458a8d6f74a2b87b4814eccf66e385de7a70571294cf9a",
+      "x": 45,
+      "y": 90
+    },
     "gen5ani/toxtricity-lowkey.gif": {
       "from": "pack",
       "sha256": "5707331841eeafe3249d3d72673f87b2f5ca85b585c20e5526ac447a159e3c23",
       "x": 18,
       "y": 87
+    },
+    "gen5ani/toxtricity-lowkeygmax.gif": {
+      "from": "pack",
+      "sha256": "dc8755740d9b588053458a8d6f74a2b87b4814eccf66e385de7a70571294cf9a",
+      "x": 45,
+      "y": 90
     },
     "gen5ani/toxtricity.gif": {
       "from": "pack",
@@ -16607,6 +18173,12 @@
       "sha256": "f8d0002b45639ca0c1a75a483ce44f53bdf8a4b4cec8de1de5e77a94a59bfbfa",
       "x": 29,
       "y": 72
+    },
+    "gen5ani/tyranitar-mega.gif": {
+      "from": "pack",
+      "sha256": "850b912f23bb3526398e02198faf14f512bd54d746e72510416343c1d5ffdbe9",
+      "x": 36.5,
+      "y": 86
     },
     "gen5ani/tyranitar.gif": {
       "from": "games",
@@ -16842,11 +18414,23 @@
       "x": 34,
       "y": 81
     },
+    "gen5ani/urshifu-gmax.gif": {
+      "from": "pack",
+      "sha256": "569097af42c7165fe21a0f8de4be2f9a2e2512b72f2c87126574062716562c5d",
+      "x": 35.5,
+      "y": 100
+    },
     "gen5ani/urshifu-rapidstrike.gif": {
       "from": "pack",
       "sha256": "6079fac9286b106c32f483e25c69dcc95af24abfa37362052fcde7fa52f7a67f",
       "x": 37.5,
       "y": 79
+    },
+    "gen5ani/urshifu-rapidstrikegmax.gif": {
+      "from": "pack",
+      "sha256": "a3184d07d582304844be7bb0a4643e7ba3ff795afaf427bd6d7f8b6cd484e6e5",
+      "x": 34.5,
+      "y": 93
     },
     "gen5ani/urshifu.gif": {
       "from": "pack",
@@ -16920,6 +18504,18 @@
       "x": 28,
       "y": 69
     },
+    "gen5ani/venusaur-gmax.gif": {
+      "from": "pack",
+      "sha256": "62cb4715446697ca3a054af256c1a094cb58a828e699ca3e58afa2bef318468a",
+      "x": 46.5,
+      "y": 84
+    },
+    "gen5ani/venusaur-mega.gif": {
+      "from": "pack",
+      "sha256": "543ba0956311ea0918921be1386ccaf2a7f36d837e783185536ea40104db95d2",
+      "x": 41.5,
+      "y": 74
+    },
     "gen5ani/venusaur.gif": {
       "from": "games",
       "sha256": "39249bf8a695bbaeec4613654f9211ac455057466bf91ae7595f00f1671a9e44",
@@ -16943,6 +18539,12 @@
       "sha256": "34e2f96a971173f77a0b879c6652ac9eb03c7eb57d1e69e3aae992d61c96265d",
       "x": 32,
       "y": 62
+    },
+    "gen5ani/victreebel-mega.gif": {
+      "from": "pack",
+      "sha256": "ccac669e7358b88fe070fac0157edcdf2d1c29402231469991772293120a3f7a",
+      "x": 26.5,
+      "y": 81
     },
     "gen5ani/victreebel.gif": {
       "from": "games",
@@ -17484,6 +19086,12 @@
       "x": 43,
       "y": 77
     },
+    "gen5ani/zarude-dada.gif": {
+      "from": "pack",
+      "sha256": "b301fb45682e77760bbb5f3002ce70d0e650cd447d426961c7b0b3e21d27f50b",
+      "x": 44.5,
+      "y": 74
+    },
     "gen5ani/zarude.gif": {
       "from": "pack",
       "sha256": "b301fb45682e77760bbb5f3002ce70d0e650cd447d426961c7b0b3e21d27f50b",
@@ -17501,6 +19109,12 @@
       "sha256": "95904b585a0c847e64f4ba0432e0ca2b888b668cb8aaaaf0922fe1a97f1d328f",
       "x": 41,
       "y": 92
+    },
+    "gen5ani/zeraora-mega.gif": {
+      "from": "pack",
+      "sha256": "4a8e402f66cc7a3c48b14334b51f51e9a415306f851536319e8f4beba5d6241c",
+      "x": 48.5,
+      "y": 100
     },
     "gen5ani/zeraora.gif": {
       "from": "pack",
@@ -17573,6 +19187,12 @@
       "sha256": "53dd6737e3d646671e3d93f2e7df89070ff073229ac916fa474ca80b39bf5a10",
       "x": 55,
       "y": 97
+    },
+    "gen5ani/zygarde-mega.gif": {
+      "from": "pack",
+      "sha256": "b2929c55b8fcde42cec2f7c1520f3bc5a6c49751b9b6d0c17ba3f7be13931945",
+      "x": 40.5,
+      "y": 91
     },
     "gen5ani/zygarde.gif": {
       "from": "pack",

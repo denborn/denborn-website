@@ -37,8 +37,22 @@ export interface Step {
   said?: Said
   /** The Pokémon this step is about, the one acting first: they come onto the scene. */
   show: string[]
-  /** What changes for a Pokémon at this step. `species`: the form it takes, or goes back to (decision 383). `revealed`: it no longer passes for another (Illusion, decision 384). */
-  change?: { id: string; hp?: number; status?: string; downed?: boolean; dead?: boolean; stacks?: number; species?: string; revealed?: true }
+  /**
+   * What changes for a Pokémon at this step. `species`: the form it takes, or goes back to (decision 383). `revealed`: it
+   * no longer passes for another (Illusion, decision 384). `dynamax`: it becomes giant, or back to its size (`null`).
+   */
+  change?: {
+    id: string
+    hp?: number
+    maxHp?: number
+    status?: string
+    downed?: boolean
+    dead?: boolean
+    stacks?: number
+    species?: string
+    revealed?: true
+    dynamax?: { gigantamax: boolean } | null
+  }
   /** Who passes for whom while this step is told (decision 384): by the id of each disguised Pokémon, the id of the one it looks like, by whose name its sentence calls it. */
   masks?: Readonly<Record<string, string>>
   /** What the sprites do: the one acting lunges, the one hit recoils. */
@@ -131,8 +145,32 @@ export interface RoundScript {
 const SILENT = new Set([
   '', 'turn', 'upkeep', 'start', 'split', 'debug', 'player', 'teamsize', 'gametype', 'gen', 'tier', 'rule', 'switch', 'drag', 'swap', 'win', 'tie', 'faint', 't:', 'done', 'request', 'error',
   '-hint', '-message', '-anim', '-mustrecharge', '-swapsideconditions',
-  '-zpower', '-zbroken', '-mega', '-primal', '-burst', '-terastallize', '-center', '-combine', '-candynamax',
+  '-zpower', '-zbroken', '-terastallize', '-center', '-combine', '-candynamax',
 ])
+
+/** How a form is taken in a fight by an item or a move: Mega Evolution, Primal Reversion, Ultra Burst. */
+export type Transform = 'mega' | 'primal' | 'ultra'
+
+/**
+ * The form a Pokémon takes by its item, as the engine writes it on the line after the form's own: how it is taken, and
+ * what is said (Denborn's own words, decision 86: the games' name a trainer's Key Stone).
+ */
+const TAKEN_BY_ITEM: Record<string, { by: Transform; said: string }> = {
+  '-mega': { by: 'mega', said: 'own.megaEvolved' },
+  '-primal': { by: 'primal', said: 'own.primalReverted' },
+  '-burst': { by: 'ultra', said: 'own.ultraBurst' },
+}
+
+/**
+ * The two shared animations of a form taken, in Essentials' order (`pbMegaEvolve`, `pbPrimalReversion`): the first on
+ * the Pokémon as it was, the second on its new form.
+ */
+export function transformAnimations(by: Transform, form: string): readonly [string, string] {
+  const name = by === 'mega' ? 'MegaEvolution' : by === 'ultra' ? 'UltraBurst' : form.startsWith('kyogre') ? 'PrimalKyogre' : 'PrimalGroudon'
+  return [name, `${name}2`]
+}
+/** Effects whose lines the games word as another's: Max Guard protects as Protect does. */
+const SAID_AS: Record<string, string> = { maxguard: 'move: Protect' }
 
 const STATUSES = new Set(['brn', 'par', 'slp', 'psn', 'tox', 'frz'])
 const STATS = new Set(['atk', 'def', 'spa', 'spd', 'spe', 'accuracy', 'evasion'])
@@ -173,6 +211,11 @@ const hpOf = (field: string | undefined): number | undefined => {
   const match = /^(\d+)/.exec(field ?? '')
   return match ? Number(match[1]) : undefined
 }
+/** The maximum HP a line gives, after its HP: a Dynamax doubles it, its end halves it back. */
+const maxHpOf = (field: string | undefined): number | undefined => {
+  const match = /^\d+\/(\d+)/.exec(field ?? '')
+  return match ? Number(match[1]) : undefined
+}
 
 /** A line of the log: its kind, its arguments, and its tags ("[from] item: Leftovers", "[of] <id>", "[silent]"). */
 interface Line {
@@ -198,6 +241,8 @@ function modern(line: Line): Line {
   const { kind, args, tags } = line
   const [pokemon = '', effect = '', third = '', fourth = ''] = args
   const id = idOf(effect)
+  const alias = SAID_AS[id]
+  if (alias && (kind === '-activate' || kind === '-singleturn')) return modern({ kind, args: [pokemon, alias, ...args.slice(2)], tags })
   switch (kind) {
     case '-activate': {
       if (tags.item || tags.move || tags.number || tags.ability) return line
@@ -555,7 +600,8 @@ const fills = (said: Said, template: string): boolean => [...template.matchAll(N
 function changeOf({ kind, args: [pokemon = '', second = ''] }: Line): Step['change'] {
   if (kind === '-damage' || kind === '-heal' || kind === '-sethp') {
     const hp = hpOf(second)
-    return hp === undefined ? undefined : { id: pokemon, hp }
+    const maxHp = maxHpOf(second)
+    return hp === undefined ? undefined : { id: pokemon, hp, ...(maxHp !== undefined ? { maxHp } : {}) }
   }
   if (kind === '-formechange' || kind === 'detailschange') return { id: pokemon, species: formOf(second) }
   if (kind === '-status' && STATUSES.has(second)) return { id: pokemon, status: second }
@@ -662,6 +708,8 @@ export function roundScript(played: Pick<Played, 'log' | 'events'> & Partial<Pic
   let eaten: { pokemon: string; item: string } | undefined
   /** The Ability shown last and the line that showed it: an Ability that does several things in a row shows itself once. */
   let lastShown: (Shown & { at: number }) | undefined
+  /** The Pokémon whose Dynamax began or ended on the line just before: its HP follow, and are no healing. */
+  let resized: string | undefined
   /** Who still passes for whom (Illusion): each step is told with the disguises that hold when it is. */
   const masks = new Map((played.before ?? []).flatMap((combatant): [string, string][] => (combatant.disguisedAs ? [[combatant.id, combatant.disguisedAs]] : [])))
   const tell = (step: Step): void => {
@@ -683,6 +731,32 @@ export function roundScript(played: Pick<Played, 'log' | 'events'> & Partial<Pic
       for (const step of ownSteps(args)) tell(step)
       return
     }
+    // A form an item brings (Mega Evolution, Primal Reversion, Ultra Burst): the engine writes the form, its HP if they
+    // changed, then how it came.
+    const after = played.log.slice(at + 1).map(lineOf).find((next) => !(next.kind === '-heal' && next.tags.silent !== undefined))
+    const takenBy = TAKEN_BY_ITEM[after?.kind ?? '']
+    if (kind === 'detailschange' && takenBy) {
+      const [before, after] = transformAnimations(takenBy.by, formOf(second))
+      tell({ show: [who], animation: { kind: 'common', name: before, user: who } })
+      tell({ show: [who], change: { id: who, species: formOf(second) }, animation: { kind: 'common', name: after, user: who } })
+      return
+    }
+    if (TAKEN_BY_ITEM[kind]) {
+      tell({ said: { key: TAKEN_BY_ITEM[kind].said, pokemon: [who] }, show: [who] })
+      return
+    }
+    // A Dynamax: the Pokémon grows or comes back to its size, and its HP with it on the line that follows.
+    if ((kind === '-start' || kind === '-end') && idOf(second) === 'dynamax') {
+      resized = who
+      const starts = kind === '-start'
+      // One that falls Dynamaxed comes back to its size first, with nothing said: its fall is.
+      const falls = hpOf(lineOf(played.log[at + 1] ?? '').args[1]) === 0
+      const key = starts ? (third === 'Gmax' ? 'own.gigantamaxed' : 'own.dynamaxed') : falls ? undefined : 'own.dynamaxEnded'
+      tell({ ...(key ? { said: { key, pokemon: [who] } } : {}), show: [who], change: { id: who, dynamax: starts ? { gigantamax: third === 'Gmax' } : null } })
+      return
+    }
+    const resizing = resized === who && kind === '-heal'
+    resized = undefined
     // The engine's word that a disguise is gone (Illusion): from this step on the Pokémon is shown as itself.
     if (kind === 'replace') {
       if (masks.delete(who)) tell({ show: [who], change: { id: who, revealed: true } })
@@ -734,8 +808,8 @@ export function roundScript(played: Pick<Played, 'log' | 'events'> & Partial<Pic
         if (comes) animation = { kind: 'field', name: comes }
       }
     }
-    // A shared animation, where Essentials plays one (decision 465).
-    if (!animation) {
+    // A shared animation, where Essentials plays one (decision 465); none for the HP a Dynamax doubles or gives back.
+    if (!animation && !resizing) {
       const shared = commonOf(line, at, lastStat)
       if (shared) {
         animation = shared
@@ -899,9 +973,14 @@ export function standingAfter(before: readonly Combatant[], steps: readonly Step
     const { change } = step
     const combatant = change ? now.get(change.id) : undefined
     if (!change || !combatant) continue
-    const { id, revealed, ...changes } = change
-    const next = { ...combatant, ...changes }
+    const { id, revealed, dynamax, ...changes } = change
+    const next: Combatant = { ...combatant, ...changes }
     if (revealed) delete next.disguisedAs
+    // Its maximum HP as it grows is its own again as it shrinks; the HP lines that follow double them or give them back.
+    if (dynamax === null) {
+      if (combatant.dynamax) next.maxHp = combatant.dynamax.maxHp
+      delete next.dynamax
+    } else if (dynamax) next.dynamax = { ...(combatant.dynamax ?? { hp: combatant.hp, maxHp: combatant.maxHp }), gigantamax: dynamax.gigantamax }
     now.set(id, next)
   }
   return before.map((combatant) => now.get(combatant.id) ?? combatant)
