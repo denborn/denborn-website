@@ -41,6 +41,9 @@ test('a tap on the top screen passes the title too, and the keyboard passes it w
   await expect(firstWayIn(page)).toBeVisible()
 
   await page.reload()
+  // Both screens are there again before the key. One pressed while the top screen is still coming, in the first third of a
+  // second of a start, is followed to the title that has just come in, as the frame does for any screen that comes.
+  await expect(screens).toHaveCount(2)
   await start(page).focus()
   await page.keyboard.press('Enter')
   // The key that passed the title does not go on into the menu and open its first entry.
