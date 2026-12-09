@@ -1,0 +1,47 @@
+/* What is chosen in more than one place of the game master's pages (decisions 578 and 582), on the Pokédex's kit. Sizes in DS
+   pixels, colours from the tokens. */
+
+/* --- Several items, each with how many -------------------------------------------------------------------------------- */
+/* The wheel where every wheel of the Pokédex stands, on the right (decision 297), with its rail. */
+.dn-stacks__wheel {
+  position: absolute;
+  left: calc(110 * var(--dn-u));
+  top: 0;
+  width: calc(146 * var(--dn-u));
+}
+
+/* The item in the middle, on the left: its name, how many of it, what it does in what is left of the height. */
+.dn-stacks__panel {
+  position: absolute;
+  left: calc(4 * var(--dn-u));
+  top: calc(2 * var(--dn-u));
+  bottom: calc(2 * var(--dn-u));
+  width: calc(102 * var(--dn-u));
+  display: grid;
+  grid-template-rows: calc(12 * var(--dn-u)) calc(67 * var(--dn-u)) minmax(0, 1fr);
+  gap: calc(3 * var(--dn-u));
+}
+
+.dn-stacks__name {
+  margin: 0;
+  padding: 0 calc(3 * var(--dn-u));
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: calc(9 * var(--dn-t));
+  line-height: calc(12 * var(--dn-u));
+  background: var(--dn-dex-bar);
+}
+
+/* The box as wide as the panel: its keys large under a finger. */
+.dn-stacks__panel .dn-stepper {
+  width: auto;
+}
+
+.dn-stacks__text {
+  min-height: 0;
+  padding: calc(1 * var(--dn-u)) calc(3 * var(--dn-u));
+  font-size: calc(8 * var(--dn-t));
+  line-height: calc(10 * var(--dn-u));
+  color: var(--dn-text);
+  background: var(--dn-dex-bar);
+}

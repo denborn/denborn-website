@@ -32,7 +32,7 @@ export const SCREENS = [
   { name: 'Pixel 7 (412 px, 2.625)', width: 412, ratio: 2.625 },
 ] as const
 
-export const PLACES = ['fight', 'creation', 'recap', 'list', 'portrait', 'paper', 'plain', 'encounter-scene', 'encounter-hub', 'encounter-enemy'] as const
+export const PLACES = ['fight', 'creation', 'recap', 'list', 'portrait', 'paper', 'plain', 'encounter-scene'] as const
 
 /** One sprite as measured on the page. */
 export interface SpriteMeasure {

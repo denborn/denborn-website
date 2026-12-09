@@ -35,7 +35,6 @@ const SEXES: readonly Exclude<Gender, 'N'>[] = ['M', 'F']
 export function IdentityStep({ pack, language, messages, chrome, rules, draft, onChoose }: IdentityStepProps) {
   const text = messages.creation
   const words = text.identity
-  const nameId = useId()
   const [about, setAbout] = useState(false)
   const species = draft.species ? speciesEntry(pack, draft.species) : undefined
   if (!species) return null
@@ -43,9 +42,6 @@ export function IdentityStep({ pack, language, messages, chrome, rules, draft, o
   const level = rules.startingLevel
   // Nothing is called wrong before the player has typed anything.
   const nameProblem = draft.nickname === '' ? undefined : identityProblems(draft, { pack, rules }).nickname
-  // The sexes its form allows, where it has one; its name stays its species', as the games' own nickname does.
-  const genders = draftPokemon(draft, pack)?.genders ?? species.genders
-  const sexes = genders.length > 1
   const tally = attributeTally(draft.attributes, level)
   const extra = gainedPoints(level)
   const placed = ATTRIBUTE_ORDER.reduce((sum, attribute) => sum + draft.attributes[attribute], 0)
@@ -78,35 +74,7 @@ export function IdentityStep({ pack, language, messages, chrome, rules, draft, o
         }
       >
         <div className="dn-dex-identity dn-dex-split">
-          <div className="dn-dex-identity__top">
-            <div className="dn-dex-field">
-              <label className="dn-dex-field__label" htmlFor={nameId}>
-                {words.nickname}
-              </label>
-              <input
-                id={nameId}
-                className="dn-dex-field__input"
-                type="text"
-                value={draft.nickname}
-                placeholder={species.name[language]}
-                aria-invalid={nameProblem !== undefined}
-                autoComplete="off"
-                autoCapitalize="words"
-                enterKeyHint="done"
-                onChange={(event) => onChoose({ choose: 'nickname', nickname: event.target.value })}
-                onBlur={() => onChoose({ choose: 'nickname', nickname: tidyNickname(draft.nickname) })}
-              />
-            </div>
-            {sexes && (
-              <div className="dn-dex-sexes" role="group" aria-label={words.gender}>
-                {SEXES.filter((sex) => genders.includes(sex)).map((sex) => (
-                  <button key={sex} type="button" className={`dn-dex-sex dn-dex-sex--${sex.toLowerCase()}`} aria-pressed={draft.gender === sex} onClick={() => onChoose({ choose: 'gender', gender: sex })}>
-                    <GenderMark gender={sex} label={words.genders[sex]} />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <IdentityTop pack={pack} language={language} messages={messages} draft={draft} invalid={nameProblem !== undefined} onChoose={onChoose} />
 
           <div className="dn-dex-box-row">
             {ATTRIBUTE_ORDER.map((attribute) => {
@@ -138,5 +106,61 @@ export function IdentityStep({ pack, language, messages, chrome, rules, draft, o
         {extra > 0 && <p className="dn-tray__text">{text.attributes.extra(Math.max(0, tally.extraLeft), extra)}</p>}
       </Tray>
     </>
+  )
+}
+
+export interface IdentityTopProps {
+  pack: DataPack
+  language: Language
+  messages: Messages
+  draft: CreationDraft
+  /** Its name, as typed, breaks a rule: its field says so. */
+  invalid: boolean
+  onChoose: (choice: DraftChoice) => void
+}
+
+/**
+ * A Pokémon's name and its sex, across the top of the screen that says who it
+ * is (decision 302): a character's at its creation, and an enemy's in its
+ * encounter (decision 582). The name's field takes the row, or what the two
+ * buttons of its sex leave where its species, or its form, has both.
+ */
+export function IdentityTop({ pack, language, messages, draft, invalid, onChoose }: IdentityTopProps) {
+  const words = messages.creation.identity
+  const nameId = useId()
+  const species = draft.species ? speciesEntry(pack, draft.species) : undefined
+  if (!species) return null
+  // The sexes its form allows, where it has one; its name stays its species', as the games' own nickname does.
+  const genders = draftPokemon(draft, pack)?.genders ?? species.genders
+  return (
+    <div className="dn-dex-identity__top">
+      <div className="dn-dex-field">
+        <label className="dn-dex-field__label" htmlFor={nameId}>
+          {words.nickname}
+        </label>
+        <input
+          id={nameId}
+          className="dn-dex-field__input"
+          type="text"
+          value={draft.nickname}
+          placeholder={species.name[language]}
+          aria-invalid={invalid}
+          autoComplete="off"
+          autoCapitalize="words"
+          enterKeyHint="done"
+          onChange={(event) => onChoose({ choose: 'nickname', nickname: event.target.value })}
+          onBlur={() => onChoose({ choose: 'nickname', nickname: tidyNickname(draft.nickname) })}
+        />
+      </div>
+      {genders.length > 1 && (
+        <div className="dn-dex-sexes" role="group" aria-label={words.gender}>
+          {SEXES.filter((sex) => genders.includes(sex)).map((sex) => (
+            <button key={sex} type="button" className={`dn-dex-sex dn-dex-sex--${sex.toLowerCase()}`} aria-pressed={draft.gender === sex} onClick={() => onChoose({ choose: 'gender', gender: sex })}>
+              <GenderMark gender={sex} label={words.genders[sex]} />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }

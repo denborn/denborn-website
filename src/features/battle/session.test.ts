@@ -14,6 +14,7 @@ import type { RelayLink, RelayLinkOptions } from '../../network/relay-link'
 import type { Intent } from '../../shared/protocol/battle'
 import { type HostMessage, type SessionMusic, encodeMessage } from '../../shared/protocol/session'
 import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
+import { DEFAULT_LOOK } from '../../shared/schema/look'
 import type { CharacterDocument } from '../../shared/schema/character'
 import type { Encounter } from '../../shared/schema/encounter'
 import { GUEST_START, type GuestState, guestStep } from '../session/guest'
@@ -70,7 +71,7 @@ const pair: Encounter = {
   ],
   bag: [],
 }
-const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, id: 'campaign-0001', revision: 0, dataPackVersion: pack.version, name: 'Test', rulesHistory: [rules], characters: [], encounters: [encounter, skirmish, pair] }
+const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, id: 'campaign-0001', revision: 0, dataPackVersion: pack.version, name: 'Test', look: DEFAULT_LOOK, rulesHistory: [rules], characters: [], encounters: [encounter, skirmish, pair] }
 
 /** What the wire does to a message: only what JSON carries arrives. */
 const wired = (body: unknown): unknown => JSON.parse(JSON.stringify(body)) as unknown

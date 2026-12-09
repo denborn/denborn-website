@@ -18,6 +18,8 @@
   position: absolute;
   inset: 0;
   display: grid;
+  /* As wide as the screen whatever it holds: a line along the foot too long for it is cut, and does not widen the page. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: calc(24 * var(--dn-u)) minmax(0, 1fr) calc(26 * var(--dn-u));
 }
 
@@ -908,6 +910,20 @@ button.dn-dex-bar:disabled {
   opacity: 0.35;
 }
 
+/* Off (decision 577): its name on the bar's dark instead of its colour, its number in the quiet grey of a key that is off. */
+.dn-stepper--off .dn-stepper__name {
+  color: var(--dn-text-muted);
+  background: var(--dn-dex-chrome);
+  text-shadow: none;
+}
+
+.dn-stepper--off .dn-stepper__value {
+  color: var(--dn-text-muted);
+  /* Safari draws a disabled field's text fainter still. */
+  -webkit-text-fill-color: var(--dn-text-muted);
+  opacity: 1;
+}
+
 /* A trial (decision 304): two keys side by side in the place of the plus, and of the minus, each saying how far it moves the number. */
 .dn-stepper__pair {
   display: grid;
@@ -1290,6 +1306,16 @@ button.dn-dex-bar:disabled {
 }
 
 /* The six roleplay attributes: each a number under its name, in its own colour. */
+/* An enemy's two rows where a character has its roleplay attributes (decision 582): as tall as they are, 23. */
+.dn-recap__foe {
+  margin-top: calc(2 * var(--dn-u)) !important;
+}
+
+.dn-recap__foe .dn-recap__row {
+  height: calc(11 * var(--dn-u));
+  line-height: calc(11 * var(--dn-u));
+}
+
 .dn-recap__attributes {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -1533,11 +1559,57 @@ button.dn-dex-bar:disabled {
   width: calc(146 * var(--dn-u));
 }
 
+/* A wheel that has the bottom screen to itself (decision 538): in the middle of the screen's width. */
+.dn-dex-wheel-page {
+  position: absolute;
+  inset: 0 calc(28 * var(--dn-u));
+}
+
+/* The keys of a page, one under the other (decision 576): each a bar, what it sets and what to in capitals, as the foot's keys. */
+.dn-dex-keys {
+  display: grid;
+  grid-auto-rows: calc(22 * var(--dn-u));
+  gap: calc(3 * var(--dn-u));
+  align-content: start;
+  min-width: 0;
+}
+
+.dn-dex-keys .dn-dex-bar__name,
+.dn-dex-keys .dn-dex-bar__end {
+  text-transform: uppercase;
+}
+
 /* The filters, in their tray: one row each, saying what it is set to. */
 .dn-dex-filters {
   display: grid;
   gap: calc(3 * var(--dn-u));
   padding: calc(6 * var(--dn-u));
+}
+
+/* A key that goes through its options (decisions 577 and 588): a bar, what it sets, what it is set to, and at its end a pip an
+   option, the one it is on lit. */
+.dn-dex-cycle__pips {
+  display: flex;
+  flex: none;
+  gap: calc(1 * var(--dn-u));
+}
+
+.dn-dex-cycle__pip {
+  width: calc(3 * var(--dn-u));
+  height: calc(3 * var(--dn-u));
+  background: var(--dn-dex-chrome);
+  outline: calc(1 * var(--dn-u)) solid var(--dn-dex-key);
+  outline-offset: calc(-1 * var(--dn-u));
+}
+
+.dn-dex-cycle__pip--on {
+  background: var(--dn-dex-accent);
+  outline-color: var(--dn-text);
+}
+
+.dn-dex-bar.dn-dex-cycle .dn-dex-cycle__word {
+  color: var(--dn-text);
+  text-transform: uppercase;
 }
 
 /* A short list to pick one from, and the way to pick none: a generation, a stage of evolution. */

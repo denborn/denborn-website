@@ -4,13 +4,14 @@ import type { RelayLink, RelayLinkOptions } from '../../network/relay-link'
 import { CLOSED, type ClientFrame, type RelayFrame } from '../../shared/protocol/relay'
 import { type GuestMessage, type HostMessage, encodeMessage } from '../../shared/protocol/session'
 import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
+import { DEFAULT_LOOK } from '../../shared/schema/look'
 import type { CharacterDocument } from '../../shared/schema/character'
 import type { GuestState } from './guest'
 import { type HostView, runHost } from './run-host'
 import { runGuest } from './run-guest'
 
 const PEER = '0123456789abcdef'
-const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, id: 'campaign-0001', revision: 0, dataPackVersion: 'test-pack', name: 'Test', rulesHistory: [testRules()], characters: [], encounters: [] }
+const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, id: 'campaign-0001', revision: 0, dataPackVersion: 'test-pack', name: 'Test', look: DEFAULT_LOOK, rulesHistory: [testRules()], characters: [], encounters: [] }
 
 /** A line the test plays the relay's part on: what was sent on it, and the relay's words fed into it. */
 function fakeLine() {

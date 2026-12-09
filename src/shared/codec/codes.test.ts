@@ -15,39 +15,63 @@ describe('a creation code', () => {
   it('carries every rule, whatever was chosen', () => {
     const other: Invitation = {
       ...invite,
-      rules: testRules({ version: 7, species: ['stonegolem'], startingLevel: 100, startingMoney: 9_999_999, natures: 'neutral', moveAccess: 'level-up-tm-tutor-egg', commonMoves: [], itemPacks: [{ name: 'Rien', items: [] }] }),
+      rules: testRules({ version: 7, species: ['stonegolem'], startingLevel: 100, startingMoney: 9_999_999, natures: 'neutral', moveAccess: 'level-up-tm-tutor-egg', items: [], forms: 'offered' }),
     }
     expect(decodeCreationCode(encodeCreationCode(other, species), species)).toEqual({ ok: true, value: other })
   })
 
-  it('carries the roles on and the move groups', () => {
-    const grouped: Invitation = { ...invite, rules: testRules({ roles: ['lifekeeper', 'warden', 'gambler'], moveGroups: [{ name: 'Météo', moves: ['shared', 'tackle'] }], itemPacks: [] }) }
-    expect(decodeCreationCode(encodeCreationCode(grouped, species), species)).toEqual({ ok: true, value: grouped })
+  it('carries the roles on and the objects the campaign gives (decision 578)', () => {
+    const given: Invitation = { ...invite, rules: testRules({ roles: ['lifekeeper', 'warden', 'gambler'], items: [{ item: 'rope', quantity: 99 }, { item: 'potion', quantity: 1 }] }) }
+    expect(decodeCreationCode(encodeCreationCode(given, species), species)).toEqual({ ok: true, value: given })
   })
 
-  it('of the first format, made before roles and move groups, carries none', () => {
-    // The fields as the first format had them: the same, without the last two.
-    const fields = unpack(encodeCreationCode(invite, species).replace(/^dnr\d+\./, ''), 100_000) as unknown[]
-    const rules = (fields[3] as unknown[]).slice(0, 8)
-    expect(decodeCreationCode(`dnr1.${pack([...fields.slice(0, 3), rules])}`, species)).toEqual({ ok: true, value: invite })
+  it('carries the campaign’s look (decisions 573 and 594): each kind of icon, its cutscenes in their order or none, its place', () => {
+    const looks: Invitation['look'][] = [
+      { cutscenes: [], scene: 'forest' },
+      { icon: { kind: 'item', item: 'potion' }, cutscenes: [], scene: 'damp-cave' },
+      { icon: { kind: 'pokemon', species: 'sparkmouse' }, cutscenes: ['panel-07'], scene: 'city' },
+      { icon: { kind: 'sprite', species: 'stonegolem' }, cutscenes: ['panel-12', 'panel-03', 'panel-20'], scene: 'forest' },
+    ]
+    for (const look of looks) {
+      const dressed: Invitation = { ...invite, look }
+      expect(decodeCreationCode(encodeCreationCode(dressed, species), species)).toEqual({ ok: true, value: dressed })
+    }
   })
 
-  it('carries the rule on forms (decision 389)', () => {
-    const offered: Invitation = { ...invite, rules: testRules({ forms: 'offered' }) }
-    expect(decodeCreationCode(encodeCreationCode(offered, species), species)).toEqual({ ok: true, value: offered })
+  it('is not refused for an icon, a cutscene or a place this app lacks: a look is only shown', () => {
+    const dressed: Invitation = { ...invite, look: { icon: { kind: 'pokemon', species: 'newmon' }, cutscenes: ['a-panel-of-later'], scene: 'a-place-of-later' } }
+    expect(decodeCreationCode(encodeCreationCode(dressed, species), species)).toEqual({ ok: true, value: dressed })
   })
 
-  it('of the second format, made before the rule on forms, lets forms change freely, as they did', () => {
-    const offered: Invitation = { ...invite, rules: testRules({ forms: 'offered' }) }
-    const fields = unpack(encodeCreationCode(offered, species).replace(/^dnr\d+\./, ''), 100_000) as unknown[]
-    const rules = (fields[3] as unknown[]).slice(0, 10)
-    expect(decodeCreationCode(`dnr2.${pack([...fields.slice(0, 3), rules])}`, species)).toEqual({ ok: true, value: { ...offered, rules: testRules({ forms: 'free' }) } })
-  })
+  describe('made before the campaigns rework', () => {
+    // The fields as the third format had them: common moves, item packs and move groups in their places, no objects and no look.
+    const fields = (): unknown[] => unpack(encodeCreationCode({ ...invite, rules: testRules({ roles: ['gambler'], forms: 'offered' }) }, species).replace(/^dnr\d+\./, ''), 100_000) as unknown[]
+    const older = (format: number, rulesFields: number): string => {
+      const [dataPackVersion, id, name, rules] = fields()
+      const before = [...(rules as unknown[]).slice(0, 11)]
+      before[6] = ['shared']
+      before[7] = [['Explorer', [['potion', 3]]]]
+      before[9] = [['Weather', ['kept']]]
+      return `dnr${format}.${pack([dataPackVersion, id, name, before.slice(0, rulesFields)])}`
+    }
 
-  it('naming a role this app does not know is refused as damaged', () => {
-    const fields = unpack(encodeCreationCode(invite, species).replace(/^dnr\d+\./, ''), 100_000) as unknown[]
-    const rules = [...(fields[3] as unknown[]).slice(0, 8), 2 ** 12, []]
-    expect(decodeCreationCode(`dnr2.${pack([...fields.slice(0, 3), rules])}`, species)).toEqual({ ok: false, reason: 'damaged' })
+    it('of the third format, gives no object and has no look, its common moves, item packs and move groups gone (decision 579)', () => {
+      expect(decodeCreationCode(older(3, 11), species)).toEqual({ ok: true, value: { ...invite, rules: testRules({ roles: ['gambler'], forms: 'offered', items: [] }) } })
+    })
+
+    it('of the second format, made before the rule on forms, lets forms change freely, as they did', () => {
+      expect(decodeCreationCode(older(2, 10), species)).toEqual({ ok: true, value: { ...invite, rules: testRules({ roles: ['gambler'], forms: 'free', items: [] }) } })
+    })
+
+    it('of the first format, made before roles, has none on', () => {
+      expect(decodeCreationCode(older(1, 8), species)).toEqual({ ok: true, value: { ...invite, rules: testRules({ roles: [], forms: 'free', items: [] }) } })
+    })
+
+    it('naming a role this app does not know is refused as damaged', () => {
+      const [dataPackVersion, id, name, rules] = fields()
+      const unknown = [...(rules as unknown[]).slice(0, 8), 2 ** 12, []]
+      expect(decodeCreationCode(`dnr2.${pack([dataPackVersion, id, name, unknown])}`, species)).toEqual({ ok: false, reason: 'damaged' })
+    })
   })
 
   it('is read from a whole link or with spaces around it, as a paste or a scan gives it', () => {

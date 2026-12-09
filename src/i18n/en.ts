@@ -207,8 +207,6 @@ export const en = {
   /** The game master's campaigns and their rules (decisions 112 to 114). */
   campaigns: {
     title: 'Campaigns',
-    hint: 'A campaign holds the rules its characters are made under.',
-    empty: 'No campaign on this device yet.',
     new: 'NEW',
     newTitle: 'New campaign',
     entry: (version: number, species: number) => `Rules version ${version} · ${species} Pokémon`,
@@ -222,15 +220,10 @@ export const en = {
       natures: 'Natures',
       moveAccess: 'Moves',
       roles: 'Roles',
-      commonMoves: 'Common moves',
-      moveGroups: 'Move groups',
-      itemPacks: 'Item packs',
+      items: 'Objects',
       forms: 'Forms',
     },
-    toChoose: 'TO CHOOSE',
-    toAdd: 'TO ADD',
     toFix: 'TO FIX',
-    of: (chosen: number, all: number) => `${chosen} of ${all}`,
     none: 'None',
     done: 'DONE',
     nameHint: 'Up to 60 characters. Players see it on their characters.',
@@ -238,13 +231,13 @@ export const en = {
     lowerLevel: 'Lower the starting level',
     raiseLevel: 'Raise the starting level',
     moneyHint: 'What every new character starts with, from 0 to 9,999,999.',
+    itemsHint: 'What every new character receives, with the pack of its role. Up to 99 of each.',
     natures: {
       chosen: { name: 'Each player chooses', hint: 'Each player picks a nature: one stat a tenth higher and one a tenth lower, or neither.' },
       neutral: { name: 'All neutral', hint: 'No nature: every Pokémon’s stats are what its level and TV make them.' },
     },
     /** Whether forms change freely in a session, or on the game master's offer (decision 389). */
     forms: {
-      title: 'Forms',
       hint: 'A form that can be changed (Rotom’s, the Therian forms, Kyurem’s fusions), outside a fight. A form an item or a move gives follows them whatever is chosen here.',
       free: { name: 'Change freely', hint: 'A player changes its Pokémon’s form from the session’s hub, whenever no fight is on.' },
       offered: { name: 'On the game master’s offer', hint: 'Only when the game master offers it, to one character, once: the forms ticked, or staying as it is.' },
@@ -253,63 +246,21 @@ export const en = {
       'level-up': { name: 'Level-up only', hint: 'A Pokémon may know the moves its species learns by level, up to its own level, and by evolving.' },
       'level-up-tm-tutor-egg': { name: 'Level-up, TM, tutor, egg', hint: 'Those, and every move its species learns from a TM, from a tutor or as an egg move.' },
     },
-    commonHint: 'Moves every Pokémon of the campaign may choose, whatever its species.',
-    commonSearch: 'Find a move',
-    commonChosen: (count: number) => (count === 0 ? 'No common move chosen.' : count === 1 ? '1 common move chosen.' : `${count} common moves chosen.`),
     typeMore: (count: number) => `${count} more. Type more of the name to find them.`,
-    packsHint: 'A player picks one pack when creating a character: one of these, or one of a role that is on. At least one is needed.',
     rolesHint: 'Each role that is on opens its two moves to every Pokémon of the campaign and adds its item pack. Players see a role as a suggestion when they create a character; nothing of it is kept.',
-    rolesAll: 'ALL ON',
-    rolesNone: 'ALL OFF',
-    roleOn: 'ON',
-    roleOff: 'OFF',
     typedMove: { physical: 'a physical move of its first type', special: 'a special move of its first type' },
     rolesOn: (on: number, all: number) => (on === 0 ? 'None' : `${on} of ${all}`),
-    groupsHint: 'Common moves under a name of your choice: every Pokémon of the campaign may choose them.',
-    addGroup: 'ADD A GROUP',
-    group: (moves: number) => (moves === 0 ? 'No move' : moves === 1 ? '1 move' : `${moves} moves`),
-    groupName: 'Name of the group',
-    groupProblem: { blank: 'Give the group a name.', repeated: 'Another group already has this name.', empty: 'Add at least one move.' },
-    groupChosen: (count: number) => (count === 0 ? 'No move in this group.' : count === 1 ? '1 move in this group.' : `${count} moves in this group.`),
-    removeGroup: 'REMOVE THIS GROUP',
-    backToGroups: 'THE GROUPS',
-    addPack: 'ADD A PACK',
-    pack: (items: number) => (items === 0 ? 'Empty' : items === 1 ? '1 kind of item' : `${items} kinds of item`),
-    packName: 'Name of the pack',
-    packProblem: { blank: 'Give the pack a name.', repeated: 'Another pack already has this name.' },
     itemSearch: 'Add an item',
-    quantity: (name: string) => `Quantity of ${name}`,
     fewer: (name: string) => `One ${name} fewer`,
     oneMore: (name: string) => `One ${name} more`,
     takeOut: 'TAKE OUT',
-    removePack: 'REMOVE THIS PACK',
-    backToPacks: 'THE PACKS',
     species: {
-      search: 'Find a Pokémon',
-      filters: 'FILTERS',
-      /** The generation a Pokémon was brought in by (decisions 300 and 378). */
-      generation: 'Generation',
-      generations: { any: 'ANY', of: (generation: number) => `GEN ${generation}` },
+      /** The stages of evolution a filter of Pokémon keeps (decision 112): the words of creation's own filter. */
       stage: 'Stage of evolution',
       stages: { any: 'ANY', first: 'FIRST', final: 'FINAL' },
-      legendary: 'Legendary and Mythical',
-      legendaries: { any: 'ANY', only: 'ONLY', without: 'WITHOUT' },
-      type: 'Type',
-      anyType: 'ANY',
-      total: 'Base stat total',
-      totals: { any: 'ANY', atMost: 'AT MOST', atLeast: 'AT LEAST' },
-      lowerTotal: 'Lower the total',
-      raiseTotal: 'Raise the total',
-      count: (chosen: number, all: number, shown: number) => `${chosen} of ${all} playable · ${shown} shown`,
-      keepShown: 'KEEP ONLY THE SHOWN',
-      addShown: 'ADD THE SHOWN',
-      removeShown: 'REMOVE THE SHOWN',
-      statTotal: (total: number) => `Total ${total}`,
-      noneShown: 'No Pokémon passes these filters.',
     },
     unsaved: 'Changes not saved yet.',
     leave: { question: 'The changes are not saved yet. Leave without saving them?', stay: 'STAY', leave: 'LEAVE' },
-    save: 'SAVE THE RULES',
     version: (version: number) => `Rules version ${version}`,
     link: 'Creation link',
     linkHint: 'Players open this link, or scan this code, to make a character for the campaign. It works with you offline.',
@@ -331,11 +282,113 @@ export const en = {
       remove: 'REMOVE',
       keep: 'KEEP IT',
     },
+    /** The campaigns' carousel, on the den (decisions 572 and 593). */
+    selection: {
+      /** The short word of the last entry, after its plus, and its whole name. */
+      fresh: 'New',
+      freshName: 'New campaign',
+      /** The key that hosts a session of the campaign shown, and what it does, said whole. */
+      host: 'HOST',
+      hostLabel: 'Host a session of the campaign shown',
+      carousel: 'Campaigns',
+      previous: 'Previous campaign',
+      next: 'Next campaign',
+      strip: 'Every campaign',
+    },
+    /** A campaign's making, in the Pokédex (decisions 576, 577 and 593). */
+    setup: {
+      /** What the bar of tabs is, and each tab's name. */
+      tabsLabel: 'The parts of the campaign',
+      tabs: { infos: 'Infos', pokemon: 'Pokémon', character: 'Character', objects: 'Objects' },
+      /** The way on: for a new campaign, and for one being changed. */
+      finish: 'FINISH',
+      save: 'SAVE',
+      /** What is still to set, said along the foot. */
+      nameless: 'Give it a name.',
+      noSpecies: 'No Pokémon is left.',
+      /** A key that keeps every one of something, and one that keeps none. */
+      all: 'ALL',
+      none: 'NONE',
+      /** How a key that goes through its options says its change aloud. */
+      said: (name: string, word: string) => `${name}: ${word}`,
+      /** What a plus and a minus do to the row in the middle of a wheel of several, said whole. */
+      keep: (name: string) => `Keep ${name}`,
+      drop: (name: string) => `Let ${name} go`,
+      infos: {
+        scene: 'Scene',
+        cutscenes: 'Cutscenes',
+        icon: 'Icon',
+        /** A cutscene by the number it has on its sheet, and the row of none. */
+        cutsceneOf: (number: number) => `No. ${String(number).padStart(2, '0')}`,
+        noCutscene: 'None',
+        /** How many cutscenes are kept, of how many a campaign may have (decision 594). */
+        cutscenesKept: (kept: number, most: number) => `${kept} of ${most}`,
+        noIcon: 'None',
+        /** The key that narrows the icons to one kind, and each kind's word. */
+        kind: 'KIND',
+        kinds: { any: 'ALL', item: 'OBJECT', pokemon: 'POKÉMON', sprite: 'SPRITE' },
+        /** Shown in the wheel's place when no icon answers the search. */
+        noIconFound: 'No icon has that name.',
+      },
+      pokemon: {
+        generation: 'GENERATION',
+        types: 'TYPES',
+        evolution: 'EVOLUTION',
+        evolutions: { any: 'ALL', first: 'FIRST', final: 'LAST' },
+        legendary: 'LEGENDARIES',
+        legendaries: { any: 'ALL', only: 'ONLY', without: 'WITHOUT' },
+        total: 'STAT TOTAL',
+        totals: { any: 'ALL', atMost: 'AT MOST', atLeast: 'AT LEAST' },
+        /** The few letters on the stat total's box, and its whole name. */
+        totalShort: 'TOTAL',
+        totalName: 'Stat total',
+        /** What ALL does on the wheel of generations and on the wheel of types, said whole. */
+        everyGeneration: 'Every generation',
+        everyType: 'Every type',
+        handpick: 'HANDPICK',
+        /** How many Pokémon are playable; and in the handpick, how many of those the filters leave are kept. */
+        count: (playable: number) => `${playable} Pokémon`,
+        kept: (kept: number, left: number) => `${kept} of ${left}`,
+        /** What ALL and NONE do in the handpick, said whole. */
+        keepAll: 'Keep every Pokémon',
+        keepNone: 'Keep no Pokémon',
+      },
+      character: {
+        /** The few letters on the two boxes. */
+        levelShort: 'LEVEL',
+        moneyShort: 'MONEY',
+        natures: { chosen: 'CHOSEN', neutral: 'NEUTRAL' },
+        moves: { 'level-up': 'LEVEL-UP', 'level-up-tm-tutor-egg': '+ TM, TUTOR, EGG' },
+        forms: { free: 'FREE', offered: 'ON OFFER' },
+        /** What ALL and NONE do on the wheel of roles, said whole. */
+        everyRole: 'Every role on',
+        noRole: 'Every role off',
+      },
+      objects: {
+        /** The few letters on the box that counts the object in the middle, and what it counts, said whole. */
+        countShort: 'HOW MANY',
+        countName: (name: string) => `How many ${name} each character receives`,
+        /** How many kinds of object every character receives, along the foot. */
+        given: (kinds: number) => (kinds === 0 ? 'No object' : kinds === 1 ? '1 object' : `${kinds} objects`),
+        /** Shown in the wheel's place when no object answers the search. */
+        noneFound: 'No object has that name.',
+      },
+    },
+    /** A campaign's sheet, in the Pokédex (decisions 581 and 593). */
+    sheet: {
+      /** What the bar of tabs is, and the name of its first tab; the other two have theirs already. */
+      tabsLabel: 'The parts of the campaign’s sheet',
+      play: 'Session',
+      /** The key that opens the campaign's making again, and what it changes, said in the tray of what each key does. */
+      edit: 'EDIT',
+      editHint: 'Its name, its look, its playable Pokémon, what its characters start with and the objects it gives them.',
+      /** The key that opens the encounter in the middle of the wheel. */
+      open: 'OPEN',
+    },
     /** Taking in a campaign from its file (decision 117). */
     importing: {
       title: 'Import a campaign',
       entry: 'IMPORT',
-      hint: 'A campaign comes in from its file.',
       fileHint: 'The file saved from the campaign’s page.',
       ready: (name: string) => `${name} can be added to this device.`,
       open: 'OPEN IT',
@@ -353,10 +406,32 @@ export const en = {
   },
   /** The encounters a game master prepares for a campaign (decisions 130 to 134). */
   encounters: {
+    /** An encounter's pages and an enemy's steps, in the Pokédex (decisions 582 and 593). */
+    dex: {
+      /** What the bar of tabs is, and the name of its first tab; the other two have theirs already. */
+      tabsLabel: 'The parts of the encounter',
+      infos: 'Infos',
+      /** The few letters on the hour's box, on an enemy's level box and on the box that counts an item of the Bag. */
+      hourShort: 'HOUR',
+      levelShort: 'LEVEL',
+      countShort: 'HOW MANY',
+      countName: (name: string) => `How many ${name} the enemies carry`,
+      /** Shown in the wheel's place when no item answers the search. */
+      noItemFound: 'No item has that name.',
+      /** The way on, and the key that opens an enemy of the line. */
+      save: 'SAVE',
+      edit: 'EDIT',
+      /** The key of an enemy's moves that opens their PP Ups. */
+      ppUps: 'PP UPS',
+      /** What is still to set, said along the foot. */
+      nameless: 'Give it a name.',
+      noEnemy: 'It needs an enemy.',
+      /** An enemy's steps: what their bar is, what its arrow does, and the name of the last one. */
+      steps: { label: 'Steps of the enemy', back: 'Back to the encounter', fight: 'In a fight' },
+    },
     title: 'Encounters',
     entry: 'ENCOUNTERS',
     entryHint: (count: number) => (count === 0 ? 'No encounter is prepared yet.' : count === 1 ? '1 encounter is prepared.' : `${count} encounters are prepared.`),
-    empty: 'No encounter is prepared yet.',
     new: 'NEW',
     newTitle: 'New encounter',
     listEntry: (enemies: number, lowest: number, highest: number) =>
@@ -365,14 +440,12 @@ export const en = {
     nameHint: 'Up to 60 characters. Only you see it.',
     enemies: (count: number, most: number) => `Enemies: ${count} of ${most}`,
     enemiesHint: 'In the order they stand on their line, from A.',
-    addEnemy: 'ADD AN ENEMY',
     newEnemy: 'New enemy',
     enemyLine: (species: string, level: number, mobClass: string) => `${species} · Lv. ${level} · ${mobClass}`,
     bag: 'Their Bag',
     bagHint: 'The items the enemies may use during the fight. Only items that do something from a Bag.',
     /** Where the encounter is fought, and when (decisions 246, 268 and 275): a background and an hour of the day. */
     scene: {
-      title: 'Scene',
       hint: 'Where the fight takes place, at what hour, under which weather.',
       /** What the encounter's page says of its scene: "Forest · 9 PM", with its weather when it has one. */
       value: (place: string, hour: string, weather?: string) => [place, hour, ...(weather ? [weather] : [])].join(' · '),
@@ -419,8 +492,6 @@ export const en = {
     bagSearch: 'Add an item',
     money: (amount: number) => `Pokédollars for each participant: ${amount}`,
     expNote: 'EXP depends on each character’s level: it is worked out when the fight is hosted.',
-    save: 'SAVE THE ENCOUNTER',
-    unsaved: 'Changes not saved yet.',
     toChoose: 'TO CHOOSE',
     toFix: 'TO FIX',
     done: 'DONE',
@@ -434,24 +505,15 @@ export const en = {
       levelHint: 'Its level sets its TV and the moves it may know.',
       lowerLevel: 'Lower its level',
       raiseLevel: 'Raise its level',
-      identity: 'Name, gender, nature, Ability',
-      training: 'TV',
-      moves: 'Moves',
-      movesCount: (count: number) => `${count} of 6`,
       /** The PP Ups an enemy's moves were given (decision 3). */
       ppUps: 'PP Ups',
       ppUpsHint: 'Each PP Up raises the most PP a move can have by a fifth of its base PP. A move takes up to three.',
-      ppUpsNoMoves: 'Choose its moves first.',
-      ppUpsNone: 'None',
-      ppUpsCount: (count: number) => `${count} given`,
       ppWith: (base: number, most: number) => (most === base ? `${base} PP` : `${most} PP in place of ${base}`),
-      ppFixed: (move: string, base: number) => `${move}: ${base} PP. Its PP cannot be raised.`,
       lowerPpUps: (move: string) => `One PP Up fewer for ${move}`,
       raisePpUps: (move: string) => `One more PP Up for ${move}`,
       held: 'Held item',
       nothing: 'Nothing',
       heldSearch: 'Find an item',
-      holdNothing: 'HOLD NOTHING',
       mobClass: 'Class',
       classHint: 'Only you see its class. It sets what the enemy pays.',
       classes: { minion: 'MINION', elite: 'ELITE', boss: 'BOSS' },
@@ -477,6 +539,16 @@ export const en = {
   /** A live session: the game master hosts, players join (decisions 119 to 124). */
   session: {
     host: {
+      /** The game master's hub (decisions 583 and 593). */
+      hub: {
+        /** The option that shows the join code, its QR code and its link; and the one that goes back to the campaign's sheet. */
+        invite: 'INVITE',
+        campaign: 'CAMPAIGN',
+        /** A player asking to come in, as an event's word and as the question's title. */
+        asks: (name: string) => `${name} asks to come in`,
+        /** The event of a fight kept from before that cannot be taken up again. */
+        oldFight: 'A FIGHT LEFT OPEN',
+      },
       /** The game master's music for the players (decisions 455 and 456): a wheel of its own. */
       music: {
         open: 'MUSIC',
@@ -493,8 +565,6 @@ export const en = {
       start: 'HOST A SESSION',
       resume: (code: string) => `BACK TO THE SESSION (${code})`,
       running: 'A session of this campaign is being hosted from this device. It goes on while you look at other screens.',
-      encounters: 'Encounters',
-      newEncounter: 'NEW ENCOUNTER',
       /** Launching an encounter for the party (decision 143). */
       launch: 'LAUNCH',
       prepare: 'PREPARE',
@@ -533,13 +603,10 @@ export const en = {
         ended: 'The session is over.',
       },
       requests: 'Asking to come in',
-      noRequests: 'Nobody is asking to come in.',
       who: (species: string, level: number) => `${species} · Lv. ${level}`,
       letIn: 'LET IN',
       refuse: 'REFUSE',
       twoCopies: 'You have a copy of this character from an earlier session, and the two differ.',
-      mine: 'Mine',
-      theirs: 'Theirs',
       letInTheirs: 'LET IN WITH THEIRS',
       letInMine: 'LET IN WITH MINE',
       party: (count: number, most: number) => `Party: ${count} of ${most}`,

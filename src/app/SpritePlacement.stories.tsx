@@ -24,7 +24,7 @@ import { RecapScreen } from '../features/creation/RecapScreen'
 import { recapOfCharacter } from '../features/creation/recap'
 import { SpeciesStep } from '../features/creation/SpeciesStep'
 import { sampleHero } from '../features/battle/samples'
-import { EncounterEditor, type EncounterView } from '../features/encounters/EncounterEditor'
+import { EncounterDex } from '../features/encounters/EncounterDex'
 import { sampleEnemy } from '../features/encounters/samples'
 import { PaperSheet } from '../features/sheet/PaperSheet'
 import { Portrait } from '../features/sheet/Portrait'
@@ -68,7 +68,7 @@ export const PANEL: readonly Member[] = [
 ]
 
 /** The places a battle sprite is drawn that this page can show (plan, section 4). */
-const PLACES = ['fight', 'creation', 'recap', 'list', 'portrait', 'paper', 'plain', 'encounter-scene', 'encounter-hub', 'encounter-enemy'] as const
+const PLACES = ['fight', 'creation', 'recap', 'list', 'portrait', 'paper', 'plain', 'encounter-scene'] as const
 type Place = (typeof PLACES)[number]
 
 interface Args {
@@ -86,7 +86,7 @@ function spriteOf(pack: DataPack, member: Member): SpriteSource | undefined {
 
 /** A character of the member's Pokémon, made as the board's fights make them. */
 function heroOf(pack: DataPack, member: Member): CharacterDocument {
-  const rules = sampleRules(pack, 3, 4, 6)
+  const rules = sampleRules(pack, 6)
   const hero = sampleHero(pack, rules, `hero-${member.key}`, member.species, 30, member.key, [], member.form ? { form: member.form } : {})
   return { ...hero, gender: member.female ? 'F' : hero.gender }
 }
@@ -124,7 +124,7 @@ function InPlace({ pack, member, place, side, width }: { pack: DataPack; member:
   const sprite = spriteOf(pack, member)
   const back = place === 'fight' && side === 'near'
   const url = sprite && battleSpriteUrl(sprite, { back, female: member.female ?? false })
-  const rules = sampleRules(pack, 3, 4, 6)
+  const rules = sampleRules(pack, 6)
   const hero = heroOf(pack, member)
   const numbers = sheetNumbers(hero, pack)
   const view = numbers && { pack, character: hero, numbers, language: locale, messages }
@@ -186,16 +186,15 @@ function InPlace({ pack, member, place, side, width }: { pack: DataPack; member:
         </Screen>
       )
       break
-    case 'encounter-scene':
-    case 'encounter-hub':
-    case 'encounter-enemy': {
+    // An encounter's own top screen (decision 582): where it is fought, its enemy where a foe stands. An enemy being made has
+    // creation's top screen, which `recap` shows.
+    case 'encounter-scene': {
       const enemy = { ...sampleEnemy(pack, rules, `enemy-${member.key}`, member.species, 30, 'boss', false), ...(member.form ? { form: member.form } : {}), ...(member.female ? { gender: 'F' as const } : {}) }
       const encounter = { id: `encounter-${member.key}`, name: member.key, enemies: [enemy], bag: [] }
-      const at: EncounterView = place === 'encounter-scene' ? { at: 'scene' } : place === 'encounter-hub' ? { at: 'hub' } : { at: 'enemy', id: enemy.id }
       return (
         <Measured member={member} place={place} url={url}>
           <Device width={width} height={HEIGHT[width]}>
-            <EncounterEditor pack={pack} rules={rules} encounter={encounter} view={at} onView={() => undefined} newId={() => 'board'} onSave={() => ({ ok: true })} onRemove={() => undefined} onBack={() => undefined} />
+            <EncounterDex pack={pack} rules={rules} place="forest" encounter={encounter} newId={() => 'board'} onSave={() => ({ ok: true })} onRemove={() => undefined} onDone={() => undefined} onLeave={() => undefined} />
           </Device>
         </Measured>
       )

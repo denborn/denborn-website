@@ -1,0 +1,259 @@
+/* The campaigns' pages (decisions 572 to 591), on the kit. Sizes in DS pixels, colours from the tokens. */
+
+/* --- The carousel of campaigns, inside the den (decision 572) ----------------------------------------------------------- */
+/* The carousel in what the strip and the foot leave, its key in the middle; the strip of icons as wide as they are; the foot. */
+.dn-campaigns {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: calc(4 * var(--dn-u));
+  padding-top: calc(10 * var(--dn-u));
+  /* Pieces on their way in or out are cut off beside the screen, never scrolled to (screen-motion.ts). */
+  overflow-x: clip;
+}
+
+.dn-campaigns > .dn-strip-frame {
+  justify-self: center;
+  max-width: 100%;
+}
+
+/* The way to a new campaign: a plus in the green of creation's "+ New" row (decision 299), on the slab and in the strip. Two
+   bars, drawn: a letter's plus does not stand in the middle of its line. */
+.dn-campaigns__plus {
+  --dn-plus-arm: calc(12 * var(--dn-u));
+  --dn-plus-thick: calc(4 * var(--dn-u));
+  position: relative;
+  display: block;
+  width: var(--dn-plus-arm);
+  height: var(--dn-plus-arm);
+}
+
+.dn-campaigns__plus::before,
+.dn-campaigns__plus::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  background: var(--dn-slot-ok-band);
+}
+
+.dn-campaigns__plus::before {
+  width: 100%;
+  height: var(--dn-plus-thick);
+}
+
+.dn-campaigns__plus::after {
+  width: var(--dn-plus-thick);
+  height: 100%;
+}
+
+.dn-campaigns__plus--large {
+  --dn-plus-arm: calc(32 * var(--dn-u));
+  --dn-plus-thick: calc(8 * var(--dn-u));
+}
+
+/* --- A campaign read from its file, inside the den (decision 584) ------------------------------------------------------- */
+/* The small sheet is wider than a character's: a campaign's figures have longer names, and its icon needs less room than a
+   Pokémon standing on its ground. The icon on the Pokédex's slab, as the carousel shows it. */
+.dn-campaign-read {
+  grid-template-columns: minmax(0, 1fr) calc(84 * var(--dn-u));
+  gap: calc(6 * var(--dn-u));
+}
+
+.dn-campaign-read__icon {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* --- A campaign being made, in the Pokédex (decisions 576 and 577) ------------------------------------------------------ */
+/* Its name and its icon, then a key for each part of its look. */
+.dn-campaign-infos {
+  position: absolute;
+  inset: calc(4 * var(--dn-u));
+  display: grid;
+  /* As tall as a Pokémon's sprite at half its size, the largest picture an icon is: 48. */
+  grid-template-rows: calc(50 * var(--dn-u)) auto;
+  gap: calc(4 * var(--dn-u));
+  align-content: start;
+}
+
+.dn-campaign-infos .dn-dex-keys {
+  gap: calc(4 * var(--dn-u));
+}
+
+.dn-campaign-infos__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(50 * var(--dn-u));
+  gap: calc(4 * var(--dn-u));
+  min-height: 0;
+}
+
+/* The name as large as a character's at its creation. */
+.dn-campaign-infos .dn-dex-field__input {
+  font-size: calc(13 * var(--dn-t));
+}
+
+.dn-campaign-infos__icon {
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* Keys on the left, and on the right what is a number: 62 wide, a box's plus and minus still large under a finger. */
+.dn-campaign-pokemon,
+.dn-campaign-character {
+  position: absolute;
+  inset: calc(4 * var(--dn-u));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(62 * var(--dn-u));
+  gap: calc(4 * var(--dn-u));
+}
+
+.dn-campaign-pokemon .dn-stepper,
+.dn-campaign-character .dn-stepper {
+  width: auto;
+}
+
+/* How many Pokémon are playable, as tall as the first two keys; then the stat total's box, its middle on its key's, the fourth
+   (three keys and their gaps over it, 75, and half a key, 11: 86, less half the box, 33.5). */
+.dn-campaign-pokemon__side {
+  display: grid;
+  grid-template-rows: calc(47 * var(--dn-u)) calc(67 * var(--dn-u));
+  gap: calc(5.5 * var(--dn-u));
+  align-content: start;
+}
+
+.dn-campaign-pokemon__count {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  margin: 0;
+  background: var(--dn-dex-bar);
+  border: calc(1 * var(--dn-u)) solid var(--dn-ink);
+}
+
+.dn-campaign-pokemon__count strong {
+  font-weight: normal;
+  font-size: calc(16 * var(--dn-t));
+  line-height: calc(20 * var(--dn-u));
+  color: var(--dn-label-gold);
+}
+
+/* Its word, under the figure: the figure's own flap is a span too. */
+.dn-campaign-pokemon__count > span {
+  font-size: calc(8 * var(--dn-t));
+  line-height: calc(10 * var(--dn-u));
+  text-transform: uppercase;
+  color: var(--dn-text);
+}
+
+/* Nobody left: the colour of what is wrong, as its line on the foot. */
+.dn-campaign-pokemon__count--none strong {
+  color: var(--dn-stat-up-on-panel);
+}
+
+/* The level and the Pokédollars, one box over the other, in the middle of the height as the keys beside them. */
+.dn-campaign-character {
+  inset: calc(2 * var(--dn-u)) calc(4 * var(--dn-u));
+}
+
+.dn-campaign-character .dn-dex-keys {
+  align-content: center;
+}
+
+.dn-campaign-character__boxes {
+  display: grid;
+  grid-auto-rows: calc(67 * var(--dn-u));
+  gap: calc(3 * var(--dn-u));
+  align-content: center;
+}
+
+/* Seven figures of Pokédollars in a box 62 wide. */
+.dn-campaign-character__boxes .dn-stepper__value {
+  font-size: calc(12 * var(--dn-t));
+}
+
+/* What each option means, in a tray: longer than the tray on a narrow phone in French, it scrolls. */
+.dn-campaign-about {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+}
+
+.dn-campaign-about .dn-tray__text {
+  padding-bottom: 0;
+}
+
+/* --- A campaign's icon, on its wheel (decision 573) ---------------------------------------------------------------------- */
+/* The icon in the middle as the carousel shows one, on the slab; under it the key that narrows the wheel to one kind. */
+.dn-campaign-icons__stage {
+  place-items: center;
+  height: calc(98 * var(--dn-u));
+  margin-top: calc(2 * var(--dn-u));
+  overflow: hidden;
+  overflow: clip;
+}
+
+.dn-campaign-icons .dn-dex-cycle {
+  margin-top: calc(3 * var(--dn-u));
+}
+
+/* --- A campaign's sheet, in the Pokédex (decision 581) ------------------------------------------------------------------ */
+/* What is done with it: HOST A SESSION across the screen, the largest, then four keys two by two, each whole (decision 297). */
+.dn-campaign-play {
+  position: absolute;
+  inset: calc(4 * var(--dn-u));
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: calc(40 * var(--dn-u)) repeat(2, calc(34 * var(--dn-u)));
+  gap: calc(6 * var(--dn-u));
+  align-content: center;
+}
+
+.dn-campaign-play > :first-child {
+  grid-column: 1 / -1;
+}
+
+.dn-campaign-play .dn-dex-key--large {
+  padding: 0 calc(9 * var(--dn-u));
+  font-size: calc(9 * var(--dn-t));
+}
+
+.dn-campaign-play > .dn-dex-key--large:first-child {
+  font-size: calc(11 * var(--dn-t));
+}
+
+/* The creation link: its QR code as large as the screen leaves it, on the right; what it is for and the link itself beside it. */
+.dn-campaign-code {
+  position: absolute;
+  inset: calc(4 * var(--dn-u));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(134 * var(--dn-u));
+  gap: calc(6 * var(--dn-u));
+}
+
+.dn-campaign-code__told {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) calc(22 * var(--dn-u));
+  gap: calc(4 * var(--dn-u));
+  min-height: 0;
+}
+
+.dn-campaign-code__hint {
+  min-height: 0;
+  padding: calc(2 * var(--dn-u)) calc(3 * var(--dn-u));
+  font-size: calc(8 * var(--dn-t));
+  line-height: calc(10 * var(--dn-u));
+  color: var(--dn-text);
+  background: var(--dn-dex-bar);
+}
+
+.dn-campaign-code__link {
+  font-size: calc(8 * var(--dn-t));
+}

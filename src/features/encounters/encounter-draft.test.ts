@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { testPack, testRules } from '../../domain/test-pack'
 import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
+import { DEFAULT_LOOK } from '../../shared/schema/look'
 import type { Encounter } from '../../shared/schema/encounter'
 import { type CreationDraft, choose, emptyDraft } from '../creation/draft'
-import { type EncounterDraft, type EnemyDraft, NEW_ENCOUNTER, changedEnemy, draftOfEncounter, draftOfEnemy, encounterOf, encounterState, enemyContext, enemyOf, enemyState, hasChanges, moved, newEnemy, withEncounter, withoutEncounter } from './encounter-draft'
+import { changedEnemy, draftOfEncounter, draftOfEnemy, encounterAfter, type EncounterDraft, encounterOf, encounterState, ENEMY_STEPS, enemyContext, type EnemyDraft, enemyOf, enemyState, enemyStepStates, hasChanges, moved, NEW_ENCOUNTER, newEncounter, newEnemy, withEncounter, withoutEncounter } from './encounter-draft'
 
 const rules = testRules()
 
@@ -111,7 +112,7 @@ describe('an encounter being prepared', () => {
 })
 
 describe('a campaign’s encounters', () => {
-  const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, id: 'campaign-0001', revision: 3, dataPackVersion: 'test-pack', name: 'Test', rulesHistory: [rules], characters: [], encounters: [] }
+  const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, id: 'campaign-0001', revision: 3, dataPackVersion: 'test-pack', name: 'Test', look: DEFAULT_LOOK, rulesHistory: [rules], characters: [], encounters: [] }
   const made = (id: string, name: string) => {
     const encounter = encounterOf(draft({ name }), id, rules)
     if (!encounter) throw new Error('The draft should make an encounter')
@@ -125,5 +126,90 @@ describe('a campaign’s encounters', () => {
     expect(renamed.encounters.map((encounter) => encounter.name)).toEqual(['The old quarry', 'The pit'])
     expect(withoutEncounter(renamed, 'encounter-0001').encounters.map((encounter) => encounter.name)).toEqual(['The pit'])
     expect(renamed).toMatchObject({ revision: 6, rulesHistory: [{ version: 1 }] })
+  })
+})
+
+describe('an encounter as the game master changes it, one thing at a time', () => {
+  const after = (from: EncounterDraft, ...actions: Parameters<typeof encounterAfter>[1][]): EncounterDraft => actions.reduce((was, action) => encounterAfter(was, action, rules, testPack), from)
+
+  it('starts in the place its campaign shows, at the hour a new one is fought at', () => {
+    expect(newEncounter('desert')).toEqual({ ...NEW_ENCOUNTER, scene: { ...NEW_ENCOUNTER.scene, background: 'desert' } })
+  })
+
+  it('holds nothing to keep while it is as it began, in its campaign’s place', () => {
+    const begun = newEncounter('desert')
+    expect(hasChanges(begun, undefined, begun)).toBe(false)
+    expect(hasChanges({ ...begun, name: '  ' }, undefined, begun)).toBe(false)
+    expect(hasChanges({ ...begun, name: 'The dunes' }, undefined, begun)).toBe(true)
+  })
+
+  it('takes a name, a scene and a Bag', () => {
+    const changed = after(NEW_ENCOUNTER, { do: 'name', name: 'The ford' }, { do: 'scene', scene: { background: 'river', hour: 21 } }, { do: 'bag', bag: [{ item: 'potion', quantity: 2 }] })
+    expect(changed).toMatchObject({ name: 'The ford', scene: { background: 'river', hour: 21 }, bag: [{ item: 'potion', quantity: 2 }] })
+  })
+
+  it('adds an enemy at the end of the line, as a new one is, and never a seventh', () => {
+    const one = after(NEW_ENCOUNTER, { do: 'add', id: 'enemy-0001' })
+    expect(one.enemies).toEqual([newEnemy('enemy-0001', rules)])
+    const full = after(one, ...['2', '3', '4', '5', '6', '7'].map((n) => ({ do: 'add' as const, id: `enemy-000${n}` })))
+    expect(full.enemies.map((enemy) => enemy.id)).toEqual(['enemy-0001', 'enemy-0002', 'enemy-0003', 'enemy-0004', 'enemy-0005', 'enemy-0006'])
+  })
+
+  it('removes one and moves one along the line', () => {
+    const three = draft({ enemies: [golem('enemy-0001'), golem('enemy-0002'), golem('enemy-0003')] })
+    expect(after(three, { do: 'remove', id: 'enemy-0002' }).enemies.map((enemy) => enemy.id)).toEqual(['enemy-0001', 'enemy-0003'])
+    expect(after(three, { do: 'move', id: 'enemy-0003', by: -1 }).enemies.map((enemy) => enemy.id)).toEqual(['enemy-0001', 'enemy-0003', 'enemy-0002'])
+  })
+
+  it('makes two choices of an enemy’s build one after the other, the second on what the first left', () => {
+    const one = after(NEW_ENCOUNTER, { do: 'add', id: 'enemy-0001' })
+    const built = after(one, { do: 'build', id: 'enemy-0001', choice: { choose: 'species', species: 'stonegolem' } }, { do: 'build', id: 'enemy-0001', choice: { choose: 'move', move: 'tackle' } })
+    expect(built.enemies[0]?.build).toMatchObject({ species: 'stonegolem', moves: ['tackle'] })
+  })
+
+  it('builds an enemy under the rules read at its own level', () => {
+    const mouse = after(NEW_ENCOUNTER, { do: 'add', id: 'enemy-0001' }, { do: 'build', id: 'enemy-0001', choice: { choose: 'species', species: 'sparkmouse' } })
+    // At the level characters start at, it cannot know the move it learns at 40; raised to 40, it can.
+    expect(after(mouse, { do: 'build', id: 'enemy-0001', choice: { choose: 'move', move: 'megabolt' } }).enemies[0]?.build.moves).toEqual([])
+    const raised = after(mouse, { do: 'enemy', id: 'enemy-0001', changes: { level: 40 } }, { do: 'build', id: 'enemy-0001', choice: { choose: 'move', move: 'megabolt' } })
+    expect(raised.enemies[0]?.build.moves).toEqual(['megabolt'])
+  })
+
+  it('gives an enemy any item to hold, whatever a character of the campaign receives, or nothing', () => {
+    const holding = after(draft(), { do: 'hold', id: 'enemy-0001', item: 'berry' })
+    expect(holding.enemies[0]?.build.heldItem).toBe('berry')
+    expect(after(holding, { do: 'hold', id: 'enemy-0001', item: undefined }).enemies[0]?.build).not.toHaveProperty('heldItem')
+  })
+
+  it('changes nothing for an enemy that is not on the line', () => {
+    const one = draft()
+    expect(after(one, { do: 'enemy', id: 'nobody', changes: { level: 99 } }, { do: 'remove', id: 'nobody' }, { do: 'build', id: 'nobody', choice: { choose: 'nickname', nickname: 'X' } })).toEqual(one)
+  })
+})
+
+describe('the steps an enemy is made through', () => {
+  it('are a character’s, then what only an enemy has', () => {
+    expect(ENEMY_STEPS).toEqual(['species', 'identity', 'combat', 'training', 'moves', 'fight'])
+  })
+
+  it('open once its species is chosen, the species’ own always', () => {
+    const states = enemyStepStates(newEnemy('enemy-0001', rules), rules, testPack)
+    expect(ENEMY_STEPS.filter((step) => states[step].open)).toEqual(['species'])
+    expect(ENEMY_STEPS.filter((step) => states[step].done)).toEqual([])
+    const chosen = enemyStepStates({ ...newEnemy('enemy-0001', rules), build: { ...emptyDraft, species: 'stonegolem' } }, rules, testPack)
+    expect(ENEMY_STEPS.every((step) => chosen[step].open)).toBe(true)
+  })
+
+  it('are each done once the enemy has what the step gives it', () => {
+    const states = enemyStepStates(golem('enemy-0001'), rules, testPack)
+    expect(ENEMY_STEPS.filter((step) => !states[step].done)).toEqual([])
+    // A species alone: its name may stay empty, but its gender, its Ability, its nature and its moves are still to choose.
+    const bare = enemyStepStates({ ...newEnemy('enemy-0001', rules), build: { ...emptyDraft, species: 'stonegolem' } }, rules, testPack)
+    expect(ENEMY_STEPS.filter((step) => bare[step].done)).toEqual(['species', 'fight'])
+  })
+
+  it('say a step is not done once the enemy’s level was lowered under what it spent', () => {
+    const spent = golem('enemy-0001', { level: 5, build: { ...golemBuild, ivs: { hp: 20, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 } } })
+    expect(enemyStepStates(spent, rules, testPack).training.done).toBe(false)
   })
 })

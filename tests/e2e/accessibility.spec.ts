@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { expectAccessible } from './accessible.ts'
 import { openSheetOf } from './characters.ts'
-import { code, draftEncounter, expectStep, placeAttributes, setCampaign } from './creating.ts'
+import { code, draftEncounter, expectStep, openCampaign, placeAttributes, saveEncounter, saveNewCampaign } from './creating.ts'
 import { openTools } from './fighting.ts'
-import { ask, inSession, openOption, table } from './hosting.ts'
+import { ask, backToHub, inSession, lookAtEncounter, newEncounter, openEncounters, openOption, table } from './hosting.ts'
 
 test('a player’s screens break no rule a machine can check: the home, the account, the options, the credits, creation step by step, the sheet', async ({ page }) => {
   await page.goto('/')
@@ -128,50 +128,97 @@ test('a player’s screens break no rule a machine can check: the home, the acco
   await expectAccessible(page, 'sheet: removal')
 })
 
-test('a game master’s screens break no rule a machine can check: campaigns, each rule, encounters', async ({ page }) => {
+test('a game master’s screens break no rule a machine can check: the campaigns, a campaign’s making and its sheet, an encounter and an enemy’s steps', async ({ page }) => {
+  const tray = page.getByRole('dialog')
   await page.goto('/campaigns')
   await expectAccessible(page, 'campaigns, none yet')
-  await setCampaign(page, 'Dawn Patrol')
-  await expectAccessible(page, 'campaign, saved')
-  for (const rule of [/^Name/, /^Pokémon/, /^Starting level/, /^Starting Pokédollars/, /^Natures/, /^Moves/, /^Roles/, /^Common moves/, /^Move groups/, /^Item packs/]) {
-    await page.getByRole('button', { name: rule }).first().click()
-    await expectAccessible(page, `rule ${String(rule)}`)
-    await page.getByRole('button', { name: 'DONE' }).click()
+  await page.getByRole('button', { name: 'IMPORT', exact: true }).click()
+  await expectAccessible(page, 'campaigns: the import')
+  await page.getByRole('button', { name: 'BACK', exact: true }).click()
+
+  // A campaign's making: each of its parts, a wheel that has the screen to itself, a wheel of several, the handpick.
+  await page.getByRole('button', { name: 'NEW', exact: true }).click()
+  for (const part of ['Infos', 'Pokémon', 'Character', 'Objects']) {
+    await page.getByRole('tab', { name: part }).click()
+    await expectAccessible(page, `a campaign’s making: ${part}`)
   }
-  await page.getByRole('button', { name: 'ENCOUNTERS' }).click()
-  await expectAccessible(page, 'encounters, none yet')
+  await page.getByRole('tab', { name: 'Infos' }).click()
+  await page.getByRole('button', { name: /^Scene/ }).click()
+  await expectAccessible(page, 'a campaign’s making: the scene’s wheel')
+  await page.getByRole('button', { name: 'DONE', exact: true }).click()
+  await page.getByRole('button', { name: /^Cutscenes/ }).click()
+  await expectAccessible(page, 'a campaign’s making: the cutscenes')
+  await tray.getByRole('button', { name: 'OK', exact: true }).click()
+  await page.getByRole('button', { name: /^Icon/ }).click()
+  await expectAccessible(page, 'a campaign’s making: the icons’ wheel')
+  await page.getByRole('button', { name: 'DONE', exact: true }).click()
+  await page.getByRole('tab', { name: 'Pokémon' }).click()
+  await page.getByRole('button', { name: 'HANDPICK', exact: true }).click()
+  await expectAccessible(page, 'a campaign’s making: the handpick')
+  await tray.getByRole('button', { name: 'OK', exact: true }).click()
+  await page.getByRole('tab', { name: 'Character' }).click()
+  await page.getByRole('button', { name: 'About this step' }).click()
+  await expectAccessible(page, 'a campaign’s making: what each key means')
+  await tray.getByRole('button', { name: 'Close', exact: true }).click()
+
+  await page.getByRole('tab', { name: 'Infos' }).click()
+  await saveNewCampaign(page, 'Dawn Patrol')
+  await expect(page.getByRole('group', { name: 'Campaigns' })).toContainText('Dawn Patrol')
+  await expectAccessible(page, 'campaigns, one')
+  await openCampaign(page, 'Dawn Patrol')
+  for (const part of ['Session', 'Encounters', 'Creation link']) {
+    await page.getByRole('tab', { name: part }).click()
+    await expectAccessible(page, `a campaign’s sheet: ${part}`)
+  }
+
+  // An encounter: its line with an enemy on it, an enemy's own steps, then its other parts.
+  await page.getByRole('tab', { name: 'Encounters' }).click()
   await page.getByRole('button', { name: 'NEW', exact: true }).click()
   await draftEncounter(page, 'The quarry')
-  await expectAccessible(page, 'encounter: an enemy')
-  await page.getByRole('button', { name: 'DONE' }).click()
-  await expectAccessible(page, 'encounter')
+  await expectAccessible(page, 'encounter: its line')
+  await page.getByRole('button', { name: 'EDIT', exact: true }).click()
+  for (const step of ['Identity', 'Moves', 'In a fight']) {
+    await page.getByRole('navigation', { name: 'Steps of the enemy' }).getByRole('button', { name: step, exact: true }).click()
+    await expectAccessible(page, `encounter: an enemy’s ${step}`)
+  }
+  await page.getByRole('button', { name: 'Back to the encounter', exact: true }).click()
+  for (const part of ['Infos', 'Their Bag']) {
+    await page.getByRole('tab', { name: part }).click()
+    await expectAccessible(page, `encounter: ${part}`)
+  }
 })
 
 test('a session’s and a fight’s screens break no rule a machine can check, on the game master’s side and on a player’s', async ({ page: gm }) => {
   const { player, code: join } = await table(gm)
-  await gm.getByRole('button', { name: 'NEW ENCOUNTER' }).click()
+  await newEncounter(gm)
   await draftEncounter(gm, 'The quarry')
-  await gm.getByRole('button', { name: 'DONE' }).click()
-  await gm.getByRole('button', { name: 'SAVE THE ENCOUNTER' }).click()
-  await gm.getByRole('button', { name: 'BACK' }).click()
+  await saveEncounter(gm)
 
   await player.goto('/session')
   await expectAccessible(player, 'join: the code')
   await ask(player, join)
   await expectAccessible(player, 'join: waiting')
+  // The game master's hub with a player asking, the question, then the hub's own pages.
+  await expect(gm.getByRole('button', { name: 'Volt asks to come in' })).toBeVisible()
   await expectAccessible(gm, 'host: a request')
-  await gm.getByRole('group', { name: 'Volt' }).getByRole('button', { name: 'LET IN' }).click()
+  await gm.getByRole('button', { name: 'Volt asks to come in' }).click()
+  await expectAccessible(gm, 'host: the question')
+  await gm.getByRole('dialog').getByRole('button', { name: 'LET IN', exact: true }).click()
   await inSession(player)
   await expectAccessible(player, 'join: in the session')
-  await gm.getByRole('button', { name: /^Volt/ }).click()
-  await expectAccessible(gm, 'host: a member opened')
+  await openOption(gm, 'INVITE')
+  await expectAccessible(gm, 'host: the invitation')
+  await backToHub(gm)
+  await openOption(gm, 'PARTY')
+  await expectAccessible(gm, 'host: the party')
 
   // Between two fights: the game master's give-or-take and rest, the player's four views.
   await gm.getByRole('button', { name: 'GIVE OR TAKE' }).click()
   await expectAccessible(gm, 'give or take')
   await gm.getByRole('button', { name: 'BACK' }).click()
-  await gm.getByRole('button', { name: /^Volt/ }).click()
+  await openOption(gm, 'PARTY')
   await gm.getByRole('button', { name: 'REST', exact: true }).click()
+  await backToHub(gm)
   // What the hub opens (decision 360). Points are placed in the Pokédex (decision 327), whose way out is its arrow.
   for (const [word, where, out] of [['LEVEL UP', 'points', 'Leave without placing'], ['BAG', 'bag', 'Back to the session'], ['PARTY', 'party', 'Back to the session'], ['SHEET', 'sheet', 'Leave the sheet']] as const) {
     await openOption(player, word)
@@ -190,8 +237,10 @@ test('a session’s and a fight’s screens break no rule a machine can check, o
   await player.getByRole('button', { name: 'NO', exact: true }).click()
 
   // The fight: the game master's seat and the player's, while choosing and once a round was played.
-  await gm.getByRole('button', { name: /^The quarry/ }).click()
-  await gm.getByRole('button', { name: 'LAUNCH' }).click()
+  await openEncounters(gm)
+  await lookAtEncounter(gm, 'The quarry')
+  await expectAccessible(gm, 'host: the encounters')
+  await gm.getByRole('button', { name: 'LAUNCH', exact: true }).click()
   await expect(gm.getByRole('button', { name: 'FIGHT' })).toBeVisible({ timeout: 30_000 })
   await expect(player.getByRole('button', { name: 'FIGHT' })).toBeVisible()
   await expectAccessible(gm, 'game master: the commands')

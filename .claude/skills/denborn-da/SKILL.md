@@ -21,7 +21,7 @@ Denborn looks and feels like Pokémon Black / White and Black 2 / White 2. The r
 - **No words in components**: text comes through props, from the app's dictionaries (`src/i18n/`), in English and French. Wording the owner has not approved is shown on the board first.
 - **Type labels are drawn** (`TypeLabel`), never an image: Showdown's are English only.
 - **A QR code is read by `QrKey`** (`src/ui/dex`, decision 373): the grey key with its checker, on every screen that brings the camera. Never make another button for it.
-- **The Pokédex is for a character's pages** (decision 377): the sheet, the party, the Bag, the points, creation; the options later, by the owner's word. A screen that says where one is (the list, the join screen, a session's hub) is inside the den (`kind="den"`), never on the Pokédex's grid.
+- **The Pokédex is for a character's pages, a campaign's and an encounter's** (decisions 377 and 575): the sheet, the party, the Bag, the points, creation; a campaign's making and its sheet, an encounter and its enemies' steps, what a game master's hub opens; the options later, by the owner's word. A screen that says where one is (the lists and carousels, the imports, the join screen, a session's hub, the game master's too) is inside the den (`kind="den"`), never on the Pokédex's grid.
 - **Sprites and icons come from Showdown** through `src/data/sprites.ts`. Never guess a file name; never use an emoji or a generic icon where a game graphic exists.
 - **Pixel art on whole device pixels**: use the components' `scale`, never a CSS width on a sprite.
 - **Shaped controls are painted by ::before and ::after**, so the element is never clipped and its focus ring shows. Do not put `clip-path` on something that can take focus.

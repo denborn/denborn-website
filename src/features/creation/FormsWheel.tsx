@@ -3,8 +3,7 @@ import { pokemonNow } from '../../domain/pokemon-now'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
 import { PokemonIcon, ScrollingText, TypeLabel } from '../../ui'
-import { DexIcon, DexKey, DexLamp } from '../../ui/dex'
-import { FilterWheel } from './FilterWheel'
+import { DexIcon, DexKey, DexLamp, FilterWheel } from '../../ui/dex'
 
 export interface FormsWheelProps {
   pack: DataPack

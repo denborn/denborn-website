@@ -9,7 +9,7 @@ import { ENCOUNTER_WEATHERS } from '../../game-rules/encounter-weather.ts'
 import { NICKNAME_MAX } from '../../game-rules/nickname.ts'
 import { LINE_MAX } from '../../game-rules/party.ts'
 import { MOB_CLASSES } from '../../game-rules/rewards.ts'
-import { dataId, documentId, itemStack, statSpread, whole } from './common.ts'
+import { assetName, dataId, documentId, itemStack, statSpread, whole } from './common.ts'
 
 export const enemy = z.object({
   /** Tells it apart from the other enemies of the encounter, even two of one species. */
@@ -45,9 +45,6 @@ export const enemy = z.object({
 
 export type Enemy = z.infer<typeof enemy>
 
-/** The name of a background: the app's own, in lower-case letters, digits and hyphens. */
-const sceneId = z.string().regex(/^[a-z0-9-]{1,40}$/)
-
 /**
  * Where an encounter is fought, when, and under which weather (decisions 246, 275, 515, 521 to 524): a place, an hour of
  * the day and a weather, picked by the game master. The places are the 2.5D scene's (src/scene3d/places.ts), named as the
@@ -56,7 +53,7 @@ const sceneId = z.string().regex(/^[a-z0-9-]{1,40}$/)
  * noon. The weather holds the whole fight and comes back.
  */
 export const battleScene = z.object({
-  background: sceneId,
+  background: assetName,
   /** From 0 to 23. */
   hour: whole(0, 23).optional(),
   weather: z.enum(ENCOUNTER_WEATHERS).optional(),

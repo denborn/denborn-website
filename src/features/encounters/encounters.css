@@ -1,0 +1,235 @@
+/* An encounter's pages and an enemy's steps (decision 582), on the Pokédex's kit. Sizes in DS pixels, colours from the tokens. */
+
+/* --- A campaign's encounters on a wheel (decision 581) ------------------------------------------------------------------ */
+/* The wheel where every wheel of the Pokédex stands, on the right; the encounter in the middle told on the left, its user's keys under it. */
+.dn-encounter-wheel__wheel {
+  position: absolute;
+  left: calc(110 * var(--dn-u));
+  top: 0;
+  width: calc(142 * var(--dn-u));
+}
+
+.dn-encounter-wheel__panel {
+  position: absolute;
+  left: calc(4 * var(--dn-u));
+  top: calc(2 * var(--dn-u));
+  width: calc(102 * var(--dn-u));
+  display: grid;
+  gap: calc(3 * var(--dn-u));
+}
+
+.dn-encounter-wheel__panel p {
+  margin: 0;
+}
+
+.dn-encounter-wheel__name {
+  height: calc(12 * var(--dn-u));
+  padding: 0 calc(3 * var(--dn-u));
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: calc(9 * var(--dn-t));
+  line-height: calc(12 * var(--dn-u));
+  background: var(--dn-dex-bar);
+}
+
+/* Its enemies in the order they stand: up to six icons, three to a row. */
+.dn-encounter-wheel__line-up {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  place-items: center;
+  align-content: center;
+  height: calc(56 * var(--dn-u));
+}
+
+.dn-encounter-wheel__line {
+  padding: calc(2 * var(--dn-u)) calc(3 * var(--dn-u));
+  font-size: calc(8 * var(--dn-t));
+  line-height: calc(10 * var(--dn-u));
+  color: var(--dn-text);
+  background: var(--dn-dex-bar);
+}
+
+/* --- What the encounter is: its name and two keys, its hour in a box beside them ---------------------------------------- */
+.dn-encounter-infos {
+  position: absolute;
+  inset: calc(4 * var(--dn-u));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(62 * var(--dn-u));
+  gap: calc(4 * var(--dn-u));
+  align-items: start;
+}
+
+/* The name's field is taller than a key: its letters as large as a Pokémon's name at its creation. */
+.dn-encounter-infos .dn-dex-keys {
+  grid-template-rows: calc(40 * var(--dn-u));
+  gap: calc(4 * var(--dn-u));
+}
+
+.dn-encounter-infos .dn-dex-field__input {
+  font-size: calc(13 * var(--dn-t));
+}
+
+.dn-encounter-infos .dn-stepper {
+  width: auto;
+}
+
+.dn-encounter-infos .dn-dex-key--large {
+  padding: 0 calc(9 * var(--dn-u));
+  font-size: calc(9 * var(--dn-t));
+}
+
+/* --- Its line: the enemies on a wheel on the right, the one in the middle and what is done to it on the left ---------- */
+.dn-encounter-line__wheel {
+  position: absolute;
+  left: calc(110 * var(--dn-u));
+  top: 0;
+  width: calc(142 * var(--dn-u));
+}
+
+.dn-encounter-line__panel {
+  position: absolute;
+  left: calc(4 * var(--dn-u));
+  top: calc(2 * var(--dn-u));
+  bottom: calc(2 * var(--dn-u));
+  width: calc(102 * var(--dn-u));
+  display: grid;
+  grid-template-rows: calc(12 * var(--dn-u)) calc(12 * var(--dn-u)) calc(24 * var(--dn-u)) calc(22 * var(--dn-u)) calc(22 * var(--dn-u)) minmax(0, 1fr);
+  gap: calc(3 * var(--dn-u));
+}
+
+.dn-encounter-line__panel p {
+  margin: 0;
+}
+
+.dn-encounter-line__name {
+  padding: 0 calc(3 * var(--dn-u));
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: calc(9 * var(--dn-t));
+  line-height: calc(12 * var(--dn-u));
+  background: var(--dn-dex-bar);
+}
+
+.dn-encounter-line__said {
+  padding: calc(1 * var(--dn-u)) calc(3 * var(--dn-u));
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: calc(8 * var(--dn-t));
+  line-height: calc(10 * var(--dn-u));
+  color: var(--dn-text);
+  background: var(--dn-dex-bar);
+}
+
+/* Something of it is still to choose, or to fix: the colour of what is wrong. */
+.dn-encounter-line__said--pending {
+  color: var(--dn-stat-up-on-panel);
+}
+
+/* What the encounter pays, last, whatever is over it: on as many lines as its sentence takes. */
+.dn-encounter-line__money {
+  grid-row: -2;
+  align-self: end;
+  white-space: normal;
+}
+
+.dn-encounter-line__panel .dn-dex-key--large {
+  padding: 0 calc(9 * var(--dn-u));
+  font-size: calc(9 * var(--dn-t));
+}
+
+/* --- An enemy's steps ------------------------------------------------------------------------------------------------------ */
+/* Its level, where a character has its six roleplay attributes: one box, in the middle of their row, as wide as two of them. */
+.dn-enemy-level {
+  display: grid;
+  justify-content: center;
+  min-height: 0;
+}
+
+.dn-enemy-level .dn-stepper {
+  width: calc(80 * var(--dn-u));
+  height: 100%;
+  grid-template-rows: calc(15 * var(--dn-u)) minmax(0, 1fr) calc(9 * var(--dn-u)) calc(15 * var(--dn-u)) minmax(0, 1fr) calc(15 * var(--dn-u));
+}
+
+/* The PP Ups its moves were given: what they are, then a box a move, three to a row. */
+.dn-enemy-pp {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.dn-enemy-pp .dn-tray__text {
+  padding-bottom: calc(4 * var(--dn-u));
+}
+
+.dn-enemy-pp__boxes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: calc(63 * var(--dn-u));
+  gap: calc(3 * var(--dn-u));
+  padding: 0 calc(4 * var(--dn-u));
+}
+
+/* A move: its box, and under it the PP its PP Ups give it. */
+.dn-enemy-pp__move {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) calc(10 * var(--dn-u));
+  min-width: 0;
+}
+
+.dn-enemy-pp__move .dn-stepper {
+  width: auto;
+  height: auto;
+  grid-template-rows: calc(15 * var(--dn-u)) calc(10 * var(--dn-u)) calc(13 * var(--dn-u)) calc(15 * var(--dn-u));
+}
+
+.dn-enemy-pp__said {
+  margin: 0;
+  padding: 0 calc(2 * var(--dn-u));
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: center;
+  font-size: calc(8 * var(--dn-t));
+  line-height: calc(10 * var(--dn-u));
+  color: var(--dn-text);
+  background: var(--dn-dex-bar);
+}
+
+/* A move's name on its box: cut where it is longer than the box. */
+.dn-enemy-pp__boxes .dn-stepper__name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* What only an enemy has in a fight: four keys, in the middle of the screen's height. */
+.dn-enemy-fight {
+  position: absolute;
+  inset: calc(4 * var(--dn-u));
+  display: grid;
+  grid-auto-rows: calc(22 * var(--dn-u));
+  gap: calc(4 * var(--dn-u));
+  align-content: center;
+}
+
+.dn-enemy-fight .dn-dex-bar__name,
+.dn-enemy-fight .dn-dex-bar__end {
+  text-transform: uppercase;
+}
+
+/* The field that narrows the wheel of items to a name, across the tray. */
+.dn-enemy-held-look {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* What each key of the last step means, in a tray: it scrolls where it is longer. */
+.dn-enemy-about {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+}
+
+.dn-enemy-about .dn-tray__text {
+  padding-bottom: 0;
+}

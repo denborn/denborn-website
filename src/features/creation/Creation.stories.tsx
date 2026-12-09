@@ -37,7 +37,7 @@ const OTHER_CAMPAIGN = { id: 'Kd7mT2xQ9bL4wR8z', name: 'Night Shift' }
 function CreationStory({ natures, moveAccess, startingLevel, width }: Args) {
   const pack = usePack()
   const [made, setMade] = useState<CharacterDocument>()
-  const rules = { ...sampleRules(pack, 3, 4, 6), natures, moveAccess, startingLevel }
+  const rules = { ...sampleRules(pack, 6), natures, moveAccess, startingLevel }
   const own: Invitation = { campaign: SAMPLE_CAMPAIGN, dataPackVersion: pack.version, rules }
   const other: Invitation = { campaign: OTHER_CAMPAIGN, dataPackVersion: pack.version, rules: { ...rules, startingLevel: 30 } }
   const [brought, setBrought] = useState<Invitation[]>([])
@@ -119,7 +119,7 @@ function Opening({ width }: Args) {
   const pack = usePack()
   const [open, setOpen] = useState(false)
   const [campaignId, setCampaignId] = useState<string>()
-  const own: Invitation = { campaign: SAMPLE_CAMPAIGN, dataPackVersion: pack.version, rules: sampleRules(pack, 3, 4, 6) }
+  const own: Invitation = { campaign: SAMPLE_CAMPAIGN, dataPackVersion: pack.version, rules: sampleRules(pack, 6) }
   return (
     <Phone>
       <Note>
@@ -267,7 +267,7 @@ function Pickers() {
   const pack = usePack()
   const locale = useLocale()
   const messages = locale === 'fr' ? fr : en
-  const moves = sampleRules(pack, 3, 4, 6).species.flatMap((id) => pack.species[id]?.learnset.map((entry) => entry.move) ?? [])
+  const moves = sampleRules(pack, 6).species.flatMap((id) => pack.species[id]?.learnset.map((entry) => entry.move) ?? [])
   const offered = [...new Set(moves)].filter((id) => id in pack.moves)
   const [chosen, setChosen] = useState<string>()
   const [kept, setKept] = useState<string[]>([])
@@ -342,7 +342,7 @@ function Roles() {
   const pack = usePack()
   const locale = useLocale()
   const messages = locale === 'fr' ? fr : en
-  const context = { pack, rules: sampleRules(pack, 3, 4, 6) }
+  const context = { pack, rules: sampleRules(pack, 6) }
   const [draft, setDraft] = useState<CreationDraft>(() => choose(emptyDraft, { choose: 'species', species: 'charmander' }, context))
   return (
     <Phone>

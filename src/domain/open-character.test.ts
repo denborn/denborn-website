@@ -31,8 +31,8 @@ describe('taking in a character from outside', () => {
   })
 
   it('refuses rules that name what this app’s data does not have', () => {
-    const opened = openCharacter({ ...newcomer(), rules: testRules({ commonMoves: ['nosuchmove'] }) }, undefined, testPack)
-    expect(opened).toEqual({ ok: false, reason: 'rules-invalid', problems: [{ kind: 'unknown-move', move: 'nosuchmove' }] })
+    const opened = openCharacter({ ...newcomer(), rules: testRules({ items: [{ item: 'nosuchitem', quantity: 1 }] }) }, undefined, testPack)
+    expect(opened).toEqual({ ok: false, reason: 'rules-invalid', problems: [{ kind: 'unknown-item', item: 'nosuchitem' }] })
   })
 
   it('holds a file to the rules the device already has, not to the copy the file brings', () => {

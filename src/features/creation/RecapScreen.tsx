@@ -58,7 +58,8 @@ export function RecapScreen({ pack, recap, language, messages, arrive = false, w
   const text = messages.creation
   const still = usePrefersReducedMotion()
   const unknown = text.dex.unknown
-  const { species, profile, nature } = recap
+  const { species, profile, nature, enemy: foe } = recap
+  const foes = messages.encounters.enemy
   const name = recap.nickname.trim() || species?.name[language] || unknown
   const level = `${messages.battle.level} ${recap.level ?? '?'}`
   const ability = recap.ability ? (pack.abilities[recap.ability]?.name[language] ?? recap.ability) : unknown
@@ -168,27 +169,55 @@ export function RecapScreen({ pack, recap, language, messages, arrive = false, w
                 </Flap>
               </dd>
             </div>
-            <div className="dn-recap__row">
-              <dt>{text.dex.recap.exp}</dt>
-              <dd>
-                <Flap shown={String(recap.exp)}>{recap.exp ?? unknown}</Flap>
-              </dd>
-            </div>
+            {/* An enemy has no EXP: its class is said there (decision 582). */}
+            {foe ? (
+              <div className="dn-recap__row">
+                <dt>{foes.mobClass}</dt>
+                <dd>
+                  <Flap shown={foe.mobClass}>{foes.classes[foe.mobClass]}</Flap>
+                </dd>
+              </div>
+            ) : (
+              <div className="dn-recap__row">
+                <dt>{text.dex.recap.exp}</dt>
+                <dd>
+                  <Flap shown={String(recap.exp)}>{recap.exp ?? unknown}</Flap>
+                </dd>
+              </div>
+            )}
           </dl>
 
-          <dl className="dn-recap__attributes" aria-label={text.attributes.title}>
-            {ATTRIBUTE_ORDER.map((attribute) => {
-              const score = recap.attributes?.[attribute]
-              const tone = { '--dn-recap-fill': `var(--dn-attr-${attribute})`, '--dn-recap-shade': `var(--dn-attr-${attribute}-shade)` } as CSSProperties
-              return (
-                <div key={attribute} className="dn-recap__attribute" style={tone}>
-                  <dt aria-label={text.attributes.names[attribute]}>{text.dex.attributes.short[attribute]}</dt>
-                  {/* A number that changes hops: the same thing drawn anew, so that its move plays again. */}
-                  <dd key={score ?? 'unknown'}>{score ?? '??'}</dd>
-                </div>
-              )
-            })}
-          </dl>
+          {foe ? (
+            // Nor roleplay attributes: how it starts every fight and what happens to it at 0 HP, in their place.
+            <dl className="dn-recap__rows dn-recap__foe">
+              <div className="dn-recap__row">
+                <dt>{foes.startsAs}</dt>
+                <dd>
+                  <Flap shown={foe.start ?? 'asItIs'}>{foes.starts[foe.start ?? 'asItIs'].name}</Flap>
+                </dd>
+              </div>
+              <div className="dn-recap__row">
+                <dt>{foes.atZero}</dt>
+                <dd>
+                  <Flap shown={String(foe.agony)}>{(foe.agony ? foes.agonizes : foes.faints).name}</Flap>
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <dl className="dn-recap__attributes" aria-label={text.attributes.title}>
+              {ATTRIBUTE_ORDER.map((attribute) => {
+                const score = recap.attributes?.[attribute]
+                const tone = { '--dn-recap-fill': `var(--dn-attr-${attribute})`, '--dn-recap-shade': `var(--dn-attr-${attribute}-shade)` } as CSSProperties
+                return (
+                  <div key={attribute} className="dn-recap__attribute" style={tone}>
+                    <dt aria-label={text.attributes.names[attribute]}>{text.dex.attributes.short[attribute]}</dt>
+                    {/* A number that changes hops: the same thing drawn anew, so that its move plays again. */}
+                    <dd key={score ?? 'unknown'}>{score ?? '??'}</dd>
+                  </div>
+                )
+              })}
+            </dl>
+          )}
 
           <div className="dn-recap__profile">
             <ProfileGraph label={text.dex.recap.stats} corners={corners} empty={!profile} radius={PROFILE_RADIUS} />

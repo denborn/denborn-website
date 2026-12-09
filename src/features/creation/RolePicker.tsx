@@ -3,8 +3,7 @@ import type { RoleId } from '../../game-rules/roles'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
 import { RoleBadge, TypeLabel } from '../../ui'
-import { DexKey, DexLamp } from '../../ui/dex'
-import { type About, FilterWheel } from './FilterWheel'
+import { type About, DexKey, DexLamp, FilterWheel } from '../../ui/dex'
 import { type CreationContext, type CreationDraft, MOVES_MAX, rolePick } from './draft'
 
 export interface RolePickerProps {

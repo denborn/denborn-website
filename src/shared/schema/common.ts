@@ -17,6 +17,9 @@ export const dataId = z.string().regex(/^[a-z0-9]{1,40}$/)
 /** The id of a campaign or a character: a UUID, or anything of that alphabet and size. */
 export const documentId = z.string().regex(/^[A-Za-z0-9_-]{8,40}$/)
 
+/** The name of something the app draws, a place or a cutscene: the app's own, in lower-case letters, digits and hyphens. */
+export const assetName = z.string().regex(/^[a-z0-9-]{1,40}$/)
+
 export const whole = (min: number, max: number) => z.number().int().min(min).max(max)
 
 export const statSpread = (max: number) =>

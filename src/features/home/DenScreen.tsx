@@ -32,7 +32,7 @@ export interface DenScreenProps {
   title?: ReactNode
   /** The characters on the plain: the list of characters' and the import screen's (decisions 225 and 334). */
   cast?: readonly CastMember[]
-  /** The den's light: blue on the import screen (decision 334), red while a session is joined (decision 357). */
+  /** The den's light: blue on the import screen (decision 334), red while a session is joined (decision 357), raging over the campaigns (decision 572). */
   light?: DenLight
   /** Rain, or none: a session's waiting room is dry (decision 358). */
   weather?: DenWeather
@@ -68,7 +68,8 @@ export interface DenScreenProps {
  * stand still when the rain hangs. On the import screen its light is blue,
  * and carries the character being brought in (decisions 334 and 338). While a
  * session is joined its light is red, and once it is reached the den is dry,
- * lit by the hour, the party round it (decisions 357, 358 and 360).
+ * lit by the hour, the party round it (decisions 357, 358 and 360). Over the
+ * campaigns it rages (decision 572).
  */
 const thunder = (): void => sound.cue({ cue: 'thunder' })
 
@@ -79,8 +80,9 @@ export function DenScreen(props: DenScreenProps) {
   const chosen = useTitleAnimation() === 'on'
   const still = reduced || !(animated ?? chosen)
   // The storm of the title and the home is heard (decision 459): its rain while it falls, a thunder at each bolt. The den behind
-  // another page, which has no lightning, stays silent.
+  // another page, which has no lightning, stays silent; raging over the campaigns, each of its bolts is heard too (decision 591).
   const storm = lightning && !still
+  const heard = storm || (light === 'rage' && !still)
   useEffect(() => {
     if (!storm) return
     sound.rain(true)
@@ -92,7 +94,7 @@ export function DenScreen(props: DenScreenProps) {
         intro={intro}
         still={still}
         lightning={lightning}
-        onStrike={storm ? thunder : undefined}
+        onStrike={heard ? thunder : undefined}
         {...(onStorm ? { onStorm } : {})}
         {...(cast ? { cast } : {})}
         {...(light ? { light } : {})}

@@ -1,6 +1,7 @@
 import { type Locator, expect, test } from '@playwright/test'
 import { openTools, said } from './fighting.ts'
-import { ask, inSession, table } from './hosting.ts'
+import { draftEncounter, saveEncounter } from './creating.ts'
+import { ask, inSession, letIn, lookAtEncounter, newEncounter, openEncounters, table } from './hosting.ts'
 
 /** What a line of TOOLS says of a Pokémon's HP. */
 async function hpOf(row: Locator): Promise<{ hp: number; max: number }> {
@@ -10,41 +11,37 @@ async function hpOf(row: Locator): Promise<{ hp: number; max: number }> {
 }
 
 test('the playtest’s boss: an enemy that starts Gigantamaxed is giant from the first round, through a reload, its moves Max Moves (decisions 559 to 571)', async ({ page: gm }) => {
-  const done = gm.getByRole('button', { name: 'DONE' })
   const { player, code } = await table(gm)
 
   // The game master makes the boss: a Meowth that starts the fight Gigantamaxed.
-  await gm.getByRole('button', { name: 'NEW ENCOUNTER' }).click()
-  await gm.getByRole('button', { name: /^Name/ }).click()
-  await gm.getByRole('textbox', { name: 'Name' }).fill('Le pactole')
-  await done.click()
-  await gm.getByRole('button', { name: 'ADD AN ENEMY' }).click()
-  await gm.getByRole('button', { name: /^Pokémon/ }).click()
-  await gm.getByRole('searchbox').fill('meowth')
-  await gm.getByRole('button', { name: /^Meowth/ }).first().click()
-  await done.click()
-  await gm.getByRole('button', { name: /^Name, gender/ }).click()
-  await gm.getByRole('button', { name: /^Male/ }).click()
-  await gm.getByRole('button', { name: /^Jolly/ }).click()
-  await gm.getByRole('button', { name: /^Pickup/ }).click()
-  await done.click()
-  await gm.getByRole('button', { name: /^Moves/ }).click()
-  await gm.getByRole('button', { name: /^Take Down/ }).click()
-  await gm.getByRole('button', { name: /^Growl/ }).click()
-  await done.click()
-  await gm.getByRole('button', { name: /^Starts as/ }).click()
-  await gm.getByRole('button', { name: /^Gigantamaxed/ }).click()
-  await done.click()
-  await expect(gm.getByRole('button', { name: /^Starts as/ })).toContainText('Gigantamaxed')
-  await done.click()
-  await gm.getByRole('button', { name: 'SAVE THE ENCOUNTER' }).click()
-  await gm.getByRole('button', { name: 'BACK' }).click()
+  await newEncounter(gm)
+  await draftEncounter(gm, 'Le pactole', {
+    search: 'meowth',
+    species: 'Meowth',
+    sex: 'Male',
+    ability: 'Pickup',
+    // Two moves it learns by its level: the campaign has no role on, whose moves it could take.
+    moves: [
+      { typed: 'fake', name: 'Fake Out' },
+      { typed: 'growl', name: 'Growl' },
+    ],
+    // How it starts, on a key that goes through what the engine lets it start as: as it is, Dynamaxed, Gigantamaxed.
+    fight: async (page) => {
+      const starts = page.getByRole('button', { name: /^Starts as/ })
+      await starts.click()
+      await expect(starts).toContainText('Dynamaxed')
+      await starts.click()
+      await expect(starts).toContainText('Gigantamaxed')
+    },
+  })
+  await saveEncounter(gm)
 
   await ask(player, code)
-  await gm.getByRole('group', { name: 'Volt' }).getByRole('button', { name: 'LET IN' }).click()
+  await letIn(gm)
   await inSession(player)
-  await gm.getByRole('button', { name: /^Le pactole/ }).click()
-  await gm.getByRole('button', { name: 'LAUNCH' }).click()
+  await openEncounters(gm)
+  await lookAtEncounter(gm, 'Le pactole')
+  await gm.getByRole('button', { name: 'LAUNCH', exact: true }).click()
   await said(gm, 'What will Meowth do?', 30_000)
   await said(player, 'What will Volt do?')
 
@@ -57,7 +54,7 @@ test('the playtest’s boss: an enemy that starts Gigantamaxed is giant from the
   await gm.getByRole('button', { name: 'FIGHT' }).click()
   await expect(gm.getByRole('button', { name: /^G-Max Gold Rush/ })).toBeVisible()
   await expect(gm.getByRole('button', { name: /^Max Guard/ })).toBeVisible()
-  await expect(gm.getByRole('button', { name: /^Take Down/ })).toBeHidden()
+  await expect(gm.getByRole('button', { name: /^Fake Out/ })).toBeHidden()
 
   // A round with no luck in it: the boss guards first, and the player's strike is stopped.
   await player.getByRole('button', { name: 'FIGHT' }).click()

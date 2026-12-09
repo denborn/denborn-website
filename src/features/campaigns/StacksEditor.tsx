@@ -15,17 +15,19 @@ export interface StacksEditorProps {
   offered?: (item: ItemData) => boolean
   /** The most kinds of item it may hold. */
   most: number
+  /** The most of one item; the most a Bag counts when left out. */
+  mostOfEach?: number
   language: Language
   text: Messages['campaigns']
 }
 
-/** The saved format's limit on the quantity of one item. */
+/** The saved format's limit on the quantity of one item in a Bag. */
 const QUANTITY_MAX = 999
 /** How many items a search lists at once. */
 const FOUND_MAX = 20
 
-/** Items with their quantities: each can be counted up or down or taken out, and others are found by name. Used for an item pack and for an encounter's Bag. */
-export function StacksEditor({ pack, stacks, onChange, offered, most, language, text }: StacksEditorProps) {
+/** Items with their quantities: each can be counted up or down or taken out, and others are found by name. Used for a campaign's objects, an encounter's Bag and what a game master gives. */
+export function StacksEditor({ pack, stacks, onChange, offered, most, mostOfEach = QUANTITY_MAX, language, text }: StacksEditorProps) {
   const [search, setSearch] = useState('')
   const items = useMemo(
     () =>
@@ -46,7 +48,7 @@ export function StacksEditor({ pack, stacks, onChange, offered, most, language, 
               label={name}
               value={stack.quantity}
               min={1}
-              max={QUANTITY_MAX}
+              max={mostOfEach}
               onChange={(quantity) => onChange(stacks.map((other) => (other.item === stack.item ? { ...other, quantity } : other)))}
               lowerLabel={text.fewer(name)}
               raiseLabel={text.oneMore(name)}

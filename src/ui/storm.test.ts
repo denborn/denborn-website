@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { STORM, boltOnto, boltPath, nextStrike } from './storm'
+import { RAGE, STORM, type Storm, boltOnto, boltPath, nextStrike } from './storm'
 
 /** A repeatable stand-in for Math.random. */
 function seeded(seed: number): () => number {
@@ -37,12 +37,15 @@ describe('when lightning strikes', () => {
     expect(nextStrike(() => 0.99).onDen).toBe(false)
   })
 
-  it('never flashes more than three times in any second', () => {
+  it.each<[string, Storm]>([
+    ['the title’s storm', STORM],
+    ['the den raging over the campaigns', RAGE],
+  ])('never flashes more than three times in any second: %s', (_, storm) => {
     const random = seeded(7)
     const flashes: number[] = []
     let time = 0
     for (let strike = 0; strike < 2000; strike++) {
-      const { wait, again } = nextStrike(random)
+      const { wait, again } = nextStrike(random, storm)
       time += wait
       flashes.push(time)
       if (again !== undefined) flashes.push(time + again)
@@ -50,6 +53,15 @@ describe('when lightning strikes', () => {
     flashes.sort((a, b) => a - b)
     for (let index = 3; index < flashes.length; index++) {
       expect((flashes[index] ?? 0) - (flashes[index - 3] ?? 0)).toBeGreaterThan(1000)
+    }
+  })
+
+  it('falls on the den every time, one bolt at a time, while the den rages', () => {
+    const random = seeded(3)
+    for (let draw = 0; draw < 500; draw++) {
+      const { onDen, again } = nextStrike(random, RAGE)
+      expect(onDen).toBe(true)
+      expect(again).toBeUndefined()
     }
   })
 })

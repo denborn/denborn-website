@@ -4,11 +4,12 @@ import type { DataPack } from '../../data/types'
 import { sampleCharacter, sampleRules } from '../../domain/samples'
 import type { Party } from '../../shared/protocol/session'
 import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
+import { DEFAULT_LOOK } from '../../shared/schema/look'
 import type { CharacterDocument } from '../../shared/schema/character'
 import { DualScreenFrame } from '../../ui'
 import { Device, Note, Phone, usePack } from '../../ui/stories/board'
 import { sampleFord, sampleQuarry } from '../encounters/samples'
-import { HostScreen } from './HostScreen'
+import { HostHub } from './HostHub'
 import { JoinSession } from './JoinSession'
 import { TeamScreen } from './TeamScreen'
 import type { GuestState, Out } from './guest'
@@ -33,8 +34,8 @@ function heroes(pack: DataPack): CharacterDocument[] {
 }
 
 function campaign(pack: DataPack, characters: CharacterDocument[] = []): CampaignDocument {
-  const rules = { ...sampleRules(pack, 2, 2, 4), version: 1 }
-  return { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, ...CAMPAIGN, revision: 4, dataPackVersion: pack.version, rulesHistory: [rules], characters, encounters: [sampleQuarry(pack, rules), sampleFord(pack, rules)] }
+  const rules = { ...sampleRules(pack, 4), version: 1 }
+  return { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, ...CAMPAIGN, revision: 4, dataPackVersion: pack.version, look: DEFAULT_LOOK, rulesHistory: [rules], characters, encounters: [sampleQuarry(pack, rules), sampleFord(pack, rules)] }
 }
 
 interface HostArgs {
@@ -49,10 +50,21 @@ interface HostArgs {
   forms: boolean
   /** The game master's MUSIC key (decision 456): on the board until the owner approves it. */
   music: boolean
+  /** A fight is under way: BACK TO THE FIGHT drops in, and the party's sheets wait for its end. */
+  fighting?: boolean
 }
 
-function Hosting({ line, party, stale, dead, forms, music }: HostArgs) {
+function Hosting({ line, party, stale, dead, forms, music, fighting = false }: HostArgs) {
   const pack = usePack()
+  const [did, setDid] = useState('')
+  // HOST A SESSION pressed on the board: the relay is being reached, and answers after a while.
+  const [reach, setReach] = useState<{ serial: number; answersIn: number; up: boolean }>()
+  useEffect(() => {
+    if (!reach || reach.up) return
+    const answer = window.setTimeout(() => setReach({ ...reach, up: true }), reach.answersIn)
+    return () => window.clearTimeout(answer)
+  }, [reach])
+  const host = (answersIn: number): void => setReach({ serial: (reach?.serial ?? 0) + 1, answersIn, up: false })
   const [braise, volt, mousse, ombre, galet] = heroes(pack)
   const first = forms && braise ? { ...braise, species: 'rotom', form: 'rotomwash', ability: 'levitate', gender: 'N' as const, nickname: 'Lessive' } : braise
   const all = [first, volt, mousse && dead ? { ...mousse, hp: 0, condition: { state: 'dead' as const } } : mousse].filter((character) => character !== undefined)
@@ -73,34 +85,65 @@ function Hosting({ line, party, stale, dead, forms, music }: HostArgs) {
     const character = keep === 'mine' && request.kept ? request.kept : request.character
     setSession({ ...session, requests: session.requests.filter((entry) => entry !== request), party: [...session.party, { peer, character, present: true }] })
   }
+  const shared = {
+    pack,
+    session,
+    code: CODE,
+    origin: ORIGIN,
+    line: reach ? (reach.up ? ('up' as const) : ('connecting' as const)) : line,
+    onApprove: approve,
+    onDecline: (peer: string) => setSession({ ...session, requests: session.requests.filter((entry) => entry.peer !== peer) }),
+    onRemove: (peer: string) => setSession({ ...session, party: session.party.filter((member) => member.peer !== peer) }),
+    // A rest is played by the session's real logic: the board shows what it answers.
+    onRest: (character: string) => {
+      const step = hostStep(session, { on: 'rest', character }, pack)
+      setSession(step.session)
+      return step.refused
+    },
+    onGrant: () => setDid('GIVE OR TAKE was opened.'),
+    onOfferForms: forms ? () => setDid('FORMS was opened.') : undefined,
+    onMusic: music ? () => setDid('MUSIC was opened.') : undefined,
+    onEnd: () => setDid('The session was ended.'),
+    onEncounter: (id: string | undefined) => setDid(id === undefined ? 'A new encounter was asked for.' : `The encounter ${id} is being prepared.`),
+    onLaunch: (id: string) => setDid(`The encounter ${id} was launched.`),
+    stale: stale ? { name: 'La carrière', onRestart: () => setDid('The fight was started again.'), onEnd: () => setDid('The fight was ended.') } : undefined,
+    fight: fighting ? { name: 'La carrière', onBack: () => setDid('Back to the fight.') } : undefined,
+    onCopy: () => Promise.resolve(true),
+    onBack: () => setDid('Back to the campaign’s sheet: the session goes on.'),
+  }
   return (
     <Phone>
-      <HostScreen
-        key={`${line}-${party}-${dead}-${forms}`}
-        pack={pack}
-        session={session}
-        code={CODE}
-        origin={ORIGIN}
-        line={line}
-        onApprove={approve}
-        onDecline={(peer) => setSession({ ...session, requests: session.requests.filter((entry) => entry.peer !== peer) })}
-        onRemove={(peer) => setSession({ ...session, party: session.party.filter((member) => member.peer !== peer) })}
-        // A rest is played by the session's real logic: the board shows what it answers.
-        onRest={(character) => {
-          const step = hostStep(session, { on: 'rest', character }, pack)
-          setSession(step.session)
-          return step.refused
-        }}
-        onGrant={() => undefined}
-        onOfferForms={forms ? () => undefined : undefined}
-        onMusic={music ? () => undefined : undefined}
-        onEnd={() => undefined}
-        onEncounter={() => undefined}
-        onLaunch={() => undefined}
-        stale={stale ? { name: 'La carrière', onRestart: () => undefined, onEnd: () => undefined } : undefined}
-        onCopy={() => Promise.resolve(true)}
-        onBack={() => undefined}
-      />
+      <Note>
+        Decision 583, to be judged here: the game master’s session as the players see theirs. The den of every page, dry and lit by the hour of this device, the
+        party walking on the plain, the join code over it; inside the den the hub. A player asking to come in drops in as an event: its key opens the question,
+        LET IN or REFUSE (the second one asking has a copy here that differs: both are told, and the game master picks). The options: ENCOUNTERS (their wheel,
+        LAUNCH and PREPARE, the green way to a new one), PARTY (its wheel, REST, GIVE OR TAKE, FORMS where forms are offered, REMOVE), MUSIC, INVITE (the code, its
+        QR code, COPY THE LINK), CAMPAIGN (back to its sheet, the session goes on) and, last and red, END THE SESSION, which asks. New, to be judged: the buttons
+        above host a session whose relay answers at once, in 1.5 s or in 6 s. While it is reached the den is red and bursts, the join code over the burst, and
+        the bottom screen is the burst’s red, as a player’s are (decisions 358 and 374); the burst then draws back onto the dry den and the hub. A relay not
+        reached after two seconds hides the hub no longer: the burst draws back, and the hub says “Reaching the relay…” in its events’ place, so that the game
+        master can still prepare an encounter or end the session. With reduced motion there is no burst: the hub is there at once, saying the same. {did}
+      </Note>
+      <div className="sb-tools">
+        <button type="button" onClick={() => host(60)}>
+          Host: the relay reached at once
+        </button>
+        <button type="button" onClick={() => host(1500)}>
+          Host: reached in 1.5 s
+        </button>
+        <button type="button" onClick={() => host(6000)}>
+          Host: reached in 6 s
+        </button>
+        <button type="button" onClick={() => setReach(undefined)}>
+          Back to the line set
+        </button>
+      </div>
+      <Device width={412} height={660}>
+        <DualScreenFrame route="session" depth={3}>
+          {/* A session hosted on the board is another visit; the relay answering is not. */}
+          <HostHub key={`${reach?.serial ?? line}-${party}-${dead}-${forms}`} {...shared} latency={48} />
+        </DualScreenFrame>
+      </Device>
     </Phone>
   )
 }
@@ -166,8 +209,9 @@ function Joining({ step: asked, out }: JoinArgs) {
     code: undefined,
     reaching: { at: 'reaching' },
     hostAway: { at: 'hostAway' },
-    choosing: { at: 'choosing', invitation: { campaign: CAMPAIGN, dataPackVersion: pack.version, rules: sampleRules(pack, 2, 2, 4) } },
-    choosingNone: { at: 'choosing', invitation: { campaign: { id: 'another-campaign', name: 'Night Shift' }, dataPackVersion: pack.version, rules: sampleRules(pack, 2, 2, 4) } },
+    // The campaign has a cutscene: it comes onto the den with the campaign's title while a character is chosen (decision 573). The other has none: its panel is the empty one.
+    choosing: { at: 'choosing', invitation: { campaign: CAMPAIGN, dataPackVersion: pack.version, rules: sampleRules(pack, 4), look: { cutscenes: ['pokewood-24', 'pokewood-39'], scene: 'forest' } } },
+    choosingNone: { at: 'choosing', invitation: { campaign: { id: 'another-campaign', name: 'Night Shift' }, dataPackVersion: pack.version, rules: sampleRules(pack, 4) } },
     asking: { at: 'asking' },
     waiting: { at: 'waiting' },
     in: { at: 'in', party, linked: true, hostThere: true },
@@ -280,36 +324,6 @@ const meta = { title: 'Screens/Session' } satisfies Meta
 export default meta
 
 /** The game master hosting: the join code, who asks to come in, who is in. */
-export const Host: StoryObj<HostArgs> = {
-  args: { line: 'up', party: 3, stale: false, dead: false, forms: false, music: false },
-  argTypes: {
-    line: { control: 'select', options: ['connecting', 'up', 'down', 'replaced', 'notHost', 'update', 'ended'] },
-    party: { control: { type: 'range', min: 0, max: 3, step: 1 } },
-  },
-  render: (args) => (
-    <>
-      <Hosting {...args} />
-      <Note>
-        The game master hosting a session (decision 124). On the top screen: the join code in large letters to read out, its QR code, the
-        campaign. Below: COPY THE LINK, then who is asking to come in and the party. The second request is a character the game master
-        already has a copy of, which differs (decision 13): both copies, which is more recent, and the pick. A tap on a member opens REMOVE
-        FROM THE SESSION (decision 123). Under the party, the campaign’s encounters (decision 143): a tap on one shows LAUNCH, which starts
-        the fight for the party, and PREPARE, which opens it to change it; NEW ENCOUNTER makes another. END THE SESSION asks first. Set{' '}
-        <code>line</code> to see what is said when the connection is not there. Set <code>stale</code> to see a fight that was kept before the app
-        closed and cannot be taken up again (decision 139), with its two ways out. A tap on a member also opens REST, which starts a rest at
-        a Pokémon Center for that character (decision 11) and says what it did, and GIVE OR TAKE (see Screens/Progress → Give Or Take). Set{' '}
-        <code>dead</code> to see what REST says for a dead character (decision 173). Set <code>forms</code> to put a
-        Wash Rotom first in the party, in a campaign where forms change on the game master’s offer: its row then has FORMS, shown only there and
-        for a Pokémon that has a form to change into, which opens the forms
-        to offer its player (see Screens/Progress → Forms in a session).
-        Set <code>music</code> to add MUSIC between BACK and END THE SESSION, which opens the game master’s music (see Screens/Sound → The
-        game master’s music); the app shows it where the build kept sounds.
-      </Note>
-    </>
-  ),
-}
-
-/** A player joining and being in a session. */
 export const Join: StoryObj<JoinArgs> = {
   args: { step: 'code', out: 'refusedFull' },
   argTypes: {
@@ -327,7 +341,8 @@ export const Join: StoryObj<JoinArgs> = {
         code and have the session answer at once, in 1.5 s or in 6 s: the burst then draws back onto the waiting room, and the choice
         comes back from the red with it: the den dry, lit by the hour of this device, and below the player’s characters made for the
         campaign, dead or alive, as the list of characters shows them, with CHOOSE and CREATE (decision 128; “choosingNone” has
-        none). “asking” and “waiting”: the one chosen is on the plain, and WAITING
+        none). New with the campaigns (decision 573): on “choosing” the campaign’s cutscene and its title come onto the den, and
+        leave it as the player is let in; a campaign with no cutscene (“choosingNone”) has the empty panel. “asking” and “waiting”: the one chosen is on the plain, and WAITING
         FOR APPROVAL comes over the choice, its dots coming one by one, with CANCEL. “Ask, and be let in” plays what follows
         (decision 377): the box shrinks away, the den’s light pours down the bottom screen in squares, and breaks up onto the hub,
         which is inside the den as the code and the choice were, and no screen of the Pokédex. “in”: the party round the den and the hub below
@@ -349,3 +364,10 @@ export const Join: StoryObj<JoinArgs> = {
 
 /** Everyone in the session, and the way to each one's sheet. */
 export const TheParty: StoryObj = { name: 'The party', render: () => <Team /> }
+
+export const Host: StoryObj<HostArgs> = {
+  name: 'The game master’s hub',
+  args: { line: 'up', party: 2, stale: false, dead: false, forms: true, music: true, fighting: false },
+  argTypes: { line: { control: 'select', options: ['connecting', 'up', 'down', 'replaced', 'notHost', 'update', 'ended'] }, party: { control: { type: 'range', min: 0, max: 3 } } },
+  render: (args) => <Hosting {...args} />,
+}

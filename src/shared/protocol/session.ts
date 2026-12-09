@@ -56,11 +56,16 @@ import { intent, intentRefusal, playerFight } from './battle.ts'
  * character may have the G-Max Factor (decisions 559 to 567): a device without
  * these would refuse what it is sent and drop the factor.
  *
+ * 12: a campaign's rules give objects in place of common moves, move groups
+ * and item packs, and a campaign has a look (decisions 573 and 578): the
+ * rules sent with `about`, and the characters made under them, would not read
+ * on a device of before.
+ *
  * The game master's music (decision 456) came without a new version: it is
  * presentation, and a device that does not know it skips the message and the
  * field, hears its own music, and loses nothing it needs.
  */
-export const SESSION_VERSION = 11
+export const SESSION_VERSION = 12
 
 /**
  * What a member asks to change of a sheet outside a fight (milestone 7):

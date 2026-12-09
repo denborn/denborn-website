@@ -1,0 +1,65 @@
+/**
+ * The vortex round the raging den's light (decision 587): strands that wind
+ * up the light from its foot, wider and wider, turning round it, so that it
+ * swirls as a whirlwind does. Denborn's own. Pure: what shows at a moment is
+ * worked out from the time alone, in milliseconds.
+ */
+export const VORTEX = {
+  /** How many strands wind round the light. */
+  strands: 4,
+  /** How long one takes to go round the light once, in milliseconds. */
+  turn: 1200,
+  /** How many times one goes round the light from its foot to its top. */
+  twists: 2.25,
+  /** How far from the light's middle a strand is at its foot and at its top, in pixels of the scene. */
+  foot: 18,
+  top: 56,
+  /** How many rows of the scene it climbs from the light's foot. */
+  rows: 132,
+  /** How flat a turn looks, seen from a little above: how far down the near side hangs, as a share of how far out it is. */
+  tilt: 0.16,
+  /** A strand is drawn in runs: so many rows of it, then so many rows of none, the runs climbing two rows a frame. */
+  run: 16,
+  gap: 6,
+  /** How often it is drawn again, in milliseconds. */
+  frame: 80,
+} as const
+
+/** One square of a strand at a moment, from the foot of the light's middle: so far across, so far up (rows above the foot are negative). */
+export interface Swirl {
+  x: number
+  y: number
+  /** On the near side of the light, before it; else behind it. */
+  near: boolean
+  /** How bright: 0 on the near side where it faces the viewer, 2 on the far side. */
+  tone: 0 | 1 | 2
+  /** Two pixels a side on the near side, one behind the light. */
+  size: 1 | 2
+}
+
+/** The strands `elapsed` milliseconds in: every square of every run, from the foot up. */
+export function swirlsAt(elapsed: number): Swirl[] {
+  const swirls: Swirl[] = []
+  const frame = Math.floor(elapsed / VORTEX.frame)
+  // How far round it has gone, as a share of a turn: from the whole turns left out, so that a turn later it is exactly as it was.
+  const turned = ((frame * VORTEX.frame) % VORTEX.turn) / VORTEX.turn
+  for (let strand = 0; strand < VORTEX.strands; strand++) {
+    for (let row = 0; row < VORTEX.rows; row++) {
+      // The runs climb: a square is drawn where its row, moved down by the frames gone, falls in a run.
+      const along = (((row - frame * 2 + strand * 5) % (VORTEX.run + VORTEX.gap)) + VORTEX.run + VORTEX.gap) % (VORTEX.run + VORTEX.gap)
+      if (along >= VORTEX.run) continue
+      const height = row / VORTEX.rows
+      const angle = 2 * Math.PI * (strand / VORTEX.strands + VORTEX.twists * height - turned)
+      const out = VORTEX.foot + (VORTEX.top - VORTEX.foot) * height ** 0.8
+      const depth = Math.sin(angle)
+      swirls.push({
+        x: Math.round(out * Math.cos(angle)),
+        y: -row + Math.round(out * VORTEX.tilt * depth),
+        near: depth > 0,
+        tone: depth > 0.5 ? 0 : depth > -0.3 ? 1 : 2,
+        size: depth > 0 ? 2 : 1,
+      })
+    }
+  }
+  return swirls
+}

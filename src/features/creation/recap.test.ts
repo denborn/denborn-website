@@ -93,9 +93,16 @@ describe('what the top screen shows', () => {
   })
 
   it('shows what is held, or that nothing is, only once a pack is chosen', () => {
-    expect(recapOf(flowWith({ heldItem: 'berry' }), invitation, testPack).held).toBeUndefined()
-    expect(recapOf(flowWith({ pack: 'campaign:0' }), invitation, testPack).held).toEqual({ item: undefined })
-    expect(recapOf(flowWith({ pack: 'campaign:0', heldItem: 'berry' }), invitation, testPack).held).toEqual({ item: 'berry' })
+    const roles: Invitation = { ...invitation, rules: testRules({ roles: ['bastion'] }) }
+    expect(recapOf(flowWith({ heldItem: 'berry' }), roles, testPack).held).toBeUndefined()
+    expect(recapOf(flowWith({ pack: 'role:bastion' }), roles, testPack).held).toEqual({ item: undefined })
+    expect(recapOf(flowWith({ pack: 'role:bastion', heldItem: 'berry' }), roles, testPack).held).toEqual({ item: 'berry' })
+  })
+
+  it('where the campaign has no pack to choose, shows it once the player has been to the step of what it starts with', () => {
+    expect(recapOf(flowWith({ heldItem: 'berry' }, 'moves'), invitation, testPack).held).toBeUndefined()
+    expect(recapOf(flowWith({ heldItem: 'berry' }, 'items'), invitation, testPack).held).toEqual({ item: 'berry' })
+    expect(recapOf(flowWith({}, 'review'), invitation, testPack).held).toEqual({ item: undefined })
   })
 })
 

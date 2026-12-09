@@ -12,6 +12,7 @@ import { PARTY_MAX } from '../../game-rules/party'
 import { useLanguage, useMessages } from '../../i18n'
 import { type SheetChange, encodeMessage } from '../../shared/protocol/session'
 import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
+import { DEFAULT_LOOK } from '../../shared/schema/look'
 import type { CharacterDocument } from '../../shared/schema/character'
 import { newId } from '../../storage/ids'
 import { HUB_ICONS, itemSheetIcon } from '../../data/sprites'
@@ -39,7 +40,7 @@ const none = { strength: 0, dexterity: 0, endurance: 0, perception: 0, charisma:
 
 /** A hero with a few changes, at the HP its changed sheet gives it unless the changes say otherwise. */
 function hero(pack: DataPack, id: string, species: string, level: number, nickname: string, changes: Partial<CharacterDocument> = {}): CharacterDocument {
-  const made: CharacterDocument = { ...sampleHero(pack, sampleRules(pack, 2, 2, 4), id, species, level, nickname), exp: expForLevel(level) + 40, ...changes }
+  const made: CharacterDocument = { ...sampleHero(pack, sampleRules(pack, 4), id, species, level, nickname), exp: expForLevel(level) + 40, ...changes }
   return 'hp' in changes ? made : { ...made, hp: maxHpOf(made, pack) ?? made.hp }
 }
 
@@ -94,7 +95,7 @@ function partyOf(pack: DataPack, seat: Who, mousseUp = false): CharacterDocument
 
 /** A session of the board's campaign with that party in it; when asked, the game master has just started a rest for the seat's character. */
 function sessionOf(pack: DataPack, characters: CharacterDocument[], resting: boolean): HostSession {
-  const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, ...SAMPLE_CAMPAIGN, revision: 1, dataPackVersion: pack.version, rulesHistory: [sampleRules(pack, 2, 2, 4)], characters, encounters: [] }
+  const campaign: CampaignDocument = { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, ...SAMPLE_CAMPAIGN, revision: 1, dataPackVersion: pack.version, look: DEFAULT_LOOK, rulesHistory: [sampleRules(pack, 4)], characters, encounters: [] }
   const session: HostSession = { campaign, revision: 1, requests: [], party: characters.map((character, index) => ({ peer: index === 0 ? YOU : `peer-${index}`, character, present: true })) }
   return resting && characters[0] ? hostStep(session, { on: 'rest', character: characters[0].id }, pack).session : session
 }
@@ -233,7 +234,7 @@ function FormsInASession({ who, partner, campaign }: FormsArgs) {
   const language = useLanguage()
   const messages = useMessages()
   const strip = useDeviceStrip(48)
-  const rules = sampleRules(pack, 2, 2, 4)
+  const rules = sampleRules(pack, 4)
   const slot = (id: string) => ({ id, ppUps: 0, pp: pack.moves[id]?.pp ?? 0 })
   const [character, setCharacter] = useState<CharacterDocument>(() =>
     who === 'rotom'

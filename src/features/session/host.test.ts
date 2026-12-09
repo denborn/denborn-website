@@ -5,6 +5,7 @@ import { newcomer, testPack, testRules } from '../../domain/test-pack'
 import { PARTY_MAX } from '../../game-rules/party'
 import { type GuestMessage, type Party, encodeMessage } from '../../shared/protocol/session'
 import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../shared/schema/campaign'
+import { DEFAULT_LOOK } from '../../shared/schema/look'
 import type { CharacterDocument } from '../../shared/schema/character'
 import { type HostEvent, type HostSession, type HostStep, hostStep, openSession } from './host'
 
@@ -15,6 +16,7 @@ const campaign = (changes: Partial<CampaignDocument> = {}): CampaignDocument => 
   revision: 0,
   dataPackVersion: 'test-pack',
   name: 'Test',
+  look: DEFAULT_LOOK,
   rulesHistory: [testRules()],
   characters: [], encounters: [],
   ...changes,
@@ -43,8 +45,13 @@ describe('a player asking to come in', () => {
   it('is told which campaign is played, with the rules in force a character is made under (decision 128)', () => {
     const history = [testRules(), testRules({ version: 2, startingLevel: 30 })]
     expect(play(openSession(campaign({ rulesHistory: history })), from('ann', encodeMessage({ t: 'hello' }))).sent).toEqual([
-      { to: ['ann'], message: { t: 'about', invitation: { campaign: { id: 'campaign-0001', name: 'Test' }, dataPackVersion: 'test-pack', rules: history[1] } } },
+      { to: ['ann'], message: { t: 'about', invitation: { campaign: { id: 'campaign-0001', name: 'Test' }, dataPackVersion: 'test-pack', rules: history[1], look: DEFAULT_LOOK } } },
     ])
+  })
+
+  it('is told the campaign’s look, as it is when the player asks (decision 573)', () => {
+    const look = { icon: { kind: 'pokemon' as const, species: 'sparkmouse' }, cutscenes: ['panel-07', 'panel-12'], scene: 'city' }
+    expect(play(openSession(campaign({ look })), from('ann', encodeMessage({ t: 'hello' }))).sent).toMatchObject([{ message: { t: 'about', invitation: { look } } }])
   })
 
   it('waits for the game master’s answer, and is in once approved', () => {

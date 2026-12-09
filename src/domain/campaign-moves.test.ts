@@ -32,42 +32,37 @@ describe('the first types a role’s typed move follows', () => {
 })
 
 describe('the moves a campaign opens to a species', () => {
-  it('are its common moves and those of its move groups, each once', () => {
-    const rules = testRules({ commonMoves: ['shared'], moveGroups: [{ name: 'Weather', moves: ['raindance', 'shared'] }] })
-    expect(campaignMovesFor(rules, of('kit'), pack)).toEqual(['shared', 'raindance'])
-  })
-
-  it('add the moves of the roles that are on, a typed one by the first type', () => {
-    const rules = testRules({ commonMoves: [], roles: ['bastion', 'striker'] })
+  it('are those of the roles that are on, a typed one by the first type', () => {
+    const rules = testRules({ roles: ['bastion', 'striker'] })
     expect(campaignMovesFor(rules, of('boulder'), pack)).toEqual(['protect', 'followme', 'rocktomb', 'quickattack'])
     // An evolution keeps the move its earlier stage could take.
     expect(campaignMovesFor(rules, of('blaze'), pack)).toEqual(['protect', 'followme', 'flamewheel', 'headbutt', 'quickattack'])
-    expect(campaignMovesFor(testRules({ commonMoves: [], roles: [] }), of('boulder'), pack)).toEqual([])
+  })
+
+  it('are none where no role is on (decision 578)', () => {
+    expect(campaignMovesFor(testRules({ roles: [] }), of('boulder'), pack)).toEqual([])
   })
 })
 
 describe('the moves every Pokémon of a campaign has', () => {
   it('leave out the moves that follow a type', () => {
-    const rules = testRules({ commonMoves: ['shared'], moveGroups: [{ name: 'Weather', moves: ['raindance'] }], roles: ['striker', 'gambler'] })
-    expect(movesEveryoneHas(rules)).toEqual(['shared', 'raindance', 'quickattack', 'metronome', 'iciclespear'])
+    expect(movesEveryoneHas(testRules({ roles: ['striker', 'gambler'] }))).toEqual(['quickattack', 'metronome', 'iciclespear'])
   })
 })
 
 describe('every move a Pokémon may choose', () => {
   it('is what its species learns by its level, then the campaign’s own', () => {
-    const rules = testRules({ commonMoves: ['shared'] })
-    expect(movesOpenFor(of('kit'), 5, rules, pack)).toEqual(['tackle', 'onechance', 'shared'])
-    expect(movesOpenFor(of('kit'), 10, rules, pack)).toEqual(['tackle', 'spark', 'onechance', 'shared'])
+    const rules = testRules({ roles: ['gambler'] })
+    expect(movesOpenFor(of('kit'), 5, rules, pack)).toEqual(['tackle', 'onechance', 'shared', 'metronome', 'iciclespear'])
+    expect(movesOpenFor(of('kit'), 10, rules, pack)).toEqual(['tackle', 'spark', 'onechance', 'shared', 'metronome', 'iciclespear'])
   })
 
   it('takes in what its Sketch copied, each once, only when Sketch itself is open to it (decision 386)', () => {
-    const copied = ['megabolt', 'shared']
+    const copied = ['megabolt', 'tackle']
     // Nothing gives this Pokémon Sketch: what its sheet says it sketched opens nothing.
     expect(movesOpenFor(of('kit'), 5, testRules(), pack, copied)).toEqual(['tackle', 'onechance', 'shared'])
-    // The campaign gives Sketch to all: its copies are its own.
-    expect(movesOpenFor(of('kit'), 5, testRules({ commonMoves: ['shared', 'sketch'] }), pack, copied)).toEqual(['tackle', 'onechance', 'shared', 'sketch', 'megabolt'])
     // Its species learns Sketch.
     const painter: SpeciesData = { ...of('kit'), learnset: [{ move: 'sketch', level: 1 }] }
-    expect(movesOpenFor(painter, 5, testRules({ commonMoves: [] }), pack, copied)).toEqual(['sketch', 'megabolt', 'shared'])
+    expect(movesOpenFor(painter, 5, testRules(), pack, copied)).toEqual(['sketch', 'megabolt', 'tackle'])
   })
 })

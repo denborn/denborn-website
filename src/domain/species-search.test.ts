@@ -111,7 +111,8 @@ describe('the species a campaign offers', () => {
     const striker = testRules({ roles: ['striker'] })
     expect(offered({ moves: ['headbutt'] }, striker)).toEqual(['sparkmouse', 'stonegolem'])
     expect(offered({ moves: ['rocktomb'] }, striker)).toEqual([])
-    expect(offered({ moves: ['shared'] })).toEqual(['sparkmouse', 'stonegolem'])
+    // Its move for every type is everybody's.
+    expect(offered({ moves: ['quickattack'] }, striker)).toEqual(['sparkmouse', 'stonegolem'])
   })
 })
 
@@ -131,13 +132,13 @@ describe('whether a species can learn a move', () => {
 describe('what a campaign’s filters have to offer', () => {
   it('leave out the moves every one of its species has, which would filter nothing out', () => {
     const roles: DataPack = { ...testPack, moves: { ...testPack.moves, headbutt: move('headbutt', 15), quickattack: move('quickattack', 30) } }
-    expect(movesLearnable(roles, testRules({ roles: ['striker'] })).sort()).toEqual(['headbutt', 'onechance', 'tackle'])
+    expect(movesLearnable(roles, testRules({ roles: ['striker'] })).sort()).toEqual(['headbutt', 'onechance', 'shared', 'tackle'])
   })
 
   it('are the moves one of its species could choose, each once, without what the game data lacks', () => {
-    expect(movesLearnable(testPack, testRules()).sort()).toEqual(['onechance', 'tackle'])
+    expect(movesLearnable(testPack, testRules()).sort()).toEqual(['onechance', 'shared', 'tackle'])
     expect(movesLearnable(testPack, testRules({ species: ['stonegolem'] }))).toEqual(['tackle'])
-    expect(movesLearnable(testPack, testRules({ startingLevel: 10, moveAccess: 'level-up-tm-tutor-egg' })).sort()).toEqual(['eggkick', 'onechance', 'spark', 'tackle', 'tmwave'])
+    expect(movesLearnable(testPack, testRules({ startingLevel: 10, moveAccess: 'level-up-tm-tutor-egg' })).sort()).toEqual(['eggkick', 'onechance', 'shared', 'spark', 'tackle', 'tmwave'])
   })
 
   it('are the Abilities the game data has that one of its species can have', () => {

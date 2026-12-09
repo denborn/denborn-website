@@ -21,6 +21,7 @@ import { reselected, rested } from '../../domain/rest.ts'
 import { type RewardDefaults, rewardDefaults } from '../../domain/rewards.ts'
 import { PARTY_MAX } from '../../game-rules/party.ts'
 import type { Intent } from '../../shared/protocol/battle.ts'
+import { invitationOf } from '../../shared/codec/codes.ts'
 import { type Granted, type HostMessage, type Party, type Refusal, type SessionMusic, type SheetChange, decodeGuestMessage, withoutFightPick } from '../../shared/protocol/session.ts'
 import type { CampaignDocument } from '../../shared/schema/campaign.ts'
 import type { CampaignRules } from '../../shared/schema/rules.ts'
@@ -514,9 +515,8 @@ function heard(session: HostSession, peer: string, body: unknown, pack: DataPack
 
   if (message.t === 'hello') {
     // What a creation link of the campaign would hold, as it stands now.
-    const rules = session.campaign.rulesHistory.at(-1)
-    if (!rules) return { session, send: [] }
-    const invitation = { campaign: { id: session.campaign.id, name: session.campaign.name }, dataPackVersion: pack.version, rules }
+    const invitation = invitationOf(session.campaign, pack.version)
+    if (!invitation) return { session, send: [] }
     return { session, send: [{ to: [peer], message: { t: 'about', invitation } }] }
   }
 

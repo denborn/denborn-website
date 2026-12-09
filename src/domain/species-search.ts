@@ -38,7 +38,7 @@ export interface LearnScope {
   level: number
   access: MoveAccess
   /** The campaign's own moves (`campaignMovesFor`), which count too when given: a role's move of a type opens to that type only. */
-  bank?: Pick<CampaignRules, 'commonMoves' | 'moveGroups' | 'roles'>
+  bank?: Pick<CampaignRules, 'roles'>
 }
 
 /**
@@ -52,6 +52,23 @@ export function canLearn(species: SpeciesData, move: string, scope: LearnScope):
 
 /** Showdown's tags for the Pokémon the games call Legendary or Mythical. */
 const LEGENDARY_TAGS = ['Sub-Legendary', 'Restricted Legendary', 'Mythical']
+
+export function isLegendary(species: SpeciesData): boolean {
+  return species.tags.some((tag) => LEGENDARY_TAGS.includes(tag))
+}
+
+/**
+ * Has not evolved from another playable Pokémon. Stages the game data does not have (a later generation's baby, say) do
+ * not count: nobody can play them. A form does (Galarian Meowth before Perrserker, decision 410).
+ */
+export function isFirstStage(species: SpeciesData, pack: DataPack): boolean {
+  return !species.earlierStages.some((earlier) => earlier in pack.species || earlier in pack.forms)
+}
+
+/** Evolves into no other playable Pokémon. */
+export function isFinalStage(species: SpeciesData): boolean {
+  return species.evolutions.length === 0
+}
 
 export function statTotalOf(species: SpeciesData): number {
   return STAT_IDS.reduce((total, stat) => total + species.baseStats[stat], 0)
@@ -72,11 +89,9 @@ function passes(species: SpeciesData, filter: SpeciesFilter, pack: DataPack, lan
   const bank = scope?.bank && filter.moves.length > 0 ? new Set(campaignMovesFor(scope.bank, species, pack)) : undefined
   const learns = (move: string): boolean => (scope ? canLearn(species, move, scope) || Boolean(bank?.has(move)) : species.learnset.some((entry) => entry.move === move))
   if (!filter.moves.every(learns)) return false
-  // Stages the game data does not have (a later generation's baby, say) do not count: nobody can play them. A form does
-  // (Galarian Meowth before Perrserker, decision 410).
-  if (filter.stage === 'first' && species.earlierStages.some((earlier) => earlier in pack.species || earlier in pack.forms)) return false
-  if (filter.stage === 'final' && species.evolutions.length > 0) return false
-  if (filter.legendary !== 'any' && species.tags.some((tag) => LEGENDARY_TAGS.includes(tag)) !== (filter.legendary === 'only')) return false
+  if (filter.stage === 'first' && !isFirstStage(species, pack)) return false
+  if (filter.stage === 'final' && !isFinalStage(species)) return false
+  if (filter.legendary !== 'any' && isLegendary(species) !== (filter.legendary === 'only')) return false
   if (filter.type !== undefined && !species.types.some((type) => type.toLowerCase() === filter.type)) return false
   if (filter.generation !== undefined && generationOf(species.num) !== filter.generation) return false
   if (filter.statTotal) {
@@ -104,8 +119,7 @@ export function speciesOffered(pack: DataPack, rules: CampaignRules, filter: Spe
 /**
  * The moves at least one of a campaign's species could choose as it is
  * created, but not every one: what a move filter has to offer. A move every
- * Pokémon has (a common move, a role's move for all) would filter nothing
- * out. In no order.
+ * Pokémon has (a role's move for all) would filter nothing out. In no order.
  */
 export function movesLearnable(pack: DataPack, rules: CampaignRules): string[] {
   const scope = scopeOf(rules)

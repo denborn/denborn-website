@@ -6,11 +6,13 @@
  * this gives.
  */
 import type { DataPack, Gender, NatureData, SpeciesData } from '../../data/types.ts'
-import { gigantamaxFormOf } from '../../domain/mega-and-gigantamax.ts'
+import { packsOffered, startingItems } from '../../domain/item-packs.ts'
+import { type EnemyStart, gigantamaxFormOf } from '../../domain/mega-and-gigantamax.ts'
 import { abilityNow, pokemonNow } from '../../domain/pokemon-now.ts'
 import type { SheetNumbers } from '../../domain/sheet.ts'
 import type { AttributePoints } from '../../game-rules/attributes.ts'
 import { expForLevel } from '../../game-rules/exp.ts'
+import type { MobClass } from '../../game-rules/rewards.ts'
 import { type NatureEffect, STAT_IDS, type StatSpread, computeStats } from '../../game-rules/stats.ts'
 import { tvOf } from '../../game-rules/training.ts'
 import type { Invitation } from '../../shared/codec/codes.ts'
@@ -36,7 +38,7 @@ export interface Recap {
   nature: NatureData | undefined
   /** The campaign makes every Pokémon neutral: there is no nature to wait for. */
   neutral: boolean
-  /** Once an item pack is chosen: the item held of it, if any. */
+  /** Once what it starts with is known: the item it holds of it, if any. */
   held: { item: string | undefined } | undefined
   /** The six roleplay attributes, once the player has been to their step. */
   attributes: AttributePoints | undefined
@@ -46,6 +48,11 @@ export interface Recap {
   vitals?: Vitals | undefined
   /** It has the G-Max Factor (decision 563): the G-Max Move its Gigantamax form gives it. */
   gigantamax?: string | undefined
+  /**
+   * It is an enemy being made (decision 582): what only an enemy has, shown where a character has its EXP and its
+   * roleplay attributes. Its class, how it starts every fight, and whether at 0 HP it agonizes as a character does.
+   */
+  enemy?: { mobClass: MobClass; start: EnemyStart | undefined; agony: boolean } | undefined
 }
 
 export interface Vitals {
@@ -88,7 +95,8 @@ export function recapOf(flow: Flow, invitation: Invitation | undefined, pack: Da
     ability: species ? draft.ability : undefined,
     nature,
     neutral: rules?.natures === 'neutral',
-    held: rules && draft.pack !== undefined ? { item: draft.heldItem } : undefined,
+    // What it starts with is known once a pack is taken; where the campaign offers none, once the player has been to that step.
+    held: rules && startingItems(rules, draft.pack) !== undefined && (packsOffered(rules).length > 0 || been('items')) ? { item: draft.heldItem } : undefined,
     attributes: rules && been('identity') ? draft.attributes : undefined,
     profile:
       species && level !== undefined

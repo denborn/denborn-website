@@ -2,8 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { newcomer, testRules } from '../../domain/test-pack'
 import { CAMPAIGN_SCHEMA_VERSION, readCampaign } from './campaign'
 import { CHARACTER_SCHEMA_VERSION, readCharacter } from './character'
+import { DEFAULT_LOOK } from './look'
 
-const campaign = { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, id: 'campaign-0001', revision: 0, dataPackVersion: 'test-pack', name: 'Test', rulesHistory: [testRules()], characters: [newcomer()], encounters: [] }
+const campaign = { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, id: 'campaign-0001', revision: 0, dataPackVersion: 'test-pack', name: 'Test', look: DEFAULT_LOOK, rulesHistory: [testRules()], characters: [newcomer()], encounters: [] }
+
+/** Rules as the app wrote them before the campaigns rework: with common moves, move groups and the game master's item packs, and no objects. */
+const rulesBefore = (changes: Record<string, unknown> = {}): Record<string, unknown> => {
+  const before: Record<string, unknown> = { ...testRules(), commonMoves: ['shared'], moveGroups: [{ name: 'Weather', moves: ['kept'] }], itemPacks: [{ name: 'Explorer', items: [{ item: 'potion', quantity: 3 }] }], ...changes }
+  delete before.items
+  return before
+}
+/** What they are read as (decisions 578 and 579): the same without those, giving no object. */
+const rulesAfter = (changes: Parameters<typeof testRules>[0] = {}) => testRules({ items: [], ...changes })
 
 describe('reading a saved document', () => {
   it('gives the document back when it is well formed', () => {
@@ -26,22 +36,45 @@ describe('reading a saved document', () => {
 
   describe('of the first version, before roles and move groups', () => {
     // As the app wrote them then: rules without roles nor move groups.
-    const firstRules: Partial<ReturnType<typeof testRules>> = testRules()
+    const firstRules = rulesBefore()
     delete firstRules.roles
     delete firstRules.moveGroups
     const firstCharacter = { ...newcomer(), schemaVersion: 1, rules: firstRules }
     const firstCampaign = { ...campaign, schemaVersion: 1, rulesHistory: [firstRules, { ...firstRules, version: 2 }], characters: [{ ...newcomer(), schemaVersion: 1 }] }
 
-    it('reads a character, its rules with no role on and no move group: what they meant then', () => {
-      expect(readCharacter(firstCharacter)).toEqual({ ok: true, value: { ...newcomer(), rules: testRules() } })
+    it('reads a character, its rules with no role on', () => {
+      expect(readCharacter(firstCharacter)).toEqual({ ok: true, value: { ...newcomer(), rules: rulesAfter() } })
     })
 
     it('reads a campaign, every version of its rules and every character it keeps', () => {
-      expect(readCampaign(firstCampaign)).toEqual({ ok: true, value: { ...campaign, rulesHistory: [testRules(), testRules({ version: 2 })] } })
+      expect(readCampaign(firstCampaign)).toEqual({ ok: true, value: { ...campaign, rulesHistory: [rulesAfter(), rulesAfter({ version: 2 })] } })
     })
 
     it('still refuses what was malformed then', () => {
       expect(readCharacter({ ...firstCharacter, level: 101 })).toMatchObject({ ok: false, reason: 'malformed' })
+    })
+  })
+
+  describe('made before the campaigns rework (decisions 573 to 579)', () => {
+    const before = { ...campaign, schemaVersion: 3, rulesHistory: [rulesBefore(), rulesBefore({ version: 2, roles: ['gambler'] })] } as Record<string, unknown>
+    delete before.look
+    const after = { ...campaign, rulesHistory: [rulesAfter(), rulesAfter({ version: 2, roles: ['gambler'] })] }
+
+    it('reads a campaign with the look of one nobody gave a look, every version of its rules without common moves, move groups or item packs, giving no object', () => {
+      expect(readCampaign(before)).toEqual({ ok: true, value: after })
+    })
+
+    it('reads it the same each time: two readings of one file are alike', () => {
+      expect(readCampaign(before)).toEqual(readCampaign(before))
+    })
+
+    it('takes no look, no choice of species and no object from a campaign of a version that had none', () => {
+      const claiming = { ...before, look: { scene: 'city' }, speciesChoice: { filters: { generations: [1], stage: 'any', legendary: 'any', types: [] } }, rulesHistory: [{ ...rulesBefore(), items: [{ item: 'rope', quantity: 9 }] }, rulesBefore({ version: 2, roles: ['gambler'] })] }
+      expect(readCampaign(claiming)).toEqual({ ok: true, value: after })
+    })
+
+    it('reads a character’s file of the version before, the rules it carries brought up to date', () => {
+      expect(readCharacter({ ...newcomer(), schemaVersion: 7, rules: rulesBefore() })).toEqual({ ok: true, value: { ...newcomer(), rules: rulesAfter() } })
     })
   })
 
@@ -53,8 +86,8 @@ describe('reading a saved document', () => {
     })
 
     it('reads a campaign and every character it keeps, whatever version each says', () => {
-      const secondCampaign = { ...campaign, schemaVersion: 2, characters: [secondCharacter, { ...newcomer({ id: 'character-0002' }), schemaVersion: 1 }] }
-      expect(readCampaign(secondCampaign)).toEqual({ ok: true, value: { ...campaign, characters: [newcomer(), newcomer({ id: 'character-0002' })] } })
+      const secondCampaign = { ...campaign, schemaVersion: 2, rulesHistory: [rulesBefore()], characters: [secondCharacter, { ...newcomer({ id: 'character-0002' }), schemaVersion: 1 }] }
+      expect(readCampaign(secondCampaign)).toEqual({ ok: true, value: { ...campaign, rulesHistory: [rulesAfter()], characters: [newcomer(), newcomer({ id: 'character-0002' })] } })
     })
   })
 
@@ -101,10 +134,31 @@ describe('reading a saved document', () => {
     expect(readCharacter({ ...played, sessionSeconds: -1 })).toMatchObject({ ok: false, reason: 'malformed' })
   })
 
-  it('refuses rules that leave a player no item pack to pick', () => {
-    const packless = { ...campaign, rulesHistory: [testRules({ itemPacks: [], roles: [] })] }
-    expect(readCampaign(packless)).toMatchObject({ ok: false, reason: 'malformed' })
-    expect(readCampaign({ ...campaign, rulesHistory: [testRules({ itemPacks: [], roles: ['bastion'] })] })).toMatchObject({ ok: true })
+  it('accepts rules with no role on and no object: a character then starts with nothing', () => {
+    expect(readCampaign({ ...campaign, rulesHistory: [testRules({ items: [], roles: [] })] })).toMatchObject({ ok: true })
+  })
+
+  it('refuses rules that give more of one object than a campaign may', () => {
+    expect(readCampaign({ ...campaign, rulesHistory: [testRules({ items: [{ item: 'potion', quantity: 99 }] })] })).toMatchObject({ ok: true })
+    expect(readCampaign({ ...campaign, rulesHistory: [testRules({ items: [{ item: 'potion', quantity: 100 }] })] })).toMatchObject({ ok: false, reason: 'malformed' })
+  })
+
+  it('keeps a campaign’s look and how its Pokémon were chosen, and refuses a look that is not one', () => {
+    const dressed = { ...campaign, look: { icon: { kind: 'sprite', species: 'sparkmouse' }, cutscenes: ['panel-07', 'panel-12'], scene: 'city' }, speciesChoice: { filters: { generations: [1, 3], stage: 'final', legendary: 'without', statTotal: { side: 'atMost', total: 500 }, types: ['fire'] }, handpick: ['sparkmouse'] } }
+    expect(readCampaign(JSON.parse(JSON.stringify(dressed)))).toEqual({ ok: true, value: dressed })
+    expect(readCampaign({ ...campaign, look: { icon: { kind: 'emoji', of: 'star' }, scene: 'city' } })).toMatchObject({ ok: false, reason: 'malformed' })
+    expect(readCampaign({ ...campaign, look: { scene: 'A Place!' } })).toMatchObject({ ok: false, reason: 'malformed' })
+  })
+
+  it('reads a look that names no cutscene as having none, and refuses more cutscenes than a screen has corners (decision 594)', () => {
+    expect(readCampaign({ ...campaign, look: { scene: 'city' } })).toMatchObject({ ok: true, value: { look: { cutscenes: [], scene: 'city' } } })
+    const five = ['panel-01', 'panel-02', 'panel-03', 'panel-04', 'panel-05']
+    expect(readCampaign({ ...campaign, look: { cutscenes: five.slice(0, 4), scene: 'city' } })).toMatchObject({ ok: true })
+    expect(readCampaign({ ...campaign, look: { cutscenes: five, scene: 'city' } })).toMatchObject({ ok: false, reason: 'malformed' })
+  })
+
+  it('refuses a campaign written by a newer version of the app, rather than half-read it', () => {
+    expect(readCampaign({ ...campaign, schemaVersion: CAMPAIGN_SCHEMA_VERSION + 1 })).toEqual({ ok: false, reason: 'newer-version', found: CAMPAIGN_SCHEMA_VERSION + 1 })
   })
 
   it('survives the trip through a JSON file', () => {

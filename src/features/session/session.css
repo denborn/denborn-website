@@ -171,3 +171,95 @@
     var(--dn-message-band) calc(2 * var(--dn-u)) 100%
   );
 }
+
+/* --- The game master's session, as the players see theirs (decision 583) ------------------------------------------------ */
+/* The join code over the den: its word, then the code as large as a title, in the middle of the screen's top. */
+.dn-host-code {
+  position: absolute;
+  inset: calc(8 * var(--dn-u)) 0 auto;
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  color: var(--dn-text);
+  pointer-events: none;
+}
+
+.dn-host-code__label {
+  font-size: calc(9 * var(--dn-t));
+  line-height: calc(11 * var(--dn-u));
+}
+
+.dn-host-code__code {
+  font-size: calc(28 * var(--dn-t));
+  line-height: calc(30 * var(--dn-u));
+  letter-spacing: calc(3 * var(--dn-u));
+}
+
+/* The party on a wheel where every wheel of the Pokédex stands, on the right; the one in the middle and what is done for it on the left. */
+.dn-host-party__wheel {
+  position: absolute;
+  left: calc(110 * var(--dn-u));
+  top: 0;
+  width: calc(142 * var(--dn-u));
+}
+
+.dn-host-party__panel {
+  position: absolute;
+  left: calc(4 * var(--dn-u));
+  top: calc(2 * var(--dn-u));
+  width: calc(102 * var(--dn-u));
+  display: grid;
+  grid-template-rows: calc(12 * var(--dn-u));
+  grid-auto-rows: calc(26 * var(--dn-u));
+  gap: calc(4 * var(--dn-u));
+}
+
+.dn-host-party__line {
+  margin: 0;
+  padding: 0 calc(3 * var(--dn-u));
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: calc(9 * var(--dn-t));
+  line-height: calc(12 * var(--dn-u));
+  background: var(--dn-dex-bar);
+}
+
+.dn-host-party__panel .dn-dex-key--large,
+.dn-host-invite .dn-dex-key--large {
+  padding: 0 calc(9 * var(--dn-u));
+  font-size: calc(9 * var(--dn-t));
+}
+
+/* The invitation: the code in letters and the key that copies its link, beside its QR code as large as the screen leaves it. */
+.dn-host-invite {
+  position: absolute;
+  inset: calc(4 * var(--dn-u));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(134 * var(--dn-u));
+  gap: calc(6 * var(--dn-u));
+}
+
+.dn-host-invite__told {
+  display: grid;
+  grid-template-rows: calc(12 * var(--dn-u)) calc(34 * var(--dn-u)) calc(30 * var(--dn-u));
+  gap: calc(4 * var(--dn-u));
+  align-content: center;
+  min-width: 0;
+}
+
+.dn-host-invite__label {
+  padding: 0 calc(3 * var(--dn-u));
+  font-size: calc(9 * var(--dn-t));
+  line-height: calc(12 * var(--dn-u));
+  color: var(--dn-text);
+  background: var(--dn-dex-bar);
+}
+
+.dn-host-invite__code {
+  display: grid;
+  place-items: center;
+  font-size: calc(20 * var(--dn-t));
+  letter-spacing: calc(2 * var(--dn-u));
+  color: var(--dn-label-gold);
+  background: var(--dn-dex-bar);
+}

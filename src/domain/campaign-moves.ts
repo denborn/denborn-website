@@ -1,9 +1,9 @@
 /**
- * The moves a campaign opens to every Pokémon whatever its learnset: the
- * common moves, those of the game master's move groups (decision 315), and
- * those of the roles that are on (decision 310); and, with them, every move
- * a Pokémon may choose. Creation, a rest and the check of a character or an
- * enemy all read them here.
+ * The moves a campaign opens to every Pokémon whatever its learnset: those of
+ * the roles that are on (decision 310), and no other since common moves and
+ * move groups went (decision 578); and, with them, every move a Pokémon may
+ * choose. Creation, a rest and the check of a character or an enemy all read
+ * them here.
  */
 import type { DataPack, SpeciesData } from '../data/types.ts'
 import { eligibleMoves } from '../game-rules/eligibility.ts'
@@ -11,7 +11,7 @@ import { ROLES, roleMoves, roleMovesForAll } from '../game-rules/roles.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
 import { speciesEntry } from './species-entry.ts'
 
-type BankRules = Pick<CampaignRules, 'commonMoves' | 'moveGroups' | 'roles'>
+type BankRules = Pick<CampaignRules, 'roles'>
 
 /** The move that copies another for good (decision 386). */
 const SKETCH = 'sketch'
@@ -26,7 +26,7 @@ export function firstTypesOf(species: SpeciesData, pack: DataPack): string[] {
 /** The campaign's moves this species may choose besides its learnset, each once. */
 export function campaignMovesFor(rules: BankRules, species: SpeciesData, pack: DataPack): string[] {
   const firstTypes = firstTypesOf(species, pack)
-  return [...new Set([...rules.commonMoves, ...rules.moveGroups.flatMap((group) => group.moves), ...rules.roles.flatMap((role) => roleMoves(ROLES[role], firstTypes))])]
+  return [...new Set(rules.roles.flatMap((role) => roleMoves(ROLES[role], firstTypes)))]
 }
 
 /**
@@ -49,5 +49,5 @@ export function movesOpenFor(
 
 /** The campaign's moves every Pokémon may choose, whatever its type, each once. */
 export function movesEveryoneHas(rules: BankRules): string[] {
-  return [...new Set([...rules.commonMoves, ...rules.moveGroups.flatMap((group) => group.moves), ...rules.roles.flatMap((role) => roleMovesForAll(ROLES[role]))])]
+  return [...new Set(rules.roles.flatMap((role) => roleMovesForAll(ROLES[role])))]
 }

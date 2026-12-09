@@ -2830,6 +2830,55 @@
   filter: var(--dn-call-tint);
 }
 
+/* Over the campaigns the den rages (decisions 572 and 587): its light climbs twice as fast and burns hotter, turning as it
+   turns blue; it is wider and stronger, a shaft of it on either side behind its own, each a beat behind the other, so that the
+   three show through one another and the middle is the brightest; what it lights throbs between two brightnesses, a hard step
+   each way; the rain is driven twice as hard. Strands wind round it as a vortex (den-vortex.tsx) and bolts fall on it
+   (storm.ts). Standing still, it keeps its colour and its width, and nothing of it moves. */
+.is-rage .dn-title-scene__light {
+  animation-duration: var(--dn-rage-light-loop);
+  filter: var(--dn-rage-tint);
+}
+
+.is-rage .dn-title-scene__shaft--aside .dn-title-scene__light {
+  animation-delay: calc(var(--dn-rage-light-loop) / -2);
+}
+
+.is-rage .dn-title-scene__shaft--aside + .dn-title-scene__shaft--aside .dn-title-scene__light {
+  animation-delay: calc(var(--dn-rage-light-loop) / -4);
+}
+
+.is-rage .dn-title-scene__glow {
+  filter: var(--dn-rage-tint);
+  animation: dn-rage-throb var(--dn-rage-throb) steps(1) infinite;
+}
+
+@keyframes dn-rage-throb {
+  50% {
+    opacity: var(--dn-rage-throb-low);
+  }
+}
+
+.is-rage .dn-title-scene__rain {
+  animation-duration: var(--dn-rage-rain-fall);
+}
+
+.is-rage .dn-title-scene__rain--far {
+  animation-duration: calc(var(--dn-rage-rain-fall) * 2);
+}
+
+.dn-title-scene--still.is-rage .dn-title-scene__glow {
+  animation: none;
+}
+
+.dn-title-scene__vortex {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
 /* The halos round the den while a session is joined (decision 357), and the burst that covers the scene while the session is
    reached (decision 358): each drawn by its component on a sheet of the scene's own pixels. The halos lie on the ground, under
    the rain, the rocks and everyone; the burst is over everything the scene holds. */
@@ -2941,6 +2990,131 @@
 
 .is-storm .dn-title-scene__rain {
   opacity: 1;
+}
+
+/* A campaign's cut-in (decisions 573 and 585): its cutscene's panel and its name over a top screen, the den's or a campaign's
+   place. It fills its screen and takes no press. The panel is one of the games' own pixels, on whole pixels of the device, and
+   sits where the games drew it for: against the edge or the corner of the screen its unbordered sides lay on; one with a
+   single such side stands in the middle of that edge. A campaign with none has an empty frame, a slanted sheet of the den's
+   dark with a rim of ink on the two sides that are not the screen's, Denborn's own. */
+.dn-cut-in {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dn-cut-in__panel {
+  position: absolute;
+  /* In the middle of an edge unless a side says otherwise: an inset of nothing on both sides, with margins that share what is left. */
+  inset: 0;
+  width: fit-content;
+  height: fit-content;
+  margin: auto;
+}
+
+.dn-cut-in__panel--left,
+.dn-cut-in__panel--top-left,
+.dn-cut-in__panel--bottom-left {
+  margin-left: 0;
+}
+
+.dn-cut-in__panel--right,
+.dn-cut-in__panel--top-right,
+.dn-cut-in__panel--bottom-right {
+  margin-right: 0;
+}
+
+.dn-cut-in__panel--top,
+.dn-cut-in__panel--top-left,
+.dn-cut-in__panel--top-right {
+  margin-top: 0;
+}
+
+.dn-cut-in__panel--bottom,
+.dn-cut-in__panel--bottom-left,
+.dn-cut-in__panel--bottom-right {
+  margin-bottom: 0;
+}
+
+.dn-cutscene {
+  display: block;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.dn-cutscene--blank {
+  position: relative;
+  background: var(--dn-ink);
+  clip-path: polygon(18% 0, 100% 0, 100% 100%, 0 88%);
+}
+
+.dn-cutscene--blank::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--dn-den-inside-1);
+  clip-path: polygon(calc(18% + 2 * var(--dn-u)) 0, 100% 0, 100% calc(100% - 2 * var(--dn-u)), calc(2.4 * var(--dn-u)) calc(88% - 2 * var(--dn-u)));
+}
+
+/* The campaign's title (decision 592), in the manner of Persona 5's menus and of neo-brutalism: flat ink, paper and one red,
+   thick rims, hard shadows a few pixels off with no blur, nothing straight. Its lines are slanted bars, one over the other,
+   from the left and from the right by turns: the first red, then ink, then paper. A short name has one bar; the longest a
+   campaign may have, four at most, a word never broken. Across the bottom of the screen; across its top where the panel sits
+   at the bottom. */
+.dn-cut-in__title {
+  position: absolute;
+  left: calc(6 * var(--dn-u));
+  right: calc(6 * var(--dn-u));
+  display: grid;
+  gap: calc(1 * var(--dn-u));
+  margin: 0;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.dn-cut-in__title--bottom {
+  bottom: calc(10 * var(--dn-u));
+}
+
+.dn-cut-in__title--top {
+  top: calc(10 * var(--dn-u));
+}
+
+.dn-cut-in__line {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-right: auto;
+}
+
+.dn-cut-in__line:nth-child(even) {
+  margin-right: 0;
+  margin-left: auto;
+}
+
+.dn-cut-in__bar {
+  display: block;
+  padding: calc(1 * var(--dn-u)) calc(9 * var(--dn-u)) calc(2 * var(--dn-u));
+  background: var(--dn-p5-ink);
+  color: var(--dn-p5-paper);
+  border: calc(2 * var(--dn-u)) solid var(--dn-p5-paper);
+  box-shadow: calc(4 * var(--dn-u)) calc(3 * var(--dn-u)) 0 var(--dn-p5-red);
+  transform: skewX(-12deg);
+}
+
+.dn-cut-in__line:nth-child(even) .dn-cut-in__bar {
+  background: var(--dn-p5-paper);
+  color: var(--dn-p5-ink);
+  border-color: var(--dn-p5-ink);
+  box-shadow: calc(-4 * var(--dn-u)) calc(3 * var(--dn-u)) 0 var(--dn-p5-ink);
+}
+
+.dn-cut-in__line:first-child .dn-cut-in__bar {
+  background: var(--dn-p5-red);
+  color: var(--dn-p5-paper);
+  border-color: var(--dn-p5-ink);
+  box-shadow: calc(4 * var(--dn-u)) calc(3 * var(--dn-u)) 0 var(--dn-p5-ink);
 }
 
 /* The name, a little above the middle of the screen, placed on the screen and not on the scene: the scene's crop never hides it. */

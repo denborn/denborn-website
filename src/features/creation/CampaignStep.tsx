@@ -2,7 +2,7 @@ import { type ReactNode, type SyntheticEvent, useState } from 'react'
 import type { Messages } from '../../i18n/en'
 import type { Invitation } from '../../shared/codec/codes'
 import { ScrollingText, TextField } from '../../ui'
-import { DexKey, DexLamp, DexPage, QrKey, Tray, Wheel, type WheelSize } from '../../ui/dex'
+import { DexKey, DexLamp, DexPage, FreshRow, QrKey, Tray, Wheel, type WheelSize } from '../../ui/dex'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
 import type { CameraProblem, CameraProps } from '../scan/camera'
 import type { StepChrome } from './Creation'
@@ -111,16 +111,7 @@ export function CampaignStep({ messages, chrome, invitations, chosen, unknown, a
             // The row with no level is the one that makes a new campaign. Its + stands where a campaign's level does (decision 299).
             row={(campaign, lit) =>
               campaign.level === undefined ? (
-                <span className={`dn-dex-bar dn-dex-row dn-dex-bar--fresh${lit ? ' dn-dex-bar--lit' : ''}`}>
-                  <DexLamp on={false} />
-                  <span className="dn-dex-bar__level dn-dex-bar__plus" aria-hidden="true">
-                    +
-                  </span>
-                  <span className="dn-dex-bar__name">
-                    <span aria-hidden="true">{text.fresh}</span>
-                    <span className="dn-visually-hidden">{text.freshName}</span>
-                  </span>
-                </span>
+                <FreshRow lit={lit} word={text.fresh} name={text.freshName} levelled />
               ) : (
                 <span className={`dn-dex-bar dn-dex-row${lit ? ' dn-dex-bar--lit' : ''}`}>
                   <DexLamp on={campaign.id === chosen} />

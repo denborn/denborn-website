@@ -3,6 +3,7 @@ import { type KeyboardEvent, type PointerEvent, type ReactNode, useId, useRef } 
 import { useDsUnit } from '../Screen'
 import { ArrowButton } from '../controls'
 import { DURATION, EASE } from '../motion'
+import { ScrollingText } from '../scrolling-text'
 import { Flap } from './flap'
 
 /** One of the options a carousel goes round. */
@@ -124,7 +125,10 @@ export function OptionCarousel({ label, options, shown, direction, still, labels
           </MotionConfig>
         </span>
         <span className="dn-dex-bar dn-dex-bar--lit dn-options__name">
-          <Flap shown={current.id}>{current.name}</Flap>
+          {/* A name too long for its bar goes by (decision 254): a campaign's may be sixty letters. */}
+          <Flap shown={current.id}>
+            <ScrollingText text={current.name} still={still} />
+          </Flap>
         </span>
       </button>
       {several && <ArrowButton way="next" label={labels.next} onClick={onNext} />}

@@ -66,7 +66,7 @@ describe('choosing an Ability and moves again, during a rest', () => {
     const seven = ['tackle', 'spark', 'onechance', 'shared', 'tmwave', 'eggkick', 'megabolt']
     expect(reselected(at(40), { ability: 'zap', moves: seven }, testRules({ moveAccess: 'level-up-tm-tutor-egg' }), progressPack)).toEqual({ ok: false, problem: 'moves' })
     expect(reselected(at(40), { ability: 'zap', moves: seven.slice(0, 6) }, testRules({ moveAccess: 'level-up-tm-tutor-egg' }), progressPack).ok).toBe(true)
-    expect(reselected(known, { ability: 'zap', moves: ['nothing'] }, testRules({ commonMoves: ['nothing'] }), progressPack)).toEqual({ ok: false, problem: 'moves' })
+    expect(reselected(known, { ability: 'zap', moves: ['nothing'] }, rules, progressPack)).toEqual({ ok: false, problem: 'moves' })
   })
 
   it('leaves the sheet as it is when nothing was changed, and is not for the dead', () => {

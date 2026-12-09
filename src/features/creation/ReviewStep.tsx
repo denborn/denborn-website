@@ -1,5 +1,5 @@
 import type { DataPack } from '../../data/types'
-import { packOffered } from '../../domain/item-packs'
+import { packOffered, startingItems } from '../../domain/item-packs'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
 import type { CampaignRules } from '../../shared/schema/rules'
@@ -31,7 +31,7 @@ const SHOWN = 7
 export function ReviewStep({ pack, language, messages, chrome, rules, draft, ready, onCreate }: ReviewStepProps) {
   const text = messages.creation
   const itemPack = draft.pack === undefined ? undefined : packOffered(rules, draft.pack)
-  const bag = itemPack ? startingBag(itemPack.items, draft.heldItem) : []
+  const bag = startingBag(startingItems(rules, draft.pack) ?? [], draft.heldItem)
   return (
     <DexPage
       title={text.review.title}

@@ -1,5 +1,5 @@
 /**
- * A campaign, as the GM keeps it (spec section 8). For now: its name, the
+ * A campaign, as the GM keeps it (spec section 8): its name and its look, the
  * history of its rules, the characters that joined it and the encounters
  * prepared for it. The battle in progress joins it with milestone 6.
  */
@@ -7,11 +7,19 @@ import { z } from 'zod'
 import { type ReadResult, documentId, readDocument, whole } from './common.ts'
 import { characterDocument, characterFromOlder } from './character.ts'
 import { encounter } from './encounter.ts'
-import { campaignRules, rulesFromVersion1 } from './rules.ts'
+import { DEFAULT_LOOK, campaignLook } from './look.ts'
+import { campaignRules, rulesUpToDate } from './rules.ts'
+import { speciesChoice } from './species-choice.ts'
 
 export const CAMPAIGN_KIND = 'denborn.campaign'
-/** 2 since the rules have roles and move groups (decisions 310 and 315); 3 since the characters it keeps are of version 3 (decision 328). */
-export const CAMPAIGN_SCHEMA_VERSION = 3
+/**
+ * 2 since the rules have roles and move groups (decisions 310 and 315); 3 since the characters it keeps are of version 3
+ * (decision 328); 4 since it has a look and remembers how its Pokémon were chosen (decisions 573 and 577), its rules
+ * giving objects in place of common moves, move groups and item packs (decision 578).
+ */
+export const CAMPAIGN_SCHEMA_VERSION = 4
+/** The most letters a campaign's name has. */
+export const CAMPAIGN_NAME_MAX = 60
 
 /**
  * A character the campaign keeps, brought up to date from the version it says. The campaign's own version does not tell
@@ -28,9 +36,16 @@ export const campaignDocument = z.object({
   id: documentId,
   revision: whole(0, 1_000_000_000),
   dataPackVersion: z.string().min(1).max(80),
-  name: z.string().min(1).max(60),
+  name: z.string().min(1).max(CAMPAIGN_NAME_MAX),
+  /** Its icon, its cutscene and its place (decision 573). */
+  look: campaignLook,
   /** Every version of the rules, oldest first; the last one is in force. */
   rulesHistory: z.array(campaignRules).min(1).max(9999),
+  /**
+   * How the species of the rules in force were chosen (decision 577), for the editor to open as it was left. The rules
+   * have the last word: a choice that no longer gives their species is not followed (src/domain/species-choice.ts).
+   */
+  speciesChoice: speciesChoice.optional(),
   /**
    * The game master's own copy of every character that joined a session of
    * the campaign (spec section 5), each without the rules it carries
@@ -44,11 +59,17 @@ export const campaignDocument = z.object({
 
 export type CampaignDocument = z.infer<typeof campaignDocument>
 
-/** A campaign of an older version of the format, brought up to date: from 1, every version of its rules. Its characters bring themselves up to date (`characterUpToDate`). */
+/**
+ * A campaign of an older version of the format, brought up to date: every version of its rules (`rulesUpToDate`), and
+ * the look of a campaign nobody gave one. What it says of a look or of a choice of species is not kept: no campaign of
+ * those versions had any. Its characters bring themselves up to date (`characterUpToDate`).
+ */
 function campaignFromOlder(document: object, from: number): unknown {
   if (from >= CAMPAIGN_SCHEMA_VERSION) return document
-  const { rulesHistory } = document as { rulesHistory?: unknown }
-  return { ...document, schemaVersion: CAMPAIGN_SCHEMA_VERSION, rulesHistory: from === 1 && Array.isArray(rulesHistory) ? rulesHistory.map(rulesFromVersion1) : rulesHistory }
+  const upgraded: Record<string, unknown> = { ...document, schemaVersion: CAMPAIGN_SCHEMA_VERSION, look: DEFAULT_LOOK }
+  delete upgraded.speciesChoice
+  if (Array.isArray(upgraded.rulesHistory)) upgraded.rulesHistory = upgraded.rulesHistory.map(rulesUpToDate)
+  return upgraded
 }
 
 export function readCampaign(input: unknown): ReadResult<CampaignDocument> {

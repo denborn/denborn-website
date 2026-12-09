@@ -27,15 +27,19 @@ export interface StepperBoxProps {
    * trial); the first ones then say +1 and −1. Left out, there is one of each.
    */
   bigStep?: { by: number; raiseLabel: string; lowerLabel: string } | undefined
+  /** The number counts for nothing right now: it shows, dimmed, and none of the box can be pressed or typed in. */
+  disabled?: boolean
 }
 
 /**
  * A number in a box of the Pokédex (decision 292): plus above it, minus below.
  * It is the kit's number entry in another shape (decision 251 holds: no
  * slider): a tap is one point, a button held goes on, by one then by ten, and
- * the number itself can be typed.
+ * the number itself can be typed. Off, it shows its number dimmed and takes
+ * nothing: a number that counts only once something else is set (decision
+ * 577).
  */
-export function StepperBox({ short, name, tone, value, min, max, ceiling = max, floor = min, onChange, raiseLabel, lowerLabel, ends, bigStep }: StepperBoxProps) {
+export function StepperBox({ short, name, tone, value, min, max, ceiling = max, floor = min, onChange, raiseLabel, lowerLabel, ends, bigStep, disabled = false }: StepperBoxProps) {
   const id = useId()
   const stepper: Stepper = { value, floor, ceiling, onChange }
   const raise = useHeldStep(1, stepper)
@@ -45,50 +49,53 @@ export function StepperBox({ short, name, tone, value, min, max, ceiling = max, 
   const lowerMore = useHeldStep(-1, stepper, bigStep?.by)
   const typed = useTypedNumber(stepper)
   const style = tone ? ({ '--dn-stepper-fill': tone.fill, '--dn-stepper-shade': tone.shade } as CSSProperties) : undefined
+  // Off, nothing of it goes up or down.
+  const atMost = disabled || value >= ceiling
+  const atLeast = disabled || value <= floor
   return (
-    <div className={`dn-stepper${ends ? ' dn-stepper--ends' : ''}`} role="group" aria-labelledby={id} style={style}>
+    <div className={`dn-stepper${ends ? ' dn-stepper--ends' : ''}${disabled ? ' dn-stepper--off' : ''}`} role="group" aria-labelledby={id} style={style}>
       {ends && (
-        <button type="button" className="dn-stepper__end" disabled={value >= ceiling} onClick={() => onChange(ceiling)}>
+        <button type="button" className="dn-stepper__end" disabled={atMost} onClick={() => onChange(ceiling)}>
           {ends.most}
           <span className="dn-visually-hidden"> ({name})</span>
         </button>
       )}
       {bigStep ? (
         <span className="dn-stepper__pair">
-          <button type="button" className="dn-stepper__step dn-stepper__step--figure" disabled={value >= ceiling} {...raise}>
+          <button type="button" className="dn-stepper__step dn-stepper__step--figure" disabled={atMost} {...raise}>
             <span aria-hidden="true">+1</span>
             <span className="dn-visually-hidden">{raiseLabel}</span>
           </button>
-          <button type="button" className="dn-stepper__step dn-stepper__step--figure" disabled={value >= ceiling} {...raiseMore}>
+          <button type="button" className="dn-stepper__step dn-stepper__step--figure" disabled={atMost} {...raiseMore}>
             <span aria-hidden="true">+{bigStep.by}</span>
             <span className="dn-visually-hidden">{bigStep.raiseLabel}</span>
           </button>
         </span>
       ) : (
-        <button type="button" className="dn-stepper__step dn-stepper__step--raise" aria-label={raiseLabel} disabled={value >= ceiling} {...raise} />
+        <button type="button" className="dn-stepper__step dn-stepper__step--raise" aria-label={raiseLabel} disabled={atMost} {...raise} />
       )}
       {/* Named by its letters, then by its whole name for whoever cannot see what they stand for. */}
       <span id={id} className="dn-stepper__name">
         {short}
         <span className="dn-visually-hidden"> ({name})</span>
       </span>
-      <input className="dn-stepper__value" aria-labelledby={id} {...typed} />
+      <input className="dn-stepper__value" aria-labelledby={id} disabled={disabled} {...typed} />
       {bigStep ? (
         <span className="dn-stepper__pair">
-          <button type="button" className="dn-stepper__step dn-stepper__step--figure" disabled={value <= floor} {...lower}>
+          <button type="button" className="dn-stepper__step dn-stepper__step--figure" disabled={atLeast} {...lower}>
             <span aria-hidden="true">−1</span>
             <span className="dn-visually-hidden">{lowerLabel}</span>
           </button>
-          <button type="button" className="dn-stepper__step dn-stepper__step--figure" disabled={value <= floor} {...lowerMore}>
+          <button type="button" className="dn-stepper__step dn-stepper__step--figure" disabled={atLeast} {...lowerMore}>
             <span aria-hidden="true">−{bigStep.by}</span>
             <span className="dn-visually-hidden">{bigStep.lowerLabel}</span>
           </button>
         </span>
       ) : (
-        <button type="button" className="dn-stepper__step dn-stepper__step--lower" aria-label={lowerLabel} disabled={value <= floor} {...lower} />
+        <button type="button" className="dn-stepper__step dn-stepper__step--lower" aria-label={lowerLabel} disabled={atLeast} {...lower} />
       )}
       {ends && (
-        <button type="button" className="dn-stepper__end" disabled={value <= floor} onClick={() => onChange(floor)}>
+        <button type="button" className="dn-stepper__end" disabled={atLeast} onClick={() => onChange(floor)}>
           {ends.least}
           <span className="dn-visually-hidden"> ({name})</span>
         </button>

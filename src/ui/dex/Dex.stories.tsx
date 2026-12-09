@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { DexIcon, DexKey, DexLamp, DexPage, Flap, ProfileGraph, StepBar, StepperBox, Tray, Wheel, type WheelSize } from '.'
+import { BarKey, CycleKey, DexIcon, DexKey, DexLamp, DexPage, Flap, PickTray, ProfileGraph, StepBar, StepperBox, Tray, Wheel, WheelPage, type WheelSize } from '.'
 import { ItemIconImage, PokemonIcon, Screen, TypeLabel } from '..'
 import { STEP_ICONS, itemSheetIcon } from '../../data/sprites'
 import { Note, Phone, Section, useLocale, usePack } from '../stories/board'
@@ -182,6 +182,91 @@ function NumbersStory() {
   )
 }
 
+type Side = 'any' | 'atMost' | 'atLeast'
+
+/** One thing chosen on a wheel with a screen to itself, several picked on a wheel in a tray, and a box that takes nothing until a key is set. */
+function ChoosingStory() {
+  const pack = usePack()
+  const locale = useLocale()
+  const types = Object.entries(pack.types)
+    .map(([id, type]) => ({ id, name: type.name[locale], type: type.id }))
+    .sort((a, b) => a.name.localeCompare(b.name, locale))
+  const [one, setOne] = useState(types[0]?.id)
+  const [several, setSeveral] = useState<string[]>([])
+  const [picking, setPicking] = useState(false)
+  const [side, setSide] = useState<Side>('any')
+  const [total, setTotal] = useState(500)
+  return (
+    <Phone>
+      <Section title="One thing, on a wheel with the screen to itself">
+        <Note>
+          Decision 538, now a piece of the kit (WheelPage): each row by its name, the one chosen with its lamp lit. The row the wheel comes to rest on is the one
+          chosen, so that the top screen can show it at once; DONE, the arrow, or a press on the middle row leaves. A fight’s place and a campaign’s cutscene are
+          chosen on it. Chosen here: {types.find((type) => type.id === one)?.name}.
+        </Note>
+        <Screen kind="dex" label="One thing on a wheel">
+          <WheelPage
+            title="Type"
+            rows={types}
+            chosen={one}
+            onChoose={setOne}
+            onDone={() => undefined}
+            mark={(row) => <TypeLabel type={row.type} text={row.name} />}
+            words={{ back: 'Back', done: 'DONE', chosen: 'chosen' }}
+            still={false}
+          />
+        </Screen>
+      </Section>
+      <Section title="Several things, on a wheel in a tray; a box that is off">
+        <Note>
+          Decisions 576 and 577 (PickTray): TYPES opens a wheel where several are kept at once, each with a lamp; a press on the middle row, or the plus and the
+          minus, keeps it or lets it go, ALL keeps none of them, which here means every one. STAT TOTAL goes through its options: on ALL its box is off, dimmed, and
+          takes nothing; on AT MOST or AT LEAST it is lit and takes a number.
+        </Note>
+        <Screen kind="dex" label="Several things on a wheel">
+          <DexPage title="Several" steps={<Steps current="species" onStep={() => undefined} />} covered={picking} foot={<p className="dn-dex-foot__said">{several.length === 0 ? 'Every type' : `${several.length} kept`}</p>}>
+            <div style={{ position: 'absolute', inset: 'calc(4 * var(--dn-u))', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) calc(62 * var(--dn-u))', gap: 'calc(4 * var(--dn-u))', alignItems: 'start' }}>
+              <div style={{ display: 'grid', gap: 'calc(3 * var(--dn-u))' }}>
+                <BarKey name="TYPES" value={several.length === 0 ? 'ALL' : String(several.length)} lit={several.length > 0} onClick={() => setPicking(true)} />
+                <CycleKey<Side>
+                  name="STAT TOTAL"
+                  options={[
+                    { id: 'any', word: 'ALL' },
+                    { id: 'atMost', word: 'AT MOST' },
+                    { id: 'atLeast', word: 'AT LEAST' },
+                  ]}
+                  value={side}
+                  rest="any"
+                  onChange={setSide}
+                  said={(name, word) => `${name}: ${word}`}
+                />
+              </div>
+              <div style={{ display: 'grid' }}>
+                <StepperBox short="TOTAL" name="Stat total" value={total} min={175} max={720} disabled={side === 'any'} onChange={setTotal} raiseLabel="Raise the stat total" lowerLabel="Lower the stat total" />
+              </div>
+            </div>
+          </DexPage>
+          <PickTray
+            open={picking}
+            title="Types"
+            options={types}
+            picked={several}
+            onChange={setSeveral}
+            onClose={() => setPicking(false)}
+            about={(id) => {
+              const type = types.find((each) => each.id === id)
+              return type && { lead: <TypeLabel type={type.type} text={type.name} />, text: '' }
+            }}
+            none={{ word: 'ALL', said: 'Every type' }}
+            words={{ close: 'Close', ok: 'OK', keep: (name) => `Keep ${name}`, drop: (name) => `Let ${name} go`, empty: 'Nothing to pick' }}
+            still={false}
+          />
+        </Screen>
+      </Section>
+    </Phone>
+  )
+}
+
 const meta: Meta<Args> = {
   title: 'Components/Pokédex',
   argTypes: { rows: { control: { type: 'select' }, options: [0, 3, 9, 151, 649, 1025] } },
@@ -191,3 +276,4 @@ export default meta
 
 export const TheWheel: StoryObj<Args> = { name: 'The wheel', render: (args) => <WheelStory {...args} /> }
 export const Numbers: StoryObj<Args> = { name: 'Boxes and the graph', render: () => <NumbersStory /> }
+export const Choosing: StoryObj<Args> = { name: 'Choosing on a wheel: one thing, several', render: () => <ChoosingStory /> }

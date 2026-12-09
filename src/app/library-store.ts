@@ -4,7 +4,7 @@
  * screens showing it are redrawn.
  */
 import { create } from 'zustand'
-import type { Invitation, SpeciesIndex } from '../shared/codec/codes'
+import { type Invitation, type SpeciesIndex, invitationOf } from '../shared/codec/codes'
 import type { CampaignDocument } from '../shared/schema/campaign'
 import type { CharacterDocument } from '../shared/schema/character'
 import type { CampaignRules } from '../shared/schema/rules'
@@ -61,8 +61,8 @@ export const useLibrary = create<LibraryState>((set) => {
       for (const entry of library.invitations(species)) if (entry.ok) newest.set(entry.value.campaign.id, entry.value)
       // A campaign kept here speaks for itself: its rules in force come before any link opened earlier.
       for (const entry of library.campaigns()) {
-        const rules = entry.read.ok ? entry.read.value.rulesHistory.at(-1) : undefined
-        if (entry.read.ok && rules) newest.set(entry.id, { campaign: { id: entry.id, name: entry.read.value.name }, dataPackVersion: entry.read.value.dataPackVersion, rules })
+        const own = entry.read.ok ? invitationOf(entry.read.value, entry.read.value.dataPackVersion) : undefined
+        if (own) newest.set(entry.id, own)
       }
       return [...newest.values()]
     },

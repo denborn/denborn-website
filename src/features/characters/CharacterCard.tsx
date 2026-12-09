@@ -10,10 +10,17 @@ export interface ComparedFigure {
   coming: string
 }
 
+/** One figure of what the card tells of, written out. */
+export interface ToldFigure {
+  label: string
+  value: string
+}
+
 /**
- * What the card tells: a character; the two copies of one, the one kept here
- * and the one coming in (decision 335); or a sentence where there is none to
- * tell of (none kept, one that cannot be read).
+ * What the card tells: a character; the two copies of one thing, the one kept
+ * here and the one coming in (decision 335); the figures of one thing that is
+ * no character (a campaign read from its file, decision 584); or a sentence
+ * where there is none to tell of (none kept, one that cannot be read).
  */
 export type CardFace =
   | {
@@ -24,6 +31,7 @@ export type CardFace =
       columns: readonly [here: string, coming: string]
       figures: readonly ComparedFigure[]
     }
+  | { kind: 'figures'; name: string; figures: readonly ToldFigure[] }
   | {
       kind: 'character'
       level: number
@@ -71,21 +79,38 @@ const LINES: Variants = {
  * level and its species, its types each half the width, and its campaign
  * across the whole width, going by inside its plate when it is too long for
  * it (decision 254). Two copies of one character have their name, then a
- * table of their figures side by side (decision 335). Another character shown, the
+ * table of their figures side by side (decision 335); a campaign read from
+ * its file has its name, then its figures. Another character shown, the
  * lines go out by one side and the next one's come in from the other, line
  * after line, as a screen's pieces do. With reduced motion they change at
  * once. What it says is read out when it changes.
  */
 export function CharacterCard({ id, face, direction, levelLabel, still }: CharacterCardProps) {
   if (face.kind === 'said') return <Card id={id} direction={direction} lines={[{ line: 'said', shows: <p className="dn-summary__said">{face.text}</p> }]} />
+  const dead = face.kind === 'figures' ? undefined : face.dead
   const head = {
     line: 'name',
     shows: (
       <p className="dn-summary__head dn-text-shadow">
         <span className="dn-summary__name">{face.name}</span>
-        {face.dead && <span className="dn-status dn-summary__dead">{face.dead}</span>}
+        {dead && <span className="dn-status dn-summary__dead">{dead}</span>}
       </p>
     ),
+  }
+  if (face.kind === 'figures') {
+    const figures = (
+      <table className="dn-summary__compare">
+        <tbody>
+          {face.figures.map((figure) => (
+            <tr key={figure.label}>
+              <th scope="row">{figure.label}</th>
+              <td>{figure.value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+    return <Card id={id} direction={direction} lines={[head, { line: 'figures', shows: figures }]} />
   }
   if (face.kind === 'compare') {
     const [here, coming] = face.columns

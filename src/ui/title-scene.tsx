@@ -3,6 +3,7 @@ import { AnimatePresence, PresenceContext, usePresence } from 'motion/react'
 import { type CSSProperties, type ReactNode, type RefObject, createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { type ScenePlacement, TITLE_DEN, TITLE_PLAIN } from '../data/sprites'
 import { DS_WIDTH, useScreenMetrics } from './Screen'
+import { DenVortex } from './den-vortex'
 import { SHOW } from './evolution-fx'
 import { type Evolution, useEvolutionShow } from './evolution-show'
 import { DURATION } from './motion'
@@ -10,13 +11,22 @@ import { drawOwnPixels } from './own-pixels'
 import { usePrefersReducedMotion } from './reduced-motion'
 import { type SceneArea, fitScene } from './scene-fit'
 import type { Sky } from './sky'
-import { type BoltPoint, boltOnto, boltPath, nextStrike } from './storm'
+import { type BoltPoint, RAGE, STORM, boltOnto, boltPath, nextStrike } from './storm'
 import { type TitlePhase, nextPhase, phaseLength, reached } from './title-intro'
 import { type Transfer, TransferFigure } from './transfer'
 import { type CastMember, Ghosts, Wanderers } from './wanderers'
 
-/** The den's light: its own pink, the blue of the import screen (decision 334), or the red of a session being joined (decision 357). */
-export type DenLight = 'den' | 'transfer' | 'call'
+/**
+ * The den's light: its own pink, the blue of the import screen (decision 334), the red of a session being joined
+ * (decision 357), or raging, over the campaigns (decision 572).
+ */
+export type DenLight = 'den' | 'transfer' | 'call' | 'rage'
+
+/** The jolt of the ground when a bolt falls on the raging den: a pixel of the scene down, one up, and back, in this many milliseconds. */
+const JOLT = 120
+
+/** How far to either side of the light a second shaft of it stands while the den rages, in pixels of the scene: its light is that much wider. */
+const WIDER = 12
 
 /** What falls on the plain: the storm's rain, or nothing (a session's waiting room, decision 358). */
 export type DenWeather = 'rain' | 'clear'
@@ -141,6 +151,9 @@ interface Strike {
 export function TitleScene(props: TitleSceneProps) {
   const { intro, still, onStorm, onStrike, at, lightning = true, cast = NOBODY, light: colour = 'den', transfer, onLanded, onSwallowed, children } = props
   const { weather = 'rain', sky, stage, evolution, onEvolved, ground, cover } = props
+  // The den raging (decisions 572 and 587): bolts fall on it whatever the page says of the title's own storm, and the ground jolts at each.
+  const raging = colour === 'rage'
+  const worldRef = useRef<HTMLDivElement>(null)
   const reduced = usePrefersReducedMotion()
   const { unit, ratio } = useScreenMetrics()
   const fit = fitScene(TITLE_PLAIN, unit * DS_WIDTH, ratio, TITLE_DEN.middle.x)
@@ -183,8 +196,9 @@ export function TitleScene(props: TitleSceneProps) {
   // The lightning: a first strike down the den's light as the plain turns dark, then strikes at uneven gaps for as long
   // as the storm lasts, now on the den, now in the sky.
   const { left, top, right, bottom } = fit.visible
+  const pixel = fit.pixel
   useEffect(() => {
-    if (still || !lightning || (phase !== 'strike' && phase !== 'storm')) return
+    if (still || !(lightning || raging) || (phase !== 'strike' && phase !== 'storm')) return
     const timers = new Set<number>()
     const later = (task: () => void, wait: number) => {
       const timer = window.setTimeout(() => {
@@ -198,9 +212,10 @@ export function TitleScene(props: TitleSceneProps) {
       const bolt = onDen ? boltOnto(Math.random, sky, TITLE_DEN.middle) : boltPath(Math.random, sky, TITLE_DEN.light)
       setStrike((before) => ({ id: (before?.id ?? 0) + 1, bolt }))
       struck.current?.()
+      if (raging && worldRef.current) animate(worldRef.current, { transform: [`translateY(${pixel}px)`, `translateY(${-pixel}px)`, 'none'] }, { duration: JOLT / 1000, ease: (progress) => Math.floor(progress * 3) / 3 })
     }
     const loop = () => {
-      const next = nextStrike(Math.random)
+      const next = nextStrike(Math.random, raging ? RAGE : STORM)
       later(() => {
         flash(next.onDen)
         if (next.again !== undefined) later(() => flash(next.onDen), next.again)
@@ -210,9 +225,8 @@ export function TitleScene(props: TitleSceneProps) {
     if (phase === 'strike') later(() => flash(true), 0)
     else loop()
     return () => timers.forEach((timer) => window.clearTimeout(timer))
-  }, [phase, still, lightning, left, top, right, bottom])
+  }, [phase, still, lightning, raging, pixel, left, top, right, bottom])
 
-  const pixel = fit.pixel
   const place = (art: ScenePlacement): CSSProperties => ({
     left: art.x * pixel,
     top: art.y * pixel,
@@ -273,6 +287,7 @@ export function TitleScene(props: TitleSceneProps) {
     phase === 'storm' && weather === 'rain' ? 'is-storm' : '',
     colour === 'transfer' ? 'is-transfer' : '',
     colour === 'call' ? 'is-call' : '',
+    raging ? 'is-rage' : '',
     show.scene.lightOut ? 'is-hushed' : '',
     show.scene.eclipsed ? 'is-eclipsed' : '',
     sky?.veil ? `dn-title-scene--${sky.veil}` : '',
@@ -284,7 +299,7 @@ export function TitleScene(props: TitleSceneProps) {
   const world: TitleWorld = { pixel, visible: fit.visible, still }
   return (
     <div className={['dn-title-scene', ...steps].filter(Boolean).join(' ')} style={sceneStyle}>
-      <div className="dn-title-scene__world" style={worldStyle} aria-hidden="true">
+      <div ref={worldRef} className="dn-title-scene__world" style={worldStyle} aria-hidden="true">
         {/* From the back to the front: the plain, the light on its ground and the far rain; the rocks behind the light;
             the light and the bolts; the rocks in front; the near rain. Each layer of rocks has the night's veil over it, and
             the darker one of an evolution (decision 375), then what the light changes on it, which the night does not dim. The rocks at the back are `far`, the light
@@ -302,9 +317,19 @@ export function TitleScene(props: TitleSceneProps) {
         <div className="dn-title-scene__night dn-title-scene__night--masked dn-title-scene__far" style={mask(TITLE_DEN.back)} />
         <div className="dn-title-scene__eclipse dn-title-scene__night--masked dn-title-scene__far" style={mask(TITLE_DEN.back)} />
         <div className="dn-title-scene__art dn-title-scene__glow dn-title-scene__far" style={picture(TITLE_DEN.backGlow)} />
+        {/* Raging, the light is wider and stronger (decision 587): a shaft of it on either side, behind its own, and strands winding
+            round it, the far half of each turn behind the light and the near half before it. */}
+        {raging && <DenVortex side="behind" still={still} />}
+        {raging &&
+          [-WIDER, WIDER].map((aside) => (
+            <div key={aside} className="dn-title-scene__shaft dn-title-scene__shaft--aside dn-title-scene__near" style={{ ...shaftStyle, left: (light.x + aside) * pixel }}>
+              <div className="dn-title-scene__light" style={lightStyle} />
+            </div>
+          ))}
         <div className="dn-title-scene__shaft dn-title-scene__near" style={shaftStyle}>
           <div className="dn-title-scene__light" style={lightStyle} />
         </div>
+        {raging && <DenVortex side="before" still={still} />}
         {/* A ghost is `near` too, and comes right after the light: over it, under the rocks in front. So is a character the light
             carries, which goes down behind the rocks in front into the pit. A new one may come down while one sent back goes up. */}
         <Ghosts cast={dead} pixel={pixel} top={top} still={still} paused={colour === 'transfer' || show.playing} />

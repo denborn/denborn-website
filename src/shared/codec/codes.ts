@@ -16,24 +16,29 @@
  */
 import { z } from 'zod'
 import { ROLE_IDS } from '../../game-rules/roles.ts'
+import type { CampaignDocument } from '../schema/campaign.ts'
 import { CHARACTER_KIND, CHARACTER_SCHEMA_VERSION, type CharacterDocument, characterDocument } from '../schema/character.ts'
 import { documentId } from '../schema/common.ts'
+import { type CampaignLook, ICON_KINDS, campaignLook } from '../schema/look.ts'
 import { type CampaignRules, FORMS_RULES, campaignRules } from '../schema/rules.ts'
 import { fromBase32, fromBase64Url, pack, toBase32, unpackBytes } from './packing.ts'
 import { maskToNumbers, numbersToMask } from './species-mask.ts'
 
 /**
  * Each kind of code has its own format number. Rules went to 2 with roles and
- * move groups (decisions 310 and 315), and to 3 with the rule on forms
- * (decision 389), one more field; a role added later needs 4, since an older
- * app could not tell what it is. Characters went to 2 with their play
+ * move groups (decisions 310 and 315), to 3 with the rule on forms
+ * (decision 389), one more field, and to 4 with the objects a campaign gives
+ * and its look (decisions 573 and 578), one more field of the rules and one
+ * beside them, the common moves, item packs and move groups leaving their
+ * places empty; a role added later needs 5, since an older app could not tell
+ * what it is. Characters went to 2 with their play
  * record (decision 328), two fields at the end, to 3 with the moves they
  * sketched (decision 386), one more, to 4 with their uses of the moves an
  * evolution counts (decisions 397 and 398), one more, to 5 with their form
  * and what the evolutions of three forms count (decisions 389, 428 and 430),
  * three more, and to 6 with the G-Max Factor (decision 563), one more.
  */
-const RULES_FORMAT = 3
+const RULES_FORMAT = 4
 const CHARACTER_FORMAT = 6
 const RULES_TAG = 'dnr'
 const CHARACTER_TAG = 'dnc'
@@ -57,9 +62,17 @@ export const invitation = z.object({
   campaign: z.object({ id: documentId, name: z.string().min(1).max(60) }),
   dataPackVersion: z.string().min(1).max(80),
   rules: campaignRules,
+  /** The campaign's look (decision 573), for the device it is told to; a code made before campaigns had one has none. */
+  look: campaignLook.optional(),
 })
 
 export type Invitation = z.infer<typeof invitation>
+
+/** What a creation link of a campaign holds, as the campaign stands: its rules in force and its look. Nothing for a campaign without rules, which no campaign read by the app is. */
+export function invitationOf(campaign: Pick<CampaignDocument, 'id' | 'name' | 'look' | 'rulesHistory'>, dataPackVersion: string): Invitation | undefined {
+  const rules = campaign.rulesHistory.at(-1)
+  return rules && { campaign: { id: campaign.id, name: campaign.name }, dataPackVersion, rules, look: campaign.look }
+}
 
 /** The species a code needs to know: each one's id and National Pokédex number. */
 export type SpeciesIndex = Readonly<Record<string, { id: string; num: number }>>
@@ -114,13 +127,31 @@ function rulesToFields(rules: CampaignRules, species: SpeciesIndex): unknown[] {
     rules.startingMoney,
     NATURES.indexOf(rules.natures),
     MOVE_ACCESS.indexOf(rules.moveAccess),
-    rules.commonMoves,
-    rules.itemPacks.map((itemPack) => [itemPack.name, itemPack.items.map((stack) => [stack.item, stack.quantity])]),
+    // Where the common moves and the game master's item packs were (decision 578): every field keeps its place.
+    0,
+    0,
     // The roles on, one bit each in their order.
     rules.roles.reduce((mask, role) => mask | (1 << ROLE_IDS.indexOf(role)), 0),
-    rules.moveGroups.map((group) => [group.name, group.moves]),
+    // Where the move groups were.
+    0,
     FORMS_RULES.indexOf(rules.forms),
+    rules.items.map((stack) => [stack.item, stack.quantity]),
   ]
+}
+
+/** A look's fields: the kind of its icon, counted from 1, and what it is of, or two zeros for none; its cutscenes, in their order; its place. */
+function lookToFields(look: CampaignLook): unknown[] {
+  const icon = look.icon
+  return [icon ? ICON_KINDS.indexOf(icon.kind) + 1 : 0, icon ? (icon.kind === 'item' ? icon.item : icon.species) : 0, look.cutscenes, look.scene]
+}
+
+/** Rebuilds a look from its fields; as for rules, the schema judges the result. */
+function fieldsToLook(fields: unknown): unknown {
+  if (!Array.isArray(fields)) return fields
+  const [kindNumber, of, cutscenes, scene] = fields as unknown[]
+  const kind = typeof kindNumber === 'number' ? ICON_KINDS[kindNumber - 1] : undefined
+  const icon = kindNumber === 0 ? undefined : kind === 'item' ? { kind, item: of } : { kind, species: of }
+  return { ...(icon ? { icon } : {}), cutscenes, scene }
 }
 
 /** The roles of a mask; nothing when it has a bit no role of this app stands for. */
@@ -136,7 +167,8 @@ function rolesOf(mask: unknown): unknown {
  */
 function fieldsToRules(fields: unknown, format: number, species: SpeciesIndex): { rules: unknown } | { unknownSpecies: number } {
   if (!Array.isArray(fields)) return { rules: undefined }
-  const [version, mask, startingLevel, startingMoney, natures, moveAccess, commonMoves, itemPacks, roles, moveGroups, forms] = fields as unknown[]
+  // The seventh, eighth and tenth fields held the common moves, the item packs and the move groups, which no rules have any more (decision 579).
+  const [version, mask, startingLevel, startingMoney, natures, moveAccess, , , roles, , forms, items] = fields as unknown[]
   const numbers = typeof mask === 'string' ? maskToNumbers(mask) : undefined
   if (!numbers) return { rules: undefined }
   const byNumber = new Map(Object.values(species).map((entry) => [entry.num, entry.id]))
@@ -149,26 +181,12 @@ function fieldsToRules(fields: unknown, format: number, species: SpeciesIndex): 
     startingMoney,
     natures: NATURES[natures as number],
     moveAccess: MOVE_ACCESS[moveAccess as number],
-    commonMoves,
-    itemPacks: Array.isArray(itemPacks)
-      ? (itemPacks as unknown[]).map((entry) => {
-          const [name, items] = Array.isArray(entry) ? (entry as unknown[]) : []
-          return { name, items: Array.isArray(items) ? (items as unknown[]).map((stack) => stackOf(stack)) : items }
-        })
-      : itemPacks,
-    // A code of the first format was made before roles and move groups: it has none.
+    // A code of the first format was made before roles: it has none.
     roles: format < 2 ? [] : rolesOf(roles),
-    moveGroups:
-      format < 2
-        ? []
-        : Array.isArray(moveGroups)
-          ? (moveGroups as unknown[]).map((entry) => {
-              const [name, moves] = Array.isArray(entry) ? (entry as unknown[]) : []
-              return { name, moves }
-            })
-          : moveGroups,
     // A code made before the rule on forms has none: forms change freely, as they did (decision 389).
     forms: format < 3 ? 'free' : FORMS_RULES[forms as number],
+    // One made before campaigns gave objects gives none (decision 578).
+    items: format < 4 ? [] : Array.isArray(items) ? (items as unknown[]).map((stack) => stackOf(stack)) : items,
   }
   return { rules }
 }
@@ -179,16 +197,18 @@ function stackOf(fields: unknown): unknown {
 }
 
 export function encodeCreationCode(invite: Invitation, species: SpeciesIndex): string {
-  return `${RULES_TAG}${RULES_FORMAT}.${pack([invite.dataPackVersion, invite.campaign.id, invite.campaign.name, rulesToFields(invite.rules, species)])}`
+  return `${RULES_TAG}${RULES_FORMAT}.${pack([invite.dataPackVersion, invite.campaign.id, invite.campaign.name, rulesToFields(invite.rules, species), invite.look ? lookToFields(invite.look) : 0])}`
 }
 
 export function decodeCreationCode(text: string, species: SpeciesIndex): CodeResult<Invitation> {
   const opened = open(text, RULES_TAG, RULES_FORMAT)
   if (!opened.ok) return opened
-  const [dataPackVersion, id, name, rulesFields] = opened.value.fields
+  // A code made before campaigns had a look (decision 573) names none.
+  const [dataPackVersion, id, name, rulesFields, lookFields = 0] = opened.value.fields
   const rebuilt = fieldsToRules(rulesFields, opened.value.format, species)
   if ('unknownSpecies' in rebuilt) return { ok: false, reason: 'unknown-species', number: rebuilt.unknownSpecies }
-  const parsed = invitation.safeParse({ campaign: { id, name }, dataPackVersion, rules: rebuilt.rules })
+  const look = opened.value.format < 4 || lookFields === 0 ? {} : { look: fieldsToLook(lookFields) }
+  const parsed = invitation.safeParse({ campaign: { id, name }, dataPackVersion, rules: rebuilt.rules, ...look })
   return parsed.success ? { ok: true, value: parsed.data } : { ok: false, reason: 'damaged' }
 }
 

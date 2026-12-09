@@ -6,10 +6,9 @@ import { type OfferedPack, packsOffered } from '../../domain/item-packs'
 import type { ItemStack } from '../../shared/schema/common'
 import type { CampaignRules } from '../../shared/schema/rules'
 import { ItemIconImage, RoleBadge, ScrollingText } from '../../ui'
-import { DexIcon, DexKey, DexLamp, DexPage, Tray, Wheel, type WheelSize } from '../../ui/dex'
+import { type About, DexIcon, DexKey, DexLamp, DexPage, FilterWheel, Tray, Wheel, type WheelSize } from '../../ui/dex'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
 import type { StepChrome } from './Creation'
-import { type About, FilterWheel } from './FilterWheel'
 import { type CreationDraft, type DraftChoice, roleInPlace, startingBag } from './draft'
 
 export interface ItemsStepProps {
@@ -27,19 +26,21 @@ const PACKS: WheelSize = { height: 142, row: 26 }
 /** How many of a pack's items show beside the wheel before the rest is a count. */
 const SHOWN = 8
 
-/** A pack's name: the one the game master gave it, or its role's. */
+/** A pack's name: its role's. */
 export function packName(offered: OfferedPack, messages: Messages): string {
-  return offered.kind === 'role' ? messages.roles[offered.role].name : offered.name
+  return messages.roles[offered.role].name
 }
 
 /**
- * The item pack the character starts with (decision 294): the campaign's
- * packs and those of its roles on a wheel on the right, as every wheel of
- * creation is (decision 308), what the one in the middle holds beside it.
- * The wheel opens on the pack chosen, else on the pack of the role whose
- * moves are in place (decision 310). INSPECT says what each item does, and
- * is where one of them is given to the Pokémon to hold; SELECT takes the
- * pack, a role's with the item it suggests held.
+ * What the character starts with (decisions 294 and 578): the packs of the
+ * campaign's roles on a wheel on the right, as every wheel of creation is
+ * (decision 308), and beside it what the one in the middle gives, the
+ * campaign's objects among it. The wheel opens on the pack chosen, else on
+ * the pack of the role whose moves are in place (decision 310). INSPECT says
+ * what each item does, and is where one of them is given to the Pokémon to
+ * hold (decision 580); SELECT takes the pack, with the item its role suggests
+ * held. Where the campaign has no role on there is no pack to take: the
+ * campaign's objects are what it starts with.
  */
 export function ItemsStep({ pack, language, messages, chrome, rules, draft, onChoose }: ItemsStepProps) {
   const text = messages.creation
@@ -52,21 +53,22 @@ export function ItemsStep({ pack, language, messages, chrome, rules, draft, onCh
   })
   const [inspecting, setInspecting] = useState(false)
   const at = packs.find((one) => one.id === looked) ?? packs[0]
-  const isChosen = at !== undefined && draft.pack === at.id
-  // The item held: the one chosen once the pack is taken; before that, the one a role's pack comes with (decision 319).
-  const heldId = isChosen ? draft.heldItem : at?.kind === 'role' ? at.held : undefined
+  // With no pack to take, what the campaign gives is the character's as it is.
+  const isChosen = at === undefined ? packs.length === 0 : draft.pack === at.id
+  // The item held: the one chosen once the pack is taken; before that, the one the pack comes with (decision 319).
+  const heldId = isChosen ? draft.heldItem : at?.held
   const held = heldId === undefined ? undefined : pack.items[heldId]
+  const received = at?.items ?? rules.items
 
   const named = (stacks: readonly ItemStack[]) => stacks.flatMap((stack) => (pack.items[stack.item] ? [{ id: stack.item, name: pack.items[stack.item]?.name[language] ?? stack.item, quantity: stack.quantity }] : []))
-  // Everything the pack holds, for INSPECT; beside the wheel, what goes in the Bag: the pack without its item held.
-  const contents = at ? named(at.items) : []
-  const bag = at ? named(startingBag(at.items, heldId)) : []
+  // Everything it would receive, for INSPECT; beside the wheel, what goes in the Bag: all of it without the item held.
+  const contents = named(received)
+  const bag = named(startingBag(received, heldId))
   const isHeld = (id: string): boolean => heldId === id
 
   /** The item in the middle is given to hold, or put back: holding one of a pack takes the pack. */
   const hold = (id: string): void => {
-    if (!at) return
-    if (!isChosen) onChoose({ choose: 'pack', pack: at.id })
+    if (at && !isChosen) onChoose({ choose: 'pack', pack: at.id })
     onChoose({ choose: 'held', item: isHeld(id) ? undefined : id })
   }
   const aboutItem = (id: string): About | undefined => {
@@ -84,7 +86,7 @@ export function ItemsStep({ pack, language, messages, chrome, rules, draft, onCh
         covered={inspecting}
         foot={
           <>
-            <DexKey disabled={!at || contents.length === 0} onClick={() => setInspecting(true)}>
+            <DexKey disabled={contents.length === 0} onClick={() => setInspecting(true)}>
               {words.inspect}
             </DexKey>
             {/* Between INSPECT and NEXT: a plain key (decision 303). */}
@@ -110,7 +112,7 @@ export function ItemsStep({ pack, language, messages, chrome, rules, draft, onCh
             row={(one, lit) => (
               <span className={`dn-dex-bar dn-dex-row${lit ? ' dn-dex-bar--lit' : ''}`}>
                 <DexLamp on={one.id === draft.pack} />
-                {one.kind === 'role' && <RoleBadge role={one.role} />}
+                <RoleBadge role={one.role} />
                 {/* A name too long for its row goes by, on the row in the middle. */}
                 <span className="dn-dex-bar__name">{lit ? <ScrollingText text={one.name} still={still} /> : one.name}</span>
               </span>

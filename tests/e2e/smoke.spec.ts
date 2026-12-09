@@ -77,30 +77,46 @@ test('a sprite the device does not keep ahead is MissingNo. with no network, com
   await page.getByRole('button', { name: /OPTIONS/ }).click()
   await expect(page.getByText('Ready', { exact: true })).toBeVisible(CACHED)
   await page.getByRole('button', { name: 'BACK' }).click()
-  // A new campaign shows three Pokémon on its top screen: they are MissingNo. for now.
-  const newCampaign = page.getByRole('heading', { name: 'New campaign' })
+  // A new campaign's icon may be a Pokémon's sprite: Bulbasaur's, on the wheel of icons, is MissingNo. for now.
   await page.getByRole('button', { name: /CAMPAIGNS/ }).click()
-  await page.getByRole('button', { name: 'NEW' }).click()
-  await expect(newCampaign).toBeVisible()
-  await expect(page.locator('img[src="/missingno.gif"]')).toHaveCount(3)
+  await page.getByRole('button', { name: 'NEW', exact: true }).click()
+  await showBulbasaur(page)
+  await expect(page.locator('img[src="/missingno.gif"]')).toHaveCount(1)
 
   // With no network at all the app still opens, with the game data.
   await context.setOffline(true)
   await page.reload()
-  await expect(newCampaign).toBeVisible()
-  await expect(page.locator('img[src="/missingno.gif"]')).toHaveCount(3)
+  await showBulbasaur(page)
+  await expect(page.locator('img[src="/missingno.gif"]')).toHaveCount(1)
 
-  // The network is back: shown again, the three come as themselves, and stay on the device from then on.
+  // The network is back: shown again, it comes as itself, and stays on the device from then on.
   await page.unroute('**/sprites/**/*.gif')
   await context.setOffline(false)
   await page.reload()
+  await showBulbasaur(page)
   await expect(page.locator('img[src="/sprites/gen5ani/bulbasaur.gif"]')).toBeVisible()
   await expect(page.locator('img[src="/missingno.gif"]')).toHaveCount(0)
   await context.setOffline(true)
   await page.reload()
+  await showBulbasaur(page)
   await expect(page.locator('img[src="/sprites/gen5ani/bulbasaur.gif"]')).toBeVisible()
   await expect(page.locator('img[src="/missingno.gif"]')).toHaveCount(0)
 })
+
+/** On a new campaign's page: opens the wheel of its icons, narrows it to sprites, and brings Bulbasaur's to its middle, where it is shown. */
+async function showBulbasaur(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /^Icon/ }).click()
+  const kind = page.getByRole('button', { name: /^KIND/ })
+  for (const word of ['OBJECT', 'POKÉMON', 'SPRITE']) {
+    await kind.click()
+    await expect(kind).toContainText(word)
+  }
+  await page.getByRole('listbox', { name: 'Icon' }).focus()
+  await page.keyboard.type('bulba')
+  await expect(page.getByRole('option', { name: /^Bulbasaur/, selected: true })).toBeVisible()
+  // The picture is the one the wheel rests on.
+  await expect(page.getByRole('status').filter({ hasText: 'Bulbasaur' })).toBeVisible()
+}
 
 test('the battle engine is fetched on demand and runs with no network once cached', async ({ page, context }) => {
   const engineRequests: string[] = []
@@ -125,7 +141,9 @@ test('a part of the app that is fetched when first opened takes the focus on its
   await page.getByRole('button', { name: /CAMPAIGNS/ }).click()
   await expect(page.getByRole('heading', { name: 'Campaigns' })).toBeFocused()
   await page.getByRole('button', { name: 'BACK' }).click()
-  await expect(page.getByRole('heading', { name: 'Denborn', level: 1 })).toBeFocused()
+  // The campaigns keep the den (decision 572): back on the home its top screen carries on, title and all, and the focus goes to
+  // the first thing the menu offers, as it does coming back from the list of characters.
+  await expect(page.getByRole('button', { name: /CHARACTERS/ })).toBeFocused()
   await page.getByRole('button', { name: /CHARACTERS/ }).click()
   await expect(page.getByRole('heading', { name: 'Characters' })).toBeFocused()
 })

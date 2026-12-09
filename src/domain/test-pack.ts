@@ -5,7 +5,9 @@
  */
 import type { DataPack, ItemData, MoveData, SpeciesData } from '../data/types.ts'
 import { expForLevel } from '../game-rules/exp.ts'
+import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../shared/schema/campaign.ts'
 import { CHARACTER_SCHEMA_VERSION, type CharacterDocument } from '../shared/schema/character.ts'
+import { DEFAULT_LOOK } from '../shared/schema/look.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
 import { maxHpOf } from './character-check.ts'
 
@@ -39,6 +41,7 @@ export const testPack: DataPack = {
         { move: 'onechance', level: 1 },
         { move: 'tmwave', tm: true },
         { move: 'eggkick', egg: true },
+        { move: 'shared', level: 1 },
       ],
     }),
     stonegolem: species('stonegolem', 12, {
@@ -75,19 +78,29 @@ export function testRules(changes: Partial<CampaignRules> = {}): CampaignRules {
     natures: 'chosen',
     forms: 'free',
     moveAccess: 'level-up',
-    commonMoves: ['shared'],
-    moveGroups: [],
+    // No role on: a character starts with the campaign's objects alone.
     roles: [],
-    itemPacks: [
-      {
-        name: 'Explorer',
-        items: [
-          { item: 'potion', quantity: 3 },
-          { item: 'berry', quantity: 1 },
-        ],
-      },
-      { name: 'Climber', items: [{ item: 'rope', quantity: 1 }] },
+    items: [
+      { item: 'potion', quantity: 3 },
+      { item: 'berry', quantity: 1 },
     ],
+    ...changes,
+  }
+}
+
+/** A campaign of `testRules()` that nobody joined yet, then changed as asked. */
+export function testCampaign(changes: Partial<CampaignDocument> = {}): CampaignDocument {
+  return {
+    kind: 'denborn.campaign',
+    schemaVersion: CAMPAIGN_SCHEMA_VERSION,
+    id: 'campaign-0001',
+    revision: 0,
+    dataPackVersion: testPack.version,
+    name: 'Test',
+    look: DEFAULT_LOOK,
+    rulesHistory: [testRules()],
+    characters: [],
+    encounters: [],
     ...changes,
   }
 }

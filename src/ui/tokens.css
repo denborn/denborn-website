@@ -145,6 +145,15 @@
      (#ff2d55, about 349°) and deepened, on the light and on what it lights. Its halos and the burst that follows (decision 358)
      are drawn in the title's own reds (--dn-title-bolt, --dn-title-lightning, --dn-title-shadow). Denborn's own. */
   --dn-call-tint: hue-rotate(32deg) saturate(2.2) brightness(0.92);
+  /* A campaign's title in the manner of Persona 5's menus and of neo-brutalism (decision 592): flat ink, paper and one red, no
+     shade between. The red is the title's lightning, the FIGHT red. Denborn's own. */
+  --dn-p5-ink: var(--dn-ink);
+  --dn-p5-paper: #f6f6f6;
+  --dn-p5-red: var(--dn-title-lightning);
+  /* The den raging over the campaigns (decisions 572 and 587). Its light burns hotter: between its own pink and the red of a
+     session being joined. How low what it lights falls at each throb. Denborn's own. */
+  --dn-rage-tint: hue-rotate(16deg) saturate(1.7);
+  --dn-rage-throb-low: 0.55;
   --dn-reach-flood: var(--dn-title-shadow); /* the bottom screen while the session is reached: the deepest red of the burst over the den (decision 374). Denborn's own. */
   /* A character coming in as data (decision 355): the rings' cyan (measured on the Poké Transfer sheet) for its lines and glow, a
      deep blue for its body, so that it shows on the light, a light near white for what falls and flashes, and the rim round it
@@ -351,6 +360,9 @@
   --dn-title-ghost: 6000ms; /* a dead character's ghost, from the den's base to where it has broken up and gone (decision 228) */
   --dn-title-hop: 320ms; /* one hop of a character walking on the plain (decision 225): about three a second. Denborn's own. */
   /* The import screen's den (decisions 334, 338 and 355), kept equal to TRANSFER in motion.ts. Denborn's own. */
+  --dn-rage-light-loop: 480ms; /* the raging den's light: its eight frames in half the time (decision 572). Denborn's own. */
+  --dn-rage-throb: 480ms; /* what the raging den lights, bright then dim: about two throbs a second, under three blinks */
+  --dn-rage-rain-fall: 300ms; /* the near rain under the raging den, twice as fast; the far rain takes twice as long */
   --dn-transfer-turn: 320ms; /* the light turning blue, or back, in four steps of colour */
   --dn-transfer-ring: 60ms; /* one frame of a Poké Transfer ring opening or thinning out */
   --dn-transfer-drop: 300ms; /* two rings falling from the top of the light onto the den */

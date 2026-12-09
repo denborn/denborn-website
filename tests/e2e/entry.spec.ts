@@ -1,7 +1,7 @@
 import { type Page, expect, test } from '@playwright/test'
 import { settled } from './accessible.ts'
 import { openTools, recordScreens, said, screensDid } from './fighting.ts'
-import { inSession, readyToLaunch } from './hosting.ts'
+import { hostCode, inSession, lookAtEncounter, newEncounter, openEncounters, readyToLaunch } from './hosting.ts'
 
 /** The game master and a player, ready to launch "The quarry"; both pages keep a list of what their screens did from the moment they opened. */
 async function ready(gm: Page): Promise<Page> {
@@ -52,9 +52,8 @@ test('a fight’s entry plays once as it starts, never on coming back from a pag
 
   // An encounter prepared from the session during the fight, and back: the session's page opens again, on the fight.
   await gm.getByRole('button', { name: 'THE SESSION' }).click()
-  await gm.getByRole('button', { name: 'NEW ENCOUNTER' }).click()
-  await expect(gm.getByRole('button', { name: 'ADD AN ENEMY' })).toBeVisible({ timeout: BUSY })
-  await gm.getByRole('button', { name: 'BACK', exact: true }).click()
+  await newEncounter(gm)
+  await gm.getByRole('button', { name: 'Leave the Pokédex', exact: true }).click()
   await said(gm, 'What will Pikachu do?', BUSY)
 
   expect.soft(await didSince(gm, gmBefore)).toEqual(['entry'])
@@ -64,9 +63,10 @@ test('a fight’s entry plays once as it starts, never on coming back from a pag
   await openTools(gm, 'The quarry · Round 1', BUSY)
   await gm.getByRole('button', { name: 'END THE ENCOUNTER' }).click()
   await gm.getByRole('button', { name: 'AWARD AND END' }).click()
-  await expect(gm.locator('.dn-join__code')).toBeVisible({ timeout: BUSY })
+  await expect(hostCode(gm)).toBeVisible({ timeout: BUSY })
   await inSession(player, BUSY)
-  await gm.getByRole('button', { name: /^The quarry/ }).click()
+  await openEncounters(gm)
+  await lookAtEncounter(gm, 'The quarry')
   await gm.getByRole('button', { name: 'LAUNCH' }).click()
   await said(gm, 'What will Pikachu do?', 30_000)
   await said(player, 'What will Volt do?', BUSY)

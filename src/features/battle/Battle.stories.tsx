@@ -35,7 +35,7 @@ interface LocalTable {
 type Roster = 'first' | 'later' | 'newest' | 'forms' | 'large' | 'giant'
 
 function openTable(pack: DataPack, timerSeconds: number, carrierDown = false, generations: Roster = 'first'): LocalTable {
-  const rules = sampleRules(pack, 2, 2, 4)
+  const rules = sampleRules(pack, 4)
   const heroes =
     generations === 'giant'
       ? [
@@ -457,7 +457,7 @@ export const NewestGenerations: StoryObj<typeof meta> = {
 function Ending() {
   const pack = usePack()
   const [table] = useState(() => openTable(pack, 0))
-  const encounter = sampleQuarry(pack, sampleRules(pack, 2, 2, 4))
+  const encounter = sampleQuarry(pack, sampleRules(pack, 4))
   // As if the two minions had been defeated and the boss had not.
   const defeated = { ...encounter, enemies: encounter.enemies.filter((enemy) => enemy.class === 'minion') }
   return (

@@ -25,3 +25,14 @@ export function withFewer(bag: readonly ItemStack[], item: string, quantity: num
   if (held < quantity) return undefined
   return bag.flatMap((stack) => (stack.item !== item ? [stack] : held > quantity ? [{ ...stack, quantity: held - quantity }] : []))
 }
+
+/**
+ * Stacks with so many of an item, as a game master sets them one kind at a time: a kind new to them goes last, one whose
+ * count changes keeps its place, and none of a kind takes its stack out. What the most of a kind is, and how many kinds
+ * there may be, is its caller's: a campaign's objects and an encounter's Bag do not have a character's limits.
+ */
+export function withCount(stacks: readonly ItemStack[], item: string, quantity: number): ItemStack[] {
+  if (quantity <= 0) return stacks.filter((stack) => stack.item !== item)
+  if (countOf(stacks, item) === 0) return [...stacks, { item, quantity }]
+  return stacks.map((stack) => (stack.item === item ? { ...stack, quantity } : stack))
+}

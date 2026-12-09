@@ -103,12 +103,18 @@ describe('a character’s HP and condition', () => {
 })
 
 describe('a character just created', () => {
-  it('is accepted at the starting level, with full HP and PP, the starting money and one item pack', () => {
+  it('is accepted at the starting level, with full HP and PP, the starting money and the objects its campaign gives', () => {
     expect(create({})).toEqual([])
   })
 
-  it('may hold nothing, with the whole pack in its bag', () => {
+  it('may hold nothing, with everything it received in its bag', () => {
     expect(create({ heldItem: undefined, bag: [{ item: 'berry', quantity: 1 }, { item: 'potion', quantity: 3 }] })).toEqual([])
+  })
+
+  it('starts with nothing where the campaign gives no object and has no role on', () => {
+    const bare = testRules({ items: [] })
+    expect(create({ heldItem: undefined, bag: [] }, bare)).toEqual([])
+    expect(create({}, bare)).toEqual(['not-an-item-pack'])
   })
 
   it.each([
@@ -119,8 +125,8 @@ describe('a character just created', () => {
     ['less than full HP', { hp: 1 }, testRules(), 'not-full-hp'],
     ['a status condition', { status: 'par' as const }, testRules(), 'not-full-hp'],
     ['a move short of PP', { moves: [{ id: 'tackle', ppUps: 0, pp: 34 }] }, testRules(), 'pp-not-full'],
-    ['items that are no pack', { bag: [{ item: 'potion', quantity: 2 }] }, testRules(), 'not-an-item-pack'],
-    ['two packs at once', { bag: [{ item: 'potion', quantity: 3 }, { item: 'rope', quantity: 1 }] }, testRules(), 'not-an-item-pack'],
+    ['fewer items than it received', { bag: [{ item: 'potion', quantity: 2 }] }, testRules(), 'not-an-item-pack'],
+    ['an item nobody gave it', { bag: [{ item: 'potion', quantity: 3 }, { item: 'rope', quantity: 1 }] }, testRules(), 'not-an-item-pack'],
   ])('is refused with %s', (_, changes, rules, problem) => {
     expect(create(changes, rules)).toEqual([problem])
   })
@@ -146,11 +152,30 @@ describe('a character made with a role’s moves and pack', () => {
   })
 
   it('is accepted while the campaign has the role on', () => {
-    expect(kinds(checkCreation(bastion, testRules({ roles: ['bastion'] }), rolesPack))).toEqual([])
+    expect(kinds(checkCreation(bastion, testRules({ roles: ['bastion'], items: [] }), rolesPack))).toEqual([])
   })
 
   it('is refused them under rules that have the role off', () => {
-    expect(kinds(checkCreation(bastion, testRules({ roles: ['warden'] }), rolesPack))).toEqual(['move-not-eligible', 'move-not-eligible', 'not-an-item-pack'])
+    expect(kinds(checkCreation(bastion, testRules({ roles: ['warden'], items: [] }), rolesPack))).toEqual(['move-not-eligible', 'move-not-eligible', 'not-an-item-pack'])
+  })
+
+  it('receives the campaign’s objects with its role’s pack, an item of both counted once (decision 578)', () => {
+    const rules = testRules({ roles: ['bastion'], items: [{ item: 'potion', quantity: 2 }, { item: 'rope', quantity: 1 }] })
+    const both = { ...bastion, bag: [{ item: 'potion', quantity: 5 }, { item: 'oranberry', quantity: 2 }, { item: 'rope', quantity: 1 }] }
+    expect(kinds(checkCreation(both, rules, rolesPack))).toEqual([])
+    // Its role's pack alone is no longer what it starts with.
+    expect(kinds(checkCreation(bastion, rules, rolesPack))).toEqual(['not-an-item-pack'])
+  })
+
+  it('must take a role’s pack where a role is on: the campaign’s objects alone are not a start', () => {
+    const rules = testRules({ roles: ['bastion'], items: [{ item: 'potion', quantity: 3 }, { item: 'berry', quantity: 1 }] })
+    expect(kinds(checkCreation(newcomer(), rules, rolesPack))).toEqual(['not-an-item-pack'])
+  })
+
+  it('may hold an object of its campaign in place of the item its role suggests (decision 580)', () => {
+    const rules = testRules({ roles: ['bastion'], items: [{ item: 'berry', quantity: 1 }] })
+    const holdingBerry = { ...bastion, heldItem: 'berry', bag: [{ item: 'rockyhelmet', quantity: 1 }, { item: 'potion', quantity: 3 }, { item: 'oranberry', quantity: 2 }] }
+    expect(kinds(checkCreation(holdingBerry, rules, rolesPack))).toEqual([])
   })
 })
 

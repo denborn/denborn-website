@@ -13,6 +13,7 @@ import { correction, generate } from 'lean-qr'
 import type { DataPack } from '../../src/data/types.ts'
 import { SAMPLE_CAMPAIGN, sampleCharacter, sampleRules } from '../../src/domain/samples.ts'
 import { encodeCharacterCode, encodeCreationCode, qrForm } from '../../src/shared/codec/codes.ts'
+import type { CampaignLook } from '../../src/shared/schema/look.ts'
 import type { CampaignRules } from '../../src/shared/schema/rules.ts'
 
 const pack = JSON.parse(readFileSync(new URL('../../src/data/generated/pack.json', import.meta.url), 'utf8')) as DataPack
@@ -32,7 +33,11 @@ function row(label: string, code: string): string {
   return `| ${label} | ${code.length} | ${`${ORIGIN}/#${code}`.length} | ${cell(qrSide(qrForm(code)))} | ${cell(qrSide(qrForm(code, ORIGIN)))} | ${cell(qrSide(code))} |`
 }
 
-const invite = (rules: CampaignRules): string => encodeCreationCode({ campaign: SAMPLE_CAMPAIGN, dataPackVersion: pack.version, rules }, pack.species)
+/** A look as long as one gets: a sprite for an icon, as many cutscenes as a campaign may have and a place with a long name. */
+const LOOK: CampaignLook = { icon: { kind: 'sprite', species: 'fletchinder' }, cutscenes: ['pokewood-16', 'pokewood-24', 'pokewood-39', 'pokewood-60'], scene: 'thunder-plains' }
+const invite = (rules: CampaignRules, look?: CampaignLook): string => encodeCreationCode({ campaign: SAMPLE_CAMPAIGN, dataPackVersion: pack.version, rules, ...(look ? { look } : {}) }, pack.species)
+/** The same rules for one species out of two: what a handpick or several filters leave, which a mask packs worst. */
+const everyOther = (rules: CampaignRules): CampaignRules => ({ ...rules, species: rules.species.filter((_, at) => at % 2 === 0) })
 const bagKinds = Object.values(pack.items).filter((item) => item.bag).length
 const HEAD = '| Characters, code | Characters, link | QR, code | QR, link | QR, without capitals |\n|---|---|---|---|---|---|'
 
@@ -44,9 +49,9 @@ console.log(row('Long campaign: level 100, 6 moves, 30 kinds of item', encodeCha
 console.log(row(`Hoarder: level 100, 6 moves, every Bag item (${bagKinds} kinds)`, encodeCharacterCode(sampleCharacter(pack, 100, 'Éclair-de-Lune du Matin.', 6, bagKinds))))
 console.log(`\n| Campaign rules ${HEAD}`)
 const everyone = `All ${Object.keys(pack.species).length} species`
-console.log(row(`A new campaign: ${everyone.toLowerCase()}, every role on, no pack of its own`, invite(sampleRules(pack, 0, 0, 0))))
-console.log(row('The same with every role off and 1 pack of 5 items', invite({ ...sampleRules(pack, 0, 1, 5), roles: [] })))
-console.log(row(`${everyone}, no common move, every role on, 1 pack of 5 items`, invite(sampleRules(pack, 0, 1, 5))))
-console.log(row(`${everyone}, 10 common moves, every role on, 3 packs of 8 items`, invite(sampleRules(pack, 10, 3, 8))))
-console.log(row('60 species, 40 common moves, every role on, 6 packs of 12 items', invite(sampleRules(pack, 40, 6, 12, 60))))
-console.log(row(`${everyone}, 200 common moves, every role on, 10 packs of 20 items`, invite(sampleRules(pack, 200, 10, 20))))
+console.log(row(`A new campaign: ${everyone.toLowerCase()}, every role on, no object, no look of its own`, invite(sampleRules(pack, 0))))
+console.log(row('The same with an icon, four cutscenes and a place', invite(sampleRules(pack, 0), LOOK)))
+console.log(row(`${everyone}, every role on, 5 kinds of object, a look`, invite(sampleRules(pack, 5), LOOK)))
+console.log(row('The first three generations, 5 kinds of object, a look', invite(sampleRules(pack, 5, 386), LOOK)))
+console.log(row('Every other species (a mask that packs badly), 20 kinds of object, a look', invite(everyOther(sampleRules(pack, 20)), LOOK)))
+console.log(row('Every other species, 100 kinds of object, a look', invite(everyOther(sampleRules(pack, 100)), LOOK)))

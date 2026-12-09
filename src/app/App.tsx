@@ -61,6 +61,7 @@ const RemoveCharacterPage = onDemand(characters, 'RemoveCharacterPage')
 const PlacePointsPage = onDemand(characters, 'PlacePointsPage')
 const CampaignsPage = onDemand(campaigns, 'CampaignsPage')
 const CampaignPage = onDemand(campaigns, 'CampaignPage')
+const CampaignSetupPage = onDemand(campaigns, 'CampaignSetupPage')
 const ImportCampaignPage = onDemand(campaigns, 'ImportCampaignPage')
 const RemoveCampaignPage = onDemand(campaigns, 'RemoveCampaignPage')
 const HostSessionPage = onDemand(campaigns, 'HostSessionPage')
@@ -222,9 +223,10 @@ const router = createBrowserRouter([
       { path: 'credits', element: <CreditsPage /> },
       { path: 'account', element: <AccountPage /> },
       { path: 'campaigns', element: <CampaignsPage /> },
-      { path: 'campaigns/new', element: <CampaignPage /> },
+      { path: 'campaigns/new', element: <CampaignSetupPage /> },
       { path: 'campaigns/import', element: <ImportCampaignPage /> },
       { path: 'campaigns/:id', element: <CampaignPage /> },
+      { path: 'campaigns/:id/edit', element: <CampaignSetupPage /> },
       { path: 'campaigns/:id/remove', element: <RemoveCampaignPage /> },
       { path: 'campaigns/:id/session', element: <HostSessionPage /> },
       { path: 'campaigns/:id/encounters', element: <EncountersPage /> },

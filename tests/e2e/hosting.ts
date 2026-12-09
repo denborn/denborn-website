@@ -2,12 +2,23 @@
 import { type Page, devices, expect } from '@playwright/test'
 import { settled } from './accessible.ts'
 import { strip } from './characters.ts'
-import { createPikachu, draftEncounter, setCampaign } from './creating.ts'
+import { createPikachu, creationLink, draftEncounter, saveEncounter, setCampaign } from './creating.ts'
 import { openHome } from './home.ts'
 
 /** What is done to a player's phone before it first opens the app. */
 export interface PlayerPhone {
   before?: (player: Page) => Promise<void>
+}
+
+/** The join code over the game master's den. */
+export const hostCode = (gm: Page) => gm.locator('.dn-host-code__code')
+
+/** On a campaign's sheet: hosts a session of it, and gives its join code once the hub is there. */
+export async function host(gm: Page): Promise<string> {
+  await gm.getByRole('button', { name: 'HOST A SESSION', exact: true }).click()
+  const code = await hostCode(gm).innerText()
+  expect(code).toMatch(/^[2-9A-Z]{6}$/)
+  return code
 }
 
 /**
@@ -16,10 +27,8 @@ export interface PlayerPhone {
  */
 export async function table(gm: Page, phone: PlayerPhone = {}): Promise<{ player: Page; code: string; link: string }> {
   await setCampaign(gm, 'Dawn Patrol')
-  const link = await gm.locator('.dn-link').innerText()
-  await gm.getByRole('button', { name: 'HOST A SESSION' }).click()
-  const code = await gm.locator('.dn-join__code').innerText()
-  expect(code).toMatch(/^[2-9A-Z]{6}$/)
+  const link = await creationLink(gm)
+  const code = await host(gm)
   return { player: await newPlayer(gm, link, 'Volt', phone), code, link }
 }
 
@@ -30,25 +39,80 @@ export async function newPlayer(gm: Page, link: string, name: string, phone: Pla
   const player = await (await browser.newContext({ ...devices['Pixel 7'], locale: 'en-US' })).newPage()
   await phone.before?.(player)
   await player.goto(link)
-  await createPikachu(player, name, 'Field kit')
+  await createPikachu(player, name, null)
   return player
+}
+
+/** On the game master's hub: a player asking to come in is an event; its question is answered LET IN (decision 583). */
+export async function letIn(gm: Page, name = 'Volt'): Promise<void> {
+  await gm.getByRole('button', { name: `${name} asks to come in`, exact: true }).click()
+  await gm.getByRole('dialog').getByRole('button', { name: 'LET IN', exact: true }).click()
+  await expect(gm.getByRole('button', { name: `${name} asks to come in`, exact: true })).toBeHidden()
+}
+
+/** On the game master's hub: a player asking to come in is refused. */
+export async function refuse(gm: Page, name = 'Volt'): Promise<void> {
+  await gm.getByRole('button', { name: `${name} asks to come in`, exact: true }).click()
+  await gm.getByRole('dialog').getByRole('button', { name: 'REFUSE', exact: true }).click()
+}
+
+/** From a page the game master's hub opened, back to the hub. */
+export async function backToHub(gm: Page): Promise<void> {
+  await gm.getByRole('button', { name: 'Back to the session', exact: true }).click()
+  await expect(gm.getByRole('group', { name: 'What you can do' })).toBeVisible()
+}
+
+/** On the game master's hub: how many are in the party, said under PARTY once it is shown. */
+export async function partyIs(gm: Page, count: number): Promise<void> {
+  await showOption(gm, 'PARTY')
+  await expect(gm.getByText(`Party: ${count} of 6`)).toBeVisible()
+}
+
+/** On the game master's hub: opens the party, where a member's row says whether it is here, and the line beside it what it is. */
+export async function memberIs(gm: Page, name: string, what: string, there: 'here' | 'away' = 'here'): Promise<void> {
+  await openOption(gm, 'PARTY')
+  await expect(gm.getByRole('option', { name: new RegExp(`^${name}`) })).toContainText(there)
+  await expect(gm.getByText(what)).toBeVisible()
+  await backToHub(gm)
+}
+
+/** On the game master's hub: opens the campaign's encounters, on their wheel. */
+export async function openEncounters(gm: Page): Promise<void> {
+  await openOption(gm, 'ENCOUNTERS')
+  await expect(gm.getByRole('listbox', { name: 'Encounters' })).toBeVisible()
+}
+
+/** On the wheel of encounters: brings one to its middle by typing its name there. */
+export async function lookAtEncounter(gm: Page, name: string): Promise<void> {
+  await gm.getByRole('listbox', { name: 'Encounters' }).focus()
+  await gm.keyboard.type(name)
+  await expect(gm.getByRole('option', { name: new RegExp(`^${name}`), selected: true })).toBeVisible()
+}
+
+/** From the game master's hub: opens the page of a new encounter, which comes back to the session once saved. */
+export async function newEncounter(gm: Page): Promise<void> {
+  await openEncounters(gm)
+  await gm.getByRole('listbox', { name: 'Encounters' }).focus()
+  await gm.keyboard.press('End')
+  await expect(gm.getByRole('option', { name: 'New encounter', selected: true })).toBeVisible()
+  await gm.getByRole('button', { name: 'NEW', exact: true }).click()
+  await expect(gm.getByRole('tab', { name: 'Their Bag' })).toBeVisible()
 }
 
 /**
  * The game master hosting Dawn Patrol with Volt let into the party from another phone, and the encounter "The quarry" (one
- * Pikachu) prepared and picked, ready to launch. Gives the player's phone.
+ * Pikachu) prepared and in the middle of the encounters' wheel, ready to launch. Gives the player's phone.
  */
 export async function readyToLaunch(gm: Page, phone: PlayerPhone = {}): Promise<Page> {
   const { player, code } = await table(gm, phone)
-  await gm.getByRole('button', { name: 'NEW ENCOUNTER' }).click()
+  await newEncounter(gm)
   await draftEncounter(gm, 'The quarry')
-  await gm.getByRole('button', { name: 'DONE' }).click()
-  await gm.getByRole('button', { name: 'SAVE THE ENCOUNTER' }).click()
-  await gm.getByRole('button', { name: 'BACK' }).click()
+  await saveEncounter(gm)
   await ask(player, code)
-  await gm.getByRole('group', { name: 'Volt' }).getByRole('button', { name: 'LET IN' }).click()
+  await letIn(gm)
   await inSession(player)
-  await gm.getByRole('button', { name: /^The quarry/ }).click()
+  await openEncounters(gm)
+  await lookAtEncounter(gm, 'The quarry')
   return player
 }
 

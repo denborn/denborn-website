@@ -84,7 +84,7 @@ export async function writeReport(): Promise<string> {
     'DS pixels a pixel of its picture takes (the paper sheet, outside the DS, in CSS pixels). One place should have one scale; where the panel’s spread is wider than rounding to device pixels makes it, the place fits each picture to its room on its own.',
     '',
   )
-  const placesOrder = ['fight', 'creation', 'recap', 'list', 'portrait', 'paper', 'plain', 'encounter-scene', 'encounter-hub', 'encounter-enemy']
+  const placesOrder = ['fight', 'creation', 'recap', 'list', 'portrait', 'paper', 'plain', 'encounter-scene']
   /** Each place's scales on a screen, grouped as the place shows them: a fight's two sides, a place's kinds of screen. */
   const grouped = (from: readonly SpriteMeasure[], place: string, screen: string): Map<string, SpriteMeasure[]> => {
     const groups = new Map<string, SpriteMeasure[]>()

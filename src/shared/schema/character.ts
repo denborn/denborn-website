@@ -6,7 +6,7 @@
  */
 import { z } from 'zod'
 import { COUNTED_MOVES_MAX, HP_MAX, MOVE_USES_MAX, type ReadResult, SKETCHED_MAX, dataId, documentId, itemStack, readDocument, statSpread, whole } from './common.ts'
-import { campaignRules, rulesFromVersion1 } from './rules.ts'
+import { campaignRules, rulesUpToDate } from './rules.ts'
 
 export const CHARACTER_KIND = 'denborn.character'
 /**
@@ -14,9 +14,10 @@ export const CHARACTER_KIND = 'denborn.character'
  * time in sessions (decision 328); 4 since it keeps the moves it sketched (decision 386); 5 since it counts its uses of
  * the moves an evolution asks to be used (decisions 397 and 398); 6 since it may be a form of its species (decision 389)
  * and keeps what the evolutions of three forms count (decisions 428 and 430); 7 since it may have the G-Max Factor
- * (decision 563).
+ * (decision 563); 8 since the rules it carries give objects in place of common moves, move groups and item packs
+ * (decision 578).
  */
-export const CHARACTER_SCHEMA_VERSION = 7
+export const CHARACTER_SCHEMA_VERSION = 8
 
 export const attributePoints = z.object({
   strength: whole(0, 95),
@@ -116,14 +117,14 @@ export const characterDocument = z.object({
 export type CharacterDocument = z.infer<typeof characterDocument>
 
 /**
- * A character of an older version of the format, brought up to date: from 1,
- * its rules, when it carries them, as `rulesFromVersion1` says; from 2,
- * nothing but the number, its play record being simply not there.
+ * A character of an older version of the format, brought up to date: its
+ * rules, when it carries them, as `rulesUpToDate` says; of itself nothing but
+ * the number, what later versions added being simply not there.
  */
 export function characterFromOlder(document: object, from: number): unknown {
   if (from >= CHARACTER_SCHEMA_VERSION) return document
   const rules = (document as { rules?: unknown }).rules
-  const upgraded = from === 1 && rules !== undefined ? { rules: rulesFromVersion1(rules) } : {}
+  const upgraded = rules !== undefined ? { rules: rulesUpToDate(rules) } : {}
   return { ...document, schemaVersion: CHARACTER_SCHEMA_VERSION, ...upgraded }
 }
 

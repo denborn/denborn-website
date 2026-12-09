@@ -52,16 +52,12 @@ export function sampleCharacter(pack: DataPack, level: number, nickname: string,
   }
 }
 
-/** Rules offering the first `speciesCount` species (every one, as a new campaign does, when not said), `commonMoves` common moves and `packs` item packs of `itemsPerPack` items. */
-export function sampleRules(pack: DataPack, commonMoves: number, packs: number, itemsPerPack: number, speciesCount = Number.POSITIVE_INFINITY): CampaignRules {
+/** Rules offering the first `speciesCount` species (every one, as a new campaign does, when not said) and giving `items` kinds of object. */
+export function sampleRules(pack: DataPack, items: number, speciesCount = Number.POSITIVE_INFINITY): CampaignRules {
   const species = Object.values(pack.species)
     .sort((a, b) => a.num - b.num)
     .slice(0, speciesCount)
     .map((entry) => entry.id)
-  const offered = Object.values(pack.moves)
-    .filter((move) => move.supplement)
-    .map((move) => move.id)
-  const items = Object.keys(pack.items)
   return {
     version: 3,
     species,
@@ -70,13 +66,10 @@ export function sampleRules(pack: DataPack, commonMoves: number, packs: number, 
     natures: 'chosen',
     forms: 'free',
     moveAccess: 'level-up-tm-tutor-egg',
-    commonMoves: offered.slice(0, commonMoves),
-    moveGroups: [],
     // Every role on, as a new campaign has them (decision 310).
     roles: [...ROLE_IDS],
-    itemPacks: Array.from({ length: packs }, (_, index) => ({
-      name: `Sac d’aventurier ${index + 1}`,
-      items: items.slice(index * itemsPerPack, (index + 1) * itemsPerPack).map((item, at) => ({ item, quantity: 1 + at })),
-    })),
+    items: Object.keys(pack.items)
+      .slice(0, items)
+      .map((item, at) => ({ item, quantity: 1 + at })),
   }
 }

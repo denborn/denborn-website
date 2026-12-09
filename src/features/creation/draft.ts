@@ -12,7 +12,7 @@ import type { DataPack, Gender } from '../../data/types.ts'
 import { movesOpenFor } from '../../domain/campaign-moves.ts'
 import { type CreationProblem, checkCreation, maxHpOf } from '../../domain/character-check.ts'
 import { abilityAfterEvolving } from '../../domain/evolution.ts'
-import { type PackId, packOffered } from '../../domain/item-packs.ts'
+import { type PackId, packOffered, startingItems } from '../../domain/item-packs.ts'
 import { type PokemonNow, pokemonNow } from '../../domain/pokemon-now.ts'
 import { speciesEntry } from '../../domain/species-entry.ts'
 import { ATTRIBUTE_CAP, type AttributeId, type AttributePoints, CREATION_MIN, attributeTally, splitAttributes } from '../../game-rules/attributes.ts'
@@ -45,7 +45,7 @@ export interface CreationDraft {
   evs: StatSpread
   /** In the order chosen. */
   moves: string[]
-  /** Which of the item packs offered: one of the campaign's or a role's. */
+  /** Which of the item packs offered: a role's. None where the campaign has no role on. */
   pack?: PackId
   heldItem?: string
 }
@@ -77,7 +77,7 @@ export type DraftChoice =
   | { choose: 'slot'; slot: number; move: string | undefined }
   /** Puts a role's moves in the first places free (decision 310); those already in place stay where they are. */
   | { choose: 'role'; role: RoleId }
-  /** Takes a pack; a role's comes with its item held. */
+  /** Takes a pack, which comes with the item its role suggests held. */
   | { choose: 'pack'; pack: PackId }
   | { choose: 'held'; item: string | undefined }
 
@@ -224,15 +224,16 @@ export function choose(draft: CreationDraft, choice: DraftChoice, context: Creat
       const offered = packOffered(rules, choice.pack)
       if (!offered || choice.pack === draft.pack) return draft
       const next: CreationDraft = { ...draft, pack: choice.pack }
-      // An item held from the other pack goes back with it; a role's pack comes with the item it suggests held.
+      // An item held that this pack does not give goes back with the other; the pack comes with the item its role suggests held.
       if (!offered.items.some((stack) => stack.item === draft.heldItem)) delete next.heldItem
-      if (offered.kind === 'role' && next.heldItem === undefined && pack.items[offered.held]?.holdable) next.heldItem = offered.held
+      if (next.heldItem === undefined && pack.items[offered.held]?.holdable) next.heldItem = offered.held
       return next
     }
     case 'held': {
       const next: CreationDraft = { ...draft }
-      const itemPack = draft.pack === undefined ? undefined : packOffered(rules, draft.pack)
-      const holdable = choice.item !== undefined && pack.items[choice.item]?.holdable && itemPack?.items.some((stack) => stack.item === choice.item)
+      // Any item it receives that can be held (decision 580): one of its role's pack or of the campaign's objects.
+      const received = startingItems(rules, draft.pack)
+      const holdable = choice.item !== undefined && pack.items[choice.item]?.holdable && received?.some((stack) => stack.item === choice.item)
       if (holdable && choice.item !== undefined) next.heldItem = choice.item
       else delete next.heldItem
       return next
@@ -297,10 +298,11 @@ export function isStepDone(step: StepId, draft: CreationDraft, context: Creation
       return draft.moves.length >= 1 && draft.moves.length <= MOVES_MAX && draft.moves.every((move) => offered.includes(move))
     }
     case 'items': {
-      const itemPack = draft.pack === undefined ? undefined : packOffered(context.rules, draft.pack)
-      if (!itemPack) return false
-      // The item held is one of the pack's, and one a Pokémon can hold.
-      return draft.heldItem === undefined || (context.pack.items[draft.heldItem]?.holdable === true && itemPack.items.some((stack) => stack.item === draft.heldItem))
+      // A pack taken where packs are offered; where none is, there is nothing to take.
+      const received = startingItems(context.rules, draft.pack)
+      if (!received) return false
+      // The item held is one it receives, and one a Pokémon can hold.
+      return draft.heldItem === undefined || (context.pack.items[draft.heldItem]?.holdable === true && received.some((stack) => stack.item === draft.heldItem))
     }
     case 'review':
       return true
@@ -311,22 +313,22 @@ export function isStepDone(step: StepId, draft: CreationDraft, context: Creation
 // The character it becomes
 // ---------------------------------------------------------------------------
 
-/** What a pack leaves in the Bag once one of its items is held: the held item is one taken out of it. */
+/** What is left in the Bag of what a character receives once one of those items is held: the held item is one taken out of it. */
 export function startingBag(items: readonly ItemStack[], heldItem: string | undefined): ItemStack[] {
   return items.map((stack) => (stack.item === heldItem ? { ...stack, quantity: stack.quantity - 1 } : stack)).filter((stack) => stack.quantity > 0)
 }
 
 /**
  * The character a finished draft makes: at the campaign's starting level and
- * money, with full HP and PP, its chosen pack in its bag and one item of it
+ * money, with full HP and PP, what it receives in its bag and one item of it
  * held if it chose so. Nothing when the draft is not finished.
  */
 export function toCharacter(draft: CreationDraft, invitation: Invitation, pack: DataPack, id: string): CharacterDocument | undefined {
   const rules = invitation.rules
   const context = { pack, rules }
   if (!STEPS.every((step) => isStepDone(step, draft, context))) return undefined
-  const itemPack = draft.pack === undefined ? undefined : packOffered(rules, draft.pack)
-  if (!draft.species || !draft.gender || !draft.ability || !itemPack) return undefined
+  const received = startingItems(rules, draft.pack)
+  if (!draft.species || !draft.gender || !draft.ability || !received) return undefined
   const level = rules.startingLevel
   const character: CharacterDocument = {
     kind: 'denborn.character',
@@ -348,7 +350,7 @@ export function toCharacter(draft: CreationDraft, invitation: Invitation, pack: 
     moves: draft.moves.map((move) => ({ id: move, ppUps: 0, pp: pack.moves[move]?.pp ?? 0 })),
     ...(draft.heldItem ? { heldItem: draft.heldItem } : {}),
     ...(draft.form ? { form: draft.form } : {}),
-    bag: startingBag(itemPack.items, draft.heldItem),
+    bag: startingBag(received, draft.heldItem),
     money: rules.startingMoney,
     hp: 0,
     condition: { state: 'standing' },

@@ -72,7 +72,7 @@ test('leaving the new campaign\'s page unsaved goes back to creation', async ({ 
   await page.goto('/characters/new')
   await page.getByRole('button', { name: 'CREATE', exact: true }).click()
   await expect(page).toHaveURL(/\/campaigns\/new\?for=character$/)
-  await page.getByRole('button', { name: 'BACK' }).click()
+  await page.getByRole('button', { name: 'Leave the Pokédex', exact: true }).click()
   await expectStep(page, 'Campaign')
 })
 

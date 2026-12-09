@@ -13,7 +13,7 @@ import { joinCodeIn } from '../../shared/protocol/room-code'
 import type { Party, SheetChange } from '../../shared/protocol/session'
 import type { CharacterDocument } from '../../shared/schema/character'
 import { sound, useMusicPlace } from '../../sound/sound'
-import { DenInside, DualScreen, OptionButton, PokemonIcon, PokemonSprite, Popup, Screen, StepHeader, WaitingDots } from '../../ui'
+import { CampaignCutIn, DenInside, DualScreen, OptionButton, PokemonIcon, PokemonSprite, Popup, Screen, StepHeader, WaitingDots } from '../../ui'
 import { useBurst } from '../../ui/burst-cover'
 import { useHour } from '../../ui/device'
 import { SHOW_LENGTH } from '../../ui/evolution-fx'
@@ -658,6 +658,8 @@ export function JoinSession(props: JoinSessionProps) {
     )
   }
 
+  // The campaign a character is being chosen for, once the session has told it.
+  const chosenFor = view.bottom.at === 'room' ? view.bottom.invitation : undefined
   return (
     // A session's own screens, with no fight under way: the next fight to start is entered (decision 527).
     <DualScreen depth={depth} fight="none">
@@ -674,6 +676,8 @@ export function JoinSession(props: JoinSessionProps) {
         ground={calling ? <Halos key="halos" /> : undefined}
         cover={burst.cover}
       >
+        {/* The campaign's cutscene and its title, while a character is chosen for it (decision 573): they go as the player is let in. */}
+        <CampaignCutIn shown={chosenFor && { id: chosenFor.campaign.id, name: chosenFor.campaign.name, cutscenes: chosenFor.look?.cutscenes ?? [] }} still={still} />
         {/* What is said on the den for a moment (decision 366): it rises from the screen's bottom edge, and goes back down. */}
         <MotionConfig reducedMotion="user">
           <AnimatePresence>

@@ -377,6 +377,43 @@ export const SHEET_ICONS = {
 } as const satisfies Record<string, number>
 
 /**
+ * The icons of the parts of a campaign's making (decision 576), cells of the
+ * same sheet: what the same thing has on creation's steps (the Red Card for
+ * who it is, a Poké Ball for the Pokémon, the Macho Brace for what a character
+ * is made of, the Oran Berry for items).
+ */
+export const CAMPAIGN_TAB_ICONS = {
+  infos: STEP_ICONS.identity,
+  pokemon: STEP_ICONS.species,
+  character: STEP_ICONS.training,
+  objects: STEP_ICONS.items,
+} as const satisfies Record<string, number>
+
+/**
+ * The icons of the tabs of a campaign's sheet (decision 581), cells of the
+ * same sheet: the Mail creation has for the campaign, for what is done with
+ * it; the Black Belt of creation's combat step for its encounters; and for
+ * its creation link the Destiny Knot a character's sheet has for the ways to
+ * take it elsewhere.
+ */
+export const CAMPAIGN_SHEET_ICONS = {
+  play: STEP_ICONS.campaign,
+  encounters: STEP_ICONS.combat,
+  code: SHEET_ICONS.share,
+} as const satisfies Record<string, number>
+
+/**
+ * The icons of an encounter's tabs (decision 582), cells of the same sheet:
+ * the Red Card creation has for who a Pokémon is, for what the encounter is;
+ * the Oran Berry for its Bag; a Poké Ball for its Pokémon.
+ */
+export const ENCOUNTER_TAB_ICONS = {
+  infos: STEP_ICONS.identity,
+  bag: STEP_ICONS.items,
+  line: STEP_ICONS.species,
+} as const satisfies Record<string, number>
+
+/**
  * The icons of the options of a session's hub (decision 360), cells of the
  * same sheet: what the same thing has on the sheet's tabs and creation's
  * steps (the Oran Berry for the Bag, the Macho Brace for the points a level

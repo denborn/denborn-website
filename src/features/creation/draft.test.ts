@@ -285,28 +285,31 @@ describe('the six places of its moves', () => {
   })
 })
 
-describe('choosing an item pack', () => {
-  it('is needed, and must be one of the campaign’s', () => {
-    expect(isStepDone('items', emptyDraft, context())).toBe(false)
-    expect(isStepDone('items', after([{ choose: 'pack', pack: 'campaign:1' }]), context())).toBe(true)
-    expect(after([{ choose: 'pack', pack: 'campaign:7' }]).pack).toBeUndefined()
+describe('what a character starts with, where the campaign has no role on (decision 578)', () => {
+  it('needs no pack: the campaign’s objects are its own as they are', () => {
+    expect(isStepDone('items', emptyDraft, context())).toBe(true)
+    expect(isStepDone('items', emptyDraft, context(testRules({ items: [] })))).toBe(true)
   })
 
-  it('lets the Pokémon hold one item of the pack, if it can be held', () => {
-    const explorer = after([{ choose: 'pack', pack: 'campaign:0' }])
-    expect(after([{ choose: 'held', item: 'berry' }], undefined, explorer).heldItem).toBe('berry')
-    // A Potion cannot be held; a rope is in the other pack.
-    expect(after([{ choose: 'held', item: 'potion' }], undefined, explorer).heldItem).toBeUndefined()
-    expect(after([{ choose: 'held', item: 'rope' }], undefined, explorer).heldItem).toBeUndefined()
+  it('takes no pack of a role that is off', () => {
+    expect(after([{ choose: 'pack', pack: 'role:bastion' }]).pack).toBeUndefined()
   })
 
-  it('puts the held item back when another pack is chosen, or when asked', () => {
-    const holding = after([
-      { choose: 'pack', pack: 'campaign:0' },
-      { choose: 'held', item: 'berry' },
-    ])
-    expect(after([{ choose: 'pack', pack: 'campaign:1' }], undefined, holding).heldItem).toBeUndefined()
+  it('lets the Pokémon hold one of those objects, if it can be held (decision 580)', () => {
+    expect(after([{ choose: 'held', item: 'berry' }]).heldItem).toBe('berry')
+    // A Potion cannot be held; a rope is not given.
+    expect(after([{ choose: 'held', item: 'potion' }]).heldItem).toBeUndefined()
+    expect(after([{ choose: 'held', item: 'rope' }]).heldItem).toBeUndefined()
+  })
+
+  it('puts the held item back when asked', () => {
+    const holding = after([{ choose: 'held', item: 'berry' }])
     expect(after([{ choose: 'held', item: undefined }], undefined, holding).heldItem).toBeUndefined()
+  })
+
+  it('is not finished while it holds what a Pokémon cannot hold, or what it was not given', () => {
+    expect(isStepDone('items', { ...emptyDraft, heldItem: 'potion' }, context())).toBe(false)
+    expect(isStepDone('items', { ...emptyDraft, heldItem: 'rope' }, context())).toBe(false)
   })
 })
 
@@ -350,16 +353,28 @@ describe('a role', () => {
     expect(roleInPlace(mouse, rolesContext())).toBeUndefined()
   })
 
-  it('has a pack that comes with the item it suggests held, which another pack puts back', () => {
+  it('has a pack to take where a role is on, which comes with the item it suggests held', () => {
+    expect(isStepDone('items', mouse, rolesContext())).toBe(false)
     const bastion = play([{ choose: 'pack', pack: 'role:bastion' }], undefined, mouse)
     expect(bastion).toMatchObject({ pack: 'role:bastion', heldItem: 'rockyhelmet' })
     expect(isStepDone('items', bastion, rolesContext())).toBe(true)
-    expect(play([{ choose: 'pack', pack: 'campaign:0' }], undefined, bastion).heldItem).toBeUndefined()
+    // Another role's pack does not give that item: it goes back with its pack.
+    expect(play([{ choose: 'pack', pack: 'role:striker' }], undefined, bastion).heldItem).not.toBe('rockyhelmet')
     // The pack of a role that is off is not there to choose.
     expect(play([{ choose: 'pack', pack: 'role:warden' }], undefined, mouse).pack).toBeUndefined()
   })
 
-  it('makes a character the rules accept, its pack in its Bag', () => {
+  it('may hold an object of the campaign in place of the item its role suggests, and keeps it from pack to pack (decision 580)', () => {
+    const holding = play([{ choose: 'pack', pack: 'role:bastion' }, { choose: 'held', item: 'berry' }], undefined, mouse)
+    expect(holding.heldItem).toBe('berry')
+    expect(isStepDone('items', holding, rolesContext())).toBe(true)
+    // Every pack comes with the campaign's objects.
+    expect(play([{ choose: 'pack', pack: 'role:striker' }], undefined, holding).heldItem).toBe('berry')
+    // Before a pack is taken, nothing is received yet: nothing can be held.
+    expect(play([{ choose: 'held', item: 'berry' }], undefined, mouse).heldItem).toBeUndefined()
+  })
+
+  it('makes a character the rules accept, its pack and the campaign’s objects in its Bag', () => {
     const invitation: Invitation = { campaign: { id: 'campaign-0001', name: 'Test' }, dataPackVersion: 'test-pack', rules: testRules({ roles: ['bastion', 'striker'] }) }
     const made = play([
       { choose: 'species', species: 'stonegolem' },
@@ -376,9 +391,11 @@ describe('a role', () => {
         { id: 'followme', ppUps: 0, pp: 20 },
       ],
       heldItem: 'rockyhelmet',
+      // Three Potions of its role and three of its campaign are six.
       bag: [
-        { item: 'potion', quantity: 3 },
+        { item: 'potion', quantity: 6 },
         { item: 'oranberry', quantity: 2 },
+        { item: 'berry', quantity: 1 },
       ],
     })
   })
@@ -398,7 +415,6 @@ describe('the character a finished draft makes', () => {
     { choose: 'tv', stat: 'hp', value: 6 },
     { choose: 'move', move: 'tackle' },
     { choose: 'move', move: 'shared' },
-    { choose: 'pack', pack: 'campaign:0' },
     { choose: 'held', item: 'berry' },
   ])
 
@@ -407,7 +423,7 @@ describe('the character a finished draft makes', () => {
     expect(creationProblems(finished, invitation, testPack)).toEqual([])
   })
 
-  it('starts at the campaign’s level and money, at full HP and PP, with its pack', () => {
+  it('starts at the campaign’s level and money, at full HP and PP, with the objects its campaign gives', () => {
     const character = toCharacter(finished, invitation, testPack, 'character-0009')
     expect(character).toMatchObject({
       id: 'character-0009',

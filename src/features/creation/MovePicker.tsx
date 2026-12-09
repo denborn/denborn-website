@@ -3,8 +3,7 @@ import type { DataPack } from '../../data/types'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
 import { ArrowButton, CategoryIcon, TypeLabel } from '../../ui'
-import { DexKey, type WheelSize } from '../../ui/dex'
-import { type About, FilterWheel } from './FilterWheel'
+import { type About, DexKey, FilterWheel, type WheelSize } from '../../ui/dex'
 import { movesListed, typesOffered } from './move-list'
 
 /** The wheel of moves: shorter than a tray's own, under the bar that narrows it (decision 302). */

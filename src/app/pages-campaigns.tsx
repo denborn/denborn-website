@@ -3,24 +3,24 @@
  * hosted with its fights. Fetched when one of them is first opened.
  */
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { usePack } from '../data/use-pack'
 import { formChangeOffers } from '../domain/form-change'
 import { GmBattle } from '../features/battle/GmBattle'
 import { RewardsScreen } from '../features/battle/RewardsScreen'
 import { prepareFight } from '../features/battle/prepare-fight'
-import { CampaignEditor, RULE_IDS, type RuleId } from '../features/campaigns/CampaignEditor'
-import { CampaignList } from '../features/campaigns/CampaignList'
-import { ImportCampaign } from '../features/campaigns/ImportCampaign'
+import { CAMPAIGN_TABS, CampaignDex, type CampaignTab } from '../features/campaigns/CampaignDex'
+import { CampaignImport } from '../features/campaigns/CampaignImport'
+import { CampaignSelection } from '../features/campaigns/CampaignSelection'
+import { CampaignSetup } from '../features/campaigns/CampaignSetup'
 import { RemoveCampaign } from '../features/campaigns/RemoveCampaign'
 import { readIncomingCampaign } from '../features/campaigns/incoming-campaign'
-import { ENEMY_FIELDS, EncounterEditor, type EncounterView, type EnemyField } from '../features/encounters/EncounterEditor'
-import { EncounterList } from '../features/encounters/EncounterList'
+import { EncounterDex } from '../features/encounters/EncounterDex'
 import { withEncounter, withoutEncounter } from '../features/encounters/encounter-draft'
 import { DEN, DenScreen } from '../features/home/DenScreen'
 import { FormOfferScreen } from '../features/progress/FormOfferScreen'
 import { GrantScreen } from '../features/progress/GrantScreen'
-import { HostScreen } from '../features/session/HostScreen'
+import { HostHub } from '../features/session/HostHub'
 import { MusicScreen, wheelTracks } from '../features/session/MusicScreen'
 import { useMessages } from '../i18n'
 import { placeOf } from '../scene3d/layout'
@@ -29,7 +29,7 @@ import { saveToDevice, textOfPickedFile } from '../storage/browser'
 import { campaignFile, storedCampaignFile } from '../storage/files'
 import { newId } from '../storage/ids'
 import { DualScreen, OptionButton, Screen, StepHeader } from '../ui'
-import { isForCharacter, withForCharacter } from './campaign-for-character'
+import { isForCharacter } from './campaign-for-character'
 import { copyText } from './clipboard'
 import { useHosting } from './hosting'
 import { useGoBack } from './go-back'
@@ -37,17 +37,29 @@ import { useLibrary } from './library-store'
 import { useUnsavedGuard } from './unsaved-guard'
 import { usePageTitle } from './page-title'
 
+/** Where the campaigns' carousel is told which campaign to show as it comes: the one just left, or just made. */
+const showing = (id: string): { state: { shown: string } } => ({ state: { shown: id } })
+
+/** The campaigns this device keeps, on their carousel (decision 572). */
 export function CampaignsPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const pack = usePack()
   const library = useLibrary()
+  // The one shown: the campaign the game master comes back from, when there is one.
+  const [shown, setShown] = useState((location.state as { shown?: string } | null)?.shown)
   usePageTitle(useMessages().campaigns.title)
   return (
-    <CampaignList
+    <CampaignSelection
+      pack={pack}
       entries={library.campaigns()}
+      shown={shown}
+      onShow={setShown}
       onBack={() => void navigate('/')}
       onNew={() => void navigate('/campaigns/new')}
       onImport={() => void navigate('/campaigns/import')}
       onOpen={(id) => void navigate(`/campaigns/${id}`)}
+      onHost={(id) => void navigate(`/campaigns/${id}/session`)}
     />
   )
 }
@@ -58,7 +70,8 @@ export function ImportCampaignPage() {
   const library = useLibrary()
   usePageTitle(useMessages().campaigns.importing.title)
   return (
-    <ImportCampaign
+    <CampaignImport
+      pack={pack}
       read={(text) => readIncomingCampaign(text, pack, library.campaigns())}
       textOfFile={textOfPickedFile}
       onKeep={(campaign) => library.saveCampaign(campaign)}
@@ -132,65 +145,87 @@ function CampaignUnavailable({ message, onSaveFile, onRemove }: CampaignUnavaila
   )
 }
 
-const isRule = (value: string | null): value is RuleId => RULE_IDS.some((id) => id === value)
-
-/** A campaign's page: a new campaign at /campaigns/new, a kept one at /campaigns/<id>. The rule that is open is in the address, so that Back closes it. */
-export function CampaignPage() {
+/** A campaign being made at /campaigns/new, or changed at /campaigns/<id>/edit (decisions 576 and the EDIT key of 581). */
+export function CampaignSetupPage() {
   const navigate = useNavigate()
-  const goBack = useGoBack()
   const pack = usePack()
   const library = useLibrary()
   const messages = useMessages()
   const { id } = useParams()
-  const [search, setSearch] = useSearchParams()
+  const [search] = useSearchParams()
   const guard = useUnsavedGuard()
   const entry = id === undefined ? undefined : library.campaigns().find((stored) => stored.id === id)
   const campaign = entry?.read.ok ? entry.read.value : undefined
-  const asked = search.get('rule')
-  // Made from character creation: saving it goes back there (decision 299).
+  // Made from character creation: finishing it goes back there (decision 299).
   const forCharacter = id === undefined && isForCharacter(search)
-  // The code of the session of this campaign going on from this device, if there is one.
-  const hostedCode = useHosting((state) => (state.hosted && state.hosted.campaignId === id ? state.hosted.code : undefined))
   usePageTitle(campaign?.name ?? messages.campaigns.newTitle)
 
+  if (id !== undefined && !campaign) return <CampaignUnavailable message={entry ? messages.campaigns.unreadable : messages.campaigns.missing} />
+  return (
+    <CampaignSetup
+      // Another campaign is another page: what was being set is not carried over.
+      key={id ?? 'new'}
+      pack={pack}
+      before={campaign}
+      newId={newId}
+      onSave={(made) => {
+        const kept = library.saveCampaign(made)
+        // Nothing is left to lose: leaving a campaign just saved is not asked about.
+        if (kept.ok) guard.onUnsaved(false)
+        return kept
+      }}
+      // A new one goes back to the campaigns, shown there; a changed one to its sheet. Neither way does Back return to its making.
+      onDone={(made) => {
+        if (forCharacter) void navigate(`/characters/new/${made}`, { replace: true })
+        else if (id === undefined) void navigate('/campaigns', { replace: true, ...showing(made) })
+        else void navigate(`/campaigns/${id}`, { replace: true })
+      }}
+      onLeave={() => void navigate(forCharacter ? '/characters/new' : id === undefined ? '/campaigns' : `/campaigns/${id}`)}
+      onUnsaved={guard.onUnsaved}
+      leaving={guard.leaving}
+    />
+  )
+}
+
+const isTab = (value: string | null): value is CampaignTab => CAMPAIGN_TABS.some((tab) => tab === value)
+
+/** A campaign's sheet, at /campaigns/<id> (decision 581). The tab it opens on may be named in the address. */
+export function CampaignPage() {
+  const navigate = useNavigate()
+  const pack = usePack()
+  const library = useLibrary()
+  const messages = useMessages()
+  const { id } = useParams()
+  const [search] = useSearchParams()
+  const entry = id === undefined ? undefined : library.campaigns().find((stored) => stored.id === id)
+  const campaign = entry?.read.ok ? entry.read.value : undefined
+  const asked = search.get('tab')
+  // The code of the session of this campaign going on from this device, if there is one.
+  const hostedCode = useHosting((state) => (state.hosted && state.hosted.campaignId === id ? state.hosted.code : undefined))
+  usePageTitle(campaign?.name ?? messages.campaigns.title)
+
   const remove = (): void => void navigate(`/campaigns/${id ?? ''}/remove`)
-  if (id !== undefined && !campaign) {
+  if (!campaign || id === undefined) {
     if (!entry) return <CampaignUnavailable message={messages.campaigns.missing} />
     return <CampaignUnavailable message={messages.campaigns.unreadable} onSaveFile={() => saveToDevice(storedCampaignFile(entry))} onRemove={remove} />
   }
 
   return (
-    <CampaignEditor
-      // Another campaign is another page: its rules being set are not carried over.
-      key={id ?? 'new'}
+    <CampaignDex
+      // Another campaign is another sheet: the tab looked at is not carried over.
+      key={id}
       pack={pack}
       campaign={campaign}
-      rule={isRule(asked) ? asked : undefined}
-      onRule={(rule) => {
-        if (rule) setSearch(withForCharacter(forCharacter, { rule }))
-        // Closing a rule goes back to the page it was opened from, when there is one in this visit's history.
-        else goBack(() => setSearch(withForCharacter(forCharacter, {}), { replace: true }))
-      }}
-      newId={newId}
-      onSave={(made) => {
-        const kept = library.saveCampaign(made)
-        if (!kept.ok) return kept
-        // Nothing is left to lose: moving a campaign just saved to its own address is not asked about.
-        guard.onUnsaved(false)
-        if (forCharacter) void navigate(`/characters/new/${made.id}`, { replace: true })
-        else if (id === undefined) void navigate(`/campaigns/${made.id}`, { replace: true })
-        return kept
-      }}
       origin={window.location.origin}
-      onCopy={copyText}
-      onSaveFile={(kept) => saveToDevice(campaignFile(kept))}
-      onRemove={remove}
-      onHost={() => void navigate(`/campaigns/${id ?? ''}/session`)}
       hosting={hostedCode}
-      onEncounters={() => void navigate(`/campaigns/${id ?? ''}/encounters`)}
-      onBack={() => void navigate(forCharacter ? '/characters/new' : '/campaigns')}
-      onUnsaved={guard.onUnsaved}
-      leaving={guard.leaving}
+      opening={isTab(asked) ? asked : undefined}
+      onBack={() => void navigate('/campaigns', showing(id))}
+      onHost={() => void navigate(`/campaigns/${id}/session`)}
+      onCopy={copyText}
+      onSaveFile={() => saveToDevice(campaignFile(campaign))}
+      onEdit={() => void navigate(`/campaigns/${id}/edit`)}
+      onRemove={remove}
+      onEncounter={(encounter) => void navigate(`/campaigns/${id}/encounters/${encounter ?? 'new'}`)}
     />
   )
 }
@@ -324,7 +359,7 @@ export function HostSessionPage() {
     )
   }
   return (
-    <HostScreen
+    <HostHub
       pack={pack}
       session={hosted.view.session}
       code={hosted.code}
@@ -365,47 +400,27 @@ export function HostSessionPage() {
         void navigate(`/campaigns/${id}`)
       }}
       onCopy={copyText}
+      // The campaign's sheet, while the session goes on (decision 143).
       onBack={() => void navigate(`/campaigns/${id}`)}
+      latency={hosted.latency}
     />
   )
 }
 
-/** The encounters prepared for a campaign. */
+/** The encounters prepared for a campaign are a tab of its sheet (decision 581): their old address leads there. */
 export function EncountersPage() {
-  const navigate = useNavigate()
-  const library = useLibrary()
-  const messages = useMessages()
   const { id } = useParams()
-  const entry = library.campaigns().find((stored) => stored.id === id)
-  const campaign = entry?.read.ok ? entry.read.value : undefined
-  usePageTitle(messages.encounters.title)
-  if (!campaign || id === undefined) return <CampaignUnavailable message={messages.campaigns.missing} />
-  return (
-    <EncounterList
-      campaign={campaign.name}
-      encounters={campaign.encounters}
-      onBack={() => void navigate(`/campaigns/${id}`)}
-      onNew={() => void navigate(`/campaigns/${id}/encounters/new`)}
-      onOpen={(encounter) => void navigate(`/campaigns/${id}/encounters/${encounter}`)}
-    />
-  )
+  return <Navigate to={`/campaigns/${id ?? ''}?tab=encounters`} replace />
 }
 
-const isEnemyField = (value: string | null): value is EnemyField => ENEMY_FIELDS.some((field) => field === value)
-
-/** How deep a view is in the encounter: its page, one of its parts, or one thing of one enemy or of the scene. */
-const depthOf = (view: EncounterView): number => (view.at === 'hub' ? 0 : (view.at === 'enemy' && view.field) || view.at === 'place' ? 2 : 1)
-
-/** One encounter of a campaign: a new one at …/encounters/new, a kept one at …/encounters/<id>. What is open is in the address, so that Back closes it. */
+/** One encounter of a campaign: a new one at …/encounters/new, a kept one at …/encounters/<id> (decision 582). */
 export function EncounterPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const goBack = useGoBack()
   const pack = usePack()
   const library = useLibrary()
   const messages = useMessages()
   const { id, encounterId } = useParams()
-  const [search, setSearch] = useSearchParams()
   const guard = useUnsavedGuard()
   const entry = library.campaigns().find((stored) => stored.id === id)
   const campaign = entry?.read.ok ? entry.read.value : undefined
@@ -414,51 +429,31 @@ export function EncounterPage() {
   usePageTitle(encounter?.name ?? messages.encounters.newTitle)
   if (!campaign || !rules || id === undefined) return <CampaignUnavailable message={messages.campaigns.missing} />
 
-  const list = `/campaigns/${id}/encounters`
-  // Where the game master came from: the session being hosted, when the encounter was opened from it.
-  const back = (location.state as { back?: string } | null)?.back ?? list
-  const enemy = search.get('enemy')
-  const field = search.get('field')
-  const part = search.get('open')
-  const view: EncounterView = enemy
-    ? { at: 'enemy', id: enemy, ...(isEnemyField(field) ? { field } : {}) }
-    : part === 'name' || part === 'scene' || part === 'place' || part === 'bag'
-      ? { at: part }
-      : { at: 'hub' }
+  // Where the game master came from: the session being hosted, when the encounter was opened from it; else the campaign's encounters.
+  const back = (location.state as { back?: string } | null)?.back ?? `/campaigns/${id}?tab=encounters`
 
   return (
-    <EncounterEditor
+    <EncounterDex
       // Another encounter is another page: what was being prepared is not carried over.
       key={encounterId ?? 'new'}
       pack={pack}
       rules={rules}
+      place={campaign.look.scene}
       encounter={encounter}
-      view={view}
-      onView={(next) => {
-        // Closing what is open goes back one page when this visit opened it; otherwise the address is set straight.
-        const closing = depthOf(next) < depthOf(view)
-        const setStraight = (): void =>
-          setSearch(next.at === 'enemy' ? { enemy: next.id, ...(next.field ? { field: next.field } : {}) } : next.at === 'hub' ? {} : { open: next.at }, {
-            replace: closing,
-            state: location.state as unknown,
-          })
-        if (closing) goBack(setStraight)
-        else setStraight()
-      }}
       newId={newId}
       onSave={(made) => {
         // Written into the campaign as the device keeps it now: a session going on may have added a character meanwhile.
         const kept = library.saveCampaign(withEncounter(campaign, made))
-        if (!kept.ok) return kept
-        guard.onUnsaved(false)
-        if (encounterId === undefined) void navigate(`${list}/${made.id}`, { replace: true, state: { back } })
+        if (kept.ok) guard.onUnsaved(false)
         return kept
       }}
       onRemove={() => {
         if (encounter) library.saveCampaign(withoutEncounter(campaign, encounter.id))
         void navigate(back, { replace: true })
       }}
-      onBack={() => void navigate(back)}
+      // Kept: back where it shows, and Back does not return to its making.
+      onDone={() => void navigate(back, { replace: true })}
+      onLeave={() => void navigate(back)}
       onUnsaved={guard.onUnsaved}
       leaving={guard.leaving}
     />

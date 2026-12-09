@@ -5,17 +5,25 @@
  */
 import type { SceneArea } from './scene-fit'
 
-/** Never more than three flashes in any second (DESIGN.md, "no more than three blinks a second"). */
-export const STORM = {
+export interface Storm {
   /** The shortest and longest wait between two strikes, in milliseconds. */
-  gap: [2000, 5000],
+  gap: readonly [number, number]
   /** How often a strike comes twice, the second close behind the first. */
-  doubleChance: 0.25,
+  doubleChance: number
   /** How far behind the first the second comes, in milliseconds. */
-  doubleGap: [150, 250],
+  doubleGap: readonly [number, number]
   /** How often a strike falls on the den, down its light, as the first one does. */
-  denChance: 1 / 3,
-} as const
+  denChance: number
+}
+
+/** Never more than three flashes in any second (DESIGN.md, "no more than three blinks a second"). */
+export const STORM: Storm = { gap: [2000, 5000], doubleChance: 0.25, doubleGap: [150, 250], denChance: 1 / 3 }
+
+/**
+ * The den raging over the campaigns (decision 572): every bolt falls on the den, one after another, never two at once.
+ * At its fastest it is still under two flashes a second. Denborn's own.
+ */
+export const RAGE: Storm = { gap: [900, 1800], doubleChance: 0, doubleGap: [150, 250], denChance: 1 }
 
 export interface Strike {
   /** Milliseconds to wait from the previous strike. */
@@ -30,11 +38,11 @@ function between(random: () => number, [low, high]: readonly [number, number]): 
   return Math.round(low + random() * (high - low))
 }
 
-/** The next strike: how long until it comes, whether a second one follows it, and where it falls. */
-export function nextStrike(random: () => number): Strike {
-  const wait = between(random, STORM.gap)
-  const onDen = random() < STORM.denChance
-  return random() < STORM.doubleChance ? { wait, again: between(random, STORM.doubleGap), onDen } : { wait, onDen }
+/** The next strike of a storm: how long until it comes, whether a second one follows it, and where it falls. */
+export function nextStrike(random: () => number, storm: Storm = STORM): Strike {
+  const wait = between(random, storm.gap)
+  const onDen = random() < storm.denChance
+  return random() < storm.doubleChance ? { wait, again: between(random, storm.doubleGap), onDen } : { wait, onDen }
 }
 
 export interface BoltPoint {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import type { DataPack } from '../../data/types'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
@@ -18,6 +18,10 @@ export interface MovesStepProps {
   context: CreationContext
   draft: CreationDraft
   onChoose: (choice: DraftChoice) => void
+  /** A key at the foot's start in the place of the campaign's ROLES: an enemy's PP UPS, whose tray is its user's (decision 582). */
+  lead?: ReactNode
+  /** Something of its user's is over the screen: nothing of the step can be reached. */
+  covered?: boolean
 }
 
 /**
@@ -26,7 +30,7 @@ export interface MovesStepProps {
  * move is chosen (decision 308); a cross on a filled place empties it. One at
  * least. ROLES puts a role's two moves in place at once (decision 310).
  */
-export function MovesStep({ pack, language, messages, chrome, context, draft, onChoose }: MovesStepProps) {
+export function MovesStep({ pack, language, messages, chrome, context, draft, onChoose, lead, covered = false }: MovesStepProps) {
   const text = messages.creation
   const words = text.dex.moves
   const still = usePrefersReducedMotion()
@@ -53,11 +57,11 @@ export function MovesStep({ pack, language, messages, chrome, context, draft, on
       <DexPage
         title={text.moves.title}
         steps={chrome.steps}
-        covered={place !== undefined || choosingRole}
+        covered={covered || place !== undefined || choosingRole}
         foot={
           <>
-            {/* Only where the campaign has a role on (decision 310). */}
-            {hasRoles && <DexKey onClick={() => setChoosingRole(true)}>{text.dex.roles.key}</DexKey>}
+            {/* Only where the campaign has a role on (decision 310); an enemy has its own key there. */}
+            {lead ?? (hasRoles && <DexKey onClick={() => setChoosingRole(true)}>{text.dex.roles.key}</DexKey>)}
             <p className={`dn-dex-count${draft.moves.length > 0 ? ' dn-dex-count--spent' : ''}`} role="status" aria-label={text.moves.chosen(draft.moves.length)}>
               {text.dex.count(draft.moves.length, MOVES_MAX)}
             </p>

@@ -16,7 +16,7 @@ import type { CharacterDocument } from '../shared/schema/character.ts'
 import type { ItemStack } from '../shared/schema/common.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
 import { type BuildProblem, checkBuild } from './build-check.ts'
-import { packsOffered } from './item-packs.ts'
+import { startingSets } from './item-packs.ts'
 import { repeated } from './repeated.ts'
 import { pokemonNow } from './pokemon-now.ts'
 
@@ -42,7 +42,7 @@ export type CreationProblem =
   | { kind: 'not-starting-money' }
   | { kind: 'not-full-hp' }
   | { kind: 'pp-not-full'; move: string }
-  /** The held item and the bag together are not one of the item packs offered: the campaign's or a role's. */
+  /** The held item and the bag together are not what a new character receives: a role's pack with the campaign's objects, or those objects alone where no role is on. */
   | { kind: 'not-an-item-pack' }
   /** A fused form, which needs its partner in a party, and there is none at creation (DECISIONS.md, decision 431). */
   | { kind: 'fusion' }
@@ -126,8 +126,8 @@ export function checkCreation(character: CharacterDocument, rules: CampaignRules
     if (move && (slot.ppUps !== 0 || slot.pp !== move.pp)) problems.push({ kind: 'pp-not-full', move: slot.id })
   }
 
-  // The held item was taken out of the bag: together they must be exactly one of the packs.
+  // The held item was taken out of the bag: together they must be exactly what one pack gives.
   const owned = character.heldItem === undefined ? character.bag : [...character.bag, { item: character.heldItem, quantity: 1 }]
-  if (!packsOffered(rules).some((offered) => sameItems(offered.items, owned))) problems.push({ kind: 'not-an-item-pack' })
+  if (!startingSets(rules).some((received) => sameItems(received, owned))) problems.push({ kind: 'not-an-item-pack' })
   return problems
 }

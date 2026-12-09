@@ -45,7 +45,7 @@ function keptCopy(character: CharacterDocument, standing: Standing): CharacterDo
 /** What a reading gives on the board: the sample character, standing as asked against a copy kept here. */
 function sampleReading(pack: DataPack, character: CharacterDocument, standing: Standing): Incoming {
   const kept = keptCopy(character, standing)
-  return { ok: true, character, rules: sampleRules(pack, 2, 2, 4), otherGameData: false, standing, ...(kept ? { kept } : {}) }
+  return { ok: true, character, rules: sampleRules(pack, 4), otherGameData: false, standing, ...(kept ? { kept } : {}) }
 }
 
 /** The board has no camera: a picture of a QR code stands in for it, and a tap on it acts as if the code had been read. */

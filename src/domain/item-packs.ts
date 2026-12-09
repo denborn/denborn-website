@@ -1,27 +1,57 @@
 /**
- * The item packs a player picks one of at creation: the game master's own,
- * then those of the roles that are on (decision 310).
+ * What a new character starts with (decisions 310, 578 and 580): the pack of
+ * the role it takes, with the objects its campaign gives everyone; where no
+ * role is on, those objects alone. Creation offers it and its check judges
+ * it from here, and from nowhere else: what a role gives is the roles' own
+ * to change.
  */
 import { ROLES, type RoleId, rolePackItems } from '../game-rules/roles.ts'
 import type { ItemStack } from '../shared/schema/common.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
 
-/** A pack's id among those offered: a game master's pack by its place in the list, a role's by the role. */
-export type PackId = `campaign:${number}` | `role:${RoleId}`
+type StartRules = Pick<CampaignRules, 'roles' | 'items'>
 
-export type OfferedPack =
-  | { id: PackId; kind: 'campaign'; name: string; items: readonly ItemStack[] }
-  /** `held` is the item of it the role suggests holding. */
-  | { id: PackId; kind: 'role'; role: RoleId; held: string; items: readonly ItemStack[] }
+/** A pack's id among those offered: its role's. */
+export type PackId = `role:${RoleId}`
 
-export function packsOffered(rules: Pick<CampaignRules, 'itemPacks' | 'roles'>): OfferedPack[] {
-  return [
-    ...rules.itemPacks.map((itemPack, index): OfferedPack => ({ id: `campaign:${index}`, kind: 'campaign', name: itemPack.name, items: itemPack.items })),
-    ...rules.roles.map((role): OfferedPack => ({ id: `role:${role}`, kind: 'role', role, held: ROLES[role].held, items: rolePackItems(ROLES[role]) })),
-  ]
+export interface OfferedPack {
+  id: PackId
+  role: RoleId
+  /** The item of it the role suggests holding. */
+  held: string
+  /** Everything a character that takes it receives: the role's own items and the campaign's objects, each item once. */
+  items: readonly ItemStack[]
+}
+
+/** Two lists of items as one, each item once with its quantities added up, in the order first met. */
+function together(first: readonly ItemStack[], second: readonly ItemStack[]): ItemStack[] {
+  const totals = new Map<string, number>()
+  for (const stack of [...first, ...second]) totals.set(stack.item, (totals.get(stack.item) ?? 0) + stack.quantity)
+  return [...totals].map(([item, quantity]) => ({ item, quantity }))
+}
+
+/** The packs a player picks one of: those of the roles that are on. None where no role is. */
+export function packsOffered(rules: StartRules): OfferedPack[] {
+  return rules.roles.map((role) => ({ id: `role:${role}`, role, held: ROLES[role].held, items: together(rolePackItems(ROLES[role]), rules.items) }))
 }
 
 /** One of the packs offered; nothing when the rules offer no such pack. */
-export function packOffered(rules: Pick<CampaignRules, 'itemPacks' | 'roles'>, id: PackId): OfferedPack | undefined {
+export function packOffered(rules: StartRules, id: PackId): OfferedPack | undefined {
   return packsOffered(rules).find((offered) => offered.id === id)
+}
+
+/**
+ * What a character that took a pack receives; nothing while it has taken none of those offered. Where no pack is
+ * offered there is none to take: it receives the campaign's objects, whatever pack it names.
+ */
+export function startingItems(rules: StartRules, pack: PackId | undefined): readonly ItemStack[] | undefined {
+  const offered = packsOffered(rules)
+  if (offered.length === 0) return rules.items
+  return offered.find((one) => one.id === pack)?.items
+}
+
+/** Every set of items a new character may have received: one for each pack offered, or the campaign's objects alone. */
+export function startingSets(rules: StartRules): (readonly ItemStack[])[] {
+  const offered = packsOffered(rules)
+  return offered.length === 0 ? [rules.items] : offered.map((one) => one.items)
 }
