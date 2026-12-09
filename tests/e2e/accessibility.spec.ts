@@ -225,7 +225,7 @@ test('a session’s and a fight’s screens break no rule a machine can check, o
   await gm.getByRole('button', { name: 'REST', exact: true }).click()
   await backToHub(gm)
   // What the hub opens (decision 360). Points are placed in the Pokédex (decision 327), whose way out is its arrow.
-  for (const [word, where, out] of [['LEVEL UP', 'points', 'Leave without placing'], ['BAG', 'bag', 'Back to the session'], ['PARTY', 'party', 'Back to the session'], ['SHEET', 'sheet', 'Leave the sheet']] as const) {
+  for (const [word, where, out] of [['MOVES', 'moves', 'Back to the session'], ['LEVEL UP', 'points', 'Leave without placing'], ['BAG', 'bag', 'Back to the session'], ['PARTY', 'party', 'Back to the session'], ['SHEET', 'sheet', 'Leave the sheet']] as const) {
     await openOption(player, word)
     await expectAccessible(player, `progress: ${where}`)
     await player.getByRole('button', { name: out }).click()

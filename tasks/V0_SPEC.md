@@ -36,7 +36,7 @@ The **D100 is exclusively for roleplay**, never for calculating in-app combat. S
 - At the stated **“level 0” creation baseline**, assign **300 total points** across the six attributes; minimum **5**, maximum **75** per attribute. *(Changed by the owner on 2026-11-20, decision 307 in `DECISIONS.md`: 265 points, which may be kept and placed later up to 75; characters made with 300 stay as made.)*
 - Gain **one roleplay attribute point per gained level**; allocation is player-controlled.
 - For narrative checks, roll **D100 at or below the relevant attribute** (the previously agreed roll-under interpretation). Criticals, opposed rolls, and difficulty modifiers are **TBD**; do not add an unapproved critical table.
-- Players roleplay as their chosen Pokémon; moves and innate type capabilities are freely available narratively outside combat, with **no PP consumption outside combat**. E.g., Fire-types can produce fire, Flying-types can fly when appropriate. GM adjudicates narrative limits.
+- Players roleplay as their chosen Pokémon; innate type capabilities are freely available narratively outside combat, and moves can be used there too, **each use spending a PP** (decision 680, 2026-12-09, in place of "no PP consumption outside combat"). E.g., Fire-types can produce fire, Flying-types can fly when appropriate. GM adjudicates narrative limits.
 - A printed/exported character sheet acts as a roleplay reference; the companion app is the calculated version.
 
 **TBD:** Whether 75 remains a hard attribute cap after the starting pool, whether “level 0” is only an allocation baseline or a legal combat level (official Gen 9 combat levels normally begin at 1), and whether characters starting above level 1 receive accumulated roleplay points automatically.
@@ -70,7 +70,7 @@ Use Gen 9 stat formulas but a **level-scaled allocation budget**. For a Pokémon
 ### Move learnsets and items
 
 - The six active moves must be eligible for the Pokémon's learnset at its current level, **plus a small campaign-approved common-move supplement** to support different play archetypes. The actual extra moves are **TBD**.
-- PP works as in Pokémon **in combat only**; the app tracks it.
+- PP works as in Pokémon, **in combat and out of it** (decision 680, in place of "in combat only"); the app tracks it.
 - Pokédollars and Pokéshops handle obtaining items; existing Pokémon item effects are the default reference. **Exact prices**, campaign shop inventories, starting item pack contents, rewards, and GM overrides are **TBD** (do not silently select a specific game's price list).
 
 ## 4. Campaigns and session structure — CONFIRMED
@@ -201,7 +201,7 @@ Use **Gen 9 Pokémon** as the battle calculation reference: combat stats, types,
 - [ ] GM prepares an encounter with preselected enemy Pokémon/positions, saves it, and launches it when desired.
 - [ ] Both lines show A/B/C/... slots; players can freely reposition and undo submitted choices until all are locked.
 - [ ] Switch requires both players' consent, changes only the approved round Speed ordering while retaining move priorities; every selected combat effect still follows the Gen 9 reference where not overridden.
-- [ ] Exactly one Move or Bag action per ordinary player combat round; six moves visible, PP consumed in combat only, valid targets selected.
+- [ ] Exactly one Move or Bag action per ordinary player combat round; six moves visible, PP consumed in combat (and out of it since decision 680), valid targets selected.
 - [ ] GM manually submits enemy actions and may add a manual extra action opportunity.
 - [ ] Optional 60-second **whole-round** timer, GM pause, Struggle fallback for uncommitted actions, and disconnect/reconnect behavior are tested.
 - [ ] Downed/Agony/death outcomes implement the *owner-confirmed* remaining ambiguities.

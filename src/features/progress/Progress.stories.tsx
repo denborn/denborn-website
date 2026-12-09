@@ -118,13 +118,19 @@ interface PlayerArgs {
   resting: boolean
   /** Shows what is said while the game master's side cannot be asked. */
   hostAway: boolean
+  /** The seat's first move has no PP left. */
+  spent?: boolean
 }
 
 /** A player's seat, played by the real logic of the game master's side: what a button asks is answered as a session would answer it. */
-function Player({ view, who, resting, hostAway }: PlayerArgs) {
+function Player({ view, who, resting, hostAway, spent = false }: PlayerArgs) {
   const pack = usePack()
   const messages = useMessages()
-  const [seat, setSeat] = useState<Seat>(() => ({ session: sessionOf(pack, partyOf(pack, who), resting) }))
+  const [seat, setSeat] = useState<Seat>(() => {
+    const [mine, ...others] = partyOf(pack, who)
+    const shown = mine && spent ? { ...mine, moves: mine.moves.map((slot, at) => (at === 0 ? { ...slot, pp: 0 } : slot)) } : mine
+    return { session: sessionOf(pack, shown ? [shown, ...others] : others, resting) }
+  })
   const member = seat.session.party[0]
   if (!member) return null
   const ask = (change: SheetChange): string => {
@@ -171,6 +177,25 @@ export const Points: StoryObj<PlayerArgs> = {
         PLACE asks first, since placed points stay for good; the safe answer is the highlighted one, as everywhere in the app. Braise has all three
         kinds; set <code>who</code> to Volt to see a character with nothing to place. Set <code>hostAway</code> to see what is said while the game
         master’s side cannot be asked.
+      </Note>
+    </>
+  ),
+}
+
+/** Its moves outside a fight, each use spending a PP. */
+export const Moves: StoryObj<PlayerArgs> = {
+  args: { view: 'moves', who: 'volt', resting: false, hostAway: false, spent: false },
+  argTypes: { ...playerArgTypes, spent: { control: 'boolean' } },
+  render: (args) => (
+    <>
+      <Player key={`${args.who}-${args.hostAway}-${String(args.spent)}`} {...args} />
+      <Note>
+        MOVES, the hub’s first option (decision 680): the sheet’s own moves, in the Pokédex, standing by themselves, each with its PP left
+        of its most and, beside the wheel, what the move in the middle is and does. Outside a fight too, a move used spends a PP. USE asks
+        first, YES or NO, NO put forward; YES spends one PP of the move in the middle, as the game master’s side makes it, and says “Volt
+        used Vacuum Wave!” along the keys. What the move does is the game master’s to say. USE is off for a move with no PP left (set
+        <code> spent</code>) and for a Pokémon that is down (set <code>who</code> to Mousse), and the line says why. Set{' '}
+        <code>hostAway</code> to see what is said while the game master’s side cannot be asked.
       </Note>
     </>
   ),

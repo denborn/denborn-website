@@ -22,6 +22,9 @@ const SAID_AS: Readonly<Record<string, Sentence>> = {
   invalid: 'invalid',
   'not-offered': 'not-offered',
   'partner-missing': 'partner-missing',
+  'cannot-act': 'down',
+  'no-pp': 'no-pp',
+  'not-known': 'not-known',
 }
 
 export function refusalWords(text: Messages['progress']['refused'], refused: string): string {

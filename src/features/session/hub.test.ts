@@ -10,10 +10,14 @@ import { HUB_OPTIONS, hubEvents, hubOptions, readyEvolutions } from './hub'
 const at = (level: number, changes: Partial<CharacterDocument> = {}): CharacterDocument => newcomer({ level, exp: expForLevel(level), ...changes })
 
 describe('the options of a session’s hub', () => {
-  it('always has the Bag, the sheet, the party, the way out and the options, in the hub’s order', () => {
+  it('always has the moves, the Bag, the sheet, the party, the way out and the options, in the hub’s order', () => {
     const options = hubOptions(at(5), progressPack)
-    for (const always of ['bag', 'sheet', 'team', 'exit', 'options'] as const) expect(options).toContain(always)
+    for (const always of ['moves', 'bag', 'sheet', 'team', 'exit', 'options'] as const) expect(options).toContain(always)
     expect(options).toEqual(HUB_OPTIONS.filter((option) => options.includes(option)))
+  })
+
+  it('starts on the moves, whatever else the character has (decision 680)', () => {
+    for (const character of [at(5), at(12), at(20), { ...at(20), hp: 0, condition: { state: 'dead' } as const }]) expect(hubOptions(character, progressPack)[0]).toBe('moves')
   })
 
   it('ends on the way out, whatever else the character has (decision 372)', () => {

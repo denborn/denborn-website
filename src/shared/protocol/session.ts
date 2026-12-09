@@ -61,11 +61,15 @@ import { intent, intentRefusal, playerFight } from './battle.ts'
  * rules sent with `about`, and the characters made under them, would not read
  * on a device of before.
  *
+ * 13: a member may use a move outside a fight, which spends its PP (decision
+ * 680): a device without it could not ask, and the game master's side of
+ * before would refuse what is asked.
+ *
  * The game master's music (decision 456) came without a new version: it is
  * presentation, and a device that does not know it skips the message and the
  * field, hears its own music, and loses nothing it needs.
  */
-export const SESSION_VERSION = 12
+export const SESSION_VERSION = 13
 
 /**
  * What a member asks to change of a sheet outside a fight (milestone 7):
@@ -85,6 +89,8 @@ export const sheetChange = z.discriminatedUnion('do', [
   z.object({ do: z.literal('take'), from: documentId, item: dataId, quantity: whole(1, 999) }),
   /** Holds an item of the Bag; with no item, holds nothing. */
   z.object({ do: z.literal('hold'), item: dataId.optional() }),
+  /** Uses one of its moves, which spends a PP (decision 680). */
+  z.object({ do: z.literal('move'), move: dataId }),
   /**
    * Changes its form outside a fight (decisions 389, 391 and 436): `to` is the form, `null` its species' own; each move the change
    * teaches that it takes, into a free place or in the place of a move it keeps. The form it has already stays as it is: that

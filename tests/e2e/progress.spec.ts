@@ -6,7 +6,7 @@ import { openTools, said } from './fighting.ts'
 import { openHome } from './home.ts'
 import { AFTER_RELOAD, ask, inSession, letIn, lookAtEncounter, lookAtItem, memberIs, newEncounter, newPlayer, openEncounters, openOption, readEvent, showOption, table } from './hosting.ts'
 
-test('between two fights a character places points, receives what the game master gives, evolves, rests and changes what it holds', async ({ page: gm }) => {
+test('between two fights a character places points, receives what the game master gives, evolves, rests, changes what it holds and uses a move', async ({ page: gm }) => {
   const { player, code } = await table(gm)
   await ask(player, code)
   await letIn(gm)
@@ -113,6 +113,30 @@ test('between two fights a character places points, receives what the game maste
   await player.reload()
   await inSession(player, AFTER_RELOAD)
   await expect(options.getByRole('button', { name: 'LEVEL UP', exact: true })).toBeVisible()
+
+  // Its moves, the hub's first option (decision 680): outside a fight too, a move used spends a PP. USE asks first, and NO spends nothing.
+  await openOption(player, 'MOVES')
+  await expect(player.getByRole('heading', { name: 'Volt: moves' })).toBeVisible()
+  const moves = player.getByRole('listbox', { name: 'Its moves' })
+  await expect(moves.getByRole('option', { name: /^Thunder Shock.*30\/30$/ })).toBeVisible()
+  await player.getByRole('button', { name: 'USE', exact: true }).click()
+  await expect(player.getByRole('dialog')).toContainText('Use Thunder Shock?')
+  await player.getByRole('dialog').getByRole('button', { name: 'NO', exact: true }).click()
+  await expect(player.getByRole('dialog')).toBeHidden()
+  await expect(moves.getByRole('option', { name: /^Thunder Shock.*30\/30$/ })).toBeVisible()
+  await player.getByRole('button', { name: 'USE', exact: true }).click()
+  await player.getByRole('dialog').getByRole('button', { name: 'YES', exact: true }).click()
+  await expect(player.getByText('Volt used Thunder Shock!')).toBeVisible()
+  await expect(moves.getByRole('option', { name: /^Thunder Shock.*29\/30$/ })).toBeVisible()
+  // The PP spent is the game master's side's copy, which the device keeps.
+  await player.getByRole('button', { name: 'Back to the session' }).click()
+  await inSession(player)
+  await player.reload()
+  await inSession(player, AFTER_RELOAD)
+  await openOption(player, 'MOVES')
+  await expect(moves.getByRole('option', { name: /^Thunder Shock.*29\/30$/ })).toBeVisible()
+  await player.getByRole('button', { name: 'Back to the session' }).click()
+  await inSession(player)
   await openHome(player)
   await player.getByRole('button', { name: /CHARACTERS/ }).click()
   await openSheetOf(player, 'Volt')

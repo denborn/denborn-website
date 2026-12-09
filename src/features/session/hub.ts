@@ -12,8 +12,8 @@ import type { CharacterDocument } from '../../shared/schema/character.ts'
 /** How a member's form may change now, as the party tells it (decision 389). */
 export type PartyForms = Party['members'][number]['forms']
 
-/** Every option, in the hub's order: the way out last (decision 372). */
-export const HUB_OPTIONS = ['bag', 'points', 'evolve', 'form', 'sheet', 'team', 'options', 'exit'] as const
+/** Every option, in the hub's order: its moves first (decision 680), the way out last (decision 372). */
+export const HUB_OPTIONS = ['moves', 'bag', 'points', 'evolve', 'form', 'sheet', 'team', 'options', 'exit'] as const
 export type HubOptionId = (typeof HUB_OPTIONS)[number]
 
 /**
@@ -39,6 +39,7 @@ export function hubOptions(character: CharacterDocument, pack: DataPack, context
   const dead = character.condition.state === 'dead'
   const left = pointsLeft(character)
   const can: Record<HubOptionId, boolean> = {
+    moves: true,
     bag: true,
     points: !dead && (left.tv > 0 || left.attributes > 0),
     evolve: readyEvolutions(character, pack, context).length > 0,

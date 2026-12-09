@@ -346,7 +346,7 @@ export const Join: StoryObj<JoinArgs> = {
         FOR APPROVAL comes over the choice, its dots coming one by one, with CANCEL. “Ask, and be let in” plays what follows
         (decision 377): the box shrinks away, the den’s light pours down the bottom screen in squares, and breaks up onto the hub,
         which is inside the den as the code and the choice were, and no screen of the Pokédex. “in”: the party round the den and the hub below
-        (the strip with the player’s Pokédollars beside the time, decision 371; the options, EXIT SESSION last and red in their
+        (the strip with the player’s Pokédollars beside the time, decision 371; the options, MOVES first, decision 680, EXIT SESSION last and red in their
         strip, decision 372); “inResting”, “inRewarded” and “inGranted” drop an event into the opening over the options; “inHostAway” and “inLineDown” say so there.
         New, to be approved: “inEvolvingSweet”, the player’s Milcery holds a Strawberry Sweet and two Love Sweets; open EVOLVE, and before
         the question comes “Which one will it use?” with one key a Sweet and NOT NOW (decision 405), then the question says which is

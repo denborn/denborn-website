@@ -244,6 +244,18 @@ describe('a change asked of a sheet (milestone 7)', () => {
     expect(second.session.party.map((member) => member.character.ivs.hp)).toEqual([1, 1])
   })
 
+  it('spends a PP of a move used outside a fight, on the party and the campaign, and says why it cannot when none is left (decision 680)', () => {
+    const used = hostStep(withParty('ann'), from('ann', change('change-0001', { do: 'move', move: 'tackle' })), progressPack)
+    expect(used.send).toContainEqual({ to: ['ann'], message: { t: 'changeAnswer', id: 'change-0001' } })
+    expect(used.session.party[0]?.character.moves).toEqual([{ id: 'tackle', ppUps: 0, pp: 34 }])
+    expect(used.session.campaign.characters[0]?.moves).toEqual([{ id: 'tackle', ppUps: 0, pp: 34 }])
+    const session = withParty('ann')
+    const spent: HostSession = { ...session, party: session.party.map((member) => ({ ...member, character: { ...member.character, moves: [{ id: 'tackle', ppUps: 0, pp: 0 }] } })) }
+    const step = hostStep(spent, from('ann', change('change-0001', { do: 'move', move: 'tackle' })), progressPack)
+    expect(step.send).toEqual([{ to: ['ann'], message: { t: 'changeAnswer', id: 'change-0001', refused: 'no-pp' } }])
+    expect(step.session).toEqual(spent)
+  })
+
   it('does nothing for a dead character at a rest, and says why (decision 173)', () => {
     const session = withParty('ann')
     const dead: HostSession = { ...session, party: session.party.map((member) => ({ ...member, character: { ...member.character, hp: 0, condition: { state: 'dead' } } })) }

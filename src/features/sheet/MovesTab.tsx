@@ -6,27 +6,39 @@ import { Wheel } from '../../ui/dex'
 import { SHEET_WHEEL } from './BagTab'
 import type { SheetView } from './shown'
 
-interface KnownMove {
+/** A move the character knows, as its wheel shows it. */
+export interface KnownMove {
   id: string
   name: string
   move: MoveData
   slot: MoveSlot
 }
 
-/**
- * Its moves (the sheet's third tab), on a wheel on the right where every
- * wheel of the Pokédex stands, each with its PP left of its most; beside the
- * wheel, what the move in the middle is and does: type, category, power,
- * accuracy, priority, whom it reaches, and its text.
- */
-export function MovesTab({ pack, character, numbers, language, messages, still }: SheetView & { still: boolean }) {
-  const text = messages.sheet
-  const facts = messages.creation.dex.moves
-  const known: KnownMove[] = character.moves.flatMap((slot) => {
+/** The moves of the character that the game data has, in the order it knows them. */
+export function knownMoves({ pack, character, language }: Pick<SheetView, 'pack' | 'character' | 'language'>): KnownMove[] {
+  return character.moves.flatMap((slot) => {
     const move = pack.moves[slot.id]
     return move ? [{ id: slot.id, name: move.name[language], move, slot }] : []
   })
-  const [looked, setLooked] = useState<string>()
+}
+
+export interface MovesBodyProps extends SheetView {
+  /** The move in the middle of the wheel; the first when it is not among them. */
+  looked: string | undefined
+  onLook: (id: string) => void
+  still: boolean
+}
+
+/**
+ * Its moves on a wheel on the right where every wheel of the Pokédex stands,
+ * each with its PP left of its most; beside the wheel, what the move in the
+ * middle is and does: type, category, power, accuracy, priority, whom it
+ * reaches, and its text. The sheet's tab and a session's moves are both this.
+ */
+export function MovesBody({ pack, character, numbers, language, messages, looked, onLook, still }: MovesBodyProps) {
+  const text = messages.sheet
+  const facts = messages.creation.dex.moves
+  const known = knownMoves({ pack, character, language })
   const at = known.find((one) => one.id === looked) ?? known[0]
   return (
     <>
@@ -35,7 +47,7 @@ export function MovesTab({ pack, character, numbers, language, messages, still }
           label={text.movesList}
           items={known}
           centred={at?.id}
-          onCentre={setLooked}
+          onCentre={onLook}
           size={SHEET_WHEEL}
           empty={text.noFigure}
           row={(one, lit) => (
@@ -69,4 +81,10 @@ export function MovesTab({ pack, character, numbers, language, messages, still }
       )}
     </>
   )
+}
+
+/** Its moves (the sheet's third tab), to look at. */
+export function MovesTab(view: SheetView & { still: boolean }) {
+  const [looked, setLooked] = useState<string>()
+  return <MovesBody {...view} looked={looked} onLook={setLooked} />
 }

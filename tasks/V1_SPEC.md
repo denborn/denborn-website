@@ -18,7 +18,7 @@ This is a **content and compatibility scale-up**, **not** authorization to inven
 
 - Pokémon-only, trainer-free cooperative roleplay; D100 outside combat with Strength, Dexterity, Endurance, Perception, Charisma and Intelligence.
 - Roleplay allocation at “level 0”: 300 total; min 5, max 75; gain one roleplay stat point per level, pending V0 level/cap clarifications.
-- Gen 9 battle calculations, six equipped moves, Pokémon learnsets (plus the as-yet-unconfirmed common-move supplement), one selected eligible normal/hidden Ability, PP only during battle, Pokémon-type and move freedom outside combat.
+- Gen 9 battle calculations, six equipped moves, Pokémon learnsets (plus the as-yet-unconfirmed common-move supplement), one selected eligible normal/hidden Ability, PP spent in and out of battle (decision 680), Pokémon-type and move freedom outside combat.
 - Pokémon Centers restore recoverable resources and are the only place after creation where moves/Ability may be reselected.
 - Shared Medium Fast EXP curve, 100-level maximum, voluntary eligible evolution on level-up, player-allocated IV/EV-equivalent budgets (`floor(186L/100)` and `floor(510L/100)` with ordinary stat caps), including GM Pokémon.
 - Two horizontal teams with slots A/B/C/...; enemy placement visible before player choices; player positions remain freely adjustable until universal action lock.

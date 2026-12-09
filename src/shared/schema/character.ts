@@ -32,7 +32,7 @@ const moveSlot = z.object({
   id: dataId,
   /** PP Ups spent on the move, 0 to 3; lost when the move is swapped out. */
   ppUps: whole(0, 3),
-  /** PP left. They only go down in battle. */
+  /** PP left. They go down in battle, and outside it when the move is used from the session's MOVES (decision 680). */
   pp: whole(0, 99),
 })
 

@@ -422,6 +422,7 @@ export const ENCOUNTER_TAB_ICONS = {
  * Up-Grade for the options.
  */
 export const HUB_ICONS = {
+  moves: STEP_ICONS.moves,
   bag: STEP_ICONS.items,
   points: STEP_ICONS.training,
   evolve: SHEET_ICONS.species,

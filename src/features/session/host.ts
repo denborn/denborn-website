@@ -15,6 +15,7 @@ import { formChangeOffers, formChanged } from '../../domain/form-change.ts'
 import { type Grant, granted } from '../../domain/grants.ts'
 import { withHeldItem, withItemUsed, withItemsTaken } from '../../domain/items.ts'
 import { withPointsPlaced } from '../../domain/level-up.ts'
+import { withMoveUsed } from '../../domain/move-use.ts'
 import { openCharacter } from '../../domain/open-character.ts'
 import { sameSheet } from '../../domain/play-record.ts'
 import { reselected, rested } from '../../domain/rest.ts'
@@ -381,6 +382,8 @@ function sheetChanged(session: HostSession, own: CharacterDocument, change: Shee
       return several(withItemsTaken(party, { taker: own.id, from: change.from, item: change.item, quantity: change.quantity }))
     case 'hold':
       return one(withHeldItem(own, change.item, pack))
+    case 'move':
+      return one(withMoveUsed(own, change.move))
     case 'form': {
       // Freely where the campaign lets forms change, else only into a form the game master offered (decisions 389 and 436).
       const rules = rulesOf(session, own)

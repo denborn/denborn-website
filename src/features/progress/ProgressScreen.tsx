@@ -8,6 +8,7 @@ import type { CampaignRules } from '../../shared/schema/rules'
 import { sound } from '../../sound/sound'
 import { DualScreen, OptionButton, Screen, StepHeader } from '../../ui'
 import { SessionBag } from '../session/SessionBag'
+import { SessionMoves } from '../session/SessionMoves'
 import { Portrait } from '../sheet/Portrait'
 import { FormScreen } from './FormScreen'
 import { PointsScreen } from './PointsScreen'
@@ -15,8 +16,8 @@ import { RestView } from './RestView'
 import { ViewFoot } from './ViewFoot'
 import { refusalWords } from './refusal'
 
-export const PROGRESS_VIEWS = ['points', 'bag', 'rest', 'form'] as const
-/** What a player does for their character between two fights on a screen of its own: place points, open the Bag, choose again during a rest. Evolving is asked from the hub (decision 366). */
+export const PROGRESS_VIEWS = ['points', 'moves', 'bag', 'rest', 'form'] as const
+/** What a player does for their character between two fights on a screen of its own: place points, use its moves, open the Bag, choose again during a rest. Evolving is asked from the hub (decision 366). */
 export type ProgressView = (typeof PROGRESS_VIEWS)[number]
 
 export interface ProgressScreenProps {
@@ -95,22 +96,24 @@ export function ProgressScreen({ pack, party, view, rules, changed, unreachable,
     </>
   )
 
+  // What the Pokédex's screens say along their keys of the last request: that it cannot be asked yet, that it is asked, or why it was
+  // not made; then, once made, what it did.
+  const waitingOrRefused =
+    unreachable !== undefined
+      ? { text: unreachable, problem: false }
+      : pending
+        ? { text: text.asking, problem: false }
+        : answer?.refused !== undefined
+          ? { text: refusalWords(text.refused, answer.refused), problem: true }
+          : undefined
+  const said = waitingOrRefused ?? (asked && answer ? { text: asked.said, problem: false } : undefined)
+
   // Points are placed in the Pokédex, on the same screen as from the sheet: here each placement is asked of the game master's side.
   if (view === 'points') return <PointsScreen pack={pack} character={mine} notes={notes} busy={busy} onPlace={(placement) => ask({ do: 'points', ...placement }, text.points.done)} onBack={onBack} />
   // The Bag is the sheet's own, in the Pokédex, standing by itself (decision 364): what the last request became is said along its keys.
-  if (view === 'bag') {
-    const said =
-      unreachable !== undefined
-        ? { text: unreachable, problem: false }
-        : pending
-          ? { text: text.asking, problem: false }
-          : answer?.refused !== undefined
-            ? { text: refusalWords(text.refused, answer.refused), problem: true }
-            : asked && answer
-              ? { text: asked.said, problem: false }
-              : undefined
-    return <SessionBag pack={pack} characters={party.members.map((entry) => entry.character)} mine={mine} said={said} busy={busy} onAsk={ask} onBack={onBack} />
-  }
+  if (view === 'bag') return <SessionBag pack={pack} characters={party.members.map((entry) => entry.character)} mine={mine} said={said} busy={busy} onAsk={ask} onBack={onBack} />
+  // Its moves, in the Pokédex the same way (decision 680): each use spends a PP.
+  if (view === 'moves') return <SessionMoves pack={pack} mine={mine} said={said} busy={busy} onAsk={ask} onBack={onBack} />
   // A form changed in its own Pokédex (decisions 436 and 441): every form while the campaign lets them change freely, else those the
   // game master offered and its own. It needs the rules its moves are known by.
   if (view === 'form' && rules) {
@@ -118,14 +121,6 @@ export function ProgressScreen({ pack, party, view, rules, changed, unreachable,
     const teammates = party.members.filter((entry) => entry !== member).map((entry) => entry.character)
     const every = formChangeOffers(mine, pack, { teammates })
     const offers = Array.isArray(forms) ? every.filter((offer) => forms.includes(offer.form ?? null)) : forms === 'free' ? every : []
-    const said =
-      unreachable !== undefined
-        ? { text: unreachable, problem: false }
-        : pending
-          ? { text: text.asking, problem: false }
-          : answer?.refused !== undefined
-            ? { text: refusalWords(text.refused, answer.refused), problem: true }
-            : undefined
     return (
       <FormScreen
         pack={pack}
@@ -134,7 +129,8 @@ export function ProgressScreen({ pack, party, view, rules, changed, unreachable,
         offered={Array.isArray(forms)}
         context={{ teammates, rules }}
         busy={busy}
-        said={said}
+        // A form changed goes back to the hub: what it did is said there.
+        said={waitingOrRefused}
         onChoose={(choice) => ask({ do: 'form', to: choice.to ?? null, learn: [...(choice.learn ?? [])] }, text.form.done(mine.nickname))}
         onStay={() => ask({ do: 'form', to: mine.form ?? null, learn: [] }, text.form.done(mine.nickname))}
         onBack={onBack}

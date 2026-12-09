@@ -692,7 +692,7 @@ export const en = {
       next: 'The next option',
       all: 'All the options',
       events: 'What the game master set off',
-      options: { bag: 'BAG', points: 'LEVEL UP', evolve: 'EVOLVE', form: 'FORM', sheet: 'SHEET', team: 'PARTY', exit: 'EXIT SESSION', options: 'OPTIONS' },
+      options: { moves: 'MOVES', bag: 'BAG', points: 'LEVEL UP', evolve: 'EVOLVE', form: 'FORM', sheet: 'SHEET', team: 'PARTY', exit: 'EXIT SESSION', options: 'OPTIONS' },
       event: { rest: 'POKÉMON CENTER', forms: 'FORMS', rewards: 'REWARDS', notice: 'NOTICE' },
       /** Said on the den once a character has evolved (decision 366). */
       evolved: (name: string) => `${name} has evolved!`,
@@ -754,6 +754,8 @@ export const en = {
       invalid: 'The campaign’s rules do not allow this.',
       'not-offered': 'Its form changes only when the game master offers it.',
       'partner-missing': 'Its partner is no longer in the party.',
+      'no-pp': 'That move has no PP left.',
+      'not-known': 'It no longer knows that move.',
       other: 'This could not be done.',
     },
     points: {
@@ -828,6 +830,18 @@ export const en = {
       cannot: (name: string) => `${name} is down: it cannot use items, take them, or change what it holds.`,
       fallen: 'Open to the party while its owner is down.',
       nothingUsable: 'Nothing in it can be used here.',
+    },
+    /** Its moves, used outside a fight (decision 680): each use spends a PP. */
+    moves: {
+      title: (name: string) => `${name}: moves`,
+      spends: 'Each use spends a PP.',
+      use: 'USE',
+      question: (move: string) => `Use ${move}?`,
+      yes: 'YES',
+      no: 'NO',
+      used: (name: string, move: string) => `${name} used ${move}!`,
+      noPp: (move: string) => `${move} has no PP left.`,
+      cannot: (name: string) => `${name} is down: it cannot use its moves.`,
     },
     rest: {
       title: (name: string) => `${name}: Pokémon Center`,
