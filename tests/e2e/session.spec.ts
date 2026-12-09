@@ -91,7 +91,9 @@ test('a player sent away may ask again, a request may be refused, and ending the
   await player.getByRole('textbox', { name: 'Join code' }).fill(code)
   await player.getByRole('button', { name: 'JOIN', exact: true }).click()
   await expect(player.getByRole('alert')).toContainText('No session has this code.')
-  await gm.getByRole('button', { name: 'HOST A SESSION', exact: true }).click()
+  // Ending it led the game master back to the campaigns, on the one it was of (decision 599), where another is hosted.
+  await expect(gm.getByRole('group', { name: 'Campaigns' })).toContainText('Dawn Patrol')
+  await gm.getByRole('button', { name: 'Host a session of the campaign shown' }).click()
   await expect(hostCode(gm)).not.toHaveText(code)
 })
 

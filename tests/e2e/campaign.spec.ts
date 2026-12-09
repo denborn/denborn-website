@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+import { generationOf } from '../../src/data/generations.ts'
 import type { DataPack } from '../../src/data/types.ts'
 import { NO_FILTER, speciesShown } from '../../src/domain/species-search.ts'
+import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../../src/shared/schema/campaign.ts'
+import { DEFAULT_LOOK } from '../../src/shared/schema/look.ts'
 import { createPikachu, expectEnemyStep, openCampaign, saveNewCampaign, setCampaign } from './creating.ts'
 
 // How many Pokémon the game data has, and how many of them are Legendary or Mythical: counted from the data the build made, as the app counts them.
@@ -90,6 +93,46 @@ test('the filters make the playable Pokémon, and a handpick keeps some of those
   await expect(page.getByRole('button', { name: 'FINISH', exact: true })).toBeDisabled()
 })
 
+test('a campaign made when the game data had only the first generation opens on that generation, and every generation chosen opens them all (decision 602)', async ({ page }) => {
+  // As the device keeps one made before the way its Pokémon were chosen was remembered: the species themselves, and nothing else.
+  const species = Object.values(pack.species)
+    .filter((one) => generationOf(one.num) === 1)
+    .sort((a, b) => a.num - b.num)
+    .map((one) => one.id)
+  const older: CampaignDocument = {
+    kind: 'denborn.campaign',
+    schemaVersion: CAMPAIGN_SCHEMA_VERSION,
+    id: 'e2eCampaign00001',
+    revision: 0,
+    dataPackVersion: pack.version,
+    name: 'Kanto Days',
+    look: DEFAULT_LOOK,
+    rulesHistory: [{ version: 1, species, startingLevel: 5, startingMoney: 300, natures: 'chosen', forms: 'free', moveAccess: 'level-up', roles: [], items: [] }],
+    characters: [],
+    encounters: [],
+  }
+  await page.goto('/')
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [`denborn/campaign/${older.id}`, JSON.stringify(older)] as const)
+
+  await page.goto(`/campaigns/${older.id}/edit`)
+  await page.getByRole('tab', { name: 'Pokémon' }).click()
+  // Its generation is what is chosen: nothing is picked by hand, and nothing is to save.
+  const generations = page.getByRole('button', { name: /^GENERATION/ })
+  await expect(generations).toHaveText(/GENERATION\s*1$/)
+  await expect(page.getByRole('status', { name: `${species.length} Pokémon`, exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'HANDPICK', exact: true })).not.toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'SAVE', exact: true })).toBeDisabled()
+
+  // Every generation chosen: every Pokémon is playable, in the next version of its rules.
+  await generations.click()
+  const tray = page.getByRole('dialog', { name: 'GENERATION' })
+  await tray.getByRole('button', { name: /^ALL/ }).click()
+  await tray.getByRole('button', { name: 'OK', exact: true }).click()
+  await expect(page.getByRole('status', { name: `${ALL} Pokémon`, exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'SAVE', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: `Rules version 2 · ${ALL} Pokémon` })).toBeVisible()
+})
+
 test('the game master keeps the Pokémon of some generations: a campaign’s, then narrows an enemy’s list to one (decision 378)', async ({ page }) => {
   const second = generation(2)
   const first = generation(1)
@@ -142,14 +185,19 @@ test('a campaign leaves as a file, is removed once the question is answered, and
   await page.getByRole('button', { name: 'SAVE ITS FILE', exact: true }).click()
   const file = await (await downloading).path()
 
-  // Keeping it changes nothing.
+  // Asked over its sheet (decision 601): NO changes nothing, and neither does Escape.
+  const question = page.getByRole('dialog', { name: 'Remove Dawn Patrol?' })
   await page.getByRole('button', { name: 'REMOVE', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Remove Dawn Patrol?' })).toBeVisible()
-  await page.getByRole('button', { name: 'KEEP IT' }).click()
+  await question.getByRole('button', { name: 'NO', exact: true }).click()
+  await expect(question).toBeHidden()
+  await page.getByRole('button', { name: 'REMOVE', exact: true }).click()
+  await expect(question).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(question).toBeHidden()
   await expect(page.getByRole('button', { name: 'HOST A SESSION', exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: 'REMOVE', exact: true }).click()
-  await page.getByRole('button', { name: 'REMOVE', exact: true }).click()
+  await question.getByRole('button', { name: 'YES', exact: true }).click()
   // The carousel has nothing left but the way to a new one.
   await expect(page.getByRole('group', { name: 'Campaigns' }).getByRole('button', { name: /^New campaign/ })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Host a session of the campaign shown' })).toBeDisabled()

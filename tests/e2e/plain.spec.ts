@@ -107,5 +107,8 @@ test('with reduced motion the den turns blue at once and the character standing 
   await expect(den.locator('.dn-title-scene')).toHaveClass(/is-transfer/)
   await settled(page)
   await expect(den.locator('.dn-denizen__startle')).toHaveCount(0)
-  await expect(den.locator('.dn-title-scene__light')).toHaveCSS('transition-duration', /^0s/)
+  // Its own light, and the light on either side of it that only a raging den shows (decision 597): none takes any time to change.
+  const lights = den.locator('.dn-title-scene__light')
+  await expect(lights).toHaveCount(3)
+  for (const light of await lights.all()) await expect(light).toHaveCSS('transition-duration', /^0s/)
 })

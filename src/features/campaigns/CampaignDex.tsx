@@ -10,6 +10,7 @@ import { usePrefersReducedMotion } from '../../ui/reduced-motion'
 import { EncounterWheel, FRESH_ENCOUNTER } from '../encounters/EncounterWheel'
 import { useTitleAnimation } from '../options/title-animation'
 import { CAMPAIGN_TOP, CampaignScene } from './CampaignScene'
+import { RemoveCampaignPopup } from './RemoveCampaignPopup'
 import './campaigns.css'
 
 /** The tabs of a campaign's sheet, in their order along the bar: what is done with it first, which it opens on. */
@@ -34,7 +35,7 @@ export interface CampaignDexProps {
   onSaveFile: () => void
   /** Opens the campaign's making again, with everything as it is set. */
   onEdit: () => void
-  /** Asks to remove the campaign from this device: the answer is confirmed on a screen of its own. */
+  /** Removes the campaign from this device: called once the question, asked over the sheet, is answered YES. */
   onRemove: () => void
   /** Opens one of its encounters, or a new one. */
   onEncounter: (id: string | undefined) => void
@@ -44,7 +45,8 @@ export interface CampaignDexProps {
  * A campaign's sheet, in a Pokédex (decisions 575 and 581). The top screen is
  * the place its pages show, with its cutscene and its title; below, its tabs.
  * The first is what is done with it: HOST A SESSION, the largest, then COPY
- * THE LINK, SAVE ITS FILE, EDIT and REMOVE, what each does behind the (i).
+ * THE LINK, SAVE ITS FILE, EDIT and REMOVE, what each does behind the (i);
+ * REMOVE asks first, in a popup (decision 601).
  * The second is its encounters on a wheel, the one in the middle told beside
  * it, with the green way to a new one last. The third is the creation link:
  * its QR code on this screen, the version of the rules it carries, and the
@@ -63,6 +65,7 @@ export function CampaignDex({ pack, campaign, origin, hosting, opening = 'play',
   const own = useId()
   const [tab, setTab] = useState<CampaignTab>(opening)
   const [about, setAbout] = useState(false)
+  const [removing, setRemoving] = useState(false)
   const [copied, setCopied] = useState<boolean>()
   const [looked, setLooked] = useState<string>()
 
@@ -116,7 +119,7 @@ export function CampaignDex({ pack, campaign, origin, hosting, opening = 'play',
       </Screen>
       <Screen key={`${own} ${tab}`} kind="dex" label={names[tab]}>
         {/* Read out as the screen comes: whose sheet it is, and which tab. */}
-        <DexPage title={`${campaign.name} · ${names[tab]}`} steps={steps} foot={foot} covered={about} panel={{ id: panel, tab: tabId(tab) }}>
+        <DexPage title={`${campaign.name} · ${names[tab]}`} steps={steps} foot={foot} covered={about || removing} panel={{ id: panel, tab: tabId(tab) }}>
           {tab === 'play' && (
             <div className="dn-campaign-play">
               <DexKey shape="go" large onClick={onHost}>
@@ -131,8 +134,8 @@ export function CampaignDex({ pack, campaign, origin, hosting, opening = 'play',
               <DexKey tone="blue" large onClick={onEdit}>
                 {words.edit}
               </DexKey>
-              {/* Red, the colour of what cannot be undone: it asks first, on a screen of its own. */}
-              <DexKey tone="red" large onClick={onRemove}>
+              {/* Red, the colour of what cannot be undone: it asks first. */}
+              <DexKey tone="red" large onClick={() => setRemoving(true)}>
                 {text.removal.remove}
               </DexKey>
             </div>
@@ -167,10 +170,11 @@ export function CampaignDex({ pack, campaign, origin, hosting, opening = 'play',
               {words.edit}: {words.editHint}
             </p>
             <p className="dn-tray__text">
-              {text.removal.remove}: {text.removeHint}
+              {text.removal.remove}: {text.removeHint} {text.removal.characters}
             </p>
           </div>
         </Tray>
+        <RemoveCampaignPopup open={removing} name={campaign.name} onRemove={onRemove} onKeep={() => setRemoving(false)} />
       </Screen>
     </DualScreen>
   )

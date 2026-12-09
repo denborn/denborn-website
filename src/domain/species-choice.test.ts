@@ -112,6 +112,18 @@ describe('a choice as it is kept', () => {
   it('has no handpick when every Pokémon the filters leave was picked', () => {
     expect(tidyChoice({ filters: { ...NO_FILTERS, generations: [2, 3] }, handpick: ['frog', 'mouse'] }, pack)).toEqual({ filters: { ...NO_FILTERS, generations: [2, 3] } })
   })
+
+  it('is whole generations and no handpick when the Pokémon picked are every one the filters leave of some generations', () => {
+    expect(tidyChoice({ filters: NO_FILTERS, handpick: ['pup', 'hound', 'cerbere', 'titan'] }, pack)).toEqual({ filters: { ...NO_FILTERS, generations: [1] } })
+    expect(tidyChoice({ filters: { ...NO_FILTERS, generations: [1, 2, 3] }, handpick: ['frog', 'pup', 'hound', 'cerbere', 'titan'] }, pack)).toEqual({ filters: { ...NO_FILTERS, generations: [1, 3] } })
+    // Every Fire Pokémon of the first generation, of the Fire and Electric ones: the other filters stay.
+    expect(tidyChoice({ filters: { ...NO_FILTERS, types: ['fire', 'electric'] }, handpick: ['pup', 'hound', 'cerbere'] }, pack)).toEqual({ filters: { ...NO_FILTERS, generations: [1], types: ['electric', 'fire'] } })
+  })
+
+  it('keeps a handpick that leaves out a Pokémon of a generation it has one of, and a handpick of nobody', () => {
+    expect(tidyChoice({ filters: NO_FILTERS, handpick: ['pup', 'titan'] }, pack)).toEqual({ filters: NO_FILTERS, handpick: ['pup', 'titan'] })
+    expect(tidyChoice({ filters: NO_FILTERS, handpick: [] }, pack)).toEqual({ filters: NO_FILTERS, handpick: [] })
+  })
 })
 
 describe('the choice an editor opens on', () => {
@@ -119,7 +131,19 @@ describe('the choice an editor opens on', () => {
 
   it('is the one remembered when it still gives the species the rules have', () => {
     const memory: SpeciesChoice = { filters: { ...NO_FILTERS, generations: [1], legendary: 'without' }, handpick: ['pup', 'cerbere'] }
-    expect(speciesChoiceFor(['pup', 'cerbere'], memory, pack)).toBe(memory)
+    expect(speciesChoiceFor(['pup', 'cerbere'], memory, pack)).toEqual(memory)
+  })
+
+  it('for a campaign made when the game data had one generation, is that generation: more generations can then be chosen', () => {
+    const opened = speciesChoiceFor(['pup', 'hound', 'cerbere', 'titan'], undefined, pack)
+    expect(opened).toEqual({ filters: { ...NO_FILTERS, generations: [1] } })
+    expect(speciesChosen({ ...opened, filters: { ...opened.filters, generations: [1, 2, 3] } }, pack)).toEqual(everyone)
+  })
+
+  it('reads a handpick of whole generations remembered under more generations as those generations', () => {
+    // Kept so by the editor before decision 602: every generation chosen, and still the first one's Pokémon alone.
+    const memory: SpeciesChoice = { filters: { ...NO_FILTERS, generations: [1, 2, 3] }, handpick: ['pup', 'hound', 'cerbere', 'titan'] }
+    expect(speciesChoiceFor(['pup', 'hound', 'cerbere', 'titan'], memory, pack)).toEqual({ filters: { ...NO_FILTERS, generations: [1] } })
   })
 
   it('for a campaign made before choices were remembered, is those species handpicked with no filter', () => {

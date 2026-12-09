@@ -52,7 +52,8 @@ function Selection({ none = false }: { none?: boolean }) {
         Decisions 572, 573 and 585 to 591, to be judged here: the campaigns. The den of every page on the top screen, raging; inside the den on the bottom screen, a
         carousel of the campaigns, one shown large at a time with its icon and its name, “Rules version N · M Pokémon” under it, a strip of their icons, and last a
         green way to a new one. Turn it (the arrows, a drag, the strip, the left and right keys): the cutscene and the name of the one shown come onto the top screen
-        from the panel’s own side. A press on the one shown opens it; HOST hosts a session of it, and is off on the new one and on one that cannot be read. {said}
+        from the panel’s own side. A press on the one shown opens it; HOST hosts a session of it, and is off on the new one and on one that cannot be read. The
+        keys are BACK, HOST in red, NEW and IMPORT (decision 598); a campaign with no icon shows the unknown Pokémon’s question mark (decision 600). {said}
       </Note>
       <Device width={412} height={660}>
         <DualScreenFrame route="campaigns" depth={1}>
@@ -182,7 +183,8 @@ function Sheet({ bare = false }: { bare?: boolean }) {
     <Phone>
       <Note>
         Decisions 575 and 581, to be judged here: a campaign’s sheet, in a Pokédex. The top screen is the place its pages show, with its cutscene and its title.
-        First tab: HOST A SESSION (BACK TO THE SESSION while one is hosted), COPY THE LINK, SAVE ITS FILE, EDIT and REMOVE, what each does behind the (i). Second
+        First tab: HOST A SESSION (BACK TO THE SESSION while one is hosted), COPY THE LINK, SAVE ITS FILE, EDIT and REMOVE, what each does behind the (i); REMOVE
+        asks first in a popup, YES or NO (decision 601). Second
         tab: its encounters on a wheel, the one in the middle told beside it, the green way to a new one last; OPEN, or a press on the middle row, opens it. Third
         tab: the creation link’s QR code, here on the bottom screen at 134 DS pixels (to be scanned with a phone: decision 581’s open question), what it is for and
         the link itself. {said}
@@ -207,7 +209,7 @@ function Sheet({ bare = false }: { bare?: boolean }) {
             onCopy={() => Promise.resolve(!refused)}
             onSaveFile={() => setSaid('Its file was asked for.')}
             onEdit={() => setSaid('EDIT was pressed.')}
-            onRemove={() => setSaid('REMOVE was pressed: its own screen asks.')}
+            onRemove={() => setSaid('YES was answered: the campaign is removed.')}
             onEncounter={(id) => setSaid(id === undefined ? 'A new encounter was asked for.' : `The encounter ${id} was opened.`)}
           />
         </DualScreenFrame>

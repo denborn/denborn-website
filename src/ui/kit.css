@@ -641,6 +641,13 @@
   color: var(--dn-text);
 }
 
+/* The one that starts play (decision 598): the reds of the campaigns' plate on the main menu, in two halves as the others. */
+.dn-option--play {
+  --dn-option-fill: linear-gradient(var(--dn-menu-red-light) 0 45%, var(--dn-menu-red) 45% 100%);
+  --dn-option-line: var(--dn-menu-red-line);
+  color: var(--dn-text);
+}
+
 .dn-option:active:not(:disabled) {
   transform: scale(0.96);
 }
@@ -2838,6 +2845,24 @@
 .is-rage .dn-title-scene__light {
   animation-duration: var(--dn-rage-light-loop);
   filter: var(--dn-rage-tint);
+}
+
+/* The shaft on either side is sunk in the pit until the den rages. Turning to its rage on a screen already there, they rise out
+   of it a row at a time, as the light itself rises in the title; its rage leaving it, they sink back the same way. A den that
+   comes raging has them risen. */
+.dn-title-scene__shaft--aside .dn-title-scene__light {
+  transform: translateY(var(--dn-title-rise-run));
+  transition-duration: var(--dn-rage-rise), var(--dn-transfer-turn);
+  animation-play-state: paused;
+}
+
+.is-lit.is-rage:not(.is-hushed) .dn-title-scene__shaft--aside .dn-title-scene__light {
+  transform: none;
+  animation-play-state: running;
+}
+
+.dn-title-scene--still .dn-title-scene__shaft--aside .dn-title-scene__light {
+  transition: none;
 }
 
 .is-rage .dn-title-scene__shaft--aside .dn-title-scene__light {

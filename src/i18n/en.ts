@@ -272,15 +272,17 @@ export const en = {
     saveFile: 'SAVE ITS FILE',
     removeHint: 'It can be removed from this device. Its file, once saved, still holds it.',
     remove: 'REMOVE FROM THIS DEVICE',
-    /** The screen that confirms the removal of a campaign (decision 118). */
+    /** The question before a campaign is removed (decisions 118 and 601): asked in a popup, YES or NO. */
     removal: {
       title: (name: string) => `Remove ${name}?`,
       titleUnreadable: 'Remove this campaign?',
       warning: 'It will be gone from this device for good: the app keeps no bin.',
       fileHint: 'Its file is the only way to bring it back. Save it first if you have not.',
+      /** Said with what REMOVE does, behind the (i) of a campaign's sheet. */
       characters: 'Characters made for it stay on this device: each carries its own copy of the rules.',
       remove: 'REMOVE',
-      keep: 'KEEP IT',
+      yes: 'YES',
+      no: 'NO',
     },
     /** The campaigns' carousel, on the den (decisions 572 and 593). */
     selection: {

@@ -2,7 +2,7 @@
  * What a campaign's look shows of the game data (decision 573): its icon is
  * an item's, a Pokémon's, or a Pokémon's sprite. A look is only shown: one
  * that names an item or a Pokémon this app's game data lacks has no icon, and
- * the den's emblem stands in.
+ * the unknown Pokémon's question mark stands in (decision 600).
  */
 import type { DataPack, ItemData, Localized } from '../data/types.ts'
 import { type CampaignIcon, type CampaignLook, ICON_KINDS } from '../shared/schema/look.ts'
@@ -23,7 +23,7 @@ export function iconShown(icon: CampaignIcon | undefined, pack: DataPack): IconS
   return pokemon && { kind: icon.kind, pokemon }
 }
 
-/** What names no icon on the wheel of icons: the den's emblem stands for the campaign. No icon is named by nothing. */
+/** What names no icon on the wheel of icons: the unknown Pokémon's question mark stands for the campaign. No icon is named by nothing. */
 export const NO_ICON = ''
 
 /** What names an icon on the wheel of icons: its kind, then what it is of. */

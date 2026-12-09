@@ -115,8 +115,11 @@ export function PointedMenuButton({ tone, pokemon, children, ...rest }: MenuButt
   )
 }
 
-/** A button's weight among those beside it: the main action, or a second way on, blue but quieter; one or the other, never both. */
-type OptionWeight = { primary?: boolean; secondary?: never } | { secondary?: boolean; primary?: never }
+/**
+ * A button's weight among those beside it: the main action; a second way on, blue but quieter; or the one that starts
+ * play, red as the campaigns' plate of the main menu is (decision 598). One of them, never two.
+ */
+type OptionWeight = { primary?: boolean; secondary?: never; play?: never } | { secondary?: boolean; primary?: never; play?: never } | { play?: boolean; primary?: never; secondary?: never }
 
 export type OptionButtonProps = ButtonProps &
   OptionWeight & {
@@ -127,8 +130,8 @@ export type OptionButtonProps = ButtonProps &
   }
 
 /** A small button for a choice or an action, in the manner of the options screen. */
-export function OptionButton({ selected, primary = false, secondary = false, submit = false, children, ...rest }: OptionButtonProps) {
-  const weight = primary ? ' dn-option--primary' : secondary ? ' dn-option--secondary' : ''
+export function OptionButton({ selected, primary = false, secondary = false, play = false, submit = false, children, ...rest }: OptionButtonProps) {
+  const weight = primary ? ' dn-option--primary' : secondary ? ' dn-option--secondary' : play ? ' dn-option--play' : ''
   return (
     <button
       type={submit ? 'submit' : 'button'}

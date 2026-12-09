@@ -49,13 +49,15 @@ function PopupBox({ title, onEscape, unasked = false, keys, children }: Omit<Pop
   const titleId = useId()
   const present = useIsPresent()
 
-  // The focus goes in as it comes: to its first key, or to the box itself when it came unasked or has no key.
+  // The focus goes in as it comes: to its first key, or to the box itself when it came unasked or has no key. One asked for
+  // again while it was going comes back without being made anew: the focus goes in then too.
   const opener = useRef<HTMLElement>(undefined)
   useEffect(() => {
+    if (!present) return
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
     const first = unasked ? undefined : box.current?.querySelector<HTMLElement>('[data-popup-first]') ?? box.current?.querySelector<HTMLElement>(TAKES_FOCUS)
     ;(first ?? box.current)?.focus({ preventScroll: true })
-  }, [unasked])
+  }, [present, unasked])
   // It goes back as the popup starts to go, to what opened it if that is still there and may be reached.
   useEffect(() => {
     const back = opener.current

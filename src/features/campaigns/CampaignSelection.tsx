@@ -40,7 +40,9 @@ const SMALL = 0.75
  * of the one shown (decision 573); inside the den on the bottom screen, a
  * carousel of them, one shown large at a time with its icon and its name, a
  * strip of their icons to pick one directly, and last a green way to a new
- * one. A press on the one shown opens it; HOST hosts a session of it.
+ * one. A press on the one shown opens it; HOST hosts a session of it, the
+ * first of the keys after BACK and in red, before NEW and IMPORT (decision
+ * 598).
  */
 export function CampaignSelection({ pack, entries, shown, onShow, onBack, onNew, onImport, onOpen, onHost }: CampaignSelectionProps) {
   const messages = useMessages()
@@ -117,14 +119,15 @@ export function CampaignSelection({ pack, entries, shown, onShow, onBack, onNew,
             <OptionButton onClick={onBack} data-sound="back">
               {messages.nav.back}
             </OptionButton>
+            {/* What the campaigns are for, first after the way back and in red (decision 598). */}
+            <OptionButton play aria-label={words.hostLabel} disabled={!hosted} onClick={() => hosted && onHost(hosted.id)}>
+              {words.host}
+            </OptionButton>
             <OptionButton primary onClick={onNew}>
               {text.new}
             </OptionButton>
             <OptionButton secondary onClick={onImport}>
               {text.importing.entry}
-            </OptionButton>
-            <OptionButton secondary aria-label={words.hostLabel} disabled={!hosted} onClick={() => hosted && onHost(hosted.id)}>
-              {words.host}
             </OptionButton>
           </div>
         </div>

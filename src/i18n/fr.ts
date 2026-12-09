@@ -266,7 +266,8 @@ export const fr: Messages = {
       fileHint: 'Son fichier est le seul moyen de la retrouver. Enregistrez-le d’abord si ce n’est pas fait.',
       characters: 'Les personnages créés pour elle restent sur cet appareil\u00a0: chacun garde sa propre copie des règles.',
       remove: 'RETIRER',
-      keep: 'LA GARDER',
+      yes: 'OUI',
+      no: 'NON',
     },
     selection: {
       fresh: 'Nouvelle',

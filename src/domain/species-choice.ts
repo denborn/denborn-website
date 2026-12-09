@@ -67,14 +67,20 @@ const inOrder = <T extends string | number>(values: readonly T[]): T[] => [...ne
 
 /**
  * A choice as it is kept: its generations and types each once and in order, its handpick held to what the filters leave,
- * in Pokédex order, and dropped when it is all of it. It gives the same species as before.
+ * in Pokédex order, and dropped when it is all of it. A handpick of every Pokémon the filters leave of some generations is
+ * no handpick either: those generations are the choice (decision 602), so that choosing more of them afterwards brings
+ * their Pokémon in. It gives the same species as before.
  */
 export function tidyChoice(choice: SpeciesChoice, pack: DataPack): SpeciesChoice {
   const filters: ChoiceFilters = { ...choice.filters, generations: inOrder(choice.filters.generations), types: inOrder(choice.filters.types) }
   if (choice.handpick === undefined) return { filters }
   const left = speciesFiltered(pack, filters)
-  const picked = speciesChosen({ filters, handpick: choice.handpick }, pack)
-  return picked.length === left.length ? { filters } : { filters, handpick: picked }
+  const byHand = new Set(choice.handpick)
+  const picked = left.filter((species) => byHand.has(species.id))
+  if (picked.length === left.length) return { filters }
+  const theirGenerations: ChoiceFilters = { ...filters, generations: inOrder(picked.map((species) => generationOf(species.num))) }
+  if (picked.length > 0 && speciesFiltered(pack, theirGenerations).length === picked.length) return { filters: theirGenerations }
+  return { filters, handpick: picked.map((species) => species.id) }
 }
 
 const sameList = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((value, at) => value === b[at])
@@ -84,6 +90,8 @@ const sameList = (a: readonly string[], b: readonly string[]): boolean => a.leng
  * else its filters with those species handpicked, when the filters still leave them all; else no filter and those species
  * handpicked. So a campaign made before choices were remembered, or whose filters leave other Pokémon since the game data
  * changed, opens on the species its rules have. Species the game data does not have are left out: nobody can play them.
+ * Whichever it is, it is as a choice is kept: a campaign of the whole first generation, made when the game data had no
+ * other, opens on that generation chosen and not on its Pokémon picked one by one (decision 602).
  */
 export function speciesChoiceFor(species: readonly string[], memory: SpeciesChoice | undefined, pack: DataPack): SpeciesChoice {
   const playable = new Set(species)
@@ -91,7 +99,7 @@ export function speciesChoiceFor(species: readonly string[], memory: SpeciesChoi
     .filter((entry) => playable.has(entry.id))
     .sort((a, b) => a.num - b.num)
   const ids = kept.map((entry) => entry.id)
-  if (memory && sameList(speciesChosen(memory, pack), ids)) return memory
+  if (memory && sameList(speciesChosen(memory, pack), ids)) return tidyChoice(memory, pack)
   const filters = memory && kept.every((entry) => passesFilters(entry, memory.filters, pack)) ? memory.filters : NO_FILTERS
   return tidyChoice({ filters, handpick: ids }, pack)
 }

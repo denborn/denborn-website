@@ -170,6 +170,11 @@ test('a game master’s screens break no rule a machine can check: the campaigns
     await page.getByRole('tab', { name: part }).click()
     await expectAccessible(page, `a campaign’s sheet: ${part}`)
   }
+  // The question before it is removed, over its sheet.
+  await page.getByRole('tab', { name: 'Session' }).click()
+  await page.getByRole('button', { name: 'REMOVE', exact: true }).click()
+  await expectAccessible(page, 'a campaign’s sheet: the question before it is removed')
+  await page.getByRole('dialog').getByRole('button', { name: 'NO', exact: true }).click()
 
   // An encounter: its line with an enemy on it, an enemy's own steps, then its other parts.
   await page.getByRole('tab', { name: 'Encounters' }).click()

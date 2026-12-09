@@ -68,7 +68,18 @@ function Kept() {
   )
 }
 
+/** The den's light by turns, as the home is left for the campaigns and come back to: calm for a while, raging for a while. */
+function useRageByTurns(calm: number, raging: number): 'den' | 'rage' {
+  const [light, setLight] = useState<'den' | 'rage'>('den')
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLight(light === 'den' ? 'rage' : 'den'), light === 'den' ? calm : raging)
+    return () => window.clearTimeout(timer)
+  }, [light, calm, raging])
+  return light
+}
+
 function Rage() {
+  const turning = useRageByTurns(3000, 5000)
   return (
     <Phone>
       <Note>
@@ -78,6 +89,19 @@ function Rage() {
         ground jolts one pixel at each. On a page of the app each bolt is heard, as the home’s thunder (decision 591); the board plays no sound here. The den of every
         other page first, to compare; standing still last (reduced motion, or the Options’ switch).
       </Note>
+      <Note>
+        New, to be judged (the owner, 2026-12-09: “there is no raging motion when comming from main menu to compaign”): until now a den already on the screen was
+        raging in one frame. Below, the den as the home has it for three seconds, then turned to its rage for five, by turns, as when CAMPAIGNS is pressed on the home
+        and BACK on the campaigns. Turning to its rage: a red bolt falls on it at once and the ground jolts; the light on either side of its own rises out of the pit
+        in 0.48 s, a row at a time, as the light itself rises in the title; the four strands climb it from its foot in 1.2 s, once round; its colour turns in four
+        steps. Its rage leaving it: the side light and the strands sink back into the pit in 0.48 s. A den that comes raging from under the stripes, or on a visit
+        that opens on the campaigns, rages whole at once, as before. With nothing moving it changes at once.
+      </Note>
+      <Section title="Turning to its rage, and back">
+        <Screen kind="scene" label="The den turning to its rage">
+          <TitleScene intro={false} still={false} lightning={false} light={turning} />
+        </Screen>
+      </Section>
       <Section title="The den of every page">
         <Screen kind="scene" label="The den">
           <TitleScene intro={false} still={false} lightning={false} />

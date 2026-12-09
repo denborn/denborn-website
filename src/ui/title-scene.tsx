@@ -163,9 +163,14 @@ export function TitleScene(props: TitleSceneProps) {
   const playing = intro && !still && at === undefined
   const phase: TitlePhase = at ?? (playing ? played : 'storm')
 
-  // Each time the light turns blue on a scene already there, those on the plain are startled once more.
-  const [turned, setTurned] = useState({ colour, startled: 0 })
-  if (turned.colour !== colour) setTurned({ colour, startled: turned.startled + (colour === 'transfer' ? 1 : 0) })
+  // Each time the light turns blue on a scene already there, those on the plain are startled once more. Each time the den turns
+  // to its rage on a scene already there (the campaigns opened from the home, decision 572), it is seen to: a bolt falls on it at
+  // once, the light on either side of its own rises out of the pit and the strands climb it. A den that comes raging rages whole.
+  const [turned, setTurned] = useState({ colour, startled: 0, raged: 0 })
+  if (turned.colour !== colour) setTurned({ colour, startled: turned.startled + (colour === 'transfer' ? 1 : 0), raged: turned.raged + (colour === 'rage' ? 1 : 0) })
+  const { raged } = turned
+  /** The last turn to its rage that had its bolt. */
+  const struckFor = useRef(0)
 
   // The latest callback, so that a new one from the screen above does not restart the step under way.
   const struck = useRef(onStrike)
@@ -223,9 +228,20 @@ export function TitleScene(props: TitleSceneProps) {
       }, next.wait)
     }
     if (phase === 'strike') later(() => flash(true), 0)
-    else loop()
+    else {
+      // Turning to its rage, the den is struck at once, then at the rage's own gaps. Marked as it falls, not as it is asked
+      // for: an effect started twice asks twice, and one bolt falls.
+      if (raging && raged > struckFor.current) {
+        later(() => {
+          if (raged <= struckFor.current) return
+          struckFor.current = raged
+          flash(true)
+        }, 0)
+      }
+      loop()
+    }
     return () => timers.forEach((timer) => window.clearTimeout(timer))
-  }, [phase, still, lightning, raging, pixel, left, top, right, bottom])
+  }, [phase, still, lightning, raging, raged, pixel, left, top, right, bottom])
 
   const place = (art: ScenePlacement): CSSProperties => ({
     left: art.x * pixel,
@@ -318,18 +334,19 @@ export function TitleScene(props: TitleSceneProps) {
         <div className="dn-title-scene__eclipse dn-title-scene__night--masked dn-title-scene__far" style={mask(TITLE_DEN.back)} />
         <div className="dn-title-scene__art dn-title-scene__glow dn-title-scene__far" style={picture(TITLE_DEN.backGlow)} />
         {/* Raging, the light is wider and stronger (decision 587): a shaft of it on either side, behind its own, and strands winding
-            round it, the far half of each turn behind the light and the near half before it. */}
-        {raging && <DenVortex side="behind" still={still} />}
-        {raging &&
-          [-WIDER, WIDER].map((aside) => (
-            <div key={aside} className="dn-title-scene__shaft dn-title-scene__shaft--aside dn-title-scene__near" style={{ ...shaftStyle, left: (light.x + aside) * pixel }}>
-              <div className="dn-title-scene__light" style={lightStyle} />
-            </div>
-          ))}
+            round it, the far half of each turn behind the light and the near half before it. The two shafts are always there, sunk
+            in the pit until the den rages: they rise out of it as it turns to its rage and sink back as its rage leaves it, and the
+            strands climb and sink with them (decision 572). */}
+        <AnimatePresence initial={false}>{raging && <DenVortex key="vortex" side="behind" still={still} rises={raged > 0} />}</AnimatePresence>
+        {[-WIDER, WIDER].map((aside) => (
+          <div key={aside} className="dn-title-scene__shaft dn-title-scene__shaft--aside dn-title-scene__near" style={{ ...shaftStyle, left: (light.x + aside) * pixel }}>
+            <div className="dn-title-scene__light" style={lightStyle} />
+          </div>
+        ))}
         <div className="dn-title-scene__shaft dn-title-scene__near" style={shaftStyle}>
           <div className="dn-title-scene__light" style={lightStyle} />
         </div>
-        {raging && <DenVortex side="before" still={still} />}
+        <AnimatePresence initial={false}>{raging && <DenVortex key="vortex" side="before" still={still} rises={raged > 0} />}</AnimatePresence>
         {/* A ghost is `near` too, and comes right after the light: over it, under the rocks in front. So is a character the light
             carries, which goes down behind the rocks in front into the pit. A new one may come down while one sent back goes up. */}
         <Ghosts cast={dead} pixel={pixel} top={top} still={still} paused={colour === 'transfer' || show.playing} />

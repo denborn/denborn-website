@@ -90,6 +90,13 @@ function Controls() {
               ))}
               <OptionButton disabled>OFF</OptionButton>
             </div>
+            {/* A button's weight among those beside it: none, the one that starts play, the main action, a second way on. */}
+            <div className="sb-row">
+              <OptionButton>BACK</OptionButton>
+              <OptionButton play>HOST</OptionButton>
+              <OptionButton primary>NEW</OptionButton>
+              <OptionButton secondary>IMPORT</OptionButton>
+            </div>
             <Panel>
               <span className="dn-text-shadow">{pack.moves.flamethrower?.description[locale]}</span>
             </Panel>

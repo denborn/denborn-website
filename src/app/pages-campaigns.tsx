@@ -13,7 +13,7 @@ import { CAMPAIGN_TABS, CampaignDex, type CampaignTab } from '../features/campai
 import { CampaignImport } from '../features/campaigns/CampaignImport'
 import { CampaignSelection } from '../features/campaigns/CampaignSelection'
 import { CampaignSetup } from '../features/campaigns/CampaignSetup'
-import { RemoveCampaign } from '../features/campaigns/RemoveCampaign'
+import { RemoveCampaignPopup } from '../features/campaigns/RemoveCampaignPopup'
 import { readIncomingCampaign } from '../features/campaigns/incoming-campaign'
 import { EncounterDex } from '../features/encounters/EncounterDex'
 import { withEncounter, withoutEncounter } from '../features/encounters/encounter-draft'
@@ -81,48 +81,28 @@ export function ImportCampaignPage() {
   )
 }
 
-export function RemoveCampaignPage() {
-  const navigate = useNavigate()
-  const library = useLibrary()
-  const messages = useMessages()
-  const { id } = useParams()
-  const entry = library.campaigns().find((stored) => stored.id === id)
-  const campaign = entry?.read.ok ? entry.read.value : undefined
-  usePageTitle(campaign ? messages.campaigns.removal.title(campaign.name) : messages.campaigns.removal.titleUnreadable)
-
-  if (!entry) return <CampaignUnavailable message={messages.campaigns.missing} />
-  return (
-    <RemoveCampaign
-      name={campaign?.name}
-      // Its file as the app writes it when it can be read; otherwise what is kept, exactly as it is stored.
-      onSaveFile={() => saveToDevice(campaign ? campaignFile(campaign) : storedCampaignFile(entry))}
-      onRemove={() => {
-        library.removeCampaign(entry.id)
-        // The list takes this page's place: going back does not return to a question already answered.
-        void navigate('/campaigns', { replace: true })
-      }}
-      onKeep={() => void navigate(`/campaigns/${entry.id}`)}
-    />
-  )
-}
-
 interface CampaignUnavailableProps {
   message: string
   /** Given when the device does keep something under that id: it can leave as a file and be removed. */
   onSaveFile?: () => void
+  /** Removes what is kept: called once the question is answered YES. */
   onRemove?: () => void
 }
 
-/** In a campaign's place when there is none to show: why, and for an entry that cannot be read, its file and the way to remove it. */
+/**
+ * In a campaign's place when there is none to show: why, and for an entry that cannot be read, its file and the way to
+ * remove it, which asks first as a campaign's sheet does (decision 601).
+ */
 function CampaignUnavailable({ message, onSaveFile, onRemove }: CampaignUnavailableProps) {
   const navigate = useNavigate()
   const messages = useMessages()
+  const [removing, setRemoving] = useState(false)
   return (
     <DualScreen>
       <DenScreen key={DEN} label={messages.campaigns.title} />
       <Screen kind="menu" label={messages.campaigns.title} scrolls>
         <StepHeader title={messages.campaigns.title} />
-        <div className="dn-stack">
+        <div className="dn-stack" inert={removing}>
           <p className="dn-note dn-note--error">{message}</p>
           {onSaveFile && (
             <div className="dn-row">
@@ -133,13 +113,14 @@ function CampaignUnavailable({ message, onSaveFile, onRemove }: CampaignUnavaila
           )}
           {onRemove && (
             <div className="dn-row">
-              <OptionButton onClick={onRemove}>{messages.campaigns.remove}</OptionButton>
+              <OptionButton onClick={() => setRemoving(true)}>{messages.campaigns.remove}</OptionButton>
             </div>
           )}
         </div>
-        <div className="dn-foot">
+        <div className="dn-foot" inert={removing}>
           <OptionButton data-sound="back" onClick={() => void navigate('/campaigns')}>{messages.nav.back}</OptionButton>
         </div>
+        {onRemove && <RemoveCampaignPopup open={removing} name={undefined} onRemove={onRemove} onKeep={() => setRemoving(false)} />}
       </Screen>
     </DualScreen>
   )
@@ -204,9 +185,13 @@ export function CampaignPage() {
   const hostedCode = useHosting((state) => (state.hosted && state.hosted.campaignId === id ? state.hosted.code : undefined))
   usePageTitle(campaign?.name ?? messages.campaigns.title)
 
-  const remove = (): void => void navigate(`/campaigns/${id ?? ''}/remove`)
+  if (!entry) return <CampaignUnavailable message={messages.campaigns.missing} />
+  const remove = (): void => {
+    library.removeCampaign(entry.id)
+    // The campaigns take this page's place: going back does not return to a campaign that is gone.
+    void navigate('/campaigns', { replace: true })
+  }
   if (!campaign || id === undefined) {
-    if (!entry) return <CampaignUnavailable message={messages.campaigns.missing} />
     return <CampaignUnavailable message={messages.campaigns.unreadable} onSaveFile={() => saveToDevice(storedCampaignFile(entry))} onRemove={remove} />
   }
 
@@ -397,7 +382,9 @@ export function HostSessionPage() {
       }
       onEnd={() => {
         hosting.end()
-        void navigate(`/campaigns/${id}`)
+        // Back where a session is hosted from, on the campaign it was of (decision 599); the campaigns take this page's
+        // place, so that going back does not open the session again.
+        void navigate('/campaigns', { replace: true, ...showing(id) })
       }}
       onCopy={copyText}
       // The campaign's sheet, while the session goes on (decision 143).

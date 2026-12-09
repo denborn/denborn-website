@@ -361,6 +361,7 @@
   --dn-title-hop: 320ms; /* one hop of a character walking on the plain (decision 225): about three a second. Denborn's own. */
   /* The import screen's den (decisions 334, 338 and 355), kept equal to TRANSFER in motion.ts. Denborn's own. */
   --dn-rage-light-loop: 480ms; /* the raging den's light: its eight frames in half the time (decision 572). Denborn's own. */
+  --dn-rage-rise: 480ms; /* the light on either side of the den's own, rising out of the pit as the den turns to its rage, and sinking back: its eight frames once. Denborn's own. */
   --dn-rage-throb: 480ms; /* what the raging den lights, bright then dim: about two throbs a second, under three blinks */
   --dn-rage-rain-fall: 300ms; /* the near rain under the raging den, twice as fast; the far rain takes twice as long */
   --dn-transfer-turn: 320ms; /* the light turning blue, or back, in four steps of colour */

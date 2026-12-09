@@ -35,6 +35,12 @@ Nothing here is a ruling but what cites a decision. What is marked **to ask** is
 | 594 | A campaign may have several cutscenes, picked several at once ("could we add multi select on cutscenes to allow multiple ones") |
 | 595 | Several cutscenes as built; a campaign's page keeps showing its place as it is built ("perfect, continue") |
 | 596 | Creation's wheel of campaigns stays as it is, with no campaign's icon ("keep it as of today, i didn't say you should change character creation") |
+| 597 | The den is seen turning to its rage when the campaigns are opened from the home ("there is no raging motion when comming from main menu to compaign") |
+| 598 | The campaigns' keys are BACK, HOST in red, NEW and IMPORT ("bottom buttons in campaign should be like that: BACK, HOST in red, New, Import") |
+| 599 | Ending a session leads back to the campaigns' carousel, not to the campaign's sheet ("it should take you back to session selection not section fiche") |
+| 600 | A campaign with no icon shows the unknown Pokémon's question mark ("the question mark thing", "not the loading ball") |
+| 601 | Removing a campaign is asked in the popup, YES or NO ("we should reuse the modal component with yes no") |
+| 602 | The generations chosen for a campaign are open to its players, on a campaign made before too ("it only allows players to select gen 1 pokémons, even when i select myself all gens") |
 
 The readings approved with the plan are in `DECISIONS.md` 2.2, "Raised by the campaigns rework".
 
@@ -76,7 +82,7 @@ No new selector: every choice is a `Wheel`, a `FilterWheel`, a `WheelPage`, a `T
 
 | Screen | Top | Bottom |
 |---|---|---|
-| The campaigns, `/campaigns` | The den, raging; the cutscene and name of the one shown | The den's inside: `OptionCarousel`, `PickStrip`; BACK, NEW, IMPORT, HOST |
+| The campaigns, `/campaigns` | The den, raging; the cutscene and name of the one shown | The den's inside: `OptionCarousel`, `PickStrip`; BACK, HOST in red, NEW, IMPORT (decision 598) |
 | Import, `/campaigns/import` | The same den; the campaign found comes in | FILE, then the campaign found with its verdict |
 | New or changed, `/campaigns/new`, `/campaigns/:id/edit` | The campaign's scene, its cutscene and name | Tabs Infos, Pokémon, Character, Objects; FINISH or SAVE |
 | A campaign's sheet, `/campaigns/:id` | The same | Tabs play, encounters, code |
@@ -121,7 +127,7 @@ Every line of today's screens, so that nothing is lost. Ticked as each was wired
 | SAVE ITS FILE, REMOVE FROM THIS DEVICE | The play tab (SAVE, DELETE) | yes: SAVE ITS FILE, REMOVE |
 | "Too long for a QR code" | The code tab | yes |
 | **Import**: the file, the verdicts, ADD IT, REPLACE, KEEP | On the den (decision 584) | yes |
-| **Removal**: the warning, SAVE ITS FILE, KEEP IT, REMOVE | As before | yes, unchanged |
+| **Removal**: the warning, SAVE ITS FILE, KEEP IT, REMOVE | As before | yes, unchanged; since decision 601 a popup over the sheet (`RemoveCampaignPopup`): the warning, YES, NO; SAVE ITS FILE is the sheet's key above it |
 | **A campaign that cannot be shown**: missing, unreadable, its file, its removal | As before, for `/edit` too | yes |
 | **The encounters**: rows, empty text, NEW, BACK | The sheet's encounters tab; `EncounterRow` kept for the hub | yes; `EncounterWheel` is what the sheet and the hub share, `EncounterRow` is gone |
 | **An encounter**: name, hint | infos | yes; the hint behind the (i) |
@@ -184,6 +190,8 @@ Each ends on `pnpm verify`. Nothing is committed until the owner asks; files are
 | 4.5 | The players' room; creation's campaign wheel with icons | the room done in 3.5. Added on the owner's word (decision 594, 2026-12-09): several cutscenes a campaign (`look.cutscenes`, up to four; `PickTray most`; the cut-in draws each at its place). **Not to be done** (decision 596, 2026-12-09): the campaign's icon on creation's wheel of campaigns. It was this plan's, not the owner's; two ways were shown on the board, refused, and taken off it. The wheel is as on commit `c65e07f`, to the byte |
 | 5 | Transitions judged on video, reduced motion, the documents, the measures | done 2026-12-09, in the built app at 412 px, a game master's journey of 20 stops (home, campaigns, a new campaign with two cutscenes and its four tabs, FINISH, its sheet, a new encounter, back, HOST, the hub). **Filmed**: every change of screen moves as the app's others do (the den carries on from the home to the carousel and its keys fly; stripes sweep the top screen and the Pokédex opens and shuts on the bottom one between the den and a campaign's pages; the cutscenes and the title slide in). One thing to ask: a campaign's page shows the sky and the bare ground, then its place at once (`DECISIONS.md` 2.2). **Reduced motion**: the 20 stops reached and photographed, nothing lost, no CSS or Web animation running at any of them (the 3D canvas is not counted by that check). **Documents**: `DESIGN.md`, the DA skill, `.claude/rules/frontend/18-campaign-pages.md`, `README.md`, `CREDITS.md`, `DECISIONS.md` (2.2, 3, 4). **Measures** (`DECISIONS.md` 3): the install 15,472 → 15,784 KB (+312 KB, the cutscenes' picture 277 KB of it); a campaign's page fetches the scene the first time (55 kit files, 7,479 KB, and 672 KB of code), where only a fight and an encounter's page did; the fullest creation code 232 characters, QR 49 or 57 squares a side. **Not done**: real phones, screen readers |
 | 6 | After the closing report (decision 595, "perfect, continue") | built 2026-12-09: the burst while the game master's session first reaches the relay (`HostHub`: `useBurst`, the den red in the rain under it, the bottom screen `kind="flood"`, the join code over it; after 2 s it draws back and the hub says the relay is being reached). On the board: Screens / Session / "The game master's hub", the buttons above the phone |
+| 7 | After the commit `db4ec7f` (decision 597, "there is no raging motion when comming from main menu to compaign") | built 2026-12-09: a den already on the screen is seen turning to its rage, and back (`title-scene.tsx`: a bolt at once, the side shafts always there and sunk until it rages; `den-vortex.tsx` under `AnimatePresence`; `vortex.ts`: `rowsRisen`, `rowsLeft`, `VORTEX.rise` and `fall`; `--dn-rage-rise`). Watched frame by frame on the dev server, with motion and with reduced motion. On the board: Components / A campaign's look / "The den raging", its first screen |
+| 8 | Asked on the app the same day (decisions 598 to 602) | built 2026-12-09: the campaigns' keys in their new order, HOST red (`OptionButton play`, `.dn-option--play`); a session ended leads to `/campaigns` on its campaign (`pages-campaigns.tsx`); no icon is the unknown Pokémon's (`CampaignIconPicture`); a campaign's removal is `RemoveCampaignPopup`, on the sheet and on a campaign that cannot be read, the screen and `/campaigns/<id>/remove` gone; Pokémon picked that are whole generations are those generations (`tidyChoice`, `speciesChoiceFor`), with `campaign-draft.test.ts` and a browser test of a campaign made with the first generation alone |
 
 ## Risks
 
