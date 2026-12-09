@@ -1,6 +1,7 @@
 import type { Battle, Pokemon } from '@pkmn/sim'
 import type { BagUse } from '../../game-rules/bag-effects'
 import type { LineSide, Spot } from '../../game-rules/reach'
+import type { FeatureState } from './features/state'
 
 /**
  * Denborn's own state for one Pokémon in a battle. It lives on the engine's
@@ -45,6 +46,15 @@ export interface CombatantState {
   renamed: Record<string, RenamedMove>
   /** Its Ability's and item's own state at the moment it went down, to pick up from on revival. */
   resume: ResumeState | null
+  /** What its class's features keep in this fight (decision 621). None for a Pokémon with no feature, whose state is as it always was. */
+  features?: FeatureState
+  /** A Striker's Grand Oppening marked it (decision 649): whose mark it is. On any Pokémon; lost with a fall; none where no Striker fights. */
+  opened?: { by: string }
+  /**
+   * The HP it holds above its maximum, which a Lifekeeper's heals left it (Life remnants, decisions 633 and 637): beside
+   * its HP, which never pass its maximum in the engine; damage takes them first, and the fight's end takes what is left.
+   */
+  overHp?: number
 }
 
 export interface RenamedMove {

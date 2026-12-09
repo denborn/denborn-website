@@ -5,6 +5,8 @@
  * rules themselves, so that the file alone is enough to check it.
  */
 import { z } from 'zod'
+import { MAJOR_STATUSES } from '../../game-rules/bag-effects.ts'
+import { CLASS_IDS } from '../../game-rules/classes.ts'
 import { COUNTED_MOVES_MAX, HP_MAX, MOVE_USES_MAX, type ReadResult, SKETCHED_MAX, dataId, documentId, itemStack, readDocument, statSpread, whole } from './common.ts'
 import { campaignRules, rulesUpToDate } from './rules.ts'
 
@@ -15,9 +17,12 @@ export const CHARACTER_KIND = 'denborn.character'
  * the moves an evolution asks to be used (decisions 397 and 398); 6 since it may be a form of its species (decision 389)
  * and keeps what the evolutions of three forms count (decisions 428 and 430); 7 since it may have the G-Max Factor
  * (decision 563); 8 since the rules it carries give objects in place of common moves, move groups and item packs
- * (decision 578).
+ * (decision 578); 9 since it has a class, the rules it carries have classes in place of roles, and RIP is a status
+ * (decisions 610, 621 and 634).
  */
-export const CHARACTER_SCHEMA_VERSION = 8
+export const CHARACTER_SCHEMA_VERSION = 9
+/** The version since which the rules a character carries give objects. */
+const OBJECTS_SINCE = 8
 
 export const attributePoints = z.object({
   strength: whole(0, 95),
@@ -64,6 +69,11 @@ export const characterDocument = z.object({
   /** Absent when the campaign makes every Pokémon neutral. */
   nature: dataId.optional(),
   ability: dataId,
+  /**
+   * Its class (decisions 610 and 621): chosen as it is created, among those its Pokémon unlocked, and kept for good
+   * (decision 626). None for a character made before the classes (decision 629), or in a campaign with no class on.
+   */
+  class: z.enum(CLASS_IDS).optional(),
 
   /** The roleplay attributes: the points of creation (265; 300 for a character made before decision 307), and the points gained with levels and placed since. */
   attributes: z.object({ creation: attributePoints, gained: attributePoints }),
@@ -98,7 +108,7 @@ export const characterDocument = z.object({
   money: whole(0, 999_999_999),
 
   hp: whole(0, HP_MAX),
-  status: z.enum(['psn', 'tox', 'brn', 'par', 'slp', 'frz']).optional(),
+  status: z.enum(MAJOR_STATUSES).optional(),
   condition,
 
   /**
@@ -124,7 +134,7 @@ export type CharacterDocument = z.infer<typeof characterDocument>
 export function characterFromOlder(document: object, from: number): unknown {
   if (from >= CHARACTER_SCHEMA_VERSION) return document
   const rules = (document as { rules?: unknown }).rules
-  const upgraded = rules !== undefined ? { rules: rulesUpToDate(rules) } : {}
+  const upgraded = rules !== undefined ? { rules: rulesUpToDate(rules, from < OBJECTS_SINCE ? 'before-objects' : 'before-classes') } : {}
   return { ...document, schemaVersion: CHARACTER_SCHEMA_VERSION, ...upgraded }
 }
 

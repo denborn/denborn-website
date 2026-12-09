@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { DataPack, StatId } from '../../data/types'
+import type { Grown } from '../../game-rules/classes'
 import { TV_MAX, tvBudget, tvCeiling, tvOf, tvPlaced } from '../../game-rules/training'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
@@ -17,7 +18,8 @@ export interface TrainingStepProps {
   chrome: StepChrome
   rules: CampaignRules
   draft: CreationDraft
-  level: number
+  /** Whose budget it is: its level and, a character's, the class it took (decision 656). */
+  grown: Grown
   onChoose: (choice: DraftChoice) => void
 }
 
@@ -31,11 +33,11 @@ export const STAT_ORDER: readonly StatId[] = ['hp', 'atk', 'def', 'spe', 'spa', 
  * stand where the identity's do: the nature where the name is, the TV where
  * the roleplay attributes are.
  */
-export function TrainingStep({ pack, language, messages, chrome, rules, draft, level, onChoose }: TrainingStepProps) {
+export function TrainingStep({ pack, language, messages, chrome, rules, draft, grown, onChoose }: TrainingStepProps) {
   const text = messages.creation
   const [about, setAbout] = useState(false)
   const tv = tvOf(draft)
-  const budget = tvBudget(level)
+  const budget = tvBudget(grown)
   const placed = tvPlaced(draft)
   return (
     <>
@@ -69,7 +71,7 @@ export function TrainingStep({ pack, language, messages, chrome, rules, draft, l
                 value={tv[stat]}
                 min={0}
                 max={TV_MAX}
-                ceiling={tvCeiling(draft, stat, level)}
+                ceiling={tvCeiling(draft, stat, grown)}
                 onChange={(value) => onChoose({ choose: 'tv', stat, value })}
                 raiseLabel={text.raise(name)}
                 lowerLabel={text.lower(name)}

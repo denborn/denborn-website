@@ -24,8 +24,8 @@ describe('a session’s party, as a member reads it', () => {
   it('gives a member their own sheet whole, and a teammate’s without its Share, nor its Bag while it stands', () => {
     const me = 'c-0000000000000001'
     const mate = newcomer({ id: 'c-0000000000000002' })
-    expect(sheetTabsFor(me, newcomer({ id: me }))).toEqual(['profile', 'moves', 'species', 'bag', 'share'])
-    expect(sheetTabsFor(me, mate)).toEqual(['profile', 'moves', 'species'])
-    expect(sheetTabsFor(me, { id: mate.id, condition: { state: 'dead' } })).toEqual(['profile', 'moves', 'species', 'bag'])
+    expect(sheetTabsFor(me, newcomer({ id: me }))).toEqual(['profile', 'class', 'moves', 'species', 'bag', 'share'])
+    expect(sheetTabsFor(me, mate)).toEqual(['profile', 'class', 'moves', 'species'])
+    expect(sheetTabsFor(me, { id: mate.id, condition: { state: 'dead' } })).toEqual(['profile', 'class', 'moves', 'species', 'bag'])
   })
 })

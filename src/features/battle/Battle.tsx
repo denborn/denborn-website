@@ -26,6 +26,7 @@ import {
   OrderBar,
   type OrderBarEntry,
   PokemonIcon,
+  Popup,
   ScenePlate,
   type SceneSide,
   Screen,
@@ -50,16 +51,18 @@ import { ToolsView } from './ToolsView'
 import { useDeviceStrip } from './device-strip'
 import { effectsOf, groundOf } from './effects'
 import type { Choice, FightCommand, TableView } from './fight'
-import { type Fighter, clockText, fightersOf, looksItMayTake, reaches } from './fighters'
+import { type Fighter, clockText, fightersOf, hpShown, looksItMayTake, reaches } from './fighters'
 import { type OrderEntry, orderBars } from './order-bar'
 import { roundCues } from './round-cues'
-import { type Step, type Telling, abilityShownAt, dollsAfter, fieldAfter, sentence, standingAfter, transformAnimations } from './round-script'
+import { type Step, type Telling, abilityShownAt, dollsAfter, fieldAfter, isBand, sentence, standingAfter, transformAnimations } from './round-script'
 import { type SceneAsk, sceneFocus, sceneFollowing } from './scene-focus'
 import { NEAR_LINE, type SeatAsk, extrasStep, nextToPlay } from './seat'
 import { useCountdown } from './use-countdown'
 import { usePlayback } from './use-playback'
 import { useStepAnimation } from './use-step-animation'
-import { type Wording, choiceWords, effectWords, moveName as moveNameIn, moveWords, tellingOf } from './words'
+import { SACRIFICE_PROPOSALS } from './feature-proposals'
+import { statusWords } from './status-words'
+import { type Wording, choiceWords, effectWords, moveName as moveNameIn, moveWords, officialText, tellingOf } from './words'
 
 /** What only the game master's seat has: the whole table, and what only they can do. */
 export interface GmSide {
@@ -201,7 +204,7 @@ function FightShown({ pack, fight, party, seat, playable, onAsk, pending, refuse
   const pace = TEXT_PACE[useTextSpeed()]
 
   // The round that was just played is told step by step before its result shows (decision 91).
-  const say = useCallback((key: string) => battleText.messages[key]?.[language], [battleText, language])
+  const say = useMemo(() => officialText(battleText, language), [battleText, language])
   // A step with an animation lasts the longer of the two (decision 470): its length is the animation's, asked as the step begins.
   const lengthOfStep = useRef<(step: Step, at: number) => number>(() => 0)
   const animationLength = useCallback((begun: Step, at: number) => lengthOfStep.current(begun, at), [])
@@ -349,14 +352,24 @@ function FightShown({ pack, fight, party, seat, playable, onAsk, pending, refuse
   const effects = effectsOf(fight.field, fighters, inEffect).map((effect) => (gm && effect.scope !== 'field' ? { ...effect, scope: effect.scope === 'foes' ? ('party' as const) : ('foes' as const) } : effect))
   /** Everything said so far of the round being told, in order. */
   const saidSoFar = shownSoFar.flatMap((earlier) => said(earlier) ?? [])
-  // An Ability that acts is named by a band on its Pokémon's side, not in the message band (decision 165).
-  const spoken = shownSoFar.flatMap((earlier) => (earlier.said?.key !== 'ability' ? (said(earlier) ?? []) : []))
+  // An Ability that acts is named by a band on its Pokémon's side, not in the message band (decision 165); a class's feature too (decision 628).
+  const spoken = shownSoFar.flatMap((earlier) => (isBand(earlier.said) ? [] : (said(earlier) ?? [])))
   const acting = playing ? abilityShownAt(script.steps, told) : undefined
   const band = acting ? { text: sentence(acting, tellingAs(step?.masks)), side: byId(acting.pokemon?.[0])?.side === near ? ('player' as const) : ('foe' as const) } : undefined
+
+  // A Lifekeeper asked whether it sacrifices (decision 632): the round waits; its own seat answers in a pop-up, once what
+  // led to the question has been told. The words are proposals until ruled on the board (decision 664).
+  const sacrifice = SACRIFICE_PROPOSALS[language]
+  const waitsOn = fight.asking
+  const sacrificeAsked = waitsOn && !playing && !pending && playable.includes(waitsOn.holder) ? waitsOn : undefined
+  const answerSacrifice = (accept: boolean): void => {
+    if (sacrificeAsked) onAsk(sacrificeAsked.holder, { do: 'sacrifice', accept })
+  }
 
   const message = ((): string => {
     if (notice) return notice
     if (playing) return spoken.at(-1) ?? (fight.last.round === 0 ? text.opening : text.round(fight.last.round))
+    if (waitsOn) return sacrifice.waits(nameOf(waitsOn.holder))
     if (fight.outcome) return text.over[fight.outcome]
     if (gm && refused) return gmText.refused
     if (!actor) return gm ? (toPlay ? gmText.playHint : gmText.waiting) : text.watching
@@ -380,7 +393,7 @@ function FightShown({ pack, fight, party, seat, playable, onAsk, pending, refuse
         name={fighter.name}
         level={fighter.level}
         gender={fighter.gender}
-        hp={fighter.now.hp}
+        hp={hpShown(fighter.now)}
         maxHp={fighter.now.maxHp}
         text={battle}
         own={side === 'near' && fighter.id === actorId}
@@ -388,7 +401,7 @@ function FightShown({ pack, fight, party, seat, playable, onAsk, pending, refuse
         {...(side === 'far' && scene.outOfReach ? { outOfReach: words.outOfReach } : {})}
         {...(fighter.state === 'downed' ? { agony: { stacks: fighter.now.stacks, text: battle.agony, label: battle.agonyLabel(fighter.now.stacks, 3) } } : {})}
       >
-        {status && <StatusBadge status={status} text={battle.status[status].badge} label={battle.status[status].name} />}
+        {status && <StatusBadge status={status} text={statusWords(status, messages, language).badge} label={statusWords(status, messages, language).name} />}
       </BattlePlate>
     )
   }
@@ -421,7 +434,7 @@ function FightShown({ pack, fight, party, seat, playable, onAsk, pending, refuse
   const captionOf = (side: LineSide): string => (side === 'players' ? words.party : gm ? words.enemies : words.foes)
   const tile = (fighter: Fighter, offered: boolean | undefined): FieldTile => {
     const far = actor !== undefined && fighter.side !== actor.side && !reaches(actor, fighter, fighters)
-    const said = [words.slot(fighter.letter, fighter.name), battle.hpLabel(fighter.now.hp, fighter.now.maxHp)]
+    const said = [words.slot(fighter.letter, fighter.name), battle.hpLabel(hpShown(fighter.now), fighter.now.maxHp)]
     if (!gm && fighter.id === actorId) said.push(words.yours)
     if (far) said.push(words.outOfReach)
     if (fighter.changed) said.push(words.changed)
@@ -429,7 +442,7 @@ function FightShown({ pack, fight, party, seat, playable, onAsk, pending, refuse
       id: fighter.id,
       letter: fighter.letter,
       num: fighter.species ? iconCellOf(fighter.species) : 0,
-      hp: fighter.now.hp,
+      hp: hpShown(fighter.now),
       maxHp: fighter.now.maxHp,
       state: fighter.state,
       stacks: fighter.now.stacks,
@@ -1081,6 +1094,19 @@ function FightShown({ pack, fight, party, seat, playable, onAsk, pending, refuse
         }
       >
         {touch.content}
+        <Popup
+          open={sacrificeAsked !== undefined}
+          unasked
+          title={sacrificeAsked ? sacrifice.asks(nameOf(sacrificeAsked.holder), sacrificeAsked.cost, nameOf(sacrificeAsked.ally)) : ''}
+          keys={
+            <>
+              <OptionButton onClick={() => answerSacrifice(true)}>{sacrifice.yes}</OptionButton>
+              <OptionButton primary onClick={() => answerSacrifice(false)}>
+                {sacrifice.no}
+              </OptionButton>
+            </>
+          }
+        />
       </Screen>
     </DualScreen>
   )

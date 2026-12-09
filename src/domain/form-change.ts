@@ -8,7 +8,7 @@
 import type { ChangeFormData, DataPack } from '../data/types.ts'
 import type { CharacterDocument, MoveSlot } from '../shared/schema/character.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
-import { movesOpenFor } from './campaign-moves.ts'
+import { movesOpenFor } from './open-moves.ts'
 import { type Changed, revised } from './changed.ts'
 import { maxHpOf } from './character-check.ts'
 import { type PokemonHolder, abilityAtPlace, pokemonNow } from './pokemon-now.ts'
@@ -79,7 +79,7 @@ export function movesOnChange(character: CharacterDocument, to: string | undefin
   // What the change teaches: into a form, its own moves (decision 434); back, what going back teaches (Rotom's Thunder Shock).
   const form = to === undefined ? undefined : pack.forms[to]
   const teaches = form?.kind === 'change' ? form.taught : (changes.now?.taughtBack ?? [])
-  const open = new Set(movesOpenFor(after, character.level, rules, pack, character.sketched))
+  const open = new Set(movesOpenFor(after, character.level, rules, character))
   const forgotten = character.moves.filter((slot) => !open.has(slot.id)).map((slot) => slot.id)
   const knows = new Set(character.moves.map((slot) => slot.id).filter((id) => !forgotten.includes(id)))
   return { forgotten, offered: teaches.filter((move) => !knows.has(move) && move in pack.moves) }

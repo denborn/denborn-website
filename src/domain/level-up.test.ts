@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CREATION_POINTS, placeScores } from '../game-rules/attributes'
+import { FEATURE_LEVELS, TRAINING_SEASON_POINTS, TRAINING_SEASON_TV } from '../game-rules/class-features'
 import { expForLevel } from '../game-rules/exp'
 import { tvBudget } from '../game-rules/training'
 import type { CharacterDocument } from '../shared/schema/character'
@@ -17,7 +18,7 @@ const place = (character: CharacterDocument, changes: Partial<Placement>) => wit
 describe('the points a level brings', () => {
   it('are what the level gives, less what is placed', () => {
     const character = levelled({ ivs: { hp: 5, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 } })
-    expect(pointsLeft(character)).toEqual({ tv: tvBudget(LEVEL) - 5, attributes: LEVEL - 1 })
+    expect(pointsLeft(character)).toEqual({ tv: tvBudget({ level: LEVEL }) - 5, attributes: LEVEL - 1 })
   })
 
   it('are placed where the player says, and may wait', () => {
@@ -25,7 +26,7 @@ describe('the points a level brings', () => {
     const placed = place(character, { evs: { ...character.evs, atk: 40, spe: 12 }, gained: { ...character.attributes.gained, charisma: 7 } })
     expect(placed).toMatchObject({ ok: true, character: { evs: { atk: 40, spe: 12 }, attributes: { gained: { charisma: 7 } }, revision: character.revision + 1 } })
     // 40 EVs are 10 TV, 12 are 3.
-    expect(placed.ok && pointsLeft(placed.character)).toEqual({ tv: tvBudget(LEVEL) - 13, attributes: LEVEL - 8 })
+    expect(placed.ok && pointsLeft(placed.character)).toEqual({ tv: tvBudget({ level: LEVEL }) - 13, attributes: LEVEL - 8 })
   })
 
   it('raise the HP by what its maximum gained, and leave a Pokémon at 0 HP there', () => {
@@ -65,6 +66,28 @@ describe('the points a level brings', () => {
     const dead = levelled({ hp: 0, condition: { state: 'dead' } })
     expect(place(dead, { ivs: { ...dead.ivs, hp: 1 } })).toEqual({ ok: false, problem: 'dead' })
     expect(place(levelled(), {})).toEqual({ ok: false, problem: 'nothing' })
+  })
+})
+
+describe('Training season’s points (decision 656)', () => {
+  it('come once to a Fighter or an Arcanist, with those of the level that brings the feature', () => {
+    const [level] = FEATURE_LEVELS
+    const before = newcomer({ class: 'fighter', level: level - 1, exp: expForLevel(level - 1) })
+    const reached = newcomer({ class: 'fighter', level, exp: expForLevel(level) })
+    expect(pointsLeft(before)).toEqual({ tv: tvBudget({ level: level - 1 }), attributes: level - 2 })
+    expect(pointsLeft(reached)).toEqual({ tv: tvBudget({ level }) + TRAINING_SEASON_TV, attributes: level - 1 + TRAINING_SEASON_POINTS })
+    // The same at the next level: nothing is given twice.
+    const next = newcomer({ class: 'fighter', level: level + 1, exp: expForLevel(level + 1) })
+    expect(pointsLeft(next).attributes - pointsLeft(reached).attributes).toBe(1)
+  })
+
+  it('are placed as the level’s are, and refused to a character without the feature', () => {
+    const [level] = FEATURE_LEVELS
+    const all = tvBudget({ level }) + TRAINING_SEASON_TV
+    const ivs = { hp: Math.min(all, 31), atk: Math.max(0, all - 31), def: 0, spa: 0, spd: 0, spe: 0 }
+    const fighter = newcomer({ class: 'fighter', level, exp: expForLevel(level) })
+    expect(place(fighter, { ivs })).toMatchObject({ ok: true, character: { ivs } })
+    expect(place(newcomer({ level, exp: expForLevel(level) }), { ivs })).toEqual({ ok: false, problem: 'training' })
   })
 })
 

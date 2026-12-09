@@ -49,8 +49,8 @@ describe('opening a file', () => {
   })
 
   it('says which kind a file is even when it cannot be used', () => {
-    const newer = JSON.stringify({ ...campaign, schemaVersion: 5 })
-    expect(openFile(newer)).toEqual({ kind: 'campaign', read: { ok: false, reason: 'newer-version', found: 5 } })
+    const newer = JSON.stringify({ ...campaign, schemaVersion: CAMPAIGN_SCHEMA_VERSION + 1 })
+    expect(openFile(newer)).toEqual({ kind: 'campaign', read: { ok: false, reason: 'newer-version', found: CAMPAIGN_SCHEMA_VERSION + 1 } })
     const broken = openFile(JSON.stringify({ ...newcomer(), level: 0 }))
     expect(broken.kind).toBe('character')
     expect(broken.kind === 'character' && !broken.read.ok && broken.read.reason).toBe('malformed')

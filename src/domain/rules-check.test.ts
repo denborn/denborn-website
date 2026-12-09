@@ -14,8 +14,8 @@ describe('campaign rules against the game data', () => {
     ])
   })
 
-  it('refuses a role on twice', () => {
-    expect(checkRules(testRules({ roles: ['bastion', 'bastion'] }), testPack)).toEqual([{ kind: 'repeated-role', role: 'bastion' }])
+  it('refuses a class on twice', () => {
+    expect(checkRules(testRules({ classes: ['bastion', 'bastion'] }), testPack)).toEqual([{ kind: 'repeated-class', class: 'bastion' }])
   })
 
   it('refuses an object the data does not have, or one listed twice', () => {

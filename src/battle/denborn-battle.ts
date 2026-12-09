@@ -13,6 +13,7 @@
 import { Battle, extractChannelMessages, toID } from '@pkmn/sim'
 import type { Pokemon, PokemonSet, Side } from '@pkmn/sim'
 import type { BagUse } from '../game-rules/bag-effects'
+import { FEATURE_IDS, type FeatureId } from '../game-rules/class-features'
 import { ENGINE_ENCOUNTER_WEATHERS } from '../game-rules/encounter-weather'
 import { MOVES_MAX } from '../game-rules/moves'
 import type { LineSide } from '../game-rules/reach'
@@ -35,8 +36,11 @@ import {
   type RoundAction,
   type RoundInput,
   type RoundResult,
+  type SacrificeAsk,
 } from './contract'
 import { canEverDynamax, dynamaxTurnsLeft, startGiant } from './engine/dynamax'
+import { startFeatures } from './engine/features'
+import { SacrificeQuestion, closeQuestions, hasSacrifice, openQuestions } from './engine/features/questions'
 import { type SetExtras, assertDenbornBattle, registerDenborn } from './engine/format'
 import { lockedAction } from './engine/locks'
 import { ENCOUNTER_WEATHER, holdWeather } from './engine/mod'
@@ -53,6 +57,7 @@ export * from './contract'
 const SIDE_NAMES: Record<LineSide, string> = { players: 'players', enemies: 'enemies' }
 const GIMMICK_WORDS: Record<Gimmick, string> = { mega: 'Mega Evolve', ultra: 'Ultra Burst', dynamax: 'Dynamax' }
 const MAX_LINE = 6
+const KNOWN_FEATURES: ReadonlySet<string> = new Set(FEATURE_IDS)
 
 /** Kinds of move for which the target is chosen when the action is locked. Engine: BattleActions.targetTypeChoices. */
 const CHOSEN_TARGET_KINDS: ReadonlySet<string> = new Set([
@@ -122,6 +127,9 @@ function validateSetup(setup: BattleSetup): void {
         fail('no-hp', 'A Pokémon at 0 HP sits the encounter out and cannot be placed on a line', id)
       }
       if (combatant.giant && label === 'players') fail('giant', 'Only an enemy starts a fight giant (decision 560)', id)
+      for (const feature of combatant.features ?? []) {
+        if (!KNOWN_FEATURES.has(feature)) fail('unknown-feature', `"${feature}" is no feature of a class`, id)
+      }
     }
   }
   if (setup.weather !== undefined && !ENGINE_ENCOUNTER_WEATHERS.has(setup.weather)) fail('bad-weather', `"${setup.weather}" is no weather an encounter can start under`)
@@ -136,6 +144,7 @@ function toSet(combatant: CombatantSetup, name: string): PokemonSet {
   }
   if (combatant.hp !== undefined) extras.hp = combatant.hp
   if (combatant.status !== undefined) extras.status = combatant.status
+  if (combatant.features !== undefined && combatant.features.length > 0) extras.features = [...combatant.features]
   const set: PokemonSet & { denborn: SetExtras } = {
     // The engine cuts names at 20 characters, so it gets a short key; nicknames stay in the interface.
     name,
@@ -157,7 +166,7 @@ function toSet(combatant: CombatantSetup, name: string): PokemonSet {
 function parseEvent(line: string): DenbornEvent | null {
   const [, tag, type, ...rest] = line.split('|')
   if (tag !== 'denborn') return null
-  const [a = '', b = '', c = '', d = ''] = rest
+  const [a = '', b = '', c = '', d = '', e = '', f = ''] = rest
   switch (type) {
     case 'downed':
       return { type, id: a, stacks: Number(b) }
@@ -167,6 +176,8 @@ function parseEvent(line: string): DenbornEvent | null {
       return { type, id: a }
     case 'agonizing':
       return { type, id: a, stacks: Number(b) }
+    case 'overhp':
+      return { type, id: a, hp: Number(b) }
     case 'agonyhit':
       return { type, id: a, stacks: Number(b), capped: c === 'capped' }
     case 'revived':
@@ -175,6 +186,17 @@ function parseEvent(line: string): DenbornEvent | null {
       return { type, user: a, item: b, target: c, outcome: d as BagOutcome }
     case 'pp':
       return { type, id: a, move: b, pp: Number(c) }
+    case 'feature':
+      // The engine writes only the features a Pokémon was set up with, which the setup checked.
+      return {
+        type,
+        id: a,
+        feature: b as FeatureId,
+        ...(c ? { target: c } : {}),
+        ...(d ? { amount: Number(d) } : {}),
+        ...(e === 'named' ? { named: true as const } : {}),
+        ...(f ? { moveType: f } : {}),
+      }
     default:
       throw new Error(`Unknown Denborn event in the battle log: ${line}`)
   }
@@ -184,7 +206,8 @@ export class DenbornBattle {
   /** What happened when the Pokémon entered: Abilities that trigger on entry, carried status. */
   readonly opening: RoundResult
 
-  private readonly battle: Battle
+  /** The engine's fight. Replaced by the one it was before a round when that round stops on a question (decision 632). */
+  private battle: Battle
   private cursor: number
 
   private constructor(battle: Battle, cursor: number) {
@@ -243,6 +266,8 @@ export class DenbornBattle {
       if (held) held.weather = setup.weather
       holdWeather(battle, setup.weather)
     }
+    // What the classes' features do as a fight starts, everyone being on the field (Second Wind).
+    startFeatures(battle)
     return new DenbornBattle(battle, 0)
   }
 
@@ -431,24 +456,59 @@ export class DenbornBattle {
     return turns.sort((a, b) => b.priority - a.priority || b.speed - a.speed).map((turn) => stateOf(turn.pokemon).id)
   }
 
-  /** Plays the round with every action locked, and returns what happened. */
+  /**
+   * Plays the round with every action locked, and returns what happened.
+   *
+   * A Lifekeeper's Sacrifice asks a question in the middle of a round (decision 632). The engine cannot wait: the
+   * round then stops, what was played up to the question is returned with it (`ask`), and the fight is put back as
+   * it stood before the round. Resolved again with the answer, the round is played from its start, the same up to
+   * the question since the fight's random numbers are part of what was put back, and goes on from there.
+   */
   resolveRound(input: RoundInput): RoundResult {
     this.assertChoosing()
     const battle = this.battle
     this.checkInput(input)
+    const answers = input.answers ?? []
+    const mayAsk = hasSacrifice(battle)
+    if (!mayAsk && answers.length > 0) fail('no-question', 'This round asks no question')
+    // As a save would hold it, taken before anything of the round is given to the engine.
+    const before = mayAsk ? JSON.stringify(battle.toJSON()) : undefined
+    // How many of the round's lines were handed out with the questions already answered: read once they are played again.
+    const told = (): number => this.readFrom(battle.log.slice(this.cursor, this.cursor + (answers.at(-1)?.at ?? 0))).log.length
 
     try {
+      if (mayAsk) openQuestions(battle, answers, this.cursor)
       for (const side of battle.sides) this.submit(side, input)
       battle.commitChoices()
     } catch (error) {
+      if (error instanceof SacrificeQuestion && before !== undefined) return this.stopped(error.ask, before, told())
+      closeQuestions(battle)
       // Nothing was played if a choice was refused: leave the round as it was before.
       if (error instanceof BattleRuleError) this.resetRound()
       throw error
     }
 
+    if (!closeQuestions(battle)) throw new Error('The round was given answers to questions it did not ask')
     this.resetRound()
     clearSpeedExchanges(battle)
-    return this.drain()
+    const handedOut = told()
+    const played = this.drain()
+    return handedOut === 0 ? played : this.readFrom(played.log.slice(handedOut))
+  }
+
+  /**
+   * The round stopped on a question: what was played up to it and not handed out before, and how everyone stands,
+   * read from the fight as it is; then the fight as it was before the round takes its place.
+   */
+  private stopped(ask: SacrificeAsk, before: string, told: number): RoundResult {
+    const played = this.readFrom(this.battle.log.slice(this.cursor))
+    const paused = { combatants: this.combatants(), field: this.field() }
+    const battle = Battle.fromJSON(before)
+    assertDenbornBattle(battle)
+    battle.restart(() => undefined)
+    keepEngineClassNames(battle)
+    this.battle = battle
+    return { ...this.readFrom(played.log.slice(told)), ask, paused }
   }
 
   // -------------------------------------------------------------------------
@@ -481,6 +541,7 @@ export class DenbornBattle {
       ...(pokemon.illusion ? { disguisedAs: stateOf(pokemon.illusion).id } : {}),
       hp: pokemon.hp,
       maxHp: pokemon.maxhp,
+      ...(state.overHp ? { overHp: state.overHp } : {}),
       status: pokemon.status,
       downed: state.downed,
       dead: state.dead,
@@ -773,8 +834,13 @@ export class DenbornBattle {
   private drain(): RoundResult {
     const fresh = this.battle.log.slice(this.cursor)
     this.cursor = this.battle.log.length
+    return this.readFrom(fresh)
+  }
+
+  /** The engine's lines as they are handed out: those nothing is hidden in, and Denborn's own events among them. */
+  private readFrom(lines: readonly string[]): RoundResult {
     // Channel -1 is the engine's "nothing hidden" view.
-    const log = extractChannelMessages(fresh.join('\n'), [-1])[-1].filter(
+    const log = extractChannelMessages(lines.join('\n'), [-1])[-1].filter(
       (line) => line !== '' && line !== '|' && !line.startsWith('|t:|'),
     )
     const events = log.map(parseEvent).filter((event) => event !== null)

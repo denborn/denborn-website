@@ -8,16 +8,20 @@
  */
 import { Dex, toID } from '@pkmn/sim'
 import type { Battle, Pokemon } from '@pkmn/sim'
+import type { FeatureId } from '../../game-rules/class-features'
 import { FORMAT_ID, FORMAT_NAME, MOD_ID } from '../versions'
 import { agonyActionOverrides, agonyBattleOverrides, agonyHandlers } from './agony'
 import { bagHandlers } from './bag'
 import { dynamaxHandlers, dynamaxPokemonOverrides, dynamaxSideOverrides } from './dynamax'
+import { featureActionOverrides, featureBattleOverrides, featureHandlers, featurePokemonOverrides } from './events'
+import { newFeatureState } from './features/state'
 import { battleTargetingOverrides, pokemonOverrides } from './lines'
 import { lockActionOverrides } from './locks'
 import { megaActionOverrides } from './mega'
 import { modData } from './mod'
 import { runHandlers } from './run'
 import { newCombatantState, stateOf } from './state'
+import { together } from './together'
 import { waitHandlers } from './turn'
 import { turnOrderOverrides } from './turn-order'
 import { countActionOverrides, useCountOverrides } from './uses'
@@ -34,6 +38,8 @@ export interface SetExtras {
   ppUps: number[]
   /** Current PP of each move; full when absent. */
   pp: (number | undefined)[]
+  /** The features its class gives it (decision 621); absent for a Pokémon with none. */
+  features?: FeatureId[]
 }
 
 function extrasOf(pokemon: Pokemon): SetExtras {
@@ -44,7 +50,9 @@ function extrasOf(pokemon: Pokemon): SetExtras {
 
 function prepare(battle: Battle, pokemon: Pokemon): void {
   const extras = extrasOf(pokemon)
-  pokemon.m.denborn = newCombatantState(extras.id, extras.agony)
+  const state = newCombatantState(extras.id, extras.agony)
+  if (extras.features && extras.features.length > 0) state.features = newFeatureState(extras.features)
+  pokemon.m.denborn = state
 
   // No Terastallization in Denborn (decision 559). Nor Z-Moves (decisions 71 and 566): the adapter never asks the engine
   // for one, and the Ultranecrozium Z is held for Ultra Burst only.
@@ -101,19 +109,7 @@ function enterWithStatus(battle: Battle, pokemon: Pokemon, status: string): void
   battle.singleEvent('Start', condition, pokemon.statusState, pokemon, pokemon, null)
 }
 
-const format = {
-  name: FORMAT_NAME,
-  mod: MOD_ID,
-  gameType: 'doubles',
-  // Only for Mega Rayquaza, which Mega Evolves knowing Dragon Ascent and holding no stone (decision 564): the engine reads
-  // this rule nowhere else in a battle.
-  ruleset: ['+Past'],
-
-  battle: { ...battleTargetingOverrides, ...agonyBattleOverrides, ...turnOrderOverrides },
-  side: { ...dynamaxSideOverrides },
-  pokemon: { ...pokemonOverrides, ...useCountOverrides, ...dynamaxPokemonOverrides },
-  actions: { ...agonyActionOverrides, ...lockActionOverrides, ...countActionOverrides, ...megaActionOverrides },
-
+const setupHandlers = {
   /**
    * Runs once the engine has given each Pokémon what its species takes at the start, before anyone enters (Zacian and
    * Zamazenta crowned): a move the engine renamed then starts with the PP its sheet's move had, at most its own.
@@ -131,12 +127,22 @@ const format = {
       for (const pokemon of side.pokemon) prepare(this, pokemon)
     }
   },
+}
 
-  ...agonyHandlers,
-  ...dynamaxHandlers,
-  ...bagHandlers,
-  ...waitHandlers,
-  ...runHandlers,
+const format = {
+  name: FORMAT_NAME,
+  mod: MOD_ID,
+  gameType: 'doubles',
+  // Only for Mega Rayquaza, which Mega Evolves knowing Dragon Ascent and holding no stone (decision 564): the engine reads
+  // this rule nowhere else in a battle.
+  ruleset: ['+Past'],
+
+  battle: together(battleTargetingOverrides, agonyBattleOverrides, turnOrderOverrides, featureBattleOverrides),
+  side: together(dynamaxSideOverrides),
+  pokemon: together(pokemonOverrides, useCountOverrides, dynamaxPokemonOverrides, featurePokemonOverrides),
+  actions: together(agonyActionOverrides, lockActionOverrides, countActionOverrides, megaActionOverrides, featureActionOverrides),
+
+  ...together(setupHandlers, agonyHandlers, dynamaxHandlers, bagHandlers, waitHandlers, runHandlers, featureHandlers),
 }
 
 /** Registers the mod and the format. Safe to call any number of times. */

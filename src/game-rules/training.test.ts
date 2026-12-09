@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { TRAINING_SEASON_TV } from './class-features'
 import type { StatSpread } from './stats'
 import { TV_MAX, type Training, checkTraining, tvBudget, tvCeiling, tvLeft, tvOf, tvPlaced, withTv } from './training'
 
@@ -9,7 +10,15 @@ const none = trained()
 describe('the TV a level gives', () => {
   it('is its IV budget and a quarter of its EV budget, rounded down', () => {
     // Level 5: 9 IVs and 25 EVs. Level 100: 186 and 510.
-    expect([tvBudget(1), tvBudget(5), tvBudget(50), tvBudget(100)]).toEqual([2, 15, 156, 313])
+    expect([tvBudget({ level: 1 }), tvBudget({ level: 5 }), tvBudget({ level: 50 }), tvBudget({ level: 100 })]).toEqual([2, 15, 156, 313])
+  })
+
+  it('is larger by Training season’s TV for a character that has the feature, and for no other (decision 656)', () => {
+    for (const level of [5, 50, 100]) {
+      expect(tvBudget({ level, class: 'fighter' }) - tvBudget({ level })).toBe(TRAINING_SEASON_TV)
+      expect(tvBudget({ level, class: 'striker' })).toBe(tvBudget({ level }))
+    }
+    expect(tvBudget({ level: 4, class: 'fighter' })).toBe(tvBudget({ level: 4 }))
   })
 })
 
@@ -51,39 +60,39 @@ describe('the TV of a stat', () => {
 
   it('can go as high as what is left to place allows, and no higher than 94', () => {
     // Level 5 gives 15.
-    expect(tvCeiling(none, 'hp', 5)).toBe(15)
+    expect(tvCeiling(none, 'hp', { level: 5 })).toBe(15)
     const some = withTv(none, 'atk', 10)
-    expect(tvLeft(some, 5)).toBe(5)
-    expect(tvCeiling(some, 'hp', 5)).toBe(5)
-    expect(tvCeiling(some, 'atk', 5)).toBe(15)
-    expect(tvCeiling(none, 'hp', 100)).toBe(TV_MAX)
+    expect(tvLeft(some, { level: 5 })).toBe(5)
+    expect(tvCeiling(some, 'hp', { level: 5 })).toBe(5)
+    expect(tvCeiling(some, 'atk', { level: 5 })).toBe(15)
+    expect(tvCeiling(none, 'hp', { level: 100 })).toBe(TV_MAX)
     // More placed than the level gives: nothing goes up, and what is there is not asked down.
-    expect(tvCeiling(withTv(none, 'atk', 20), 'atk', 5)).toBe(20)
+    expect(tvCeiling(withTv(none, 'atk', 20), 'atk', { level: 5 })).toBe(20)
   })
 })
 
 describe('a Pokémon’s training', () => {
   it('may leave TV unplaced, or place all of it', () => {
-    expect(checkTraining(none, 50)).toEqual([])
-    expect(checkTraining(withTv(none, 'hp', 15), 5)).toEqual([])
+    expect(checkTraining(none, { level: 50 })).toEqual([])
+    expect(checkTraining(withTv(none, 'hp', 15), { level: 5 })).toEqual([])
   })
 
   it('may put in one stat more IVs than the level’s IV budget, while the TV fits', () => {
     // Level 5 has 9 IVs to its name and 15 TV.
-    expect(checkTraining(trained({ spe: 15 }), 5)).toEqual([])
+    expect(checkTraining(trained({ spe: 15 }), { level: 5 })).toEqual([])
   })
 
   it('is refused over the level’s TV, with by how much', () => {
-    expect(checkTraining(trained({ spe: 15 }, { atk: 4 }), 5)).toEqual([{ kind: 'over-budget', by: 1 }])
+    expect(checkTraining(trained({ spe: 15 }, { atk: 4 }), { level: 5 })).toEqual([{ kind: 'over-budget', by: 1 }])
   })
 
   it('is refused with IVs or EVs past what a stat takes, even within the budget', () => {
-    expect(checkTraining(trained({ spe: 32 }), 100)).toEqual([{ kind: 'above-max', part: 'ivs', stat: 'spe', max: 31 }])
-    expect(checkTraining(trained({}, { atk: 253 }), 100)).toEqual([{ kind: 'above-max', part: 'evs', stat: 'atk', max: 252 }])
+    expect(checkTraining(trained({ spe: 32 }), { level: 100 })).toEqual([{ kind: 'above-max', part: 'ivs', stat: 'spe', max: 31 }])
+    expect(checkTraining(trained({}, { atk: 253 }), { level: 100 })).toEqual([{ kind: 'above-max', part: 'evs', stat: 'atk', max: 252 }])
   })
 
   it('is refused with negative or fractional points', () => {
-    expect(checkTraining(trained({ hp: -1 }, { def: 2.5 }), 100)).toEqual([
+    expect(checkTraining(trained({ hp: -1 }, { def: 2.5 }), { level: 100 })).toEqual([
       { kind: 'below-zero', part: 'ivs', stat: 'hp' },
       { kind: 'not-whole', part: 'evs', stat: 'def' },
     ])
@@ -92,6 +101,6 @@ describe('a Pokémon’s training', () => {
   it('still fits when IVs and EVs each fitted their own budget, as before TV', () => {
     // Level 30: 55 IVs and 153 EVs then; 55 + 38 TV now. EVs spread thin count for less TV, never more.
     const before = trained({ hp: 31, atk: 24 }, { hp: 3, atk: 3, def: 3, spa: 48, spd: 48, spe: 48 })
-    expect(checkTraining(before, 30)).toEqual([])
+    expect(checkTraining(before, { level: 30 })).toEqual([])
   })
 })

@@ -144,6 +144,8 @@ function commandOf(intent: Intent, who: string): FightCommand {
       return { do: 'answer', who, kind: intent.kind, from: intent.from, accept: intent.accept }
     case 'withdraw':
       return { do: 'withdraw', who, kind: intent.kind }
+    case 'sacrifice':
+      return { do: 'sacrifice', who, accept: intent.accept }
   }
 }
 
@@ -459,7 +461,7 @@ function Ending() {
   const [table] = useState(() => openTable(pack, 0))
   const encounter = sampleQuarry(pack, sampleRules(pack, 4))
   // As if the two minions had been defeated and the boss had not.
-  const defeated = { ...encounter, enemies: encounter.enemies.filter((enemy) => enemy.class === 'minion') }
+  const defeated = { ...encounter, enemies: encounter.enemies.filter((enemy) => enemy.rank === 'minion') }
   return (
     <>
       <Phone>

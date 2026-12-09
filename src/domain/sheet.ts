@@ -8,10 +8,10 @@ import type { DataPack } from '../data/types.ts'
 import { type AttributePoints, attributeScores, unplacedPoints } from '../game-rules/attributes.ts'
 import { MAX_LEVEL, expForLevel } from '../game-rules/exp.ts'
 import { maxPp } from '../game-rules/pp.ts'
-import { type StatSpread, computeStats } from '../game-rules/stats.ts'
+import type { StatSpread } from '../game-rules/stats.ts'
 import { tvLeft, tvOf } from '../game-rules/training.ts'
 import type { CharacterDocument } from '../shared/schema/character.ts'
-import { pokemonNow } from './pokemon-now.ts'
+import { statsOf } from './character-check.ts'
 
 export interface SheetNumbers {
   /** The six stats at its level, with its points and its nature. `hp` is its maximum HP. */
@@ -34,14 +34,13 @@ export interface SheetNumbers {
 
 /** Nothing when the character names a species or a nature this app's data does not have. */
 export function sheetNumbers(character: CharacterDocument, pack: DataPack): SheetNumbers | undefined {
-  const species = pokemonNow(pack, character)
-  const nature = character.nature === undefined ? {} : pack.natures[character.nature]
-  if (!species || !nature) return undefined
+  const stats = statsOf(character, pack)
+  if (!stats) return undefined
   const level = character.level
   const start = expForLevel(level)
   const next = level < MAX_LEVEL ? expForLevel(level + 1) : undefined
   return {
-    stats: computeStats({ baseStats: species.baseStats, fixedHp: species.maxHp, ivs: character.ivs, evs: character.evs, level, nature }),
+    stats,
     tv: tvOf(character),
     attributes: attributeScores(character.attributes),
     maxPp: Object.fromEntries(
@@ -52,8 +51,8 @@ export function sheetNumbers(character: CharacterDocument, pack: DataPack): Shee
     ),
     exp: { next, progress: next === undefined ? 1 : Math.min(1, Math.max(0, (character.exp - start) / (next - start))) },
     unplaced: {
-      attributes: Math.max(0, unplacedPoints(character.attributes, level)),
-      tv: Math.max(0, tvLeft(character, level)),
+      attributes: Math.max(0, unplacedPoints(character.attributes, character)),
+      tv: Math.max(0, tvLeft(character, character)),
     },
   }
 }

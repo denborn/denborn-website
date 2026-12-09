@@ -15,9 +15,12 @@ export const CAMPAIGN_KIND = 'denborn.campaign'
 /**
  * 2 since the rules have roles and move groups (decisions 310 and 315); 3 since the characters it keeps are of version 3
  * (decision 328); 4 since it has a look and remembers how its Pokémon were chosen (decisions 573 and 577), its rules
- * giving objects in place of common moves, move groups and item packs (decision 578).
+ * giving objects in place of common moves, move groups and item packs (decision 578); 5 since its rules have classes in
+ * place of roles, its characters a class, and its enemies a rank where they had a class (decisions 610 and 622).
  */
-export const CAMPAIGN_SCHEMA_VERSION = 4
+export const CAMPAIGN_SCHEMA_VERSION = 5
+/** The version since which a campaign has a look, a choice of species, and rules that give objects. */
+const LOOK_SINCE = 4
 /** The most letters a campaign's name has. */
 export const CAMPAIGN_NAME_MAX = 60
 
@@ -59,16 +62,34 @@ export const campaignDocument = z.object({
 
 export type CampaignDocument = z.infer<typeof campaignDocument>
 
+/** An enemy saved when its rank was called its class (decision 622), with its rank under its name. Anything else is left for the schema to judge. */
+function enemyUpToDate(enemy: unknown): unknown {
+  if (typeof enemy !== 'object' || enemy === null || !('class' in enemy)) return enemy
+  const { class: rank, ...rest } = enemy as Record<string, unknown>
+  return { rank, ...rest }
+}
+
+function encounterUpToDate(encounter: unknown): unknown {
+  if (typeof encounter !== 'object' || encounter === null) return encounter
+  const enemies = (encounter as { enemies?: unknown }).enemies
+  return Array.isArray(enemies) ? { ...encounter, enemies: enemies.map(enemyUpToDate) } : encounter
+}
+
 /**
- * A campaign of an older version of the format, brought up to date: every version of its rules (`rulesUpToDate`), and
- * the look of a campaign nobody gave one. What it says of a look or of a choice of species is not kept: no campaign of
- * those versions had any. Its characters bring themselves up to date (`characterUpToDate`).
+ * A campaign of an older version of the format, brought up to date: every version of its rules (`rulesUpToDate`), its
+ * enemies' ranks, and the look of a campaign saved before campaigns had one. What such a campaign says of a look or of
+ * a choice of species is not kept: none had any. Its characters bring themselves up to date (`characterUpToDate`).
  */
 function campaignFromOlder(document: object, from: number): unknown {
   if (from >= CAMPAIGN_SCHEMA_VERSION) return document
-  const upgraded: Record<string, unknown> = { ...document, schemaVersion: CAMPAIGN_SCHEMA_VERSION, look: DEFAULT_LOOK }
-  delete upgraded.speciesChoice
-  if (Array.isArray(upgraded.rulesHistory)) upgraded.rulesHistory = upgraded.rulesHistory.map(rulesUpToDate)
+  const upgraded: Record<string, unknown> = { ...document, schemaVersion: CAMPAIGN_SCHEMA_VERSION }
+  if (from < LOOK_SINCE) {
+    upgraded.look = DEFAULT_LOOK
+    delete upgraded.speciesChoice
+  }
+  const age = from < LOOK_SINCE ? 'before-objects' : 'before-classes'
+  if (Array.isArray(upgraded.rulesHistory)) upgraded.rulesHistory = upgraded.rulesHistory.map((rules) => rulesUpToDate(rules, age))
+  if (Array.isArray(upgraded.encounters)) upgraded.encounters = upgraded.encounters.map(encounterUpToDate)
   return upgraded
 }
 

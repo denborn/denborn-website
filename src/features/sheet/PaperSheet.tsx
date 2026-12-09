@@ -2,6 +2,7 @@ import { abilityNow, pokemonNow } from '../../domain/pokemon-now'
 import { ATTRIBUTE_IDS } from '../../game-rules/attributes'
 import { STAT_IDS } from '../../game-rules/stats'
 import { PaperQrCode, PokemonSprite } from '../../ui'
+import { statusWords } from '../battle/status-words'
 import { type SheetView, characterLink, typeName } from './shown'
 
 export interface PaperSheetProps extends SheetView {
@@ -96,7 +97,7 @@ export function PaperSheet({ pack, character, numbers, language, messages, origi
           <p>
             {battle.hp} {character.hp}/{numbers.stats.hp}
             <PencilBox wide />
-            {character.status && ` · ${battle.status[character.status].name}`}
+            {character.status && ` · ${statusWords(character.status, messages, language).name}`}
             {condition.state === 'downed' && ` · ${text.downed(condition.stacks)}`}
             {condition.state === 'dead' && ` · ${text.dead}`}
           </p>

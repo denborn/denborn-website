@@ -1,5 +1,6 @@
 import { pokemonNow } from '../../domain/pokemon-now'
 import { HudBox, PokemonSprite, StatusBadge, TypeLabel } from '../../ui'
+import { statusWords } from '../battle/status-words'
 import { AGONY_STACKS, type SheetView, typeName } from './shown'
 
 /** A character on a top screen: the Pokémon, its box with its HP and condition, and its types. */
@@ -23,7 +24,7 @@ export function Portrait({ pack, character, numbers, language, messages }: Sheet
           showNumbers
           {...(condition.state === 'downed' ? { agony: { stacks: condition.stacks, text: battle.agony, label: battle.agonyLabel(condition.stacks, AGONY_STACKS) } } : {})}
         >
-          {character.status && <StatusBadge status={character.status} text={battle.status[character.status].badge} label={battle.status[character.status].name} />}
+          {character.status && <StatusBadge status={character.status} text={statusWords(character.status, messages, language).badge} label={statusWords(character.status, messages, language).name} />}
         </HudBox>
         <span className="dn-sheet-top__types">
           {species.types.map((type) => (

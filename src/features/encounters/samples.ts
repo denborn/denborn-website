@@ -1,14 +1,14 @@
 /** Encounters made up for the board, built the way the editor builds them. Never part of the app. */
 import type { DataPack } from '../../data/types'
 import { speciesEntry } from '../../domain/species-entry'
-import type { MobClass } from '../../game-rules/rewards'
+import type { Rank } from '../../game-rules/rewards'
 import type { Encounter, Enemy } from '../../shared/schema/encounter'
 import type { CampaignRules } from '../../shared/schema/rules'
 import { type DraftChoice, choose, movesOffered } from '../creation/draft'
 import { enemyContext, enemyOf, newEnemy } from './encounter-draft'
 
 /** An enemy made the way the editor makes one: the species, then the first gender, Ability and moves it offers. */
-export function sampleEnemy(pack: DataPack, rules: CampaignRules, id: string, species: string, level: number, mobClass: MobClass, agony: boolean, nickname = ''): Enemy {
+export function sampleEnemy(pack: DataPack, rules: CampaignRules, id: string, species: string, level: number, rank: Rank, agony: boolean, nickname = ''): Enemy {
   const context = enemyContext(rules, pack, level)
   const data = speciesEntry(pack, species)
   let build = choose(newEnemy(id, rules).build, { choose: 'species', species }, context)
@@ -22,7 +22,7 @@ export function sampleEnemy(pack: DataPack, rules: CampaignRules, id: string, sp
       .map((move): DraftChoice => ({ choose: 'move', move })),
   ]
   for (const choice of choices) build = choose(build, choice, context)
-  const enemy = enemyOf({ id, level, class: mobClass, agony, build, ppUps: {} }, rules)
+  const enemy = enemyOf({ id, level, rank, agony, build, ppUps: {} }, rules)
   if (!enemy) throw new Error(`The board's ${species} could not be built`)
   return enemy
 }

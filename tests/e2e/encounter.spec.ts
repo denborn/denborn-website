@@ -29,13 +29,13 @@ test('an encounter prepared from its campaign’s sheet is kept with the campaig
   await tray.getByRole('button', { name: 'One more PP Up for Thunder Shock' }).click()
   await expect(tray.getByText('36 PP in place of 30')).toBeVisible()
   await tray.getByRole('button', { name: 'Close', exact: true }).click()
-  // Its class, on a key that goes through them: a minion, an elite, a boss.
+  // Its rank, on a key that goes through them: a minion, an elite, a boss.
   await toStep(page, 'In a fight')
-  const mobClass = page.getByRole('button', { name: /^Class/ })
-  await mobClass.click()
-  await expect(mobClass).toContainText('ELITE')
-  await mobClass.click()
-  await expect(mobClass).toContainText('BOSS')
+  const rank = page.getByRole('button', { name: /^Rank/ })
+  await rank.click()
+  await expect(rank).toContainText('ELITE')
+  await rank.click()
+  await expect(rank).toContainText('BOSS')
   await page.getByRole('button', { name: 'DONE', exact: true }).click()
   await expect(page.getByText('Pikachu · Lv. 5 · BOSS')).toBeVisible()
 

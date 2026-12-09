@@ -67,9 +67,9 @@ export function ToolsView({ table, fighters, away, wording, left, effects, playe
   }
   const row = (fighter: Fighter): ReactNode => {
     const { said, tag } = doing(fighter)
-    const mobClass = table.classes[fighter.id]
-    // An enemy's class is the game master's own label (decision 133); its HP is in numbers here, for them alone.
-    const facts = [mobClass ? messages.encounters.enemy.classes[mobClass] : undefined, fighter.state === 'gone' ? undefined : text.state(fighter.now.hp, fighter.now.maxHp), said === text.state(fighter.now.hp, fighter.now.maxHp) ? undefined : said]
+    const rank = table.ranks[fighter.id]
+    // An enemy's rank is the game master's own label (decision 133); its HP is in numbers here, for them alone.
+    const facts = [rank ? messages.encounters.enemy.classes[rank] : undefined, fighter.state === 'gone' ? undefined : text.state(fighter.now.hp, fighter.now.maxHp), said === text.state(fighter.now.hp, fighter.now.maxHp) ? undefined : said]
     // The game master plays the enemies, and the Pokémon of a player who is away.
     const mine = fighter.side === 'enemies' || away.includes(fighter.id)
     return (

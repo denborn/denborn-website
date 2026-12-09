@@ -90,13 +90,20 @@
   grid-template-rows: auto auto auto auto minmax(0, 1fr);
 }
 
-.dn-sheet-panel--move > p {
+/* A feature of its class beside the wheel: its class with its mark, the feature's level and name, what it does. */
+.dn-sheet-panel--class {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+.dn-sheet-panel--move > p,
+.dn-sheet-panel--class > p {
   padding: 0 calc(3 * var(--dn-u));
   line-height: calc(12 * var(--dn-u));
   background: var(--dn-dex-bar);
 }
 
-.dn-sheet-panel--move > .dn-sheet-move-head {
+.dn-sheet-panel--move > .dn-sheet-move-head,
+.dn-sheet-panel--class > .dn-sheet-move-head {
   display: flex;
   align-items: center;
   gap: calc(3 * var(--dn-u));

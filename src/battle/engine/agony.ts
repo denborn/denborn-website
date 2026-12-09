@@ -7,6 +7,8 @@
  * is marked downed instead of gone, keeps three stacks, and stays hittable.
  */
 import type { ActiveMove, Battle, Pokemon } from '@pkmn/sim'
+import { fallenWithFeatures, keptFromMove } from './features'
+import { noteFallen } from './features/questions'
 import { emit, isDowned, stateOf } from './state'
 
 export const STARTING_STACKS = 3
@@ -23,6 +25,8 @@ function die(battle: Battle, pokemon: Pokemon): void {
   state.dead = true
   state.stacks = 0
   emit(battle, 'died', state.id)
+  // A Lifekeeper may still sacrifice for it (decision 638).
+  noteFallen(battle, pokemon, 'died')
 }
 
 /** Rule 4: a damaging move that hits a downed Pokémon removes one stack, at most once per round. */
@@ -47,11 +51,14 @@ export const agonyHandlers = {
    */
   onFaint(this: Battle, pokemon: Pokemon): void {
     const state = stateOf(pokemon)
+    // What the classes' features had put on it is lost with the rest (rule 2).
+    fallenWithFeatures(pokemon)
     pokemon.status = ''
     pokemon.statusState = this.initEffectState({})
     if (!state.agony) {
       state.dead = true
       emit(this, 'fainted', state.id)
+      noteFallen(this, pokemon, 'died')
       return
     }
     state.downed = true
@@ -67,6 +74,8 @@ export const agonyHandlers = {
       itemState: { ...pokemon.itemState },
     }
     emit(this, 'downed', state.id, state.stacks)
+    // A Lifekeeper may sacrifice for it (decision 638).
+    noteFallen(this, pokemon, 'downed')
   },
 
   /** Rule 3: from the round after it went down, the downed Pokémon's turn costs it a stack. */
@@ -86,17 +95,20 @@ export const agonyActionOverrides = {
    * steps, which is what "hit" means in rule 4 and decision 53.
    *
    * Downed targets are taken out before the engine deals damage: they lose a
-   * stack and nothing else happens. Standing targets go through the engine
-   * unchanged.
+   * stack and nothing else happens. So are the standing targets a class's
+   * feature keeps the move from. The others go through the engine unchanged.
    */
   hitStepMoveHitLoop(this: Actions, targets: Pokemon[], pokemon: Pokemon, move: ActiveMove) {
     // The engine's own step lives on the prototype; this override sits on the instance.
     const engine = Object.getPrototypeOf(this) as Actions
     // Decided before any damage is dealt: a target this very move downs is not "a downed target".
     const downed = new Set(targets.filter(isDowned))
-    if (!downed.size) return engine.hitStepMoveHitLoop.call(this, targets, pokemon, move)
+    // Standing targets a class's feature keeps the move from (decisions 648 and 660): it does nothing to them.
+    const kept = keptFromMove(this.battle, targets.filter((target) => !downed.has(target)), pokemon, move)
+    if (!downed.size && !kept.size) return engine.hitStepMoveHitLoop.call(this, targets, pokemon, move)
 
-    const standing = targets.filter((target) => !downed.has(target))
+    const out = (target: Pokemon): boolean => downed.has(target) || kept.has(target)
+    const standing = targets.filter((target) => !out(target))
     const results = standing.length ? engine.hitStepMoveHitLoop.call(this, standing, pokemon, move) : []
 
     if (move.category !== 'Status') {
@@ -108,9 +120,9 @@ export const agonyActionOverrides = {
       ;(move as { onMoveFail?: unknown }).onMoveFail = undefined
     }
 
-    // NOT_FAIL: the downed target takes no further part, and the move neither succeeded nor failed on it.
+    // NOT_FAIL: a target taken out takes no further part, and the move neither succeeded nor failed on it.
     let next = 0
-    return targets.map((target) => (downed.has(target) ? this.battle.NOT_FAIL : results[next++]))
+    return targets.map((target) => (out(target) ? this.battle.NOT_FAIL : results[next++]))
   },
 }
 

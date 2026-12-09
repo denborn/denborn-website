@@ -348,12 +348,14 @@ export function itemIconCell(icon: ItemIcon): SheetCell {
  * Showdown's sheet, by the cell its client gives it (the item's `spritenum`
  * in the engine's data). They are the Mail, a Poké Ball, the Red Card, the
  * Black Belt, the Macho Brace, a Technical Record, an Oran Berry and the
- * Scope Lens (decision 302: the Black Belt for the step of combat). Each cell was looked at in the sheet as it is pinned
+ * Scope Lens (decision 302: the Black Belt for the step of combat). The step of its class, where its item pack was
+ * chosen (decision 621), has the Oran Berry that step had, until the board rules its own. Each cell was looked at in the sheet as it is pinned
  * (data-sources/sprites.lock.json): look again when it is pinned anew.
  */
 export const STEP_ICONS = {
   campaign: 403,
   species: 345,
+  class: 319,
   identity: 387,
   combat: 32,
   training: 269,
@@ -371,6 +373,8 @@ export const STEP_ICONS = {
 export const SHEET_ICONS = {
   bag: STEP_ICONS.items,
   profile: STEP_ICONS.identity,
+  // Its class (decision 627): the Black Belt of creation's step of combat, until the board rules an icon of its own.
+  class: STEP_ICONS.combat,
   moves: STEP_ICONS.moves,
   species: 492,
   share: 95,

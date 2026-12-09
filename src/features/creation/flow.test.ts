@@ -74,7 +74,6 @@ describe('the steps that can be gone to', () => {
     const other = flowAfter(flowAfter(through, { do: 'go', step: 'species' }, entry), { do: 'choose', choice: { choose: 'species', species: 'stonegolem' } }, entry)
     const states = stepStates(other, entry)
     expect(states.moves).toEqual({ done: false, open: true })
-    expect(states.items.open).toBe(false)
     expect(states.review).toEqual({ done: false, open: false })
     const again = choices(other, [{ choose: 'slot', slot: 0, move: 'tackle' }])
     expect(stepStates(again, entry).review).toEqual({ done: true, open: true })
@@ -94,11 +93,11 @@ describe('the back arrow', () => {
 
   it('leaves the Pokédex from the Pokémon’s step when creation was started for one campaign', () => {
     expect(stepBefore('species', true)).toBeUndefined()
-    expect(stepBefore('identity', true)).toBe('species')
+    expect(stepBefore('class', true)).toBe('species')
   })
 
   it('goes to a step that is open, since the player came through it', () => {
-    const atMoves = nexts(choices(started, ALL), 4)
+    const atMoves = nexts(choices(started, ALL), 5)
     expect(atMoves.at).toBe('moves')
     const before = stepBefore(atMoves.at, false)
     expect(before && stepStates(atMoves, entry)[before].open).toBe(true)

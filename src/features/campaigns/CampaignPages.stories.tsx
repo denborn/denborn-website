@@ -128,7 +128,7 @@ function Making({ changing = false }: { changing?: boolean }) {
   const campaigns = useCampaigns()
   const [said, setSaid] = useState('')
   const [full, setFull] = useState(false)
-  // A campaign kept with a look, a few objects and half of its roles: what SAVE changes.
+  // A campaign kept with a look, a few objects and some of its classes: what SAVE changes.
   const kept = campaigns[0]?.read.ok ? campaigns[0].read.value : undefined
   if (changing && !kept) return null
   return (
@@ -137,7 +137,7 @@ function Making({ changing = false }: { changing?: boolean }) {
         Decisions 575 to 578, to be judged here: a campaign {changing ? 'being changed (the EDIT key of its sheet)' : 'being made'}, in a Pokédex. The top screen is the
         place its pages show, with its cutscene and its name as they are set; the bottom one has four parts, in any order. INFOS: its name, and a key each for the
         scene, the cutscene and the icon, each opening its wheel. POKÉMON: the keys of the filters, how many Pokémon they leave, and HANDPICK on the foot. CHARACTER:
-        the level and the Pokédollars in boxes, three keys through their options, the roles on a wheel. OBJECTS: every item on a wheel, how many of the one in the
+        the level and the Pokédollars in boxes, three keys through their options, the classes on a wheel. OBJECTS: every item on a wheel, how many of the one in the
         middle in a box. Everything but the name has a value: type a name and FINISH is lit. The arrow at the top left leaves, and asks first once something
         changed. {said}
       </Note>

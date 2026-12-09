@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { DataPack } from '../../data/types'
-import { isKept, pokemonNow } from '../../domain/pokemon-now'
+import { speciesOfferedByClasses } from '../../domain/class-choice'
+import { formsToMake, pokemonNow } from '../../domain/pokemon-now'
 import { NO_FILTER, type SpeciesFilter, abilitiesOffered, generationsOffered, movesLearnable, speciesOffered } from '../../domain/species-search'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
@@ -54,7 +55,9 @@ function byName(names: Readonly<Record<string, { name: Record<Language, string> 
  * wheel only looks: the Pokémon is chosen by going on, since another Pokémon
  * has other moves and a turn of the wheel must not lose those chosen.
  */
-export function SpeciesStep({ pack, language, messages, chrome, rules, draft, onChoose, forms }: SpeciesStepProps) {
+export function SpeciesStep({ pack, language, messages, chrome, rules: campaignRules, draft, onChoose, forms }: SpeciesStepProps) {
+  // With a class on, a campaign offers only the Pokémon that can take one (decision 662): worked out once for its rules.
+  const rules = useMemo(() => ({ ...campaignRules, species: speciesOfferedByClasses(pack, campaignRules) }), [pack, campaignRules])
   const text = messages.creation
   const words = text.dex.species
   // The game master's words for the stages of evolution (decision 112): the same filter, on the player's side.
@@ -70,8 +73,7 @@ export function SpeciesStep({ pack, language, messages, chrome, rules, draft, on
   const at = shown.find((species) => species.id === looked) ?? shown[0]
   const pictured = shown.find((species) => species.id === rested) ?? at
   // The looks it may be chosen in (decision 389): its own, then each form it may keep, a fusion only where one is offered.
-  const looksOf = (species: string): (string | undefined)[] =>
-    forms ? [undefined, ...Object.values(pack.forms).flatMap((form) => (isKept(form) && form.of === species && (forms.fusions || !(form.kind === 'change' && form.partners)) ? [form.id] : []))] : [undefined]
+  const looksOf = (species: string): (string | undefined)[] => (forms ? [undefined, ...formsToMake(pack, species, forms.fusions).map((form) => form.id)] : [undefined])
   const formOf = (species: string): string | undefined => (species === draft.species ? draft.form : undefined)
   const seen = pictured && pokemonNow(pack, { species: pictured.id, gender: 'N', form: formOf(pictured.id) })
   const looks = at ? looksOf(at.id) : []

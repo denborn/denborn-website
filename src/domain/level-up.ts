@@ -1,7 +1,8 @@
 /**
  * The points a level brings, placed by the character's player (spec section
  * 3, decisions 8, 9, 95, 96, 161, 286 and 307): TV up to the level's budget,
- * one roleplay point per level above 1, and the points of creation it kept.
+ * one roleplay point per level above 1, the points of creation it kept, and
+ * a Fighter's or an Arcanist's Training season once it has it (decision 656).
  * Points may wait; a point once placed is never taken back.
  */
 import type { DataPack } from '../data/types.ts'
@@ -20,8 +21,8 @@ export interface PointsLeft {
 
 export function pointsLeft(character: CharacterDocument): PointsLeft {
   return {
-    tv: tvLeft(character, character.level),
-    attributes: unplacedPoints(character.attributes, character.level),
+    tv: tvLeft(character, character),
+    attributes: unplacedPoints(character.attributes, character),
   }
 }
 
@@ -57,11 +58,11 @@ export function withPointsPlaced(character: CharacterDocument, placement: Placem
     STAT_IDS.some((stat) => placement.ivs[stat] < character.ivs[stat] || placement.evs[stat] < character.evs[stat]) ||
     ATTRIBUTE_IDS.some((attribute) => placement.gained[attribute] < character.attributes.gained[attribute] || placement.creation[attribute] < character.attributes.creation[attribute])
   if (lowered) return { ok: false, problem: 'taken-back' }
-  if (checkTraining(placement, character.level).length > 0) return { ok: false, problem: 'training' }
+  if (checkTraining(placement, character).length > 0) return { ok: false, problem: 'training' }
   const attributes = { creation: placement.creation, gained: placement.gained }
   // Creation's layer grows by the points it kept, no more (decision 307).
   const fromCreation = ATTRIBUTE_IDS.reduce((sum, attribute) => sum + placement.creation[attribute] - character.attributes.creation[attribute], 0)
-  if (fromCreation > creationLeft(character.attributes) || checkAttributes(attributes, character.level).length > 0) return { ok: false, problem: 'attributes' }
+  if (fromCreation > creationLeft(character.attributes) || checkAttributes(attributes, character).length > 0) return { ok: false, problem: 'attributes' }
 
   const placed = revised(character, { ivs: placement.ivs, evs: placement.evs, attributes })
   const left = pointsLeft(character)

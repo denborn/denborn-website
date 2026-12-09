@@ -552,7 +552,7 @@ describe('what each side is shown', () => {
     const game = table(
       [player('ann', 'Machamp', ['tackle']), player('bob', 'Snorlax', ['tackle'])],
       [enemy('foe', 'Chansey', ['tackle'])],
-      { bags: { ann: [{ item: 'medicine', quantity: 1 }], bob: [] }, enemyBag: [{ item: 'medicine', quantity: 3 }], sheets: [{ id: 'foe', species: 'chansey', class: 'boss' } as Enemy] },
+      { bags: { ann: [{ item: 'medicine', quantity: 1 }], bob: [] }, enemyBag: [{ item: 'medicine', quantity: 3 }], sheets: [{ id: 'foe', species: 'chansey', rank: 'boss' } as Enemy] },
     )
     game.locks('ann', tackle('foe'))
     game.gmLocks('foe', tackle('ann'))
@@ -575,7 +575,7 @@ describe('what each side is shown', () => {
     expect(Object.keys(all.locked)).toEqual(['ann', 'foe'])
     expect(all.order).toEqual(['ann', 'foe', 'bob'])
     expect(all.enemyBag).toEqual([{ item: 'medicine', quantity: 3 }])
-    expect(all.classes).toEqual({ foe: 'boss' })
+    expect(all.ranks).toEqual({ foe: 'boss' })
     expect(all.ready).toBe(false)
   })
 })
@@ -589,5 +589,85 @@ describe('the end of a fight', () => {
     expect(game.locks('ann', splash).refused).toBe('over')
     expect(game.ready()).toBe(false)
     expect(game.view().timer.running).toBe(false)
+  })
+})
+
+describe("a Lifekeeper's question in the middle of a round (decisions 632 and 663)", () => {
+  /** A Lifekeeper beside an ally at 1 HP, against a fast foe whose Seismic Toss takes 100 HP: the ally falls before anyone of its side has acted. */
+  const asked = (options: TableOptions = {}) => {
+    const at = table(
+      [player('keeper', 'Chansey', ['splash'], { features: ['sacrifice'], level: 100 }), player('ally', 'Snorlax', ['tackle'], { level: 100, hp: 1 })],
+      [enemy('foe', 'Jolteon', ['seismictoss'], { level: 100 })],
+      options,
+    )
+    at.locks('keeper', splash)
+    at.locks('ally', tackle('foe'))
+    const stopped = at.gmLocks('foe', { do: 'move', move: 'seismictoss', target: 'ally' })
+    return { ...at, stopped }
+  }
+  const standing = (view: { combatants: { id: string; hp: number; downed: boolean }[] }, id: string) => view.combatants.find((combatant) => combatant.id === id)
+
+  it('stops the round there: what led to it is told, everyone is shown as they stood, and the fight waits', () => {
+    const at = asked({ timerSeconds: 60 })
+    const cost = Math.floor(at.battle.combatant('keeper').maxHp / 2)
+
+    expect(at.stopped.played).toMatchObject({ round: 1, part: 0 })
+    expect(at.party().asking).toMatchObject({ holder: 'keeper', ally: 'ally', cause: 'downed', cost })
+    // The ally is shown down, though the engine's fight stands as before the round until the answer.
+    expect(standing(at.party(), 'ally')).toMatchObject({ hp: 0, downed: true })
+    expect(at.battle.combatant('ally')).toMatchObject({ hp: 1, downed: false })
+    // Nothing is chosen meanwhile, and no timer runs.
+    expect(at.party().requests).toEqual({})
+    expect(at.view().timer.running).toBe(false)
+    expect(at.fight().round).toBe(1)
+  })
+
+  it('refuses everything but the answer while it waits', () => {
+    const at = asked()
+    expect(at.locks('keeper', wait).refused).toBe('asking')
+    expect(at.say({ player: 'keeper' }, { do: 'unlock', who: 'keeper' }).refused).toBe('asking')
+    expect(at.say('gm', { do: 'play' }).refused).toBe('asking')
+    expect(at.say('gm', { do: 'pause' }).refused).toBe('asking')
+  })
+
+  it("is the Lifekeeper's player's to answer, or the game master's when that player is away", () => {
+    const other = asked()
+    expect(other.say({ player: 'ally' }, { do: 'sacrifice', who: 'keeper', accept: true }).refused).toBe('not-yours')
+    expect(other.say('gm', { do: 'sacrifice', who: 'keeper', accept: true }).refused).toBe('not-yours')
+    expect(other.say({ player: 'keeper' }, { do: 'sacrifice', who: 'ally', accept: true }).refused).toBe('no-such-ask')
+
+    const away = asked()
+    away.absent.add('keeper')
+    expect(away.say('gm', { do: 'sacrifice', who: 'keeper', accept: true }).refused).toBeUndefined()
+    expect(away.party().asking).toBeUndefined()
+  })
+
+  it('plays the round on once answered: its second part is told from the question, and the next round is chosen', () => {
+    const at = asked()
+    const cost = Math.floor(at.battle.combatant('keeper').maxHp / 2)
+    const step = at.say({ player: 'keeper' }, { do: 'sacrifice', who: 'keeper', accept: true })
+
+    expect(step.refused).toBeUndefined()
+    expect(step.played).toMatchObject({ round: 1, part: 1 })
+    // The second part starts where the first ended: the ally down.
+    expect(step.played?.before.find((combatant) => combatant.id === 'ally')).toMatchObject({ hp: 0, downed: true })
+    expect(step.played?.log.some((line) => line.includes('Seismic Toss'))).toBe(false)
+    expect(at.party().asking).toBeUndefined()
+    expect(at.fight().round).toBe(2)
+    expect(at.fight().locked).toEqual({})
+    expect(at.battle.combatant('ally')).toMatchObject({ downed: false, hp: Math.min(cost, at.battle.combatant('ally').maxHp) })
+    expect(at.party().requests).toHaveProperty('keeper')
+  })
+
+  it('on NO, plays the round on with the ally down', () => {
+    const at = asked()
+    at.say({ player: 'keeper' }, { do: 'sacrifice', who: 'keeper', accept: false })
+    expect(at.battle.combatant('ally')).toMatchObject({ downed: true, stacks: 3 })
+    expect(at.fight().round).toBe(2)
+  })
+
+  it('refuses an answer when no question is asked', () => {
+    const at = table([player('keeper', 'Chansey', ['splash'], { features: ['sacrifice'] })], [enemy('foe', 'Jolteon', ['splash'])])
+    expect(at.say({ player: 'keeper' }, { do: 'sacrifice', who: 'keeper', accept: true }).refused).toBe('no-such-ask')
   })
 })

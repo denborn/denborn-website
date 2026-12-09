@@ -10,6 +10,7 @@
  */
 import { Battle } from '@pkmn/sim'
 import type { Action, Pokemon } from '@pkmn/sim'
+import { settleSacrifices } from './features/sacrifice'
 import { findCombatant, stateOf } from './state'
 
 interface QueuedAction {
@@ -36,6 +37,8 @@ export const turnOrderOverrides = {
    */
   runAction(this: Battle, action: Action): boolean | undefined {
     const stopped = Battle.prototype.runAction.call(this, action)
+    // An ally the action felled may be a Lifekeeper's to bring back, before anyone else acts (decision 663).
+    if (!this.ended) settleSacrifices(this)
     if (stopped || this.ended || this.requestState) return stopped
     if (this.queue.peek()?.choice !== 'event') return stopped
     this.updateSpeed()

@@ -2242,26 +2242,12 @@ button.dn-dex-bar:disabled {
   color: var(--dn-stat-up-on-panel);
 }
 
-/* Why a role cannot be put in place, under its two moves: they are in place already, or there is no room. */
-.dn-dex-role-why {
-  margin: 0 0 calc(2 * var(--dn-u));
-  color: var(--dn-stat-up-on-panel);
-}
-
-/* One of a role's two moves over what the role is for (decision 310): its type, then its name. */
-.dn-dex-role-move {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(2 * var(--dn-u));
-  color: var(--dn-text);
-}
-
 .dn-dex-move-about .dn-read__text {
   color: var(--dn-text);
 }
 
-/* --- Step 6: the item pack (decision 294) -------------------------------------------------------------------------------- */
-/* The packs' wheel where the Pokémon's is, on the right; what the one in the middle holds on the left (decision 308). */
+/* --- Step 2: the class, and what it starts with (decisions 294 and 621) -------------------------------------------------- */
+/* The classes' wheel where the Pokémon's is, on the right; what the one in the middle gives on the left (decision 308). */
 .dn-dex-packs {
   position: absolute;
   left: calc(110 * var(--dn-u));
@@ -2284,6 +2270,16 @@ button.dn-dex-bar:disabled {
   margin: 0;
 }
 
+/* With a class above: whether the one in the middle is open to the Pokémon, and by what. */
+.dn-dex-pack--class {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
+.dn-dex-pack__class--closed {
+  color: var(--dn-text-muted);
+}
+
+.dn-dex-pack__class,
 .dn-dex-pack__money,
 .dn-dex-pack__held {
   padding: 0 calc(3 * var(--dn-u));
@@ -2368,7 +2364,9 @@ button.dn-dex-bar:disabled {
   font-size: calc(6 * var(--dn-t));
 }
 
-.dn-dex-bar--empty {
+/* A place with nothing in it; a class the Pokémon does not unlock. */
+.dn-dex-bar--empty,
+.dn-dex-bar--closed {
   color: var(--dn-text-muted);
 }
 

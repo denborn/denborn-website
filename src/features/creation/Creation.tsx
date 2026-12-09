@@ -7,17 +7,18 @@ import type { CharacterDocument } from '../../shared/schema/character'
 import { DualScreen, ItemIconImage, Screen } from '../../ui'
 import { DexKey, StepBar } from '../../ui/dex'
 import type { CameraProps } from '../scan/camera'
+import { classWords } from '../classes/class-text'
 import { CampaignStep } from './CampaignStep'
+import { ClassStep } from './ClassStep'
 import { CombatStep } from './CombatStep'
 import { IdentityStep } from './IdentityStep'
-import { ItemsStep } from './ItemsStep'
 import { MovesStep } from './MovesStep'
 import { RecapScreen } from './RecapScreen'
 import { ReviewStep } from './ReviewStep'
 import { SpeciesStep } from './SpeciesStep'
 import { TrainingStep } from './TrainingStep'
 import type { CampaignLinkProblem, CampaignLinkRead } from './campaign-link'
-import { type DraftChoice, type StepId, toCharacter } from './draft'
+import { type DraftChoice, type StepId, draftGrown, toCharacter } from './draft'
 import { FLOW_STEPS, type Flow, type FlowAction, type FlowEntry, type FlowStep, NEW_FLOW, flowAfter, flowFor, stepBefore, stepStates } from './flow'
 import { recapOf } from './recap'
 
@@ -60,8 +61,8 @@ export interface StepChrome {
 /**
  * Creating a character, in a Pokédex (decisions 287 to 309). The top screen is
  * the character as far as it is made, and stays from the first step to the
- * last; the bottom one is a step: the campaign, then the seven of decision
- * 101. The bar across its top shows them all and goes to any that is open.
+ * last; the bottom one is a step: the campaign, then the seven of decisions
+ * 101 and 621. The bar across its top shows them all and goes to any that is open.
  * Nothing chosen is lost by going back, or by choosing the same campaign
  * again.
  */
@@ -93,7 +94,8 @@ export function Creation({ pack, invitations, campaignId, campaignLocked, arrive
     if (campaignId === undefined && flow.campaign !== undefined) onCampaign(flow.campaign)
   }
 
-  const names = text.dex.stepNames
+  // The Class step's name is not in the dictionaries yet (decision 664).
+  const names = { ...text.dex.stepNames, class: classWords(language).word }
   const before = stepBefore(step, campaignLocked)
   const chrome: StepChrome = {
     steps: (
@@ -142,11 +144,11 @@ export function Creation({ pack, invitations, campaignId, campaignLocked, arrive
           }}
         />
       ),
+    class: () => context && <ClassStep {...shared} rules={context.rules} draft={flow.draft} onChoose={choose} />,
     identity: () => context && <IdentityStep {...shared} rules={context.rules} draft={flow.draft} onChoose={choose} />,
     combat: () => context && <CombatStep {...shared} draft={flow.draft} onChoose={choose} />,
-    training: () => context && <TrainingStep {...shared} rules={context.rules} draft={flow.draft} level={context.rules.startingLevel} onChoose={choose} />,
+    training: () => context && <TrainingStep {...shared} rules={context.rules} draft={flow.draft} grown={draftGrown(flow.draft, context.rules)} onChoose={choose} />,
     moves: () => context && <MovesStep {...shared} context={context} draft={flow.draft} onChoose={choose} />,
-    items: () => context && <ItemsStep {...shared} rules={context.rules} draft={flow.draft} onChoose={choose} />,
     review: () => context && <ReviewStep {...shared} rules={context.rules} draft={flow.draft} ready={states.review.done} onCreate={create} />,
   }
 

@@ -13,8 +13,12 @@
  * A Pokémon made before TV keeps the IVs and EVs it has, however they are
  * split: they count for the TV they are worth, and fit the budget since each
  * of the two fitted its own.
+ *
+ * A Fighter's or an Arcanist's Training season adds to the budget, once
+ * (decision 656): a budget is a Pokémon's, by its level and its class.
  */
 import { EV_MAX, IV_MAX, evBudget, ivBudget } from './budgets.ts'
+import { type Grown, trainingSeasonOf } from './classes.ts'
 import { STAT_IDS, type StatId, type StatSpread } from './stats.ts'
 
 /** How many EVs one TV is worth. */
@@ -29,9 +33,9 @@ export interface Training {
   evs: StatSpread
 }
 
-/** TV to share between the six stats at this level: 313 at level 100. */
-export function tvBudget(level: number): number {
-  return ivBudget(level) + Math.floor(evBudget(level) / EVS_PER_TV)
+/** TV to share between the six stats: 313 at level 100, and Training season's on top for a character that has it. */
+export function tvBudget(grown: Grown): number {
+  return ivBudget(grown.level) + Math.floor(evBudget(grown.level) / EVS_PER_TV) + trainingSeasonOf(grown).tv
 }
 
 /** The TV of each stat. EVs short of a fourth count for nothing, as in the games. */
@@ -47,14 +51,14 @@ export function tvPlaced(training: Training): number {
   return STAT_IDS.reduce((total, stat) => total + tv[stat], 0)
 }
 
-/** The TV still to place at this level; below zero when more is placed than the level allows. */
-export function tvLeft(training: Training, level: number): number {
-  return tvBudget(level) - tvPlaced(training)
+/** The TV still to place; below zero when more is placed than the budget allows. */
+export function tvLeft(training: Training, grown: Grown): number {
+  return tvBudget(grown) - tvPlaced(training)
 }
 
 /** The highest a stat's TV can go with the other stats as they are. */
-export function tvCeiling(training: Training, stat: StatId, level: number): number {
-  return Math.min(TV_MAX, tvOf(training)[stat] + Math.max(0, tvLeft(training, level)))
+export function tvCeiling(training: Training, stat: StatId, grown: Grown): number {
+  return Math.min(TV_MAX, tvOf(training)[stat] + Math.max(0, tvLeft(training, grown)))
 }
 
 /**
@@ -91,8 +95,8 @@ const PARTS: readonly { part: keyof Training; max: number }[] = [
   { part: 'evs', max: EV_MAX },
 ]
 
-/** Everything wrong with a Pokémon's training at its level; an empty list means it is allowed. */
-export function checkTraining(training: Training, level: number): TrainingProblem[] {
+/** Everything wrong with a Pokémon's training for its budget; an empty list means it is allowed. */
+export function checkTraining(training: Training, grown: Grown): TrainingProblem[] {
   const problems: TrainingProblem[] = []
   for (const { part, max } of PARTS) {
     for (const stat of STAT_IDS) {
@@ -104,7 +108,7 @@ export function checkTraining(training: Training, level: number): TrainingProble
   }
   // Counted only on numbers that can be counted: a part that is not whole has said so already.
   if (problems.length > 0) return problems
-  const over = -tvLeft(training, level)
+  const over = -tvLeft(training, grown)
   if (over > 0) problems.push({ kind: 'over-budget', by: over })
   return problems
 }

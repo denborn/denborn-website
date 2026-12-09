@@ -8,6 +8,7 @@
  */
 import type { DataPack } from '../data/types.ts'
 import { type AttributeProblem, checkAttributes } from '../game-rules/attributes.ts'
+import { baseStatsWith } from '../game-rules/classes.ts'
 import { expForLevel, levelForExp } from '../game-rules/exp.ts'
 import { type NicknameProblem, checkNickname, tidyNickname } from '../game-rules/nickname.ts'
 import { maxPp } from '../game-rules/pp.ts'
@@ -16,9 +17,10 @@ import type { CharacterDocument } from '../shared/schema/character.ts'
 import type { ItemStack } from '../shared/schema/common.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
 import { type BuildProblem, checkBuild } from './build-check.ts'
-import { startingSets } from './item-packs.ts'
+import { type ClassProblem, classProblem } from './class-choice.ts'
 import { repeated } from './repeated.ts'
 import { pokemonNow } from './pokemon-now.ts'
+import { startingItems } from './starting-items.ts'
 
 export type CharacterProblem =
   | BuildProblem
@@ -42,8 +44,10 @@ export type CreationProblem =
   | { kind: 'not-starting-money' }
   | { kind: 'not-full-hp' }
   | { kind: 'pp-not-full'; move: string }
-  /** The held item and the bag together are not what a new character receives: a role's pack with the campaign's objects, or those objects alone where no role is on. */
-  | { kind: 'not-an-item-pack' }
+  /** Its class is not one it may take in the campaign, or it has none where one is open to it (decision 662). */
+  | { kind: 'class'; problem: ClassProblem }
+  /** The held item and the bag together are not what a new character receives: its class's items with the campaign's objects. */
+  | { kind: 'not-starting-items' }
   /** A fused form, which needs its partner in a party, and there is none at creation (DECISIONS.md, decision 431). */
   | { kind: 'fusion' }
 
@@ -52,7 +56,10 @@ export function statsOf(character: CharacterDocument, pack: DataPack): StatSprea
   const species = pokemonNow(pack, character)
   const nature = character.nature === undefined ? {} : pack.natures[character.nature]
   if (!species || !nature) return undefined
-  return computeStats({ baseStats: species.baseStats, fixedHp: species.maxHp, ivs: character.ivs, evs: character.evs, level: character.level, nature })
+  // With Enraged, its base Attack follows the punch moves it knows (decision 653).
+  const known = character.moves.map((slot) => slot.id)
+  const baseStats = baseStatsWith(species.baseStats, character, known)
+  return computeStats({ baseStats, fixedHp: species.maxHp, ivs: character.ivs, evs: character.evs, level: character.level, nature })
 }
 
 /** The character's maximum HP, or nothing when its species or nature is unknown. */
@@ -72,7 +79,7 @@ export function checkCharacter(character: CharacterDocument, rules: CampaignRule
 
   if (character.level < rules.startingLevel) problems.push({ kind: 'below-starting-level' })
   if (levelForExp(character.exp) !== character.level) problems.push({ kind: 'exp-does-not-match-level' })
-  for (const problem of checkAttributes(character.attributes, character.level)) problems.push({ kind: 'attributes', problem })
+  for (const problem of checkAttributes(character.attributes, character)) problems.push({ kind: 'attributes', problem })
 
   const carried = character.bag.map((stack) => stack.item)
   for (const item of new Set(carried)) {
@@ -126,8 +133,13 @@ export function checkCreation(character: CharacterDocument, rules: CampaignRules
     if (move && (slot.ppUps !== 0 || slot.pp !== move.pp)) problems.push({ kind: 'pp-not-full', move: slot.id })
   }
 
-  // The held item was taken out of the bag: together they must be exactly what one pack gives.
+  // Its class is judged on the Pokémon it is made as: a form with a learnset or Abilities of its own, on its own.
+  const pokemon = pokemonNow(pack, character)
+  const wrongClass = pokemon && classProblem(pokemon, character.class, rules)
+  if (wrongClass) problems.push({ kind: 'class', problem: wrongClass })
+
+  // The held item was taken out of the bag: together they must be exactly what its class and its campaign give.
   const owned = character.heldItem === undefined ? character.bag : [...character.bag, { item: character.heldItem, quantity: 1 }]
-  if (!startingSets(rules).some((received) => sameItems(received, owned))) problems.push({ kind: 'not-an-item-pack' })
+  if (!sameItems(startingItems(rules, character.class), owned)) problems.push({ kind: 'not-starting-items' })
   return problems
 }

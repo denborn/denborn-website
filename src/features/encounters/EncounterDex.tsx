@@ -316,9 +316,9 @@ export function EncounterDex({ pack, rules, place, encounter, newId, onSave, onR
                       <p className="dn-encounter-line__name">
                         <ScrollingText text={`${PLACES.charAt(at.at)} · ${at.name}`} still={still} />
                       </p>
-                      {/* Its species, its level and its class on one line, going by where it is longer; or that something of it is still to choose or to fix. */}
+                      {/* Its species, its level and its rank on one line, going by where it is longer; or that something of it is still to choose or to fix. */}
                       <p className={`dn-encounter-line__said${pending(at.at) ? ' dn-encounter-line__said--pending' : ''}`}>
-                        <ScrollingText text={pending(at.at) ?? text.enemyLine(draftPokemon(at.enemy.build, pack)?.name[language] ?? text.toChoose, at.enemy.level, text.enemy.classes[at.enemy.class])} still={still} />
+                        <ScrollingText text={pending(at.at) ?? text.enemyLine(draftPokemon(at.enemy.build, pack)?.name[language] ?? text.toChoose, at.enemy.level, text.enemy.classes[at.enemy.rank])} still={still} />
                       </p>
                       <DexKey tone="blue" large onClick={() => setMaking({ id: at.enemy.id, step: 'species' })}>
                         {words.edit}

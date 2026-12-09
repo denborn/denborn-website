@@ -3,7 +3,7 @@ import { STEP_ICONS, itemSheetIcon } from '../../data/sprites'
 import type { DataPack } from '../../data/types'
 import { type EnemyStart, possibleStarts } from '../../domain/mega-and-gigantamax'
 import { PP_UPS_MAX, maxPp } from '../../game-rules/pp'
-import { MOB_CLASSES, MOB_CLASS_BASE, type MobClass } from '../../game-rules/rewards'
+import { RANKS, RANK_BASE, type Rank } from '../../game-rules/rewards'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
 import type { CampaignRules } from '../../shared/schema/rules'
@@ -11,6 +11,7 @@ import { answers } from '../../shared/text/plain'
 import { ItemIconImage, ScrollingText } from '../../ui'
 import { ANY, type About, BarKey, CycleKey, DexIcon, DexKey, DexLamp, DexPage, FilterWheel, StepBar, StepperBox, Tray } from '../../ui/dex'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
+import { classWords } from '../classes/class-text'
 import { CombatStep } from '../creation/CombatStep'
 import type { StepChrome } from '../creation/Creation'
 import { IdentityTop } from '../creation/IdentityStep'
@@ -111,7 +112,7 @@ export function EnemySteps({ pack, rules, language, messages, words, enemy, step
     case 'combat':
       return <CombatStep {...shared} draft={build} onChoose={onBuild} />
     case 'training':
-      return <TrainingStep {...shared} rules={context.rules} draft={build} level={enemy.level} onChoose={onBuild} />
+      return <TrainingStep {...shared} rules={context.rules} draft={build} grown={{ level: enemy.level }} onChoose={onBuild} />
     case 'moves':
       return <EnemyMovesStep {...shared} words={words} context={context} enemy={enemy} onBuild={onBuild} onChange={onChange} />
     case 'fight':
@@ -252,11 +253,13 @@ type FightOver = 'held' | 'about'
 /**
  * What only an enemy has in a fight (decisions 132 to 134, 559 and 560), where a character's creation takes its items: the
  * one item it holds, chosen on a wheel; how it starts every fight, among what the engine lets it start as with what it
- * holds and knows; its class, which sets what it pays; and whether at 0 HP it faints or agonizes as a character does.
+ * holds and knows; its rank, which sets what it pays; and whether at 0 HP it faints or agonizes as a character does.
  */
 function EnemyFightStep({ pack, language, messages, chrome, enemy, onChange, onHold }: Omit<EnemyStepProps, 'onBuild'> & { onHold: (item: string | undefined) => void }) {
   const text = messages.creation
   const own = messages.encounters.enemy
+  // "Rank" is not in the dictionaries yet (decision 664).
+  const { rank } = classWords(language)
   const still = usePrefersReducedMotion()
   const [over, setOver] = useState<FightOver>()
   const [search, setSearch] = useState('')
@@ -292,7 +295,7 @@ function EnemyFightStep({ pack, language, messages, chrome, enemy, onChange, onH
         {own.startsAs}: {own.starts[enemy.start ?? 'asItIs'].hint} {own.startsNone}
       </p>
       <p className="dn-tray__text">
-        {own.mobClass}: {own.classHint}
+        {rank.word}: {rank.hint}
       </p>
       <p className="dn-tray__text">
         {own.atZero}: {(enemy.agony ? own.agonizes : own.faints).hint}
@@ -311,9 +314,9 @@ function EnemyFightStep({ pack, language, messages, chrome, enemy, onChange, onH
             <DexKey shape="square" aria-label={text.dex.about} onClick={() => setOver('about')}>
               {text.dex.aboutKey}
             </DexKey>
-            {/* What its class pays at its level: said again when either changes. */}
+            {/* What its rank pays at its level: said again when either changes. */}
             <p className="dn-dex-foot__said" role="status">
-              <ScrollingText text={own.classPays(enemy.level * MOB_CLASS_BASE[enemy.class])} still={still} />
+              <ScrollingText text={own.classPays(enemy.level * RANK_BASE[enemy.rank])} still={still} />
             </p>
             {chrome.next}
           </>
@@ -330,7 +333,7 @@ function EnemyFightStep({ pack, language, messages, chrome, enemy, onChange, onH
             onChange={(start) => onChange({ start: start === 'asItIs' ? undefined : start })}
             said={said}
           />
-          <CycleKey<MobClass> name={own.mobClass} options={MOB_CLASSES.map((id) => ({ id, word: own.classes[id] }))} value={enemy.class} rest="minion" onChange={(mobClass) => onChange({ class: mobClass })} said={said} />
+          <CycleKey<Rank> name={rank.word} options={RANKS.map((id) => ({ id, word: own.classes[id] }))} value={enemy.rank} rest="minion" onChange={(to) => onChange({ rank: to })} said={said} />
           <CycleKey<'faints' | 'agonizes'>
             name={own.atZero}
             options={[

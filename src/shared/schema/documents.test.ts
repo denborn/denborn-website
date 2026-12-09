@@ -6,14 +6,17 @@ import { DEFAULT_LOOK } from './look'
 
 const campaign = { kind: 'denborn.campaign', schemaVersion: CAMPAIGN_SCHEMA_VERSION, id: 'campaign-0001', revision: 0, dataPackVersion: 'test-pack', name: 'Test', look: DEFAULT_LOOK, rulesHistory: [testRules()], characters: [newcomer()], encounters: [] }
 
-/** Rules as the app wrote them before the campaigns rework: with common moves, move groups and the game master's item packs, and no objects. */
+/** Rules as the app wrote them before the campaigns rework: with roles, common moves, move groups and the game master's item packs, and no objects. */
 const rulesBefore = (changes: Record<string, unknown> = {}): Record<string, unknown> => {
-  const before: Record<string, unknown> = { ...testRules(), commonMoves: ['shared'], moveGroups: [{ name: 'Weather', moves: ['kept'] }], itemPacks: [{ name: 'Explorer', items: [{ item: 'potion', quantity: 3 }] }], ...changes }
+  const before: Record<string, unknown> = { ...testRules(), roles: [], commonMoves: ['shared'], moveGroups: [{ name: 'Weather', moves: ['kept'] }], itemPacks: [{ name: 'Explorer', items: [{ item: 'potion', quantity: 3 }] }], ...changes }
   delete before.items
+  delete before.classes
   return before
 }
-/** What they are read as (decisions 578 and 579): the same without those, giving no object. */
+/** What they are read as (decisions 578, 579 and 630): the same without those, giving no object, with the classes their roles make. */
 const rulesAfter = (changes: Parameters<typeof testRules>[0] = {}) => testRules({ items: [], ...changes })
+/** What rules that had the Gambler on have on: the Gambler waits, and the classes that never were roles are on. */
+const AFTER_GAMBLER = ['brawler', 'fighter'] as const
 
 describe('reading a saved document', () => {
   it('gives the document back when it is well formed', () => {
@@ -58,7 +61,7 @@ describe('reading a saved document', () => {
   describe('made before the campaigns rework (decisions 573 to 579)', () => {
     const before = { ...campaign, schemaVersion: 3, rulesHistory: [rulesBefore(), rulesBefore({ version: 2, roles: ['gambler'] })] } as Record<string, unknown>
     delete before.look
-    const after = { ...campaign, rulesHistory: [rulesAfter(), rulesAfter({ version: 2, roles: ['gambler'] })] }
+    const after = { ...campaign, rulesHistory: [rulesAfter(), rulesAfter({ version: 2, classes: [...AFTER_GAMBLER] })] }
 
     it('reads a campaign with the look of one nobody gave a look, every version of its rules without common moves, move groups or item packs, giving no object', () => {
       expect(readCampaign(before)).toEqual({ ok: true, value: after })
@@ -134,8 +137,8 @@ describe('reading a saved document', () => {
     expect(readCharacter({ ...played, sessionSeconds: -1 })).toMatchObject({ ok: false, reason: 'malformed' })
   })
 
-  it('accepts rules with no role on and no object: a character then starts with nothing', () => {
-    expect(readCampaign({ ...campaign, rulesHistory: [testRules({ items: [], roles: [] })] })).toMatchObject({ ok: true })
+  it('accepts rules with no class on and no object: a character then starts with nothing', () => {
+    expect(readCampaign({ ...campaign, rulesHistory: [testRules({ items: [], classes: [] })] })).toMatchObject({ ok: true })
   })
 
   it('refuses rules that give more of one object than a campaign may', () => {

@@ -1,10 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { DataPack } from '../../data/types'
+import { MAJOR_STATUSES } from '../../game-rules/bag-effects'
 import { STAT_IDS } from '../../game-rules/stats'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
 import { HudBox, ItemIconImage, OptionButton, StatusBadge, type StatusId, TypeLabel } from '../../ui'
-import type { Fighter } from './fighters'
+import { type Fighter, hpShown } from './fighters'
+import { statusWords } from './status-words'
 
 export interface FighterSheetProps {
   pack: DataPack
@@ -17,8 +19,8 @@ export interface FighterSheetProps {
 }
 
 const signed = (stages: number): string => (stages > 0 ? `+${stages}` : `${stages}`)
-const STATUSES: readonly string[] = ['psn', 'tox', 'brn', 'par', 'slp', 'frz']
-export const statusOf = (status: string): StatusId | undefined => (STATUSES.includes(status) ? (status as StatusId) : undefined)
+/** The status a Pokémon has, by the engine's word for it; none for no status, or for a word that is no status. */
+export const statusOf = (status: string): StatusId | undefined => MAJOR_STATUSES.find((known) => known === status)
 
 /**
  * A Pokémon's sheet during a fight, on the touch screen (decision 88): its
@@ -42,14 +44,14 @@ export function FighterSheet({ pack, fighter, language, messages, onBack, childr
           name={name}
           level={fighter.level}
           gender={gender}
-          hp={now.hp}
+          hp={hpShown(now)}
           maxHp={now.maxHp}
           text={battle}
           showNumbers
           {...(fighter.changed ? { changed: battle.field.changed } : {})}
           {...(fighter.state === 'downed' ? { agony: { stacks: now.stacks, text: battle.agony, label: battle.agonyLabel(now.stacks, 3) } } : {})}
         >
-          {status && <StatusBadge status={status} text={battle.status[status].badge} label={battle.status[status].name} />}
+          {status && <StatusBadge status={status} text={statusWords(status, messages, language).badge} label={statusWords(status, messages, language).name} />}
         </HudBox>
         <span className="dn-card__types">
           {(species?.types ?? []).map((type) => (

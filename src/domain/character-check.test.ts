@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { DataPack } from '../data/types'
+import { FEATURE_LEVELS, TRAINING_SEASON_POINTS, TRAINING_SEASON_TV, enragedAttack } from '../game-rules/class-features'
+import { PUNCH_MOVES } from '../game-rules/class-lists'
+import { CLASSES, type ClassId, classItems } from '../game-rules/classes'
 import { expForLevel } from '../game-rules/exp'
+import { tvBudget } from '../game-rules/training'
 import type { CharacterDocument } from '../shared/schema/character'
-import { type CharacterProblem, type CreationProblem, checkCharacter, checkCreation, maxHpOf } from './character-check'
+import type { CampaignRules } from '../shared/schema/rules'
+import { type CharacterProblem, type CreationProblem, checkCharacter, checkCreation, maxHpOf, statsOf } from './character-check'
 import { item, move, newcomer, testPack, testRules } from './test-pack'
 
 const kinds = (problems: readonly (CharacterProblem | CreationProblem)[]): string[] => problems.map((problem) => problem.kind)
@@ -111,10 +116,10 @@ describe('a character just created', () => {
     expect(create({ heldItem: undefined, bag: [{ item: 'berry', quantity: 1 }, { item: 'potion', quantity: 3 }] })).toEqual([])
   })
 
-  it('starts with nothing where the campaign gives no object and has no role on', () => {
+  it('starts with nothing where the campaign gives no object and has no class on', () => {
     const bare = testRules({ items: [] })
     expect(create({ heldItem: undefined, bag: [] }, bare)).toEqual([])
-    expect(create({}, bare)).toEqual(['not-an-item-pack'])
+    expect(create({}, bare)).toEqual(['not-starting-items'])
   })
 
   it.each([
@@ -125,57 +130,110 @@ describe('a character just created', () => {
     ['less than full HP', { hp: 1 }, testRules(), 'not-full-hp'],
     ['a status condition', { status: 'par' as const }, testRules(), 'not-full-hp'],
     ['a move short of PP', { moves: [{ id: 'tackle', ppUps: 0, pp: 34 }] }, testRules(), 'pp-not-full'],
-    ['fewer items than it received', { bag: [{ item: 'potion', quantity: 2 }] }, testRules(), 'not-an-item-pack'],
-    ['an item nobody gave it', { bag: [{ item: 'potion', quantity: 3 }, { item: 'rope', quantity: 1 }] }, testRules(), 'not-an-item-pack'],
+    ['fewer items than it received', { bag: [{ item: 'potion', quantity: 2 }] }, testRules(), 'not-starting-items'],
+    ['an item nobody gave it', { bag: [{ item: 'potion', quantity: 3 }, { item: 'rope', quantity: 1 }] }, testRules(), 'not-starting-items'],
   ])('is refused with %s', (_, changes, rules, problem) => {
     expect(create(changes, rules)).toEqual([problem])
   })
 })
 
-describe('a character made with a role’s moves and pack', () => {
-  // The roles name moves and items of the games: this pack is given the Bastion's.
-  const rolesPack: DataPack = {
+describe('a character made with a class (decisions 610, 621 and 662)', () => {
+  // A class names moves and items of the games: this pack is given the Bastion's, and its mouse can learn one of its marks.
+  const id: ClassId = 'bastion'
+  const own = CLASSES[id]
+  const [mark] = own.marks?.moves ?? []
+  const [opened] = own.opens
+  const mouse = testPack.species.sparkmouse
+  if (!mouse || mark === undefined || opened === undefined) throw new Error('The test needs a mouse, and a class with a mark that opens a move')
+  const classPack: DataPack = {
     ...testPack,
-    moves: { ...testPack.moves, protect: move('protect', 10), followme: move('followme', 20) },
-    items: { ...testPack.items, rockyhelmet: item('rockyhelmet', true), oranberry: item('oranberry', true) },
+    // By a TM, out of reach under this campaign's ruling: a mark is a move anywhere in the learnset (decision 611).
+    species: { ...testPack.species, sparkmouse: { ...mouse, learnset: [...mouse.learnset, { move: mark, tm: true }] } },
+    moves: { ...testPack.moves, [opened]: move(opened, 20) },
+    items: { ...testPack.items, ...Object.fromEntries(classItems(id).map((stack) => [stack.item, item(stack.item, true)])) },
   }
-  const bastion = newcomer({
-    moves: [
-      { id: 'protect', ppUps: 0, pp: 10 },
-      { id: 'followme', ppUps: 0, pp: 20 },
-    ],
-    heldItem: 'rockyhelmet',
-    bag: [
-      { item: 'potion', quantity: 3 },
-      { item: 'oranberry', quantity: 2 },
-    ],
+  const on = (items: CampaignRules['items'] = []): CampaignRules => testRules({ classes: [id], items })
+  const bastion = newcomer({ class: id, moves: [{ id: opened, ppUps: 0, pp: 20 }], heldItem: own.held, bag: own.bag.map((stack) => ({ ...stack })) })
+  const classProblems = (character: CharacterDocument, rules: CampaignRules, pack: DataPack): unknown[] => checkCreation(character, rules, pack).filter((problem) => problem.kind === 'class')
+
+  it('is accepted with a class the campaign has on that its Pokémon unlocks, the move the class opens and the items it gives', () => {
+    expect(checkCreation(bastion, on(), classPack)).toEqual([])
   })
 
-  it('is accepted while the campaign has the role on', () => {
-    expect(kinds(checkCreation(bastion, testRules({ roles: ['bastion'], items: [] }), rolesPack))).toEqual([])
+  it('is refused a class the campaign has off', () => {
+    expect(checkCreation(bastion, testRules({ classes: ['fighter'], items: [] }), classPack)).toEqual([{ kind: 'class', problem: 'not-on' }])
+    expect(classProblems(bastion, testRules({ items: [] }), classPack)).toEqual([{ kind: 'class', problem: 'not-on' }])
   })
 
-  it('is refused them under rules that have the role off', () => {
-    expect(kinds(checkCreation(bastion, testRules({ roles: ['warden'], items: [] }), rolesPack))).toEqual(['move-not-eligible', 'move-not-eligible', 'not-an-item-pack'])
+  it('is refused a class its Pokémon does not unlock', () => {
+    expect(classProblems(bastion, on(), { ...classPack, species: testPack.species })).toEqual([{ kind: 'class', problem: 'not-unlocked' }])
   })
 
-  it('receives the campaign’s objects with its role’s pack, an item of both counted once (decision 578)', () => {
-    const rules = testRules({ roles: ['bastion'], items: [{ item: 'potion', quantity: 2 }, { item: 'rope', quantity: 1 }] })
-    const both = { ...bastion, bag: [{ item: 'potion', quantity: 5 }, { item: 'oranberry', quantity: 2 }, { item: 'rope', quantity: 1 }] }
-    expect(kinds(checkCreation(both, rules, rolesPack))).toEqual([])
-    // Its role's pack alone is no longer what it starts with.
-    expect(kinds(checkCreation(bastion, rules, rolesPack))).toEqual(['not-an-item-pack'])
+  it('must take a class where one is open to it: the campaign’s objects alone are not a start', () => {
+    const rules = on([{ item: 'potion', quantity: 3 }, { item: 'berry', quantity: 1 }])
+    expect(checkCreation(newcomer(), rules, classPack)).toEqual([{ kind: 'class', problem: 'missing' }])
   })
 
-  it('must take a role’s pack where a role is on: the campaign’s objects alone are not a start', () => {
-    const rules = testRules({ roles: ['bastion'], items: [{ item: 'potion', quantity: 3 }, { item: 'berry', quantity: 1 }] })
-    expect(kinds(checkCreation(newcomer(), rules, rolesPack))).toEqual(['not-an-item-pack'])
+  it('is not offered at all where its Pokémon unlocks none of the classes that are on', () => {
+    const rules = on([{ item: 'potion', quantity: 3 }, { item: 'berry', quantity: 1 }])
+    expect(checkCreation(newcomer(), rules, testPack)).toEqual([{ kind: 'class', problem: 'none-open' }])
   })
 
-  it('may hold an object of its campaign in place of the item its role suggests (decision 580)', () => {
-    const rules = testRules({ roles: ['bastion'], items: [{ item: 'berry', quantity: 1 }] })
-    const holdingBerry = { ...bastion, heldItem: 'berry', bag: [{ item: 'rockyhelmet', quantity: 1 }, { item: 'potion', quantity: 3 }, { item: 'oranberry', quantity: 2 }] }
-    expect(kinds(checkCreation(holdingBerry, rules, rolesPack))).toEqual([])
+  it('receives the campaign’s objects with its class’s items, an item of both counted once (decision 578)', () => {
+    const rules = on([{ item: 'potion', quantity: 2 }, { item: 'rope', quantity: 1 }])
+    const both = { ...bastion, bag: [...own.bag.map((stack) => (stack.item === 'potion' ? { ...stack, quantity: stack.quantity + 2 } : stack)), { item: 'rope', quantity: 1 }] }
+    expect(kinds(checkCreation(both, rules, classPack))).toEqual([])
+    // Its class's items alone are no longer what it starts with.
+    expect(kinds(checkCreation(bastion, rules, classPack))).toEqual(['not-starting-items'])
+  })
+
+  it('may hold an object of its campaign in place of the item its class suggests (decision 580)', () => {
+    const holdingBerry = { ...bastion, heldItem: 'berry', bag: [{ item: own.held, quantity: 1 }, ...own.bag] }
+    expect(kinds(checkCreation(holdingBerry, on([{ item: 'berry', quantity: 1 }]), classPack))).toEqual([])
+  })
+
+  it('keeps its class afterwards, whatever the campaign has on since (decision 626)', () => {
+    expect(checkCharacter(bastion, testRules({ classes: [] }), classPack)).toEqual([])
+  })
+
+  it('knows the move its class opens only with that class: made before the classes, it is refused it (decision 629)', () => {
+    const before: CharacterDocument = { ...bastion }
+    delete before.class
+    expect(kinds(checkCharacter(before, on(), classPack))).toEqual(['move-not-eligible'])
+  })
+})
+
+describe('what a class adds to a character’s numbers', () => {
+  /** That much TV placed, in two stats: no stat's IVs hold more than 31. */
+  const spent = (tv: number): Partial<CharacterDocument> => ({ ivs: { hp: Math.min(tv, 31), atk: Math.max(0, tv - 31), def: 0, spa: 0, spd: 0, spe: 0 } })
+  const budget = tvBudget({ level: FEATURE_LEVELS[0] })
+
+  it('is Training season’s TV and roleplay points, for a character that has the feature (decision 656)', () => {
+    const level = FEATURE_LEVELS[0]
+    const grown = { level, exp: expForLevel(level) }
+    const more = { ...grown, ...spent(budget + TRAINING_SEASON_TV), attributes: { creation: newcomer().attributes.creation, gained: { ...newcomer().attributes.gained, strength: level - 1 + TRAINING_SEASON_POINTS } } }
+    expect(check({ ...more, class: 'fighter' })).toEqual([])
+    expect(check({ ...more, class: 'arcanist' })).toEqual([])
+    expect(check(more)).toEqual(['attributes', 'training'])
+    expect(check({ ...more, class: 'striker' })).toEqual(['attributes', 'training'])
+  })
+
+  it('is Enraged’s Attack on its sheet, for each punch move it knows (decision 653)', () => {
+    const [punch, other] = PUNCH_MOVES
+    const level = FEATURE_LEVELS[1]
+    const knowing = (moves: string[], changes: Partial<CharacterDocument> = {}): CharacterDocument => newcomer({ level, class: 'brawler', moves: moves.map((id) => ({ id, ppUps: 0, pp: 1 })), ...changes })
+    const plain = statsOf(knowing(['tackle']), testPack)
+    const stronger = (gain: number): number | undefined => {
+      const mouse = testPack.species.sparkmouse
+      if (!mouse) throw new Error('The test pack has no sparkmouse')
+      const raised: DataPack = { ...testPack, species: { ...testPack.species, sparkmouse: { ...mouse, baseStats: { ...mouse.baseStats, atk: mouse.baseStats.atk + gain } } } }
+      return statsOf(knowing(['tackle']), raised)?.atk
+    }
+    expect(statsOf(knowing([punch, 'tackle']), testPack)).toEqual({ ...plain, atk: stronger(enragedAttack([punch])) })
+    expect(statsOf(knowing([punch, other]), testPack)?.atk).toBe(stronger(enragedAttack([punch, other])))
+    // Not before the feature's level, nor for another class.
+    expect(statsOf(knowing([punch], { level: level - 1 }), testPack)).toEqual(statsOf(knowing(['tackle'], { level: level - 1 }), testPack))
+    expect(statsOf(knowing([punch], { class: 'fighter' }), testPack)).toEqual(plain)
   })
 })
 

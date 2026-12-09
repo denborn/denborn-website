@@ -3475,73 +3475,63 @@
   color: var(--dn-text-dark);
 }
 
-/* A role's mark (decision 310), Denborn's own: a disc of 16 DS pixels in the role's colour, its sign in white. */
-.dn-role-badge {
+/* A class's mark (decisions 310 and 610), Denborn's own: a disc of 16 DS pixels in the class's colour, its sign in white. */
+.dn-class-badge {
   flex: none;
   width: calc(16 * var(--dn-u));
   height: calc(16 * var(--dn-u));
 }
 
-.dn-role-badge--large {
+.dn-class-badge--large {
   width: calc(32 * var(--dn-u));
   height: calc(32 * var(--dn-u));
 }
 
-.dn-role-badge__rim {
-  fill: var(--dn-role-shade);
+.dn-class-badge__rim {
+  fill: var(--dn-class-shade);
 }
 
-.dn-role-badge__face {
-  fill: var(--dn-role-fill);
+.dn-class-badge__face {
+  fill: var(--dn-class-fill);
 }
 
-.dn-role-badge__sign {
+.dn-class-badge__sign {
   fill: var(--dn-text);
 }
 
-.dn-role-badge[data-role='lifekeeper'] {
-  --dn-role-fill: var(--dn-role-lifekeeper);
-  --dn-role-shade: var(--dn-role-lifekeeper-shade);
+.dn-class-badge[data-class='lifekeeper'] {
+  --dn-class-fill: var(--dn-class-lifekeeper);
+  --dn-class-shade: var(--dn-class-lifekeeper-shade);
 }
 
-.dn-role-badge[data-role='bastion'] {
-  --dn-role-fill: var(--dn-role-bastion);
-  --dn-role-shade: var(--dn-role-bastion-shade);
+.dn-class-badge[data-class='bastion'] {
+  --dn-class-fill: var(--dn-class-bastion);
+  --dn-class-shade: var(--dn-class-bastion-shade);
 }
 
-.dn-role-badge[data-role='berserker'] {
-  --dn-role-fill: var(--dn-role-berserker);
-  --dn-role-shade: var(--dn-role-berserker-shade);
+.dn-class-badge[data-class='warden'] {
+  --dn-class-fill: var(--dn-class-warden);
+  --dn-class-shade: var(--dn-class-warden-shade);
 }
 
-.dn-role-badge[data-role='warden'] {
-  --dn-role-fill: var(--dn-role-warden);
-  --dn-role-shade: var(--dn-role-warden-shade);
+.dn-class-badge[data-class='striker'] {
+  --dn-class-fill: var(--dn-class-striker);
+  --dn-class-shade: var(--dn-class-striker-shade);
 }
 
-.dn-role-badge[data-role='striker'] {
-  --dn-role-fill: var(--dn-role-striker);
-  --dn-role-shade: var(--dn-role-striker-shade);
+.dn-class-badge[data-class='brawler'] {
+  --dn-class-fill: var(--dn-class-brawler);
+  --dn-class-shade: var(--dn-class-brawler-shade);
 }
 
-.dn-role-badge[data-role='arcanist'] {
-  --dn-role-fill: var(--dn-role-arcanist);
-  --dn-role-shade: var(--dn-role-arcanist-shade);
+.dn-class-badge[data-class='fighter'] {
+  --dn-class-fill: var(--dn-class-fighter);
+  --dn-class-shade: var(--dn-class-fighter-shade);
 }
 
-.dn-role-badge[data-role='saboteur'] {
-  --dn-role-fill: var(--dn-role-saboteur);
-  --dn-role-shade: var(--dn-role-saboteur-shade);
-}
-
-.dn-role-badge[data-role='trickster'] {
-  --dn-role-fill: var(--dn-role-trickster);
-  --dn-role-shade: var(--dn-role-trickster-shade);
-}
-
-.dn-role-badge[data-role='gambler'] {
-  --dn-role-fill: var(--dn-role-gambler);
-  --dn-role-shade: var(--dn-role-gambler-shade);
+.dn-class-badge[data-class='arcanist'] {
+  --dn-class-fill: var(--dn-class-arcanist);
+  --dn-class-shade: var(--dn-class-arcanist-shade);
 }
 
 /* A type label drawn by the app, the size of the games' own (32 × 14), wider for a long word. */

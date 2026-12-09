@@ -13,6 +13,12 @@ test('a kept character opens as its sheet, which gives its file and its QR code'
   await expect(page.getByRole('heading', { name: 'Volt · Profile' })).toBeVisible()
   await expect(page.getByRole('tab').first()).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('tabpanel')).toContainText('Night Shift')
+  // Its class (decision 627): the five features of a Lifekeeper, the one of level 5 lit, the ones to come with their level.
+  await page.getByRole('tab', { name: 'Class' }).click()
+  await expect(page.getByRole('heading', { name: 'Volt · Class' })).toBeVisible()
+  await expect(page.getByRole('tabpanel')).toContainText('Lifekeeper')
+  await expect(page.getByRole('tabpanel')).toContainText('Lv. 5 · Lifeline')
+  await expect(page.getByRole('option')).toHaveCount(5)
   await page.getByRole('tab', { name: 'Bag' }).click()
   await expect(page.getByRole('heading', { name: 'Volt · Bag' })).toBeVisible()
   await page.getByRole('tab', { name: 'Moves' }).click()

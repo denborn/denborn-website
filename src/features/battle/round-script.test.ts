@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { CombatantSetup, DenbornBattle, RoundAction } from '../../battle/denborn-battle'
 import { bag, enemy, move, player, round, seedNumber, start } from '../../battle/test-kit'
 import type { BagEffect } from '../../game-rules/bag-effects'
-import { type Said, type Telling, abilityShownAt, dollsAfter, fieldAfter, isAnimationOnly, roundScript, sentence, standingAfter } from './round-script'
+import { type Said, type Telling, abilityShownAt, dollsAfter, fieldAfter, isAnimationOnly, isBand, roundScript, sentence, standingAfter } from './round-script'
 
 /** A round's log as it leaves the table: each Pokémon named by its id. */
 const told = (battle: DenbornBattle, result: ReturnType<typeof round>) => ({
@@ -495,6 +495,68 @@ describe('the Ability named on the scene', () => {
   })
 })
 
+describe('HP above the maximum (decision 633)', () => {
+  it('come and go with the fight\'s own lines, and the round ends where the fight stands', () => {
+    // A Lifekeeper's Heal Pulse on an ally at its maximum, then a hit that takes what is above it and more.
+    const battle = start(
+      [player('keeper', 'Chansey', ['healpulse'], { features: ['liferemnants'], level: 100 }), player('ally', 'Snorlax', ['splash'], { level: 100 })],
+      [enemy('foe', 'Machamp', ['seismictoss', 'splash'], { ability: 'No Guard', level: 100 })],
+    )
+    /** Everyone's HP, those above the maximum apart. */
+    const hpOf = (all: readonly { id: string; hp: number; overHp?: number | undefined }[]) => all.map(({ id, hp, overHp }) => ({ id, hp, overHp }))
+    const lifted = play(battle, { keeper: move('healpulse', 'ally') })
+    const above = battle.combatant('ally').overHp
+    expect(above).toBeGreaterThan(0)
+    expect(lifted.script.steps.map((step) => step.change).filter((change) => change?.overHp !== undefined)).toEqual([{ id: 'ally', overHp: above }])
+    expect(hpOf(standingAfter(lifted.before, lifted.script.steps, lifted.script.steps.length))).toEqual(hpOf(lifted.after))
+
+    const struck = play(battle, { foe: move('seismictoss', 'ally') })
+    expect(battle.combatant('ally').overHp).toBeUndefined()
+    expect(hpOf(standingAfter(struck.before, struck.script.steps, struck.script.steps.length))).toEqual(hpOf(struck.after))
+  })
+})
+
+describe('RIP, a status of Denborn\'s own (decision 634)', () => {
+  it('is told as a status is: it comes, it hurts at the round\'s end, it goes', () => {
+    const { steps } = scriptOf(['|-status|a|rip', '|-damage|a|90/100|[from] rip', '|-curestatus|a|rip|[msg]'], {}, having('start.rip', 'damage.rip', 'end.rip'))
+    expect(steps.map((step) => step.said?.key)).toEqual(['start.rip', 'damage.rip', 'end.rip'])
+    expect(steps.map((step) => step.change)).toEqual([{ id: 'a', status: 'rip' }, { id: 'a', hp: 90, maxHp: 100 }, { id: 'a', status: '' }])
+  })
+})
+
+describe("a class's feature that acts (decision 628)", () => {
+  it('is named in the band an Ability is named in, then said, and what it changed follows with nothing said', () => {
+    // Second Wind, at the fight's start, on the real engine.
+    const battle = start([player('fighter', 'Snorlax', ['tackle'], { hp: 20, features: ['secondwind'] })], [enemy('foe', 'Chansey', ['tackle'])])
+    const gained = battle.combatant('fighter').hp - 20
+    const { steps } = roundScript(told(battle, battle.opening))
+
+    const band = steps.findIndex((step) => step.said?.key === 'feature')
+    expect(steps[band]).toEqual({ said: { key: 'feature', pokemon: ['fighter'], feature: 'secondwind' }, show: ['fighter'] })
+    expect(steps[band + 1]).toEqual({ said: { key: 'own.feature.secondwind', pokemon: ['fighter', 'fighter'], number: gained }, show: ['fighter'] })
+    // The engine's own line: the HP it gained, with a heal's animation and no sentence of its own.
+    expect(steps[band + 2]).toMatchObject({ show: ['fighter'], change: { id: 'fighter', hp: 20 + gained } })
+    expect(steps[band + 2]?.said).toBeUndefined()
+
+    // The band stays while the feature's sentence is said, as an Ability's does.
+    expect(isBand(steps[band]?.said)).toBe(true)
+    expect(abilityShownAt(steps, band + 1)).toEqual(steps[band]?.said)
+  })
+
+  it('names the Pokémon it acted on after its holder, and shows them both', () => {
+    const { steps } = scriptOf(['|denborn|feature|healer|lifeline|ally|12'])
+    expect(steps).toEqual([
+      { said: { key: 'feature', pokemon: ['healer'], feature: 'lifeline' }, show: ['healer'] },
+      { said: { key: 'own.feature.lifeline', pokemon: ['healer', 'ally'], number: 12 }, show: ['healer', 'ally'] },
+    ])
+  })
+
+  it('has no number when the feature has none', () => {
+    const { steps } = scriptOf(['|denborn|feature|warden|magicalhouse||'])
+    expect(steps[1]?.said).toEqual({ key: 'own.feature.magicalhouse', pokemon: ['warden', 'warden'] })
+  })
+})
+
 describe('what a step says, in words', () => {
   const texts: Record<string, string> = {
     move: '{pokemon0} uses {move}!',
@@ -512,10 +574,26 @@ describe('what a step says, in words', () => {
     moveName: (id) => id.toUpperCase(),
     itemName: (id) => (id in grammar ? id.charAt(0).toUpperCase() + id.slice(1) : `[${id}]`),
     abilityName: (id) => `(${id})`,
+    featureName: (id) => `<${id}>`,
     typeName: (id) => id.toUpperCase(),
     itemGrammar: (id) => grammar[id],
   }
   const say = (said: Said) => sentence(said, telling)
+
+  it("names a class's feature as the games name an Ability, with the feature's name", () => {
+    const named: Telling = { ...telling, official: (key) => ({ ability: '{ability} {de}{pokemon0}' })[key] }
+    expect(sentence({ key: 'feature', pokemon: ['a'], feature: 'lifeline' }, named)).toBe('<lifeline> d’Abra')
+    expect(sentence({ key: 'feature', pokemon: ['p'], feature: 'lifeline' }, named)).toBe('<lifeline> de Pikachu')
+    // An Ability's own band is not changed by it.
+    expect(sentence({ key: 'ability', pokemon: ['p'], ability: 'static' }, named)).toBe('(static) de Pikachu')
+  })
+
+  it("says a feature's sentence with its holder, the Pokémon it acted on and its number", () => {
+    const featured: Telling = { ...telling, own: { 'feature.lifeline': (holder, target, amount) => `${holder} gave ${target} ${amount} HP more.` } }
+    expect(sentence({ key: 'own.feature.lifeline', pokemon: ['h', 'p'], number: 12 }, featured)).toBe('Hypno gave Pikachu 12 HP more.')
+    // A feature this app has no sentence for says nothing.
+    expect(sentence({ key: 'own.feature.kata', pokemon: ['h', 'h'] }, featured)).toBeUndefined()
+  })
 
   it('fills the gaps of the games\' sentence with names', () => {
     expect(say({ key: 'move', pokemon: ['p'], move: 'tackle' })).toBe('Pikachu uses TACKLE!')

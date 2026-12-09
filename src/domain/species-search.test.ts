@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { DataPack, SpeciesData } from '../data/types'
 import { generationOf } from '../data/generations'
+import { CLASSES, CLASS_IDS } from '../game-rules/classes'
 import { NO_FILTER, type SpeciesFilter, abilitiesOffered, canLearn, generationsOffered, movesLearnable, speciesOffered, speciesShown, statTotalRange } from './species-search'
-import { move, testPack, testRules } from './test-pack'
+import { testPack, testRules } from './test-pack'
 
 const base = testPack.species.sparkmouse
 if (!base) throw new Error('The test pack lost its first species')
@@ -106,13 +107,8 @@ describe('the species a campaign offers', () => {
     expect(offered({ moves: ['eggkick'] }, testRules({ moveAccess: 'level-up-tm-tutor-egg' }))).toEqual(['sparkmouse'])
   })
 
-  it('count the campaign’s own moves: a role’s typed move only for its type', () => {
-    // Both test species are of the Normal type: the Striker's Normal move is theirs, its Rock one is nobody's.
-    const striker = testRules({ roles: ['striker'] })
-    expect(offered({ moves: ['headbutt'] }, striker)).toEqual(['sparkmouse', 'stonegolem'])
-    expect(offered({ moves: ['rocktomb'] }, striker)).toEqual([])
-    // Its move for every type is everybody's.
-    expect(offered({ moves: ['quickattack'] }, striker)).toEqual(['sparkmouse', 'stonegolem'])
+  it('do not count what a class opens: it is its character’s, not its species’ (decision 662)', () => {
+    for (const id of CLASS_IDS) for (const opened of CLASSES[id].opens) expect(offered({ moves: [opened] }, testRules({ classes: [id] })), opened).toEqual([])
   })
 })
 
@@ -130,11 +126,6 @@ describe('whether a species can learn a move', () => {
 })
 
 describe('what a campaign’s filters have to offer', () => {
-  it('leave out the moves every one of its species has, which would filter nothing out', () => {
-    const roles: DataPack = { ...testPack, moves: { ...testPack.moves, headbutt: move('headbutt', 15), quickattack: move('quickattack', 30) } }
-    expect(movesLearnable(roles, testRules({ roles: ['striker'] })).sort()).toEqual(['headbutt', 'onechance', 'shared', 'tackle'])
-  })
-
   it('are the moves one of its species could choose, each once, without what the game data lacks', () => {
     expect(movesLearnable(testPack, testRules()).sort()).toEqual(['onechance', 'shared', 'tackle'])
     expect(movesLearnable(testPack, testRules({ species: ['stonegolem'] }))).toEqual(['tackle'])

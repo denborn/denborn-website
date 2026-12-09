@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { sheetNumbers } from '../../domain/sheet'
 import { newcomer, testPack, testRules } from '../../domain/test-pack'
+import { FEATURE_LEVELS, enragedAttack } from '../../game-rules/class-features'
+import { PUNCH_MOVES } from '../../game-rules/class-lists'
+import { CLASSES, CLASS_IDS } from '../../game-rules/classes'
 import { expForLevel } from '../../game-rules/exp'
 import type { StatSpread } from '../../game-rules/stats'
 import type { Invitation } from '../../shared/codec/codes'
@@ -92,17 +95,31 @@ describe('what the top screen shows', () => {
     expect(recapOf(flowWith({}, 'review'), invitation, testPack).attributes).toEqual(NEW_FLOW.draft.attributes)
   })
 
-  it('shows what is held, or that nothing is, only once a pack is chosen', () => {
-    const roles: Invitation = { ...invitation, rules: testRules({ roles: ['bastion'] }) }
-    expect(recapOf(flowWith({ heldItem: 'berry' }), roles, testPack).held).toBeUndefined()
-    expect(recapOf(flowWith({ pack: 'role:bastion' }), roles, testPack).held).toEqual({ item: undefined })
-    expect(recapOf(flowWith({ pack: 'role:bastion', heldItem: 'berry' }), roles, testPack).held).toEqual({ item: 'berry' })
+  it('shows its class, and what is held or that nothing is, only once a class is taken', () => {
+    // A class open to every Pokémon: the test mouse may take it.
+    const [forAll] = CLASS_IDS.filter((id) => !CLASSES[id].marks)
+    if (forAll === undefined) throw new Error('The tests need a class open to every Pokémon')
+    const classes: Invitation = { ...invitation, rules: testRules({ classes: [forAll] }) }
+    expect(recapOf(flowWith({ species: 'sparkmouse', heldItem: 'berry' }, 'class'), classes, testPack)).toMatchObject({ class: undefined, held: undefined })
+    expect(recapOf(flowWith({ species: 'sparkmouse', class: forAll }, 'class'), classes, testPack)).toMatchObject({ class: forAll, held: { item: undefined } })
+    expect(recapOf(flowWith({ species: 'sparkmouse', class: forAll, heldItem: 'berry' }, 'review'), classes, testPack).held).toEqual({ item: 'berry' })
   })
 
-  it('where the campaign has no pack to choose, shows it once the player has been to the step of what it starts with', () => {
-    expect(recapOf(flowWith({ heldItem: 'berry' }, 'moves'), invitation, testPack).held).toBeUndefined()
-    expect(recapOf(flowWith({ heldItem: 'berry' }, 'items'), invitation, testPack).held).toEqual({ item: 'berry' })
-    expect(recapOf(flowWith({}, 'review'), invitation, testPack).held).toEqual({ item: undefined })
+  it('where the campaign has no class to take, shows what is held once the player has been to the step of its class', () => {
+    expect(recapOf(flowWith({ species: 'sparkmouse', heldItem: 'berry' }, 'species'), invitation, testPack).held).toBeUndefined()
+    expect(recapOf(flowWith({ species: 'sparkmouse', heldItem: 'berry' }, 'class'), invitation, testPack).held).toEqual({ item: 'berry' })
+    expect(recapOf(flowWith({ species: 'sparkmouse' }, 'review'), invitation, testPack).held).toEqual({ item: undefined })
+  })
+
+  it('shows what Enraged adds to a Brawler’s Attack, its profile and its stats following its punch moves (decision 653)', () => {
+    const [punch] = PUNCH_MOVES
+    const level = FEATURE_LEVELS[1]
+    const brawling: Invitation = { ...invitation, rules: testRules({ classes: ['brawler'], startingLevel: level }) }
+    const plain = recapOf(flowWith({ species: 'sparkmouse', class: 'brawler', moves: ['tackle'] }), brawling, testPack).profile
+    const punching = recapOf(flowWith({ species: 'sparkmouse', class: 'brawler', moves: [punch, 'tackle'] }), brawling, testPack).profile
+    expect(punching?.base).toEqual({ ...plain?.base, atk: (plain?.base.atk ?? 0) + enragedAttack([punch]) })
+    expect(punching?.stats.atk).toBeGreaterThan(plain?.stats.atk ?? 0)
+    expect({ ...punching?.stats, atk: 0 }).toEqual({ ...plain?.stats, atk: 0 })
   })
 })
 

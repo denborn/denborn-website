@@ -10,7 +10,9 @@ import { usePrefersReducedMotion } from '../../ui/reduced-motion'
 import { DEX } from '../creation/Creation'
 import { RecapScreen } from '../creation/RecapScreen'
 import { recapOfCharacter } from '../creation/recap'
+import { classWords } from '../classes/class-text'
 import { BagTab } from './BagTab'
+import { ClassTab } from './ClassTab'
 import { MovesTab } from './MovesTab'
 import { ProfileTab } from './ProfileTab'
 import { ShareTab } from './ShareTab'
@@ -18,8 +20,11 @@ import { SpeciesTab } from './SpeciesTab'
 import { type SheetView, characterLink } from './shown'
 import './sheet.css'
 
-/** The sheet's tabs, in their order along the bar: its profile first, which it opens on, and its Bag before the last (decision 369). */
-export const SHEET_TABS = ['profile', 'moves', 'species', 'bag', 'share'] as const
+/**
+ * The sheet's tabs, in their order along the bar: its profile first, which it opens on, its class after it (decision 627),
+ * and its Bag before the last (decision 369). A character without a class has no class tab.
+ */
+export const SHEET_TABS = ['profile', 'class', 'moves', 'species', 'bag', 'share'] as const
 export type SheetTab = (typeof SHEET_TABS)[number]
 
 export interface CharacterSheetProps {
@@ -58,7 +63,8 @@ export interface CharacterSheetProps {
  * changes nothing.
  */
 export function CharacterSheet(props: CharacterSheetProps) {
-  const { pack, character, numbers, origin, notice, onBack, onSaveFile, onPrint, onRemove, onPlacePoints, tabs = SHEET_TABS, opening = 'profile', gmaxLook } = props
+  const { pack, character, numbers, origin, notice, onBack, onSaveFile, onPrint, onRemove, onPlacePoints, opening = 'profile', gmaxLook } = props
+  const tabs = (props.tabs ?? SHEET_TABS).filter((id) => id !== 'class' || character.class !== undefined)
   const language = useLanguage()
   const messages = useMessages()
   const text = messages.sheet
@@ -70,11 +76,13 @@ export function CharacterSheet(props: CharacterSheetProps) {
   const tabId = (id: SheetTab): string => `${own}-tab-${id}`
   const panel = `${own}-panel`
   const shown: SheetView = { pack, character, numbers, language, messages }
+  // The class tab's name is not in the dictionaries yet (decision 664).
+  const tabName = (id: SheetTab): string => (id === 'class' ? classWords(language).word : text.tabs[id])
 
   const steps = (
     <StepBar
       label={text.tabsLabel}
-      steps={tabs.map((id) => ({ id, name: text.tabs[id], icon: <ItemIconImage icon={itemSheetIcon(SHEET_ICONS[id])} scale={0.75} />, done: false, open: true }))}
+      steps={tabs.map((id) => ({ id, name: tabName(id), icon: <ItemIconImage icon={itemSheetIcon(SHEET_ICONS[id])} scale={0.75} />, done: false, open: true }))}
       current={tab}
       onStep={setTab}
       back={{ label: text.leave, onBack }}
@@ -82,7 +90,7 @@ export function CharacterSheet(props: CharacterSheetProps) {
     />
   )
   // Along the bottom: the tab's name, or what has to be said over it; on SHARE, what the top screen's code is.
-  const said = notice ?? (tab === 'share' ? text.qr : text.tabs[tab])
+  const said = notice ?? (tab === 'share' ? text.qr : tabName(tab))
   // The profile says what points wait; PLACE opens their screen while some do, and the character is not dead.
   const pointsWait = numbers.unplaced.attributes + numbers.unplaced.tv > 0 && character.condition.state !== 'dead'
   const foot = (
@@ -112,11 +120,12 @@ export function CharacterSheet(props: CharacterSheetProps) {
           <RecapScreen pack={pack} recap={recapOfCharacter(character, numbers, pack)} language={language} messages={messages} arrive gmaxLook={gmaxLook} />
         </Screen>
       )}
-      <Screen key={`${own} ${tab}`} kind="dex" label={text.tabs[tab]}>
+      <Screen key={`${own} ${tab}`} kind="dex" label={tabName(tab)}>
         {/* Read out as the screen comes: whose sheet it is, and which tab. */}
-        <DexPage title={`${character.nickname} · ${text.tabs[tab]}`} steps={steps} foot={foot} panel={{ id: panel, tab: tabId(tab) }}>
+        <DexPage title={`${character.nickname} · ${tabName(tab)}`} steps={steps} foot={foot} panel={{ id: panel, tab: tabId(tab) }}>
           {tab === 'bag' && <BagTab {...shown} still={still} />}
           {tab === 'profile' && <ProfileTab {...shown} still={still} />}
+          {tab === 'class' && <ClassTab {...shown} still={still} />}
           {tab === 'moves' && <MovesTab {...shown} still={still} />}
           {tab === 'species' && <SpeciesTab {...shown} />}
           {tab === 'share' && onSaveFile && onPrint && <ShareTab text={text} onSaveFile={onSaveFile} onPrint={onPrint} onRemove={onRemove} />}

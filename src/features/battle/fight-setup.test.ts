@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DenbornBattle } from '../../battle/denborn-battle'
 import { progressPack } from '../../domain/progress-pack'
 import { newcomer, testPack } from '../../domain/test-pack'
+import { featuresAt } from '../../game-rules/classes'
 import type { DataPack, FightFormData, GigantamaxFormData } from '../../data/types'
 import type { CharacterDocument } from '../../shared/schema/character'
 import type { Encounter, Enemy } from '../../shared/schema/encounter'
@@ -23,7 +24,7 @@ const foe = (id: string, changes: Partial<Enemy> = {}): Enemy => ({
   evs: SPREAD,
   moves: [{ id: 'tackle', ppUps: 3 }],
   agony: false,
-  class: 'minion',
+  rank: 'minion',
   ...changes,
 })
 
@@ -36,6 +37,13 @@ describe('the battle an encounter makes', () => {
     if (!launch.ok) throw new Error('No launch')
     expect(launch.setup.players.map((combatant) => combatant.species)).toEqual(['sparkcatf', 'sparkcat'])
     expect(launch.setup.enemies.map((combatant) => combatant.species)).toEqual(['sparkcatf'])
+  })
+
+  it('gives the engine the features a character’s class brings at its level, and none to one without a class or to an enemy (decisions 621 and 624)', () => {
+    const launch = fightSetup(encounter(foe('enemy-one-001')), [hero('hero-one-0001', { class: 'fighter', level: 30 }), hero('hero-two-0001', { class: 'fighter', level: 4 }), hero('hero-thr-0001')], SEED, testPack)
+    if (!launch.ok) throw new Error('No launch')
+    expect(launch.setup.players.map((combatant) => combatant.features)).toEqual([featuresAt('fighter', 30), undefined, undefined])
+    expect(launch.setup.enemies.map((combatant) => 'features' in combatant)).toEqual([false])
   })
 
   it('puts on the line, in the party\'s order, the characters who can fight; the downed and the dead sit out (decision 51)', () => {

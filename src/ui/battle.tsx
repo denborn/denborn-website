@@ -1,5 +1,6 @@
 import { animate, useMotionValue, useMotionValueEvent } from 'motion/react'
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
+import type { MajorStatus } from '../game-rules/bag-effects'
 import { bitmapPath } from './bitmap'
 import { type HpTone, fillRatio, hpTone } from './meter'
 import { usePrefersReducedMotion } from './reduced-motion'
@@ -75,7 +76,8 @@ export function AbilityBand({ text, side }: AbilityBandProps) {
   )
 }
 
-export type StatusId = 'psn' | 'tox' | 'brn' | 'par' | 'slp' | 'frz'
+/** A status condition a Pokémon keeps: the games' six, and RIP (decision 634). */
+export type StatusId = MajorStatus
 
 export interface StatusBadgeProps {
   status: StatusId

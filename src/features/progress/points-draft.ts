@@ -45,7 +45,7 @@ export function rangeOf(character: CharacterDocument, draft: PointsDraft, target
     return { floor: tvOf(character)[target.stat], cap: TV_MAX, ceiling: Math.min(TV_MAX, now + Math.max(0, left.tv)) }
   }
   // Creation's kept points raise an attribute no higher than 75, the level's up to 95 (decision 307).
-  return { floor: attributeScores(character.attributes)[target.attribute], cap: ATTRIBUTE_CAP, ceiling: scoreCeiling(character.attributes, draft.scores, target.attribute, character.level) }
+  return { floor: attributeScores(character.attributes)[target.attribute], cap: ATTRIBUTE_CAP, ceiling: scoreCeiling(character.attributes, draft.scores, target.attribute, character) }
 }
 
 /** The draft with one total set, brought back between its floor and its ceiling. */

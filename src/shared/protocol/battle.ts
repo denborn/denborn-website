@@ -8,6 +8,7 @@
  * never one it worked out.
  */
 import { z } from 'zod'
+import { FEATURE_IDS } from '../../game-rules/class-features.ts'
 import { LINE_MAX } from '../../game-rules/party.ts'
 import { SKETCHED_MAX, dataId, documentId, itemStack, whole } from '../schema/common.ts'
 import { battleScene, enemy } from '../schema/encounter.ts'
@@ -56,6 +57,8 @@ export const intent = z.discriminatedUnion('do', [
   z.object({ do: z.literal('answer'), kind: askKind, from: combatantId, accept: z.boolean() }),
   /** Takes one's own ask back. */
   z.object({ do: z.literal('withdraw'), kind: askKind }),
+  /** A Lifekeeper's answer to the question its round waits on (decision 632). */
+  z.object({ do: z.literal('sacrifice'), accept: z.boolean() }),
 ])
 
 export type Intent = z.infer<typeof intent>
@@ -74,6 +77,8 @@ const combatant = z.object({
   disguisedAs: combatantId.optional(),
   hp: whole(0, HP_MAX),
   maxHp: whole(1, HP_MAX),
+  /** The HP it holds above its maximum (decision 633). */
+  overHp: whole(1, HP_MAX).optional(),
   status: engineWord,
   downed: z.boolean(),
   dead: z.boolean(),
@@ -136,12 +141,25 @@ const denbornEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('bag'), user: combatantId, item: dataId, target: combatantId, outcome: z.enum(['used', 'failed', 'blocked']) }),
   z.object({ type: z.literal('pp'), id: combatantId, move: dataId, pp: whole(0, 99) }),
   z.object({ type: z.literal('wait'), id: combatantId }),
+  z.object({ type: z.literal('overhp'), id: combatantId, hp: whole(0, HP_MAX) }),
+  /** A class's feature acted (decision 628): whose, on whom, and the HP it gave or took when it has a number. */
+  z.object({
+    type: z.literal('feature'),
+    id: combatantId,
+    feature: z.enum(FEATURE_IDS),
+    target: combatantId.optional(),
+    amount: whole(0, HP_MAX).optional(),
+    named: z.literal(true).optional(),
+    moveType: engineWord.optional(),
+  }),
 ])
 
 /** A round as it was played: the engine's lines, in order, and Denborn's own events among them. */
 const playedRound = z.object({
   /** 0 for the Pokémon entering. */
   round: whole(0, 100_000),
+  /** Which part of its round this is, in a round a question cut (decision 632). */
+  part: whole(0, 99).optional(),
   log: z.array(z.string().max(600)).max(3000),
   events: z.array(denbornEvent).max(600),
   /** Everyone as they stood when the round began. */
@@ -164,8 +182,8 @@ export const playerFight = z.object({
   combatants: z.array(combatant).max(2 * LINE_MAX),
   /** The weather, the terrain and everything else in effect (decisions 89 and 92). */
   field,
-  /** The enemies' sheets, without the class the game master gave each (decision 133). */
-  enemies: z.array(enemy.omit({ class: true })).max(LINE_MAX),
+  /** The enemies' sheets, without the rank the game master gave each (decision 133). */
+  enemies: z.array(enemy.omit({ rank: true })).max(LINE_MAX),
   /** What each Pokémon of the party may lock. */
   requests: z.record(combatantId, actionRequest),
   /** What each Pokémon of the party has locked (decision 146). */
@@ -187,6 +205,8 @@ export const playerFight = z.object({
     expired: z.boolean(),
   }),
   last: playedRound,
+  /** The question the round waits on (decision 632): a Lifekeeper asked whether it gives `cost` HP to bring an ally back. */
+  asking: z.object({ holder: combatantId, ally: combatantId, cause: z.enum(['downed', 'died']), cost: whole(1, HP_MAX), at: whole(0, 1_000_000) }).optional(),
 })
 
 export type PlayerFight = z.infer<typeof playerFight>

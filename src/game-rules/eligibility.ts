@@ -15,15 +15,10 @@ export function isEligible(entry: LearnsetEntry, level: number, access: MoveAcce
 
 /**
  * The moves a Pokémon of this level may pick: its eligible learnset moves, then
- * the campaign's own moves it does not already have.
+ * the moves opened to it besides (its class's) that it does not already have.
  */
-export function eligibleMoves(
-  learnset: readonly LearnsetEntry[],
-  level: number,
-  access: MoveAccess,
-  campaignMoves: readonly string[] = [],
-): string[] {
+export function eligibleMoves(learnset: readonly LearnsetEntry[], level: number, access: MoveAccess, opened: readonly string[] = []): string[] {
   const own = learnset.filter((entry) => isEligible(entry, level, access)).map((entry) => entry.move)
   const seen = new Set(own)
-  return [...own, ...campaignMoves.filter((move) => !seen.has(move))]
+  return [...own, ...opened.filter((move) => !seen.has(move))]
 }

@@ -15,6 +15,8 @@ describe('a character as a fight left it (decisions 58 and 136)', () => {
   it('keeps the HP, the PP and the status the fight ended with, and what is left of its bag', () => {
     const after = afterFight(hero, left({ hp: 7, status: 'brn' }), [{ item: 'potion', quantity: 1 }], testPack)
     expect(after).toMatchObject({ hp: 7, status: 'brn', condition: { state: 'standing' }, moves: [{ id: 'tackle', pp: 30 }], bag: [{ item: 'potion', quantity: 1 }], revision: hero.revision + 1 })
+    // RIP, Denborn's own status, is kept as the games' are (decisions 634 and 659).
+    expect(afterFight(hero, left({ status: 'rip' }), [], testPack)).toMatchObject({ status: 'rip' })
     // A status that was cured in the fight is gone from the sheet too.
     expect(afterFight(hero, left(), [], testPack)).not.toHaveProperty('status')
   })

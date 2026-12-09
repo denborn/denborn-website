@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { openFile } from '../../src/storage/files.ts'
+import { movesOpenFor } from '../../src/domain/open-moves.ts'
+import { CLASS_PROPOSALS } from '../../src/features/classes/proposals.ts'
+import { CLASSES, CLASS_IDS, unlocks } from '../../src/game-rules/classes.ts'
 import { settled } from './accessible.ts'
-import { code, createPikachu, expectStep, placeAttributes, saveNewCampaign } from './creating.ts'
+import { code, createPikachu, expectStep, invitation, pack, placeAttributes, saveNewCampaign, takeClass } from './creating.ts'
 
 test('a creation link opens the campaign, and the character made is kept on the device', async ({ page, context }) => {
   await page.goto(`/#${code}`)
@@ -80,7 +83,7 @@ test('the back arrow goes back one step at a time, then leaves the Pokédex (dec
   await page.goto(`/#${code}`)
   await expectStep(page, 'Pokémon')
   await page.getByRole('button', { name: 'NEXT', exact: true }).click()
-  await expectStep(page, 'Identity')
+  await expectStep(page, 'Class')
   await page.getByRole('button', { name: 'Previous step' }).click()
   await expectStep(page, 'Pokémon')
   await page.getByRole('button', { name: 'Previous step' }).click()
@@ -157,15 +160,67 @@ test('a link that cannot be read says why, and opens nothing', async ({ page }) 
   await expect(page.getByRole('button', { name: 'LINK', exact: true })).toBeFocused()
 })
 
-test('a role puts its two moves in place, and the pack wheel opens on its pack, its item held (decision 310)', async ({ page }) => {
+test('a class its Pokémon does not unlock is on the wheel, told what it lacks, and cannot be taken (decisions 611 and 662)', async ({ page }) => {
+  const names = CLASS_PROPOSALS.en.names
   const next = page.getByRole('button', { name: 'NEXT', exact: true })
   const tray = page.getByRole('dialog')
+  const select = page.getByRole('button', { name: 'SELECT', exact: true })
+  // Which classes a Caterpie unlocks is the game data's to say: the test reads it as the app does.
+  const caterpie = pack.species.caterpie
+  if (!caterpie) throw new Error('The game data has no Caterpie')
+  const closed = CLASS_IDS.find((id) => !unlocks(caterpie, id))
+  const open = CLASS_IDS.find((id) => unlocks(caterpie, id))
+  if (closed === undefined || open === undefined) throw new Error('A Caterpie no longer has a class open and a class closed: take another Pokémon for this test')
+
   await page.goto(`/#${code}`)
-  await expectStep(page, 'Pokémon')
+  await page.getByRole('button', { name: 'SEARCH', exact: true }).click()
+  await tray.getByRole('searchbox').fill('caterp')
+  await tray.getByRole('button', { name: 'OK', exact: true }).click()
+  await expect(page.getByRole('option', { name: 'Caterpie', selected: true })).toBeVisible()
+  await next.click()
+
+  // The wheel opens on the first class open to the Pokémon, with the item it suggests held; none is taken yet.
+  await expectStep(page, 'Class')
+  const wheel = page.getByRole('listbox', { name: 'Classes' })
+  const held = pack.items[CLASSES[open].held]?.name.en ?? ''
+  await expect(wheel.getByRole('option', { name: names[open], exact: true, selected: true })).toBeVisible()
+  await expect(page.getByText(`Held item: ${held}`)).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: held })).toHaveCount(0)
+  await expect(next).toBeDisabled()
+  // Taken, with that item held.
+  await select.click()
+  await expect(select).toHaveAttribute('aria-pressed', 'true')
+  await expect(next).toBeEnabled()
+
+  // One it does not unlock is on the wheel all the same: it says what it lacks, and is not to take.
+  await wheel.focus()
+  await page.keyboard.type(names[closed])
+  await expect(wheel.getByRole('option', { name: names[closed], exact: true, selected: true })).toBeVisible()
+  await expect(page.getByText(/^Closed: it needs /)).toBeVisible()
+  await expect(select).toBeDisabled()
+  // The one taken stays taken.
+  await next.click()
+  await expectStep(page, 'Identity')
+})
+
+test('the move a class opens is among the moves to choose, and the character made keeps its class’s items (decisions 610 and 621)', async ({ page }) => {
+  const next = page.getByRole('button', { name: 'NEXT', exact: true })
+  const tray = page.getByRole('dialog')
+  // A class a Pikachu unlocks that opens a move it could not choose by itself at the campaign's level: read from the game data.
+  const pikachu = pack.species.pikachu
+  if (!pikachu) throw new Error('The game data has no Pikachu')
+  const own = movesOpenFor(pikachu, invitation.rules.startingLevel, invitation.rules)
+  const id = CLASS_IDS.find((one) => unlocks(pikachu, one) && CLASSES[one].opens.some((move) => !own.includes(move)))
+  const opened = id === undefined ? undefined : CLASSES[id].opens.find((move) => !own.includes(move))
+  const move = opened === undefined ? undefined : pack.moves[opened]
+  if (id === undefined || !move) throw new Error('No class opens a Pikachu a move it could not choose: take another Pokémon for this test')
+
+  await page.goto(`/#${code}`)
   await page.getByRole('button', { name: 'SEARCH', exact: true }).click()
   await tray.getByRole('searchbox').fill('pika')
   await tray.getByRole('button', { name: 'OK', exact: true }).click()
   await next.click()
+  await takeClass(page, CLASS_PROPOSALS.en.names[id])
   await page.getByRole('textbox', { name: 'Nickname' }).fill('Volt')
   await page.getByRole('button', { name: 'Female', exact: true }).click()
   await next.click()
@@ -174,42 +229,24 @@ test('a role puts its two moves in place, and the pack wheel opens on its pack, 
   await page.getByRole('group', { name: 'Lowers' }).getByRole('button', { name: 'SPA (Special Attack)', exact: true }).click()
   await next.click()
 
-  // The campaign has every role on: ROLES brings them over the screen, on a wheel; its "i" says what roles are (decision 318).
+  // The class's move is in the list, with the Pokémon's own.
   await expectStep(page, 'Moves')
-  await page.getByRole('button', { name: 'ROLES', exact: true }).click()
-  await tray.getByRole('button', { name: 'What roles are' }).click()
-  await expect(page.getByText('A role is a way to play, ready to use', { exact: false })).toBeVisible()
-  await page.keyboard.press('Escape')
-  // The text's tray goes back down; the roles' stays.
-  await expect(tray).toHaveCount(1)
-  await expect(page.getByRole('button', { name: 'What roles are' })).toBeFocused()
-  await tray.getByRole('listbox', { name: 'Roles' }).focus()
-  await page.keyboard.type('lifek')
-  await expect(tray.getByRole('option', { name: 'Lifekeeper', selected: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Move 1: empty' }).click()
+  await tray.getByRole('listbox', { name: 'Moves' }).focus()
+  await page.keyboard.type(move.name.en)
+  await expect(tray.getByRole('option', { name: move.name.en, selected: true })).toBeVisible()
   await tray.getByRole('button', { name: 'OK', exact: true }).click()
-  await expect(tray).toBeHidden()
-  await expect(page.getByRole('button', { name: 'Move 1: Heal Pulse' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Move 2: Helping Hand' })).toBeVisible()
-  // A role whose moves are in place cannot be put in place again.
-  await page.getByRole('button', { name: 'ROLES', exact: true }).click()
-  await tray.getByRole('listbox', { name: 'Roles' }).focus()
-  await page.keyboard.type('lifek')
-  await expect(tray.getByText('Its moves are in place.')).toBeVisible()
-  await expect(tray.getByRole('button', { name: 'OK', exact: true })).toBeDisabled()
-  await tray.getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByRole('button', { name: `Move 1: ${move.name.en}` })).toBeVisible()
   await next.click()
 
-  // The pack wheel waits on the role's pack, its item to hold shown apart from its Bag (decision 319); taking it holds that item.
-  await expectStep(page, 'Item pack')
-  await expect(page.getByRole('option', { name: 'Lifekeeper', selected: true })).toBeVisible()
-  await expect(page.getByText('Held item: Sitrus Berry')).toBeVisible()
-  await expect(page.getByRole('listitem').filter({ hasText: 'Sitrus Berry' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'SELECT', exact: true }).click()
-  await expect(page.getByText('Held item: Sitrus Berry')).toBeVisible()
-  await next.click()
+  // The last look names its class over what it starts with.
   await expectStep(page, 'A last look')
+  await expect(page.getByRole('heading', { name: new RegExp(`^${CLASS_PROPOSALS.en.names[id]} · `) })).toBeVisible()
   await page.getByRole('button', { name: 'CREATE', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Characters' })).toBeVisible()
+  // What the device keeps: the character with its class, the item it suggested held and the move it opened.
+  const kept = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('denborn/character/')).map((key) => JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>))
+  expect(kept).toMatchObject([{ class: id, heldItem: CLASSES[id].held, moves: [{ id: move.id }] }])
 })
 
 test('going back by the bar of steps loses nothing, and another Pokémon starts its moves over', async ({ page }) => {
@@ -221,11 +258,12 @@ test('going back by the bar of steps loses nothing, and another Pokémon starts 
   // Nothing is chosen yet: the steps further on cannot be gone to.
   await expect(steps.getByRole('button', { name: 'Moves', exact: true })).toBeDisabled()
 
-  // As far as the item pack, with a move chosen.
+  // As far as the last look, with a class taken and a move chosen.
   await page.getByRole('button', { name: 'SEARCH', exact: true }).click()
   await tray.getByRole('searchbox').fill('pika')
   await tray.getByRole('button', { name: 'OK', exact: true }).click()
   await next.click()
+  await takeClass(page, 'Lifekeeper')
   await page.getByRole('textbox', { name: 'Nickname' }).fill('Volt')
   await page.getByRole('button', { name: 'Female', exact: true }).click()
   // The attributes start at 5: 30 placed of the 269 a level-5 character has; the rest may wait (decision 307).
@@ -262,7 +300,7 @@ test('going back by the bar of steps loses nothing, and another Pokémon starts 
   await tray.getByRole('button', { name: 'OK', exact: true }).click()
   await expect(page.getByRole('button', { name: /^Move 1: (?!empty)/ })).toBeVisible()
   await next.click()
-  await expectStep(page, 'Item pack')
+  await expectStep(page, 'A last look')
 
   // Back to who it is: the name, the sex, the attributes and the nature are as they were left.
   await steps.getByRole('button', { name: 'Identity', exact: true }).click()
@@ -281,13 +319,15 @@ test('going back by the bar of steps loses nothing, and another Pokémon starts 
   await tray.getByRole('button', { name: 'OK', exact: true }).click()
   await expect(page.getByRole('option', { name: 'Eevee', selected: true })).toBeVisible()
   await next.click()
+  // Its class stays where the new Pokémon unlocks it too; else another is to take.
+  await takeClass(page)
   await expectStep(page, 'Identity')
   await next.click()
   await expectStep(page, 'Combat')
   // Its Ability is not one the new Pokémon can have: the new Pokémon's first takes its place (decision 304); its moves start over.
   await expect(page.getByRole('group', { name: 'Ability' }).getByRole('button').first()).toHaveAttribute('aria-pressed', 'true')
   await expect(steps.getByRole('button', { name: 'Moves', exact: true })).toBeEnabled()
-  await expect(steps.getByRole('button', { name: 'Item pack', exact: true })).toBeDisabled()
+  await expect(steps.getByRole('button', { name: 'A last look', exact: true })).toBeDisabled()
   await steps.getByRole('button', { name: 'Moves', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Move 1: empty' })).toBeVisible()
 })
@@ -296,6 +336,7 @@ test('going back by the bar of steps loses nothing, and another Pokémon starts 
 test('beside each plus and minus, a second pair moves a roleplay attribute or a TV by 5', async ({ page }) => {
   await page.goto(`/#${code}`)
   await page.getByRole('button', { name: 'NEXT', exact: true }).click()
+  await takeClass(page)
   await expectStep(page, 'Identity')
   const strength = page.getByRole('spinbutton', { name: /\(Strength\)/ })
   await page.getByRole('button', { name: 'Raise Strength by 5' }).click()
@@ -318,6 +359,7 @@ test('a press on a row of a wheel brings it to the middle, and a press on the on
   await expectStep(page, 'Pokémon')
   await settled(page)
   await middle.click({ force: true })
+  await takeClass(page)
   await expectStep(page, 'Identity')
   await expect(page.getByRole('textbox', { name: 'Nickname' })).toHaveAttribute('placeholder', 'Venusaur')
 })
@@ -341,6 +383,10 @@ test('no step of creation is longer than its screen, and with reduced motion eac
   await tray.getByRole('searchbox').fill('pika')
   await tray.getByRole('button', { name: 'OK', exact: true }).click()
   await next.click()
+  await whole('Class')
+  await page.getByRole('button', { name: 'SELECT', exact: true }).click()
+  await whole('Class')
+  await next.click()
   await whole('Identity')
   // The longest name a character can have.
   await page.getByRole('textbox', { name: 'Nickname' }).fill('Abcdefghijklmnopqrstuvwx')
@@ -360,9 +406,6 @@ test('no step of creation is longer than its screen, and with reduced motion eac
   await whole('Moves')
   await page.getByRole('button', { name: 'Move 1: empty' }).click()
   await tray.getByRole('button', { name: 'OK', exact: true }).click()
-  await next.click()
-  await whole('Item pack')
-  await page.getByRole('button', { name: 'SELECT', exact: true }).click()
   await next.click()
   await whole('A last look')
 })

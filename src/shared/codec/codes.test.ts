@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { newcomer, testPack, testRules } from '../../domain/test-pack'
+import { CLASS_IDS } from '../../game-rules/classes'
 import type { CharacterDocument } from '../schema/character'
+import { ROLES_BEFORE } from '../schema/rules'
 import { type Invitation, decodeCharacterCode, decodeCreationCode, encodeCharacterCode, encodeCreationCode, qrForm } from './codes'
 import { pack, unpack } from './packing'
 
@@ -20,9 +22,17 @@ describe('a creation code', () => {
     expect(decodeCreationCode(encodeCreationCode(other, species), species)).toEqual({ ok: true, value: other })
   })
 
-  it('carries the roles on and the objects the campaign gives (decision 578)', () => {
-    const given: Invitation = { ...invite, rules: testRules({ roles: ['lifekeeper', 'warden', 'gambler'], items: [{ item: 'rope', quantity: 99 }, { item: 'potion', quantity: 1 }] }) }
+  it('carries the classes on and the objects the campaign gives (decisions 578 and 625)', () => {
+    const given: Invitation = { ...invite, rules: testRules({ classes: ['lifekeeper', 'warden', 'arcanist'], items: [{ item: 'rope', quantity: 99 }, { item: 'potion', quantity: 1 }] }) }
     expect(decodeCreationCode(encodeCreationCode(given, species), species)).toEqual({ ok: true, value: given })
+    const every: Invitation = { ...invite, rules: testRules({ classes: [...CLASS_IDS] }) }
+    expect(decodeCreationCode(encodeCreationCode(every, species), species)).toEqual({ ok: true, value: every })
+  })
+
+  it('naming a class this app does not know is refused as damaged', () => {
+    const [dataPackVersion, id, name, rules, look] = unpack(encodeCreationCode(invite, species).replace(/^dnr\d+\./, ''), 100_000) as unknown[]
+    const unknown = [...(rules as unknown[]).slice(0, 12), 2 ** CLASS_IDS.length]
+    expect(decodeCreationCode(`dnr5.${pack([dataPackVersion, id, name, unknown, look])}`, species)).toEqual({ ok: false, reason: 'damaged' })
   })
 
   it('carries the campaign’s look (decisions 573 and 594): each kind of icon, its cutscenes in their order or none, its place', () => {
@@ -43,31 +53,45 @@ describe('a creation code', () => {
     expect(decodeCreationCode(encodeCreationCode(dressed, species), species)).toEqual({ ok: true, value: dressed })
   })
 
-  describe('made before the campaigns rework', () => {
-    // The fields as the third format had them: common moves, item packs and move groups in their places, no objects and no look.
-    const fields = (): unknown[] => unpack(encodeCreationCode({ ...invite, rules: testRules({ roles: ['gambler'], forms: 'offered' }) }, species).replace(/^dnr\d+\./, ''), 100_000) as unknown[]
-    const older = (format: number, rulesFields: number): string => {
+  describe('made before the classes', () => {
+    const objects = [{ item: 'rope', quantity: 2 }]
+    // The fields as older formats had them: the roles on as a mask in their place (formats 2 to 4), and, to the third,
+    // common moves, item packs and move groups in theirs, with no objects and no look.
+    const roleMask = (roles: readonly (typeof ROLES_BEFORE)[number][]): number => roles.reduce((mask, role) => mask | (1 << ROLES_BEFORE.indexOf(role)), 0)
+    const fields = (): unknown[] => unpack(encodeCreationCode({ ...invite, rules: testRules({ forms: 'offered', items: objects }) }, species).replace(/^dnr\d+\./, ''), 100_000) as unknown[]
+    const older = (format: number, rulesFields: number, roles: readonly (typeof ROLES_BEFORE)[number][]): string => {
       const [dataPackVersion, id, name, rules] = fields()
-      const before = [...(rules as unknown[]).slice(0, 11)]
-      before[6] = ['shared']
-      before[7] = [['Explorer', [['potion', 3]]]]
-      before[9] = [['Weather', ['kept']]]
+      const before = [...(rules as unknown[]).slice(0, 12)]
+      before[8] = roleMask(roles)
+      if (format < 4) {
+        before[6] = ['shared']
+        before[7] = [['Explorer', [['potion', 3]]]]
+        before[9] = [['Weather', ['kept']]]
+      }
       return `dnr${format}.${pack([dataPackVersion, id, name, before.slice(0, rulesFields)])}`
     }
+    // The Lifekeeper keeps its switch, the Gambler waits, and the classes that never were roles are on (decision 630).
+    const roles = ['lifekeeper', 'gambler'] as const
+    const classes = ['lifekeeper', 'brawler', 'fighter'] as const
+
+    it('of the fourth format, keeps the objects it gave and has the classes its roles make', () => {
+      expect(decodeCreationCode(older(4, 12, roles), species)).toEqual({ ok: true, value: { ...invite, rules: testRules({ classes: [...classes], forms: 'offered', items: objects }) } })
+      expect(decodeCreationCode(older(4, 12, []), species)).toEqual({ ok: true, value: { ...invite, rules: testRules({ classes: [], forms: 'offered', items: objects }) } })
+    })
 
     it('of the third format, gives no object and has no look, its common moves, item packs and move groups gone (decision 579)', () => {
-      expect(decodeCreationCode(older(3, 11), species)).toEqual({ ok: true, value: { ...invite, rules: testRules({ roles: ['gambler'], forms: 'offered', items: [] }) } })
+      expect(decodeCreationCode(older(3, 11, roles), species)).toEqual({ ok: true, value: { ...invite, rules: testRules({ classes: [...classes], forms: 'offered', items: [] }) } })
     })
 
     it('of the second format, made before the rule on forms, lets forms change freely, as they did', () => {
-      expect(decodeCreationCode(older(2, 10), species)).toEqual({ ok: true, value: { ...invite, rules: testRules({ roles: ['gambler'], forms: 'free', items: [] }) } })
+      expect(decodeCreationCode(older(2, 10, roles), species)).toEqual({ ok: true, value: { ...invite, rules: testRules({ classes: [...classes], forms: 'free', items: [] }) } })
     })
 
-    it('of the first format, made before roles, has none on', () => {
-      expect(decodeCreationCode(older(1, 8), species)).toEqual({ ok: true, value: { ...invite, rules: testRules({ roles: [], forms: 'free', items: [] }) } })
+    it('of the first format, made before roles, has no class on', () => {
+      expect(decodeCreationCode(older(1, 8, []), species)).toEqual({ ok: true, value: { ...invite, rules: testRules({ classes: [], forms: 'free', items: [] }) } })
     })
 
-    it('naming a role this app does not know is refused as damaged', () => {
+    it('naming a role this app never knew is refused as damaged', () => {
       const [dataPackVersion, id, name, rules] = fields()
       const unknown = [...(rules as unknown[]).slice(0, 8), 2 ** 12, []]
       expect(decodeCreationCode(`dnr2.${pack([dataPackVersion, id, name, unknown])}`, species)).toEqual({ ok: false, reason: 'damaged' })
@@ -121,6 +145,7 @@ describe('a character code', () => {
   it.each([
     ['no nature and no held item', { nature: undefined, heldItem: undefined }],
     ['a status condition', { status: 'par' as const }],
+    ['RIP, the status Rippling energy gives (decision 634)', { status: 'rip' as const }],
     ['a downed Pokémon and its stacks', { hp: 0, condition: { state: 'downed' as const, stacks: 2 } }],
     ['a dead Pokémon', { hp: 0, condition: { state: 'dead' as const } }],
     ['six moves, PP Ups and spent PP', { moves: ['tackle', 'spark', 'megabolt', 'tmwave', 'eggkick', 'shared'].map((id, index) => ({ id, ppUps: index % 4, pp: index })) }],
@@ -136,32 +161,43 @@ describe('a character code', () => {
   })
 
   it('of the first format, made before the play record, carries none', () => {
-    // The fields as the first format had them: the same, without the eight added since (the play record's two, the moves sketched, the uses counted, the form and its two counts, the G-Max Factor).
+    // The fields as the first format had them: the same, without the nine added since (the play record's two, the moves sketched, the uses counted, the form and its two counts, the G-Max Factor, the class).
     const latest = unpack(encodeCharacterCode(newcomer({ createdOn: '2026-11-20', sessionSeconds: 60 })).replace(/^dnc\d+\./, ''), 100_000) as unknown[]
-    expect(decodeCharacterCode(`dnc1.${pack(latest.slice(0, -8))}`)).toEqual({ ok: true, value: newcomer() })
+    expect(decodeCharacterCode(`dnc1.${pack(latest.slice(0, -9))}`)).toEqual({ ok: true, value: newcomer() })
   })
 
   it('of the second format, made before Sketch kept what it copies, carries nothing sketched', () => {
-    // The fields as the second format had them: the same, without the last six.
+    // The fields as the second format had them: the same, without the last seven.
     const latest = unpack(encodeCharacterCode(newcomer({ createdOn: '2026-11-20', sessionSeconds: 60, sketched: ['spark'] })).replace(/^dnc\d+\./, ''), 100_000) as unknown[]
-    expect(decodeCharacterCode(`dnc2.${pack(latest.slice(0, -6))}`)).toEqual({ ok: true, value: newcomer({ createdOn: '2026-11-20', sessionSeconds: 60 }) })
+    expect(decodeCharacterCode(`dnc2.${pack(latest.slice(0, -7))}`)).toEqual({ ok: true, value: newcomer({ createdOn: '2026-11-20', sessionSeconds: 60 }) })
   })
 
   it('of the third format, made before an evolution counted the uses of a move, carries none counted', () => {
-    // The fields as the third format had them: the same, without the last five.
+    // The fields as the third format had them: the same, without the last six.
     const latest = unpack(encodeCharacterCode(newcomer({ sketched: ['spark'], moveUses: [{ move: 'spark', uses: 3 }] })).replace(/^dnc\d+\./, ''), 100_000) as unknown[]
-    expect(decodeCharacterCode(`dnc3.${pack(latest.slice(0, -5))}`)).toEqual({ ok: true, value: newcomer({ sketched: ['spark'] }) })
+    expect(decodeCharacterCode(`dnc3.${pack(latest.slice(0, -6))}`)).toEqual({ ok: true, value: newcomer({ sketched: ['spark'] }) })
   })
 
   it('of the fourth format, made before forms, carries no form and nothing the evolutions of forms count', () => {
-    // The fields as the fourth format had them: the same, without the last four.
+    // The fields as the fourth format had them: the same, without the last five.
     const latest = unpack(encodeCharacterCode(newcomer({ moveUses: [{ move: 'spark', uses: 3 }], form: 'sparkmousenorth', critsInOneFight: 2, recoilTaken: 40 })).replace(/^dnc\d+\./, ''), 100_000) as unknown[]
-    expect(decodeCharacterCode(`dnc4.${pack(latest.slice(0, -4))}`)).toEqual({ ok: true, value: newcomer({ moveUses: [{ move: 'spark', uses: 3 }] }) })
+    expect(decodeCharacterCode(`dnc4.${pack(latest.slice(0, -5))}`)).toEqual({ ok: true, value: newcomer({ moveUses: [{ move: 'spark', uses: 3 }] }) })
   })
 
   it('of the fifth format, made before the G-Max Factor, carries none', () => {
     const latest = unpack(encodeCharacterCode(newcomer({ form: 'sparkmousenorth', gigantamaxFactor: true })).replace(/^dnc\d+\./, ''), 100_000) as unknown[]
-    expect(decodeCharacterCode(`dnc5.${pack(latest.slice(0, -1))}`)).toEqual({ ok: true, value: newcomer({ form: 'sparkmousenorth' }) })
+    expect(decodeCharacterCode(`dnc5.${pack(latest.slice(0, -2))}`)).toEqual({ ok: true, value: newcomer({ form: 'sparkmousenorth' }) })
+  })
+
+  it('of the sixth format, made before the classes, carries none (decision 629)', () => {
+    const latest = unpack(encodeCharacterCode(newcomer({ gigantamaxFactor: true, class: 'striker' })).replace(/^dnc\d+\./, ''), 100_000) as unknown[]
+    expect(decodeCharacterCode(`dnc6.${pack(latest.slice(0, -1))}`)).toEqual({ ok: true, value: newcomer({ gigantamaxFactor: true }) })
+  })
+
+  it('carries its class (decision 621), and refuses one this app does not know', () => {
+    for (const id of CLASS_IDS) expect(there(newcomer({ class: id })), id).toEqual({ ok: true, value: newcomer({ class: id }) })
+    const latest = unpack(encodeCharacterCode(newcomer({ class: 'striker' })).replace(/^dnc\d+\./, ''), 100_000) as unknown[]
+    expect(decodeCharacterCode(`dnc7.${pack([...latest.slice(0, -1), 'berserker'])}`)).toEqual({ ok: false, reason: 'damaged' })
   })
 
   it('carries the G-Max Factor (decision 563)', () => {

@@ -1,96 +1,10 @@
 import { Battle, toID } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
-import type { BagEffect } from '../game-rules/bag-effects'
-import { type BattleSnapshot, BattleRuleError, DenbornBattle, type MoveChoice, type RoundAction } from './denborn-battle'
+import { type BattleSnapshot, BattleRuleError, DenbornBattle } from './denborn-battle'
 import { engineClassNames } from './engine/names'
+import { newBattle, play } from './random-play'
 import { bag, enemy, move, player, round, seedNumber, start, timeline } from './test-kit'
 import { ADAPTER_VERSION } from './versions'
-
-/** A small generator for the test's own choices, separate from the battle's random numbers. */
-function chooser(seed: number) {
-  let state = seed >>> 0
-  return (n: number) => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
-    return Math.floor((state / 4294967296) * n)
-  }
-}
-
-const ITEMS: BagEffect[] = [{ heal: 30 }, { revive: 'half' }, { cure: 'all' }, { boost: { stat: 'atk', stages: 2 } }]
-
-function newBattle(seed: string): DenbornBattle {
-  return start(
-    [
-      player('ace', 'Dragonite', ['outrage', 'thunderwave', 'raindance', 'roost', 'extremespeed']),
-      player('sage', 'Alakazam', ['psychic', 'futuresight', 'reflect', 'disable', 'trickroom']),
-      player('tank', 'Snorlax', ['bodyslam', 'rest', 'earthquake', 'yawn', 'protect']),
-    ],
-    [
-      enemy('boss', 'Gyarados', ['waterfall', 'thrash', 'surf', 'bounce', 'taunt'], { level: 60, agony: true }),
-      enemy('imp', 'Gengar', ['shadowball', 'hypnosis', 'willowisp', 'sludgebomb', 'confuseray']),
-    ],
-    { seed },
-  )
-}
-
-function pickMove(battle: DenbornBattle, id: string, pick: (n: number) => number): MoveChoice | null {
-  // A move that needs a target cannot be locked while nobody is in its reach.
-  const usable = battle.request(id).moves.filter((option) => !option.disabled && (!option.needsTarget || option.targets.length > 0))
-  const option = usable[pick(usable.length)]
-  if (!option || option.id === 'struggle') return null
-  const target = option.targets[pick(Math.max(option.targets.length, 1))]
-  return target === undefined ? { move: option.id } : { move: option.id, target }
-}
-
-/** One round of legal, varied choices: moves, Bag uses, Struggle, an extra boss move, Run and Switch. */
-function playRound(battle: DenbornBattle, pick: (n: number) => number): string[] {
-  const everyone = battle.combatants()
-  const standing = (side: string) => everyone.filter((c) => c.side === side && !c.downed && !c.dead)
-
-  const [first, second] = standing('players')
-  if (first && second && pick(4) === 0) battle.exchangeSpeed(first.id, second.id)
-  if (first && second && pick(5) === 0) battle.run(first.id, second.position)
-
-  const actions: Record<string, RoundAction> = {}
-  const extraMoves: Record<string, MoveChoice[]> = {}
-  for (const combatant of everyone) {
-    const request = battle.request(combatant.id)
-    if (!request.canAct || request.forced) continue
-    const roll = pick(8)
-    const choice = roll > 1 ? pickMove(battle, combatant.id, pick) : null
-    if (choice) {
-      actions[combatant.id] = { type: 'move', ...choice }
-    } else if (roll === 0) {
-      const allies = everyone.filter((other) => other.side === combatant.side && !other.dead)
-      const target = allies[pick(allies.length)] ?? combatant
-      actions[combatant.id] = bag('item', target.id, ITEMS[pick(ITEMS.length)] ?? { heal: 30 })
-    } else {
-      actions[combatant.id] = { type: 'struggle' }
-    }
-    if (combatant.id === 'boss' && pick(3) === 0) {
-      const again = pickMove(battle, 'boss', pick)
-      if (again) extraMoves.boss = [again]
-    }
-  }
-  return battle.resolveRound({ actions, extraMoves }).log
-}
-
-function play(seed: string, choiceSeed: number, interrupt: boolean) {
-  let battle = newBattle(seed)
-  const pick = chooser(choiceSeed)
-  const log = [...battle.opening.log]
-  let largest = 0
-  const over = (current: DenbornBattle) => current.ended
-  for (let n = 0; n < 25 && !over(battle); n++) {
-    log.push(...playRound(battle, pick))
-    if (interrupt && !over(battle)) {
-      // Through text, as a save file or the browser's storage would hold it.
-      const text = JSON.stringify(battle.snapshot())
-      largest = Math.max(largest, text.length)
-      battle = DenbornBattle.restore(JSON.parse(text) as BattleSnapshot)
-    }
-  }
-  return { log, final: battle.combatants(), outcome: battle.outcome, rounds: battle.round, largest }
-}
 
 describe('saving and resuming a battle', () => {
   it('plays out exactly as if it had never been interrupted', () => {

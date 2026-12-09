@@ -29,7 +29,7 @@ export function recapOfEnemy(enemy: EnemyDraft, encounter: string, rules: Campai
     neutral: rules.natures === 'neutral',
     held: species ? { item: build.heldItem } : undefined,
     attributes: undefined,
-    enemy: { mobClass: enemy.class, start: enemy.start, agony: enemy.agony },
+    enemy: { rank: enemy.rank, start: enemy.start, agony: enemy.agony },
     profile: species && {
       base: species.baseStats,
       trained: trainedProfile(species.baseStats, tvOf(build), nature ?? {}),

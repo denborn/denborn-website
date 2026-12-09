@@ -11,7 +11,7 @@ import { DexKey, DexPage, StepperBox, Tray } from '../../ui/dex'
 import type { StepChrome } from './Creation'
 import { ATTRIBUTE_ORDER } from './RecapScreen'
 import { BIG_STEP } from './big-step'
-import { type CreationDraft, type DraftChoice, attributeCeiling, draftPokemon, identityProblems } from './draft'
+import { type CreationDraft, type DraftChoice, attributeCeiling, draftGrown, draftPokemon, identityProblems } from './draft'
 
 export interface IdentityStepProps {
   pack: DataPack
@@ -39,11 +39,11 @@ export function IdentityStep({ pack, language, messages, chrome, rules, draft, o
   const species = draft.species ? speciesEntry(pack, draft.species) : undefined
   if (!species) return null
 
-  const level = rules.startingLevel
+  const grown = draftGrown(draft, rules)
   // Nothing is called wrong before the player has typed anything.
   const nameProblem = draft.nickname === '' ? undefined : identityProblems(draft, { pack, rules }).nickname
-  const tally = attributeTally(draft.attributes, level)
-  const extra = gainedPoints(level)
+  const tally = attributeTally(draft.attributes, grown)
+  const extra = gainedPoints(grown)
   const placed = ATTRIBUTE_ORDER.reduce((sum, attribute) => sum + draft.attributes[attribute], 0)
   // Every point of creation must be placed; the level's extra ones may wait. The count turns once creation's are all placed.
   const state = tally.toPlace > 0 ? '' : ' dn-dex-count--spent'
@@ -88,7 +88,7 @@ export function IdentityStep({ pack, language, messages, chrome, rules, draft, o
                   value={draft.attributes[attribute]}
                   min={CREATION_MIN}
                   max={ATTRIBUTE_CAP}
-                  ceiling={attributeCeiling(draft.attributes, attribute, level)}
+                  ceiling={attributeCeiling(draft.attributes, attribute, grown)}
                   onChange={(value) => onChoose({ choose: 'attribute', attribute, value })}
                   raiseLabel={text.raise(name)}
                   lowerLabel={text.lower(name)}

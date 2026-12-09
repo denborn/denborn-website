@@ -5,26 +5,26 @@
  * with a reason.
  */
 import type { DataPack } from '../data/types.ts'
-import type { RoleId } from '../game-rules/roles.ts'
+import type { ClassId } from '../game-rules/classes.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
 import { repeated } from './repeated.ts'
 
 export type RulesProblem =
   | { kind: 'unknown-species'; species: string }
   | { kind: 'repeated-species'; species: string }
-  | { kind: 'repeated-role'; role: RoleId }
+  | { kind: 'repeated-class'; class: ClassId }
   /** Among the objects the campaign gives everyone (decision 578). */
   | { kind: 'unknown-item'; item: string }
   | { kind: 'repeated-item'; item: string }
 
 /** Only the parts of the rules that name game data are looked at: rules still being set can be checked too. */
-export function checkRules(rules: Pick<CampaignRules, 'species' | 'roles' | 'items'>, pack: DataPack): RulesProblem[] {
+export function checkRules(rules: Pick<CampaignRules, 'species' | 'classes' | 'items'>, pack: DataPack): RulesProblem[] {
   const problems: RulesProblem[] = []
   for (const species of new Set(rules.species)) {
     if (!(species in pack.species)) problems.push({ kind: 'unknown-species', species })
   }
   for (const species of repeated(rules.species)) problems.push({ kind: 'repeated-species', species })
-  for (const role of repeated(rules.roles)) problems.push({ kind: 'repeated-role', role })
+  for (const id of repeated(rules.classes)) problems.push({ kind: 'repeated-class', class: id })
 
   const items = rules.items.map((stack) => stack.item)
   for (const item of new Set(items)) {

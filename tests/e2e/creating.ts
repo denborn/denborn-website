@@ -9,7 +9,7 @@ import type { CharacterDocument } from '../../src/shared/schema/character.ts'
 import { openHome } from './home.ts'
 
 // The game data the build made: the link below is written with it, as a game master's app would.
-const pack = JSON.parse(readFileSync(new URL('../../src/data/generated/pack.json', import.meta.url), 'utf8')) as DataPack
+export const pack = JSON.parse(readFileSync(new URL('../../src/data/generated/pack.json', import.meta.url), 'utf8')) as DataPack
 
 /** The campaign "Night Shift", whose characters start at level 5. */
 export const invitation = { campaign: { id: 'e2eCampaign00001', name: 'Night Shift' }, dataPackVersion: pack.version, rules: { ...sampleRules(pack, 4), startingLevel: 5 } }
@@ -25,13 +25,13 @@ export function pikachu(nickname: string, id: string): CharacterDocument {
   const context = { pack, rules: invitation.rules }
   const choices: DraftChoice[] = [
     { choose: 'species', species: 'pikachu' },
+    { choose: 'class', class: 'lifekeeper' },
     { choose: 'nickname', nickname },
     { choose: 'gender', gender: 'F' },
     { choose: 'nature', nature: 'jolly' },
     { choose: 'ability', ability: 'static' },
     // The roleplay points start at 5 and may wait (decisions 302 and 307): none is placed here.
     { choose: 'move', move: 'thundershock' },
-    { choose: 'pack', pack: 'role:lifekeeper' },
   ]
   const character = toCharacter(choices.reduce((draft, choice) => choose(draft, choice, context), emptyDraft), invitation, pack, id)
   if (!character) throw new Error('The steps of creation no longer make this character: update the choices above.')
@@ -41,6 +41,23 @@ export function pikachu(nickname: string, id: string): CharacterDocument {
 /** The step of creation the bar across the bottom screen shows as the one being done. */
 export async function expectStep(page: Page, name: string): Promise<void> {
   await expect(page.getByRole('navigation', { name: 'Steps of creation' }).getByRole('button', { name, exact: true })).toHaveAttribute('aria-current', 'step')
+}
+
+/**
+ * On the Class step: takes a class and goes on. The one named is brought to the middle of the wheel by typing its name
+ * there; with none named, the one the wheel opened on is taken: the class already taken, else the first open to the Pokémon.
+ */
+export async function takeClass(page: Page, name?: string): Promise<void> {
+  const next = page.getByRole('button', { name: 'NEXT', exact: true })
+  await expectStep(page, 'Class')
+  if (name !== undefined) {
+    await page.getByRole('listbox', { name: 'Classes' }).focus()
+    await page.keyboard.type(name)
+    await expect(page.getByRole('option', { name, exact: true, selected: true })).toBeVisible()
+  }
+  await page.getByRole('button', { name: 'SELECT', exact: true }).click()
+  await expect(next).toBeEnabled()
+  await next.click()
 }
 
 /** On the identity step: the 265 roleplay points, 45 in strength and 44 in each other attribute, typed in its box. They start at 5 (decisions 302 and 307). */
@@ -53,12 +70,11 @@ export async function placeAttributes(page: Page): Promise<void> {
 
 /**
  * Goes through the steps of creation that come after the campaign's with the
- * fewest choices that make a character, taking the pack of the role named,
- * or none where the campaign has no role on. What comes over a screen is a
- * dialog; a wheel is a list of options, the one in its middle the one
- * selected.
+ * fewest choices that make a character, taking the class named, or none
+ * where the campaign has no class on. What comes over a screen is a dialog;
+ * a wheel is a list of options, the one in its middle the one selected.
  */
-export async function createPikachu(page: Page, nickname: string, itemPack: string | null = 'Lifekeeper'): Promise<void> {
+export async function createPikachu(page: Page, nickname: string, itsClass: string | null = 'Lifekeeper'): Promise<void> {
   const next = page.getByRole('button', { name: 'NEXT', exact: true })
   const tray = page.getByRole('dialog')
 
@@ -69,6 +85,13 @@ export async function createPikachu(page: Page, nickname: string, itemPack: stri
   await tray.getByRole('button', { name: 'OK', exact: true }).click()
   await expect(page.getByRole('option', { name: 'Pikachu', selected: true })).toBeVisible()
   await next.click()
+
+  // Its class. Where no class is on there is none to take.
+  if (itsClass !== null) await takeClass(page, itsClass)
+  else {
+    await expectStep(page, 'Class')
+    await next.click()
+  }
 
   // Who it is: its name, its sex, its roleplay attributes.
   await expectStep(page, 'Identity')
@@ -103,17 +126,6 @@ export async function createPikachu(page: Page, nickname: string, itemPack: stri
   await expect(page.getByRole('button', { name: 'Move 1: Thunder Shock' })).toBeVisible()
   await next.click()
 
-  // Its pack: brought to the middle of its wheel by typing its name there, then taken. Where no role is on there is none to take.
-  await expectStep(page, 'Item pack')
-  if (itemPack !== null) {
-    await expect(next).toBeDisabled()
-    await page.getByRole('listbox', { name: 'Item packs' }).focus()
-    await page.keyboard.type(itemPack)
-    await expect(page.getByRole('option', { name: itemPack, exact: true, selected: true })).toBeVisible()
-    await page.getByRole('button', { name: 'SELECT', exact: true }).click()
-  }
-  await next.click()
-
   await expectStep(page, 'A last look')
   await page.getByRole('button', { name: 'CREATE', exact: true }).click()
 }
@@ -144,8 +156,8 @@ export async function creationLink(page: Page): Promise<string> {
 }
 
 /**
- * On a new campaign's page: names it, which is all it needs (decision 576), turns every role off and gives everyone a
- * Potion, so that its characters start with that Potion and nothing else, and finishes it.
+ * On a new campaign's page: names it, which is all it needs (decision 576), turns every class off and gives everyone a
+ * Potion, so that its characters have no class and start with that Potion and nothing else, and finishes it.
  */
 export async function saveNewCampaign(page: Page, name: string): Promise<void> {
   const finish = page.getByRole('button', { name: 'FINISH', exact: true })
@@ -156,10 +168,10 @@ export async function saveNewCampaign(page: Page, name: string): Promise<void> {
   await expect(finish).toBeEnabled()
 
   await page.getByRole('tab', { name: 'Character' }).click()
-  await page.getByRole('button', { name: /^Roles/ }).click()
+  await page.getByRole('button', { name: /^Classes/ }).click()
   await tray.getByRole('button', { name: /^NONE/ }).click()
   await tray.getByRole('button', { name: 'OK', exact: true }).click()
-  await expect(page.getByRole('button', { name: /^Roles/ })).toContainText('None')
+  await expect(page.getByRole('button', { name: /^Classes/ })).toContainText('None')
 
   // The Potion, brought to the middle of the objects' wheel by typing its name there, then counted up once.
   await page.getByRole('tab', { name: 'Objects' }).click()

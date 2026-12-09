@@ -9,6 +9,8 @@ import { AgonyBadge, type GmaxLook, GmaxMark, HpBar, ItemIconImage, PokemonSprit
 import { Flap, type ProfileCorner, ProfileGraph } from '../../ui/dex'
 import { DURATION, EASE } from '../../ui/motion'
 import { usePrefersReducedMotion } from '../../ui/reduced-motion'
+import { statusWords } from '../battle/status-words'
+import { classWords } from '../classes/class-text'
 import { AGONY_STACKS } from '../sheet/shown'
 import { PROFILE_TOP, type Recap, type Vitals } from './recap'
 
@@ -120,7 +122,7 @@ export function RecapScreen({ pack, recap, language, messages, arrive = false, w
             {/* A character made: its HP and condition on a band along the plate's foot, the Pokémon standing on it. */}
             {vitals && (
               <span className="dn-recap__vitals">
-                <VitalsLine key={who} vitals={vitals} messages={messages} />
+                <VitalsLine key={who} vitals={vitals} language={language} messages={messages} />
               </span>
             )}
           </div>
@@ -172,9 +174,9 @@ export function RecapScreen({ pack, recap, language, messages, arrive = false, w
             {/* An enemy has no EXP: its class is said there (decision 582). */}
             {foe ? (
               <div className="dn-recap__row">
-                <dt>{foes.mobClass}</dt>
+                <dt>{classWords(language).rank.word}</dt>
                 <dd>
-                  <Flap shown={foe.mobClass}>{foes.classes[foe.mobClass]}</Flap>
+                  <Flap shown={foe.rank}>{foes.classes[foe.rank]}</Flap>
                 </dd>
               </div>
             ) : (
@@ -259,6 +261,7 @@ export function RecapScreen({ pack, recap, language, messages, arrive = false, w
 
 interface VitalsLineProps {
   vitals: Vitals
+  language: Language
   messages: Messages
 }
 
@@ -267,13 +270,13 @@ interface VitalsLineProps {
  * its status, then its HP bar and figures; downed, its Agony stacks in the
  * bar's place (decision 266); dead, DEAD.
  */
-function VitalsLine({ vitals, messages }: VitalsLineProps) {
+function VitalsLine({ vitals, language, messages }: VitalsLineProps) {
   const battle = messages.battle
   const { condition, status } = vitals
   if (condition.state === 'dead') return <span className="dn-status dn-recap__dead">{messages.sheet.dead}</span>
   return (
     <span className="dn-recap__hp">
-      {status && <StatusBadge status={status} text={battle.status[status].badge} label={battle.status[status].name} />}
+      {status && <StatusBadge status={status} text={statusWords(status, messages, language).badge} label={statusWords(status, messages, language).name} />}
       {condition.state === 'downed' ? (
         <AgonyBadge stacks={condition.stacks} text={battle.agony} label={battle.agonyLabel(condition.stacks, AGONY_STACKS)} />
       ) : (

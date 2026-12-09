@@ -77,6 +77,15 @@ export type KeptFormData = LifeFormData | LooksFormData | ChangeFormData
 
 export const isKept = (form: FormData | undefined): form is KeptFormData => form?.kind === 'life' || form?.kind === 'looks' || form?.kind === 'change'
 
+/**
+ * The forms of a species a Pokémon may be made in, in the game data's order (decisions 389 and 431): those a sheet
+ * keeps. A fused form needs its partner in a party: it is among them only where `fusions` says so, for the game
+ * master's enemies.
+ */
+export function formsToMake(pack: DataPack, species: string, fusions: boolean): KeptFormData[] {
+  return Object.values(pack.forms).filter((form): form is KeptFormData => isKept(form) && form.of === species && (fusions || !(form.kind === 'change' && form.partners !== undefined)))
+}
+
 /** A form of the species a sheet keeps. */
 function keptForm(pack: DataPack, species: string, id: string | undefined): KeptFormData | undefined {
   const form = id === undefined ? undefined : pack.forms[id]

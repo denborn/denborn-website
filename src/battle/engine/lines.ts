@@ -13,6 +13,7 @@
 import { Battle, Pokemon } from '@pkmn/sim'
 import type { ActiveMove, Move } from '@pkmn/sim'
 import { type ReachKind, canReach, isAdjacent } from '../../game-rules/reach'
+import { lookAtMe } from './features/bastion'
 import { isDowned, isGone, spotOf, stateOf } from './state'
 
 type MoveTargets = ReturnType<Pokemon['getMoveTargets']>
@@ -132,7 +133,10 @@ export const pokemonOverrides = {
           current = possibleTarget
         }
         if (!move.tracksTarget) {
+          const aimedAt = current
           current = battle.priorityEvent('RedirectTarget', this, this, move, current) as Pokemon
+          // A Bastion's Look at me counts the attacks it draws from an ally to itself (decision 641).
+          lookAtMe(battle, aimedAt, current, move)
         }
         if (move.smartTarget) {
           targets = this.getSmartTargets(current, move)

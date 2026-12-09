@@ -9,6 +9,7 @@ import type { ActiveMove, Battle, Pokemon } from '@pkmn/sim'
 import { MOVES_MAX } from '../../game-rules/moves'
 import { isDirectlyOpposite } from '../../game-rules/reach'
 import { dynamaxCondition } from './dynamax'
+import { RIP, ripCondition } from './features/arcanist'
 import { OWN_ENGINE_ITEMS } from './own-items'
 import { swapSlots } from './positions'
 import { findCombatant, spotOf, stateOf } from './state'
@@ -42,6 +43,9 @@ export const modData = {
         if (weather && !this.field.weather) holdWeather(this, weather)
       },
     },
+
+    // A status of Denborn's own, which an Arcanist's Rippling energy gives (decisions 634 and 659).
+    [RIP]: ripCondition,
   },
 
   Moves: {

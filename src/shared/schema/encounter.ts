@@ -2,13 +2,13 @@
  * An encounter, as the game master prepares it (spec section 8): the enemies
  * in the order they stand, and the Bag they fight with. Enemies are built
  * under the same rules as characters (kickoff prompt); what tells an enemy
- * apart is its Agony switch and its class.
+ * apart is its Agony switch and its rank.
  */
 import { z } from 'zod'
 import { ENCOUNTER_WEATHERS } from '../../game-rules/encounter-weather.ts'
 import { NICKNAME_MAX } from '../../game-rules/nickname.ts'
 import { LINE_MAX } from '../../game-rules/party.ts'
-import { MOB_CLASSES } from '../../game-rules/rewards.ts'
+import { RANKS } from '../../game-rules/rewards.ts'
 import { assetName, dataId, documentId, itemStack, statSpread, whole } from './common.ts'
 
 export const enemy = z.object({
@@ -39,8 +39,8 @@ export const enemy = z.object({
    * giant, Dynamaxed to the fight's end (decision 560). As it is when absent.
    */
   startsAs: z.enum(['mega', 'giant']).optional(),
-  /** Minion, elite or boss: the game master's own label, which sets what it pays (decisions 133 and 134). */
-  class: z.enum(MOB_CLASSES),
+  /** Minion, elite or boss: the game master's own label, which sets what it pays (decisions 133 and 134). It was its `class` until a character had one (decision 622). */
+  rank: z.enum(RANKS),
 })
 
 export type Enemy = z.infer<typeof enemy>

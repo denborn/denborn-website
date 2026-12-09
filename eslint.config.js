@@ -55,6 +55,24 @@ export default tseslint.config(
     },
   },
   {
+    // The fight's engine is a layer of its own (.claude/rules/foundation/02-engineering-boundaries.md): it reads the
+    // simulator, itself and the pure rules of the game, nothing else of the app.
+    files: ['src/battle/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(\\.\\./)+(animations|app|data|domain|features|i18n|network|pwa|scene3d|shared|sound|storage|ui)/',
+              message: 'The fight engine imports only the simulator, itself and src/game-rules.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Plain JavaScript: this config file and the engine probes (diagnostic scripts).
     files: ['**/*.{js,mjs}'],
     extends: [tseslint.configs.disableTypeChecked],

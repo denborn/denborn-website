@@ -15,7 +15,7 @@ import type { DataPack } from '../../data/types.ts'
 import { type RulesProblem, checkRules } from '../../domain/rules-check.ts'
 import { NO_FILTERS, speciesChoiceFor, speciesChosen, tidyChoice } from '../../domain/species-choice.ts'
 import type { MoveAccess } from '../../game-rules/eligibility.ts'
-import { ROLE_IDS, type RoleId } from '../../game-rules/roles.ts'
+import { CLASS_IDS, type ClassId } from '../../game-rules/classes.ts'
 import { CAMPAIGN_KIND, CAMPAIGN_SCHEMA_VERSION, type CampaignDocument, campaignDocument } from '../../shared/schema/campaign.ts'
 import type { ItemStack } from '../../shared/schema/common.ts'
 import { type CampaignLook, DEFAULT_LOOK } from '../../shared/schema/look.ts'
@@ -37,22 +37,22 @@ export interface CampaignDraft {
   startingMoney: number
   natures: CampaignRules['natures']
   moveAccess: MoveAccess
-  /** The roles on, in their own order. */
-  roles: readonly RoleId[]
-  /** The objects every character receives, with the pack of its role. */
+  /** The classes on, in their own order (decision 625). */
+  classes: readonly ClassId[]
+  /** The objects every character receives, with what its class gives. */
   items: readonly ItemStack[]
   /** Whether forms change freely in a session, or on the game master's offer (decision 389). */
   forms: CampaignRules['forms']
 }
 
-/** The roles with one turned on or off, in their own order whatever the order of the taps. */
-export function rolesWith(roles: readonly RoleId[], role: RoleId, on: boolean): RoleId[] {
-  return ROLE_IDS.filter((id) => (id === role ? on : roles.includes(id)))
+/** Classes in their own order, whatever the order they were picked in. */
+export function classesInOrder(classes: readonly ClassId[]): ClassId[] {
+  return CLASS_IDS.filter((id) => classes.includes(id))
 }
 
 /**
  * A campaign not yet set (decision 576): every Pokémon, each player choosing a nature, level-up moves only, forms
- * changing freely, every role on (decision 310), no object, and its name to give.
+ * changing freely, every class on (decision 625), no object, and its name to give.
  */
 export const NEW_CAMPAIGN: CampaignDraft = {
   name: '',
@@ -62,7 +62,7 @@ export const NEW_CAMPAIGN: CampaignDraft = {
   startingMoney: STARTING_MONEY_SHOWN,
   natures: 'chosen',
   moveAccess: 'level-up',
-  roles: ROLE_IDS,
+  classes: CLASS_IDS,
   items: [],
   forms: 'free',
 }
@@ -79,7 +79,7 @@ export function draftOf(campaign: CampaignDocument, pack: DataPack): CampaignDra
     startingMoney: rules.startingMoney,
     natures: rules.natures,
     moveAccess: rules.moveAccess,
-    roles: rules.roles,
+    classes: rules.classes,
     items: rules.items,
     forms: rules.forms,
   }
@@ -99,7 +99,7 @@ export function stateOf(draft: CampaignDraft, pack: DataPack): DraftState {
   const gaps: Gap[] = []
   if (draft.name.trim() === '') gaps.push('name')
   if (species.length === 0) gaps.push('species')
-  return { gaps, problems: checkRules({ species, roles: [...draft.roles], items: [...draft.items] }, pack) }
+  return { gaps, problems: checkRules({ species, classes: [...draft.classes], items: [...draft.items] }, pack) }
 }
 
 /** The rules a draft makes, without their version; nothing while something is still to set. */
@@ -112,7 +112,7 @@ function rulesOf(draft: CampaignDraft, pack: DataPack): Omit<CampaignRules, 'ver
     startingMoney: draft.startingMoney,
     natures: draft.natures,
     moveAccess: draft.moveAccess,
-    roles: ROLE_IDS.filter((role) => draft.roles.includes(role)),
+    classes: classesInOrder(draft.classes),
     items: draft.items.map((stack) => ({ ...stack })),
     forms: draft.forms,
   }

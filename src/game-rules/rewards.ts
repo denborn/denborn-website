@@ -11,7 +11,7 @@
  * the rounding, a fraction is dropped at each step. An amount may therefore
  * be a point or two off the games', which matters little for a default.
  *
- * Pokédollars are the games' trainer formula with the enemy's class in the
+ * Pokédollars are the games' trainer formula with the enemy's rank in the
  * place of the trainer's class (decisions 133 and 134).
  */
 import { MAX_LEVEL } from './exp.ts'
@@ -52,12 +52,15 @@ export function expFor(enemies: readonly Defeated[], earner: Earner): number {
   return enemies.reduce((total, enemy) => total + expFrom(enemy, earner), 0)
 }
 
-/** What a game master calls an enemy, for themselves alone (decision 133), and the base each class pays per level (decision 134). */
-export const MOB_CLASS_BASE = { minion: 16, elite: 60, boss: 120 } as const
-export type MobClass = keyof typeof MOB_CLASS_BASE
-export const MOB_CLASSES = Object.keys(MOB_CLASS_BASE) as MobClass[]
+/**
+ * An enemy's rank: what a game master calls it, for themselves alone (decision 133), and the base each rank pays per
+ * level (decision 134). It was an enemy's "class" until a character had one (decision 622).
+ */
+export const RANK_BASE = { minion: 16, elite: 60, boss: 120 } as const
+export type Rank = keyof typeof RANK_BASE
+export const RANKS = Object.keys(RANK_BASE) as Rank[]
 
-/** The Pokédollars an encounter is worth to each participant: each enemy's level times its class's base, added up. */
-export function moneyFor(enemies: readonly { level: number; class: MobClass }[]): number {
-  return enemies.reduce((total, enemy) => total + enemy.level * MOB_CLASS_BASE[enemy.class], 0)
+/** The Pokédollars an encounter is worth to each participant: each enemy's level times its rank's base, added up. */
+export function moneyFor(enemies: readonly { level: number; rank: Rank }[]): number {
+  return enemies.reduce((total, enemy) => total + enemy.level * RANK_BASE[enemy.rank], 0)
 }

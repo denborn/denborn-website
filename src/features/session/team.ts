@@ -6,7 +6,7 @@
 import type { CharacterDocument } from '../../shared/schema/character.ts'
 
 /** The tabs of a sheet, as `CharacterSheet` names them. */
-type Tab = 'bag' | 'profile' | 'moves' | 'species' | 'share'
+type Tab = 'bag' | 'profile' | 'class' | 'moves' | 'species' | 'share'
 
 /** The characters in the order of their names, as the language sorts them; two of one name keep the party's order. */
 export function byName<Member extends { character: Pick<CharacterDocument, 'nickname'> }>(members: readonly Member[], language: string): Member[] {
@@ -21,9 +21,10 @@ export function bagIsOpenTo(reader: string, of: Pick<CharacterDocument, 'id' | '
 /**
  * The tabs a member has of a character's sheet during a session, in the
  * bar's order (decision 369): their own sheet whole; a teammate's without the
- * ways to take it elsewhere, and without its Bag while it stands.
+ * ways to take it elsewhere, and without its Bag while it stands. Its class is
+ * every reader's to see; the sheet leaves it out of a character that has none.
  */
 export function sheetTabsFor(reader: string, of: Pick<CharacterDocument, 'id' | 'condition'>): Tab[] {
   const own = of.id === reader
-  return ['profile', 'moves', 'species', ...(bagIsOpenTo(reader, of) ? (['bag'] as const) : []), ...(own ? (['share'] as const) : [])]
+  return ['profile', 'class', 'moves', 'species', ...(bagIsOpenTo(reader, of) ? (['bag'] as const) : []), ...(own ? (['share'] as const) : [])]
 }

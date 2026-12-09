@@ -107,7 +107,7 @@ test('a campaign made when the game data had only the first generation opens on 
     dataPackVersion: pack.version,
     name: 'Kanto Days',
     look: DEFAULT_LOOK,
-    rulesHistory: [{ version: 1, species, startingLevel: 5, startingMoney: 300, natures: 'chosen', forms: 'free', moveAccess: 'level-up', roles: [], items: [] }],
+    rulesHistory: [{ version: 1, species, startingLevel: 5, startingMoney: 300, natures: 'chosen', forms: 'free', moveAccess: 'level-up', classes: [], items: [] }],
     characters: [],
     encounters: [],
   }

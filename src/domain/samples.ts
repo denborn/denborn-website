@@ -5,7 +5,7 @@
  */
 import type { DataPack } from '../data/types.ts'
 import { expForLevel } from '../game-rules/exp.ts'
-import { ROLE_IDS } from '../game-rules/roles.ts'
+import { CLASS_IDS } from '../game-rules/classes.ts'
 import { CHARACTER_SCHEMA_VERSION, type CharacterDocument } from '../shared/schema/character.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
 
@@ -66,8 +66,8 @@ export function sampleRules(pack: DataPack, items: number, speciesCount = Number
     natures: 'chosen',
     forms: 'free',
     moveAccess: 'level-up-tm-tutor-egg',
-    // Every role on, as a new campaign has them (decision 310).
-    roles: [...ROLE_IDS],
+    // Every class on, as a new campaign has them (decision 625).
+    classes: [...CLASS_IDS],
     items: Object.keys(pack.items)
       .slice(0, items)
       .map((item, at) => ({ item, quantity: 1 + at })),

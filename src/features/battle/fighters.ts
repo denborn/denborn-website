@@ -31,6 +31,9 @@ interface Build {
 /** What the screens read of the Pokémon another looks like: enough for its picture, its icon and its types. A species has it, and so has a form a fight brings. */
 export type Looks = SpriteSource & Pick<SpeciesData, 'num' | 'types'>
 
+/** The HP a Pokémon is shown with: those it holds above its maximum counted (decision 633). How a bar shows them is for the board. */
+export const hpShown = (now: { hp: number; overHp?: number | undefined }): number => now.hp + (now.overHp ?? 0)
+
 export interface Fighter {
   id: string
   side: LineSide

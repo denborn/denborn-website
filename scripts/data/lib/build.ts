@@ -32,7 +32,8 @@ import { LAST_GENERATION, lastNumberOf } from '../../../src/data/generations.ts'
 import type { MoveAccess } from '../../../src/game-rules/eligibility.ts'
 import { isEligible } from '../../../src/game-rules/eligibility.ts'
 import { type LearnsetEntry, mergeStages } from '../../../src/game-rules/learnset.ts'
-import { ROLES, TYPE_NAMES } from '../../../src/game-rules/roles.ts'
+import { PRIORITY_ATTACKS, PRIORITY_ATTACKS_LEFT_OUT, SCREEN_REMOVING_ATTACKS } from '../../../src/game-rules/class-lists.ts'
+import { CLASSES } from '../../../src/game-rules/classes.ts'
 import { OWN_ENGINE_ITEMS } from '../../../src/battle/engine/own-items.ts'
 import { type BagTable, readBagTable } from './bag-table.ts'
 import { gmaxMoveNames, swordShieldText } from './battle-text.ts'
@@ -672,26 +673,29 @@ export async function buildDataPack(): Promise<BuildResult> {
     }
   }
 
-  // The roles (decision 311) name moves and items of the games: each move one a game master may offer, a typed move of
-  // its type, the item suggested held one that can be held, and the rest of a pack items that do something from a Bag.
-  for (const role of Object.values(ROLES)) {
-    for (const entry of role.moves) {
-      const given = typeof entry === 'string' ? [[undefined, entry] as const] : Object.entries(entry.byFirstType)
-      for (const [type, id] of given) {
-        const move = moves[id]
-        if (!move?.supplement) problems.push(`The role ${role.id} gives the move "${id}", which is not one a game master may offer`)
-        else if (type !== undefined && move.type !== type) problems.push(`The role ${role.id} gives ${move.name.en} to the ${type} type, but it is of the ${move.type} type`)
-      }
-    }
-    if (!items[role.held]?.holdable) problems.push(`The role ${role.id} suggests holding "${role.held}", which cannot be held`)
-    for (const stack of role.bag) if (!items[stack.item]?.bag) problems.push(`The role ${role.id} puts "${stack.item}" in its pack, which does nothing used from a Bag`)
-    for (const token of [`--dn-role-${role.id}:`, `--dn-role-${role.id}-shade:`]) {
-      if (!tokens.includes(token)) problems.push(`src/ui/tokens.css has no ${token.slice(0, -1)} for the role ${role.id}`)
+  // The classes (decisions 610 to 665) name moves, Abilities and items of the games: every mark and every move a class
+  // opens must be in the game data, the item it suggests held one that can be held, and the rest of what it gives items
+  // that do something from a Bag.
+  for (const own of Object.values(CLASSES)) {
+    for (const id of [...(own.marks?.moves ?? []), ...own.opens]) if (!moves[id]) problems.push(`The class ${own.id} names the move "${id}", which the game data does not have`)
+    for (const id of own.marks?.abilities ?? []) if (!abilities[id]) problems.push(`The class ${own.id} names the Ability "${id}", which the game data does not have`)
+    if (!items[own.held]?.holdable) problems.push(`The class ${own.id} suggests holding "${own.held}", which cannot be held`)
+    for (const stack of own.bag) if (!items[stack.item]?.bag) problems.push(`The class ${own.id} gives "${stack.item}", which does nothing used from a Bag`)
+    // Its mark is drawn by the app (decision 310): it needs its two colours among the design tokens.
+    for (const token of [`--dn-class-${own.id}:`, `--dn-class-${own.id}-shade:`]) {
+      if (!tokens.includes(token)) problems.push(`src/ui/tokens.css has no ${token.slice(0, -1)} for the class ${own.id}`)
     }
   }
-  // A role's typed move is chosen by type name: every type of the data must be one the roles name.
-  for (const type of Object.values(types)) {
-    if (!(TYPE_NAMES as readonly string[]).includes(type.name.en)) problems.push(`The roles have no move for the type ${type.name.en}`)
+  for (const id of SCREEN_REMOVING_ATTACKS) if (!moves[id]) problems.push(`The screen-removing attack "${id}" is not in the game data`)
+  // What a priority attack is, is said by a list (decision 650): a move the list should name and does not is the owner's to rule.
+  const priorityAttacks: readonly string[] = PRIORITY_ATTACKS
+  const ruledOut: readonly string[] = PRIORITY_ATTACKS_LEFT_OUT
+  for (const move of Object.values(moves)) {
+    const isOne = move.priority > 0 && move.category !== 'Status'
+    if (isOne && !priorityAttacks.includes(move.id) && !ruledOut.includes(move.id)) {
+      problems.push(`${move.name.en} has priority ${move.priority} and is not a Status move: src/game-rules/class-lists.ts must say whether it is a priority attack (decision 650)`)
+    }
+    if (!isOne && priorityAttacks.includes(move.id)) problems.push(`${move.name.en} is listed as a priority attack, but its priority is ${move.priority} and its category ${move.category}`)
   }
 
   const content = { species, forms, moves, abilities, items, natures, types, statNames }

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { DataPack } from '../../data/types'
 import { maxHpOf } from '../../domain/character-check'
 import { ATTRIBUTE_IDS, CREATION_MIN, attributeScores, unplacedPoints } from '../../game-rules/attributes'
-import { tvOf } from '../../game-rules/training'
+import { FEATURE_LEVELS, TRAINING_SEASON_POINTS, TRAINING_SEASON_TV } from '../../game-rules/class-features'
+import { CLASSES, CLASS_IDS, type ClassId, classItems } from '../../game-rules/classes'
+import { TV_MAX, tvBudget, tvOf } from '../../game-rules/training'
 import { formsPack } from '../../domain/forms-pack'
 import { progressPack } from '../../domain/progress-pack'
 import { item, move, testPack, testRules } from '../../domain/test-pack'
@@ -14,12 +16,12 @@ import {
   STEPS,
   attributeCeiling,
   choose,
+  classesOffered,
   creationProblems,
   emptyDraft,
   identityProblems,
   isStepDone,
   movesOffered,
-  roleInPlace,
   speciesProblem,
   toCharacter,
 } from './draft'
@@ -77,7 +79,7 @@ describe('choosing a species', () => {
   })
 
   it('must be one the campaign offers', () => {
-    const rules = testRules({ species: ['sparkmouse'] })
+    const rules = context(testRules({ species: ['sparkmouse'] }))
     expect(speciesProblem(emptyDraft, rules)).toBe('none-chosen')
     expect(speciesProblem(pick('stonegolem'), rules)).toBe('not-playable')
     expect(speciesProblem(pick('sparkmouse'), rules)).toBeUndefined()
@@ -168,7 +170,7 @@ describe('placing roleplay attributes', () => {
     // The test campaign starts at level 5: four extra points.
     // All 265 placed: strength rises by the four extra points only.
     expect(after([{ choose: 'attribute', attribute: 'strength', value: 80 }], undefined, FULL).attributes.strength).toBe(49)
-    expect(attributeCeiling(FULL.attributes, 'strength', 5)).toBe(49)
+    expect(attributeCeiling(FULL.attributes, 'strength', { level: 5 })).toBe(49)
     // At level 1 there are none: nothing rises until something else is lowered.
     const levelOne = testRules({ startingLevel: 1 })
     expect(after([{ choose: 'attribute', attribute: 'strength', value: 80 }], levelOne, FULL).attributes.strength).toBe(45)
@@ -285,14 +287,17 @@ describe('the six places of its moves', () => {
   })
 })
 
-describe('what a character starts with, where the campaign has no role on (decision 578)', () => {
-  it('needs no pack: the campaign’s objects are its own as they are', () => {
-    expect(isStepDone('items', emptyDraft, context())).toBe(true)
-    expect(isStepDone('items', emptyDraft, context(testRules({ items: [] })))).toBe(true)
+describe('what a character starts with, where the campaign has no class on (decisions 578 and 625)', () => {
+  const mouse = pick('sparkmouse')
+
+  it('needs no class: there is none to take, and the campaign’s objects are its own as they are', () => {
+    expect(isStepDone('class', mouse, context())).toBe(true)
+    expect(isStepDone('class', mouse, context(testRules({ items: [] })))).toBe(true)
+    expect(classesOffered(mouse, context())).toEqual([])
   })
 
-  it('takes no pack of a role that is off', () => {
-    expect(after([{ choose: 'pack', pack: 'role:bastion' }]).pack).toBeUndefined()
+  it('takes no class, whichever is asked', () => {
+    for (const id of CLASS_IDS) expect(after([{ choose: 'class', class: id }], undefined, mouse)).toBe(mouse)
   })
 
   it('lets the Pokémon hold one of those objects, if it can be held (decision 580)', () => {
@@ -308,96 +313,128 @@ describe('what a character starts with, where the campaign has no role on (decis
   })
 
   it('is not finished while it holds what a Pokémon cannot hold, or what it was not given', () => {
-    expect(isStepDone('items', { ...emptyDraft, heldItem: 'potion' }, context())).toBe(false)
-    expect(isStepDone('items', { ...emptyDraft, heldItem: 'rope' }, context())).toBe(false)
+    expect(isStepDone('class', { ...mouse, heldItem: 'potion' }, context())).toBe(false)
+    expect(isStepDone('class', { ...mouse, heldItem: 'rope' }, context())).toBe(false)
   })
 })
 
-describe('a role', () => {
-  // The roles name moves and items of the games: this pack is given the few these tests need, and a species of another first type.
-  const stonegolem = testPack.species.stonegolem
-  if (!stonegolem) throw new Error('The test pack lost its second species')
-  const rolesPack: DataPack = {
+describe('a class (decisions 610, 621 and 662)', () => {
+  // The classes name moves and items of the games: this pack is given what two of them name, a mouse that can learn a mark
+  // of each, by a TM its campaign does not allow, and a golem that can learn neither.
+  const [first, second] = CLASS_IDS.filter((id) => CLASSES[id].marks && CLASSES[id].opens.length > 0)
+  const forAll = CLASS_IDS.find((id) => !CLASSES[id].marks)
+  const mouseData = testPack.species.sparkmouse
+  if (first === undefined || second === undefined || forAll === undefined || !mouseData) throw new Error('The tests need two classes with a mark that open a move, one open to every Pokémon, and the mouse')
+  const markOf = (id: ClassId): string => CLASSES[id].marks?.moves[0] ?? ''
+  const opened = (id: ClassId): string[] => [...CLASSES[id].opens]
+  const classPack: DataPack = {
     ...testPack,
-    species: { ...testPack.species, stonegolem: { ...stonegolem, types: ['Rock', 'Ground'] } },
-    moves: { ...testPack.moves, protect: move('protect', 10), followme: move('followme', 20), headbutt: move('headbutt', 15), rocktomb: move('rocktomb', 15), quickattack: move('quickattack', 30) },
-    items: { ...testPack.items, rockyhelmet: item('rockyhelmet', true), oranberry: item('oranberry', true), potion: item('potion', false) },
+    species: { ...testPack.species, sparkmouse: { ...mouseData, learnset: [...mouseData.learnset, { move: markOf(first), tm: true }, { move: markOf(second), tm: true }] } },
+    moves: { ...testPack.moves, ...Object.fromEntries([...opened(first), ...opened(second)].map((id) => [id, move(id, 20)])) },
+    items: { ...Object.fromEntries([first, second, forAll].flatMap((id) => classItems(id)).map((stack) => [stack.item, item(stack.item, true)])), ...testPack.items },
   }
-  const rolesContext = (rules: CampaignRules = testRules({ roles: ['bastion', 'striker'] })) => ({ pack: rolesPack, rules })
-  const play = (choices: DraftChoice[], rules?: CampaignRules, from: CreationDraft = emptyDraft): CreationDraft => choices.reduce((draft, choice) => choose(draft, choice, rolesContext(rules)), from)
+  const classRules = (classes: ClassId[] = [first, second]): CampaignRules => testRules({ classes })
+  const classContext = (rules: CampaignRules = classRules()) => ({ pack: classPack, rules })
+  const play = (choices: DraftChoice[], rules?: CampaignRules, from: CreationDraft = emptyDraft): CreationDraft => choices.reduce((draft, choice) => choose(draft, choice, classContext(rules)), from)
   const mouse = play([{ choose: 'species', species: 'sparkmouse' }])
+  const golem = play([{ choose: 'species', species: 'stonegolem' }])
 
-  it('puts its two moves in the first places free, the typed one of the Pokémon’s first type', () => {
-    expect(play([{ choose: 'role', role: 'striker' }], undefined, mouse).moves).toEqual(['headbutt', 'quickattack'])
-    expect(play([{ choose: 'species', species: 'stonegolem' }, { choose: 'role', role: 'striker' }]).moves).toEqual(['rocktomb', 'quickattack'])
+  it('is offered when the campaign has it on and the Pokémon unlocks it, in the campaign’s order', () => {
+    expect(classesOffered(mouse, classContext())).toEqual([first, second])
+    expect(classesOffered(mouse, classContext(classRules([second, forAll])))).toEqual([second, forAll])
+    expect(classesOffered(golem, classContext())).toEqual([])
+    expect(classesOffered(emptyDraft, classContext())).toEqual([])
   })
 
-  it('leaves a move already in place where it is, and adds only the other', () => {
-    const placed = play([{ choose: 'move', move: 'tackle' }, { choose: 'move', move: 'protect' }, { choose: 'role', role: 'bastion' }], undefined, mouse)
-    expect(placed.moves).toEqual(['tackle', 'protect', 'followme'])
+  it('is taken with the item it suggests held, and the step is then done', () => {
+    expect(isStepDone('class', mouse, classContext())).toBe(false)
+    const taken = play([{ choose: 'class', class: first }], undefined, mouse)
+    expect(taken).toMatchObject({ class: first, heldItem: CLASSES[first].held })
+    expect(isStepDone('class', taken, classContext())).toBe(true)
   })
 
-  it('changes nothing without room for its moves, or when the campaign has it off', () => {
-    const full = { ...mouse, moves: ['tackle', 'spark', 'onechance', 'shared', 'protect'] }
-    expect(play([{ choose: 'role', role: 'striker' }], undefined, full)).toBe(full)
-    expect(play([{ choose: 'role', role: 'bastion' }], testRules({ roles: ['striker'] }), mouse)).toBe(mouse)
-    // A role that is off opens none of its moves either.
-    expect(movesOffered(mouse, rolesContext(testRules({ roles: ['striker'] })))).not.toContain('followme')
+  it('is not taken when the campaign has it off, or the Pokémon does not unlock it', () => {
+    expect(play([{ choose: 'class', class: first }], classRules([second]), mouse)).toBe(mouse)
+    expect(play([{ choose: 'class', class: first }], undefined, golem)).toBe(golem)
   })
 
-  it('is the one whose pack the Items step opens on, while its moves are all in place', () => {
-    const striker = play([{ choose: 'move', move: 'tackle' }, { choose: 'role', role: 'bastion' }, { choose: 'role', role: 'striker' }], undefined, mouse)
-    // Both roles' moves are in place: the one placed first.
-    expect(roleInPlace(striker, rolesContext())).toBe('bastion')
-    expect(roleInPlace(play([{ choose: 'slot', slot: 1, move: undefined }], undefined, striker), rolesContext())).toBe('striker')
-    expect(roleInPlace(mouse, rolesContext())).toBeUndefined()
+  it('must be taken where one is open: a Pokémon that unlocks none is not playable (decision 662)', () => {
+    expect(speciesProblem(mouse, classContext())).toBeUndefined()
+    expect(speciesProblem(golem, classContext())).toBe('not-playable')
+    // A class open to every Pokémon offers them all.
+    expect(speciesProblem(golem, classContext(classRules([first, forAll])))).toBeUndefined()
+    expect(isStepDone('class', golem, classContext())).toBe(false)
   })
 
-  it('has a pack to take where a role is on, which comes with the item it suggests held', () => {
-    expect(isStepDone('items', mouse, rolesContext())).toBe(false)
-    const bastion = play([{ choose: 'pack', pack: 'role:bastion' }], undefined, mouse)
-    expect(bastion).toMatchObject({ pack: 'role:bastion', heldItem: 'rockyhelmet' })
-    expect(isStepDone('items', bastion, rolesContext())).toBe(true)
-    // Another role's pack does not give that item: it goes back with its pack.
-    expect(play([{ choose: 'pack', pack: 'role:striker' }], undefined, bastion).heldItem).not.toBe('rockyhelmet')
-    // The pack of a role that is off is not there to choose.
-    expect(play([{ choose: 'pack', pack: 'role:warden' }], undefined, mouse).pack).toBeUndefined()
+  it('opens its moves to the Pokémon, and takes them back with it', () => {
+    expect(movesOffered(mouse, classContext())).not.toContain(opened(first)[0])
+    const taken = play([{ choose: 'class', class: first }, { choose: 'move', move: 'tackle' }, ...opened(first).map((id): DraftChoice => ({ choose: 'move', move: id }))], undefined, mouse)
+    expect(taken.moves).toEqual(['tackle', ...opened(first)])
+    // Another class opens other moves: those of the first are dropped, the Pokémon's own stay.
+    const other = play([{ choose: 'class', class: second }], undefined, taken)
+    expect(other.moves).toEqual(['tackle', ...opened(first).filter((id) => opened(second).includes(id))])
   })
 
-  it('may hold an object of the campaign in place of the item its role suggests, and keeps it from pack to pack (decision 580)', () => {
-    const holding = play([{ choose: 'pack', pack: 'role:bastion' }, { choose: 'held', item: 'berry' }], undefined, mouse)
+  it('gives its items: the one held of another class goes back with it, an object of the campaign stays held (decision 580)', () => {
+    const taken = play([{ choose: 'class', class: first }], undefined, mouse)
+    expect(play([{ choose: 'class', class: second }], undefined, taken).heldItem).toBe(CLASSES[second].held)
+    const holding = play([{ choose: 'held', item: 'berry' }], undefined, taken)
     expect(holding.heldItem).toBe('berry')
-    expect(isStepDone('items', holding, rolesContext())).toBe(true)
-    // Every pack comes with the campaign's objects.
-    expect(play([{ choose: 'pack', pack: 'role:striker' }], undefined, holding).heldItem).toBe('berry')
-    // Before a pack is taken, nothing is received yet: nothing can be held.
-    expect(play([{ choose: 'held', item: 'berry' }], undefined, mouse).heldItem).toBeUndefined()
+    expect(isStepDone('class', holding, classContext())).toBe(true)
+    // Every class comes with the campaign's objects.
+    expect(play([{ choose: 'class', class: second }], undefined, holding).heldItem).toBe('berry')
+    // The item of a class it has not taken is not one it receives.
+    expect(play([{ choose: 'held', item: CLASSES[second].held }], undefined, taken).heldItem).toBeUndefined()
   })
 
-  it('makes a character the rules accept, its pack and the campaign’s objects in its Bag', () => {
-    const invitation: Invitation = { campaign: { id: 'campaign-0001', name: 'Test' }, dataPackVersion: 'test-pack', rules: testRules({ roles: ['bastion', 'striker'] }) }
+  it('is let go, with the item it gave, when the Pokémon becomes one that does not unlock it', () => {
+    const taken = play([{ choose: 'class', class: first }], undefined, mouse)
+    const changed = play([{ choose: 'species', species: 'stonegolem' }], undefined, taken)
+    expect(changed.class).toBeUndefined()
+    expect(changed.heldItem).toBeUndefined()
+    // An object of the campaign is its own whatever its class.
+    const holding = play([{ choose: 'held', item: 'berry' }, { choose: 'species', species: 'stonegolem' }], undefined, taken)
+    expect(holding.heldItem).toBe('berry')
+  })
+
+  it('adds Training season’s TV and roleplay points to what its level gives, as soon as it is taken (decision 656)', () => {
+    const level = FEATURE_LEVELS[0]
+    const rules = testRules({ classes: ['fighter', first], startingLevel: level })
+    const budget = tvBudget({ level })
+    const fighter = play([{ choose: 'class', class: 'fighter' }, { choose: 'tv', stat: 'hp', value: TV_MAX }, { choose: 'attribute', attribute: 'strength', value: 95 }], rules, mouse)
+    const other = play([{ choose: 'class', class: first }, { choose: 'tv', stat: 'hp', value: TV_MAX }, { choose: 'attribute', attribute: 'strength', value: 95 }], rules, mouse)
+    expect(tvOf(fighter).hp).toBe(budget + TRAINING_SEASON_TV)
+    expect(tvOf(other).hp).toBe(budget)
+    expect(fighter.attributes.strength - other.attributes.strength).toBe(TRAINING_SEASON_POINTS)
+    // Another class taken afterwards has no such points: what was placed with them is over what its level gives.
+    const changed = play([{ choose: 'class', class: first }], rules, fighter)
+    expect(isStepDone('training', { ...changed, nature: 'bold' }, classContext(rules))).toBe(false)
+    expect(isStepDone('training', { ...fighter, nature: 'bold' }, classContext(rules))).toBe(true)
+  })
+
+  it('makes a character the rules accept, with its class, the move it opens, its items and the campaign’s objects', () => {
+    const invitation: Invitation = { campaign: { id: 'campaign-0001', name: 'Test' }, dataPackVersion: 'test-pack', rules: classRules() }
     const made = play([
-      { choose: 'species', species: 'stonegolem' },
-      { choose: 'nickname', nickname: 'Rocky' },
+      { choose: 'species', species: 'sparkmouse' },
+      { choose: 'class', class: first },
+      { choose: 'nickname', nickname: 'Volt' },
+      { choose: 'gender', gender: 'F' },
       { choose: 'nature', nature: 'bold' },
       ...FULL_CHOICES,
-      { choose: 'role', role: 'bastion' },
-      { choose: 'pack', pack: 'role:bastion' },
+      ...opened(first).map((id): DraftChoice => ({ choose: 'move', move: id })),
     ])
-    expect(creationProblems(made, invitation, rolesPack)).toEqual([])
-    expect(toCharacter(made, invitation, rolesPack, 'character-0009')).toMatchObject({
-      moves: [
-        { id: 'protect', ppUps: 0, pp: 10 },
-        { id: 'followme', ppUps: 0, pp: 20 },
-      ],
-      heldItem: 'rockyhelmet',
-      // Three Potions of its role and three of its campaign are six.
-      bag: [
-        { item: 'potion', quantity: 6 },
-        { item: 'oranberry', quantity: 2 },
-        { item: 'berry', quantity: 1 },
-      ],
-    })
+    expect(creationProblems(made, invitation, classPack)).toEqual([])
+    const character = toCharacter(made, invitation, classPack, 'character-0009')
+    expect(character).toMatchObject({ class: first, moves: opened(first).map((id) => ({ id, ppUps: 0, pp: 20 })), heldItem: CLASSES[first].held })
+    // What its class gives without the item held, then what its campaign gives, an item of both counted once.
+    const received = new Map<string, number>()
+    for (const stack of [...CLASSES[first].bag, ...invitation.rules.items]) received.set(stack.item, (received.get(stack.item) ?? 0) + stack.quantity)
+    expect(character?.bag).toEqual([...received].map(([id, quantity]) => ({ item: id, quantity })))
+  })
+
+  it('is none for an enemy: made under rules with no class on, it keeps the item the game master gave it', () => {
+    const enemy = { ...mouse, heldItem: 'rope' }
+    expect(play([{ choose: 'gender', gender: 'F' }], testRules({ classes: [] }), enemy).heldItem).toBe('rope')
   })
 })
 
@@ -445,7 +482,7 @@ describe('the character a finished draft makes', () => {
     expect(character && character.hp).toBe(character && maxHpOf(character, testPack))
     // 304 points in all: the 300 of creation, and the four that level 5 adds.
     expect(character && attributeScores(character.attributes)).toMatchObject({ charisma: 48, strength: 45 })
-    expect(character && unplacedPoints(character.attributes, 5)).toBe(0)
+    expect(character && unplacedPoints(character.attributes, { level: 5 })).toBe(0)
   })
 
   it('holds nothing and keeps the whole pack when no item was chosen to hold', () => {

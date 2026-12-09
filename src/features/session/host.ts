@@ -383,7 +383,7 @@ function sheetChanged(session: HostSession, own: CharacterDocument, change: Shee
     case 'hold':
       return one(withHeldItem(own, change.item, pack))
     case 'move':
-      return one(withMoveUsed(own, change.move))
+      return one(withMoveUsed(own, change.move, pack))
     case 'form': {
       // Freely where the campaign lets forms change, else only into a form the game master offered (decisions 389 and 436).
       const rules = rulesOf(session, own)
@@ -485,6 +485,8 @@ function commandOf(intent: Intent, who: string): FightCommand {
       return { do: 'answer', who, kind: intent.kind, from: intent.from, accept: intent.accept }
     case 'withdraw':
       return { do: 'withdraw', who, kind: intent.kind }
+    case 'sacrifice':
+      return { do: 'sacrifice', who, accept: intent.accept }
   }
 }
 

@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { AbilityBand, AgonyBadge, CommandMenu, ExpBar, HpBar, HudBox, MessageBox, MoveButton, Screen, StatusBadge, type StatusId, TileButton } from '..'
 import { Note, Phone, Section, useBattleText, useLocale, usePack } from './board'
 
-const STATUSES: StatusId[] = ['psn', 'tox', 'brn', 'par', 'slp', 'frz']
+/** The games' six. RIP, Denborn's own, is to be ruled on the board with its badge and its words (decisions 634 and 664). */
+const STATUSES = ['psn', 'tox', 'brn', 'par', 'slp', 'frz'] as const satisfies readonly StatusId[]
 const MOVES = ['flamethrower', 'airslash', 'dragonclaw', 'earthquake', 'roost', 'swordsdance'] as const
 
 function HudAndMeters({ hp, maxHp }: { hp: number; maxHp: number }) {

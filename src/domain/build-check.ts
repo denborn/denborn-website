@@ -6,10 +6,11 @@
  * are checked here.
  */
 import type { DataPack, Gender } from '../data/types.ts'
+import type { ClassId } from '../game-rules/classes.ts'
 import type { StatSpread } from '../game-rules/stats.ts'
 import { type TrainingProblem, checkTraining } from '../game-rules/training.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
-import { movesOpenFor } from './campaign-moves.ts'
+import { movesOpenFor } from './open-moves.ts'
 import { repeated } from './repeated.ts'
 import { pokemonNow } from './pokemon-now.ts'
 
@@ -20,6 +21,8 @@ export interface Build {
   form?: string | undefined
   gender: Gender
   level: number
+  /** A character's class (decision 621), which opens moves to it and may add to what it places: an enemy has none (decision 624). */
+  class?: ClassId | undefined
   nature?: string | undefined
   ability: string
   ivs: StatSpread
@@ -52,7 +55,7 @@ export function checkBuild(build: Build, rules: CampaignRules, pack: DataPack): 
   } else if (build.nature === undefined) problems.push({ kind: 'nature-missing' })
   else if (!(build.nature in pack.natures)) problems.push({ kind: 'unknown-nature' })
 
-  for (const problem of checkTraining(build, build.level)) problems.push({ kind: 'training', problem })
+  for (const problem of checkTraining(build, build)) problems.push({ kind: 'training', problem })
   if (build.heldItem !== undefined && !pack.items[build.heldItem]?.holdable) problems.push({ kind: 'held-item' })
 
   // A form kept on a sheet is one of its species, for life or changed into (decision 389): never one an item, a move,
@@ -68,7 +71,7 @@ export function checkBuild(build: Build, rules: CampaignRules, pack: DataPack): 
   if (!species.genders.includes(build.gender)) problems.push({ kind: 'gender' })
   if (!species.abilities.includes(build.ability)) problems.push({ kind: 'ability' })
 
-  const eligible = new Set(movesOpenFor(species, build.level, rules, pack, build.sketched))
+  const eligible = new Set(movesOpenFor(species, build.level, rules, build))
   for (const move of repeated(build.moves.map((slot) => slot.id))) problems.push({ kind: 'repeated-move', move })
   for (const slot of build.moves) {
     const move = pack.moves[slot.id]

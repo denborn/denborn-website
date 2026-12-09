@@ -9,7 +9,13 @@
  * everything, for example. A use counts when at least one part applies.
  */
 
-export type MajorStatus = 'psn' | 'tox' | 'brn' | 'par' | 'slp' | 'frz'
+/**
+ * The status conditions a Pokémon keeps, one at a time: the six of the games, and RIP, Denborn's own, which an
+ * Arcanist's Rippling energy gives (decisions 634 and 659). By the battle engine's names.
+ */
+export const MAJOR_STATUSES = ['psn', 'tox', 'brn', 'par', 'slp', 'frz', 'rip'] as const
+
+export type MajorStatus = (typeof MAJOR_STATUSES)[number]
 
 export type BagStat = 'atk' | 'def' | 'spa' | 'spd' | 'spe' | 'accuracy'
 

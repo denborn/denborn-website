@@ -49,7 +49,7 @@ const encounter: Encounter = {
   id: 'encounter-0001',
   name: 'The quarry',
   enemies: [
-    { id: FOE, species: 'chansey', gender: 'F', level: 5, ability: 'naturalcure', ivs: ANN.ivs, evs: ANN.evs, moves: [{ id: 'tackle', ppUps: 0 }, { id: 'splash', ppUps: 0 }], agony: false, class: 'boss' },
+    { id: FOE, species: 'chansey', gender: 'F', level: 5, ability: 'naturalcure', ivs: ANN.ivs, evs: ANN.evs, moves: [{ id: 'tackle', ppUps: 0 }, { id: 'splash', ppUps: 0 }], agony: false, rank: 'boss' },
   ],
   bag: [],
 }
@@ -57,7 +57,7 @@ const encounter: Encounter = {
 const skirmish: Encounter = {
   id: 'encounter-0002',
   name: 'The ditch',
-  enemies: [{ id: 'enemy-bug-0001', species: 'caterpie', gender: 'M', level: 1, ability: 'shielddust', ivs: ANN.ivs, evs: ANN.evs, moves: [{ id: 'tackle', ppUps: 0 }], agony: false, class: 'minion' }],
+  enemies: [{ id: 'enemy-bug-0001', species: 'caterpie', gender: 'M', level: 1, ability: 'shielddust', ivs: ANN.ivs, evs: ANN.evs, moves: [{ id: 'tackle', ppUps: 0 }], agony: false, rank: 'minion' }],
   bag: [],
 }
 /** Two enemies, for what the game master does between them; fought in a cave, for where a fight is drawn. */
@@ -225,12 +225,12 @@ describe('a fight inside a session', () => {
     expect(ann.fight()).toBeUndefined()
     expect(await launch()).toBeUndefined()
 
-    // Both players are told the same fight: both lines, their own choices to make, the enemy's sheet without its class.
-    expect(view().table).toMatchObject({ round: 1, ready: false, classes: { [FOE]: 'boss' } })
+    // Both players are told the same fight: both lines, their own choices to make, the enemy's sheet without its rank.
+    expect(view().table).toMatchObject({ round: 1, ready: false, ranks: { [FOE]: 'boss' } })
     expect(ann.fight()).toMatchObject({ encounter: { name: 'The quarry' }, round: 1, order: [ANN.id, BOB.id] })
     expect(ann.fight()?.combatants.map((combatant) => combatant.id)).toEqual([ANN.id, BOB.id, FOE])
     expect(Object.keys(ann.fight()?.requests ?? {})).toEqual([ANN.id, BOB.id])
-    expect(ann.fight()?.enemies).toEqual([expect.not.objectContaining({ class: expect.anything() as unknown })])
+    expect(ann.fight()?.enemies).toEqual([expect.not.objectContaining({ rank: expect.anything() as unknown })])
     expect(bob.fight()).toEqual(ann.fight())
 
     // A player's intent is carried out by the game master's side, answered, and shown to the teammate (decision 146).

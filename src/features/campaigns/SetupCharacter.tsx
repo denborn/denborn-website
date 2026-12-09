@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import type { MoveAccess } from '../../game-rules/eligibility'
-import { ROLES, ROLE_IDS, type RoleId, type RoleMove, rolePackItems } from '../../game-rules/roles'
+import { CLASS_IDS, type ClassId } from '../../game-rules/classes'
 import { FORMS_RULES, type FormsRuling, STARTING_MONEY_MAX } from '../../shared/schema/rules'
 import type { CampaignRules } from '../../shared/schema/rules'
-import { RoleBadge } from '../../ui'
+import { ClassBadge } from '../../ui'
 import { BarKey, CycleKey, DexKey, DexPage, PickTray, StepperBox, Tray } from '../../ui/dex'
+import { classWords, conditionOf, givenItems, openedMoves } from '../classes/class-text'
 import type { SetupTabProps } from './CampaignSetup'
+import { classesInOrder } from './campaign-draft'
 
 const LEVEL_MAX = 100
 /** How far the second pair of keys moves the Pokédollars: a held key alone would take too long to a few thousand. */
@@ -13,25 +15,22 @@ const MONEY_STEP = 100
 const NATURES = ['chosen', 'neutral'] as const satisfies readonly CampaignRules['natures'][]
 const MOVE_ACCESS = ['level-up', 'level-up-tm-tutor-egg'] as const satisfies readonly MoveAccess[]
 
-const isRole = (id: string): id is RoleId => ROLE_IDS.some((role) => role === id)
+const isClass = (id: string): id is ClassId => CLASS_IDS.some((known) => known === id)
 
 /**
  * What a campaign's characters start with and may do (decision 576): their
  * level and their Pokédollars, each a number in a box; three keys that go
  * through their options, for natures, for the moves a Pokémon may know and
- * for forms; and the roles that are on, several picked on a wheel. Each has
- * the value most campaigns keep. What each option means is behind the (i).
+ * for forms; and the classes that are on (decision 625), several picked on a
+ * wheel. Each has the value most campaigns keep. What each option means is
+ * behind the (i).
  */
 export function SetupCharacter({ pack, language, messages, words, chrome, draft, onChange, still }: SetupTabProps) {
   const text = messages.campaigns
   const dex = messages.creation.dex
-  const [over, setOver] = useState<'roles' | 'about'>()
-  /** A role's move by name; one that follows the first type says so, physical or special as its moves are. */
-  const moveName = (move: RoleMove): string => {
-    if (typeof move === 'string') return pack.moves[move]?.name[language] ?? move
-    return pack.moves[move.byFirstType.Normal]?.category === 'Special' ? text.typedMove.special : text.typedMove.physical
-  }
-  const itemName = (item: string): string => pack.items[item]?.name[language] ?? item
+  // The classes' words are not in the dictionaries yet (decision 664).
+  const own = classWords(language)
+  const [over, setOver] = useState<'classes' | 'about'>()
 
   return (
     <>
@@ -70,10 +69,10 @@ export function SetupCharacter({ pack, language, messages, words, chrome, draft,
             />
             <CycleKey<FormsRuling> name={text.rules.forms} options={FORMS_RULES.map((id) => ({ id, word: words.character.forms[id] }))} value={draft.forms} rest="free" onChange={(forms) => onChange({ forms })} said={words.said} />
             <BarKey
-              name={text.rules.roles}
-              value={draft.roles.length === ROLE_IDS.length ? words.all : text.rolesOn(draft.roles.length, ROLE_IDS.length)}
-              lit={draft.roles.length !== ROLE_IDS.length}
-              onClick={() => setOver('roles')}
+              name={own.plural}
+              value={draft.classes.length === CLASS_IDS.length ? words.all : text.rolesOn(draft.classes.length, CLASS_IDS.length)}
+              lit={draft.classes.length !== CLASS_IDS.length}
+              onClick={() => setOver('classes')}
             />
           </div>
           <div className="dn-campaign-character__boxes">
@@ -103,34 +102,31 @@ export function SetupCharacter({ pack, language, messages, words, chrome, draft,
       </DexPage>
 
       <PickTray
-        open={over === 'roles'}
-        title={text.rules.roles}
-        options={ROLE_IDS.map((id) => ({ id, name: messages.roles[id].name }))}
-        picked={draft.roles}
-        // In the roles' own order, whatever the order of the presses.
-        onChange={(picked) => onChange({ roles: ROLE_IDS.filter((role) => picked.includes(role)) })}
+        open={over === 'classes'}
+        title={own.plural}
+        options={CLASS_IDS.map((id) => ({ id, name: own.names[id] }))}
+        picked={draft.classes}
+        // In the classes' own order, whatever the order of the presses.
+        onChange={(picked) => onChange({ classes: classesInOrder(picked.filter(isClass)) })}
         onClose={() => setOver(undefined)}
-        mark={(option) => isRole(option.id) && <RoleBadge role={option.id} />}
+        mark={(option) => isClass(option.id) && <ClassBadge class={option.id} />}
         about={(id) => {
-          if (!isRole(id)) return undefined
-          const role = ROLES[id]
+          if (!isClass(id)) return undefined
+          const opened = openedMoves(id, pack, language)
           return {
-            // Its two moves, then its pack: what turning it on opens and gives (decision 310).
+            // What it opens, then what it gives: what turning it on brings a character (decisions 610 and 662).
             lead: (
               <>
-                <p className="dn-dex-move-about__facts">{role.moves.map(moveName).join(' · ')}</p>
-                <p className="dn-dex-move-about__facts">
-                  {rolePackItems(role)
-                    .map((stack) => `${itemName(stack.item)} ×${stack.quantity}`)
-                    .join(' · ')}
-                </p>
+                {opened && <p className="dn-dex-move-about__facts">{own.campaign.opens(opened)}</p>}
+                <p className="dn-dex-move-about__facts">{givenItems(id, pack, language)}</p>
               </>
             ),
-            text: messages.roles[id].about,
+            // Which Pokémon may take it.
+            text: conditionOf(id, pack, language) ?? own.step.forAll,
           }
         }}
-        all={{ word: words.all, said: words.character.everyRole }}
-        none={{ word: words.none, said: words.character.noRole }}
+        all={{ word: words.all, said: own.campaign.everyOn }}
+        none={{ word: words.none, said: own.campaign.noneOn }}
         words={{ close: dex.close, ok: dex.ok, keep: words.keep, drop: words.drop, empty: text.none }}
         still={still}
       />
@@ -155,7 +151,7 @@ export function SetupCharacter({ pack, language, messages, words, chrome, draft,
             {text.rules.forms}: {text.forms[draft.forms].name}. {text.forms[draft.forms].hint} {text.forms.hint}
           </p>
           <p className="dn-tray__text">
-            {text.rules.roles}: {text.rolesHint}
+            {own.plural}: {own.campaign.hint}
           </p>
         </div>
       </Tray>

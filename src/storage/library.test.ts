@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { newcomer, testPack, testRules } from '../domain/test-pack'
 import type { Invitation } from '../shared/codec/codes'
 import { CAMPAIGN_SCHEMA_VERSION, type CampaignDocument } from '../shared/schema/campaign'
+import { CHARACTER_SCHEMA_VERSION } from '../shared/schema/character'
 import { DEFAULT_LOOK } from '../shared/schema/look'
 import { newId } from './ids'
 import { type KeyValue, openLibrary } from './library'
@@ -69,11 +70,11 @@ describe('the documents kept on a device', () => {
     const library = openLibrary(storage)
     library.saveCharacter(newcomer())
     storage.setItem('denborn/character/broken', '{ not json')
-    storage.setItem('denborn/character/future', JSON.stringify({ ...newcomer({ id: 'future' }), schemaVersion: 9 }))
+    storage.setItem('denborn/character/future', JSON.stringify({ ...newcomer({ id: 'future' }), schemaVersion: CHARACTER_SCHEMA_VERSION + 1 }))
     const entries = Object.fromEntries(library.characters().map((entry) => [entry.id, entry]))
     expect(entries['character-0001']?.read.ok).toBe(true)
     expect(entries.broken).toEqual({ id: 'broken', read: { ok: false, reason: 'not-this-kind' }, raw: '{ not json' })
-    expect(entries.future?.read).toEqual({ ok: false, reason: 'newer-version', found: 9 })
+    expect(entries.future?.read).toEqual({ ok: false, reason: 'newer-version', found: CHARACTER_SCHEMA_VERSION + 1 })
   })
 
   it('says so when there is no room left, and loses nothing already kept', () => {

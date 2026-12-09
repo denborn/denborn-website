@@ -22,6 +22,8 @@ export type SeatAsk =
   | { do: 'run' | 'switch'; with: string }
   | { do: 'answer'; kind: Ask['kind']; from: string; accept: boolean }
   | { do: 'withdraw'; kind: Ask['kind'] }
+  /** A Lifekeeper's answer to the question its round waits on (decision 632). */
+  | { do: 'sacrifice'; accept: boolean }
 
 /** A player's ask as the intent their device sends; nothing for what is not a player's to ask. */
 export function toIntent(ask: SeatAsk): Intent | undefined {
@@ -38,6 +40,8 @@ export function toIntent(ask: SeatAsk): Intent | undefined {
       return { do: 'answer', kind: ask.kind, from: ask.from, accept: ask.accept }
     case 'withdraw':
       return { do: 'withdraw', kind: ask.kind }
+    case 'sacrifice':
+      return { do: 'sacrifice', accept: ask.accept }
   }
 }
 
@@ -55,6 +59,8 @@ export function toCommand(ask: SeatAsk, who: string): FightCommand {
       return { do: 'answer', who, kind: ask.kind, from: ask.from, accept: ask.accept }
     case 'withdraw':
       return { do: 'withdraw', who, kind: ask.kind }
+    case 'sacrifice':
+      return { do: 'sacrifice', who, accept: ask.accept }
   }
 }
 

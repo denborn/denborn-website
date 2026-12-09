@@ -14,6 +14,8 @@ import {
   type RoundAction,
   type RoundInput,
   type RoundResult,
+  type SacrificeAnswer,
+  type SacrificeAsk,
 } from './denborn-battle'
 
 const FULL_IVS = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 }
@@ -106,6 +108,35 @@ export function round(
 }
 
 /**
+ * Plays a round through the questions it asks (a Lifekeeper's Sacrifice), each answered by `decide`: the round as it
+ * was told part by part, the questions it asked and the answers they got.
+ */
+export function roundAsked(
+  battle: DenbornBattle,
+  actions: Record<string, RoundAction>,
+  decide: (ask: SacrificeAsk) => boolean,
+): RoundResult & { asks: SacrificeAsk[]; answers: SacrificeAnswer[] } {
+  const filled: Record<string, RoundAction> = { ...actions }
+  for (const combatant of battle.combatants()) {
+    const request = battle.request(combatant.id)
+    if (!request.canAct || request.forced || combatant.id in filled) continue
+    filled[combatant.id] = move('splash')
+  }
+  const log: string[] = []
+  const events: RoundResult['events'] = []
+  const asks: SacrificeAsk[] = []
+  const answers: SacrificeAnswer[] = []
+  for (;;) {
+    const part = battle.resolveRound({ actions: filled, answers })
+    log.push(...part.log)
+    events.push(...part.events)
+    if (!part.ask) return { log, events, asks, answers }
+    asks.push(part.ask)
+    answers.push({ holder: part.ask.holder, ally: part.ask.ally, at: part.ask.at, accept: decide(part.ask) })
+  }
+}
+
+/**
  * What happened in a round, one short string per step, in order:
  * `move <who> <move> [<target>]`, `cant <who> <reason>`, and Denborn's own
  * events as `<type> <who> ...`.
@@ -133,6 +164,23 @@ export function damaged(battle: DenbornBattle): string[] {
     .filter((combatant) => combatant.hp < combatant.maxHp)
     .map((combatant) => combatant.id)
     .sort()
+}
+
+/**
+ * The HP a Pokémon lost to each hit of a round, in order: `before` is the HP it had as the round began. What it lost
+ * to something else (a status, recoil, an item) is not a hit, and is counted with the hit that follows.
+ */
+export function hitsOn(battle: DenbornBattle, result: RoundResult, id: string, before: number): number[] {
+  const hits: number[] = []
+  let hp = before
+  for (const line of result.log) {
+    const [, kind = '', who = '', health = '', from = ''] = line.split('|')
+    if (kind !== '-damage' || battle.whoIs(who) !== id || from.startsWith('[from]')) continue
+    const left = Number.parseInt(health, 10)
+    hits.push(hp - left)
+    hp = left
+  }
+  return hits
 }
 
 export function eventsOf<T extends RoundResult['events'][number]['type']>(

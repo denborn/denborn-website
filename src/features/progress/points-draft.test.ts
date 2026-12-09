@@ -16,7 +16,7 @@ const character: CharacterDocument = newcomer({
 })
 const start = draftOfPoints(character)
 /** Level 30 gives 93 TV; 5 are placed. */
-const LEFT = tvBudget(LEVEL) - 5
+const LEFT = tvBudget({ level: LEVEL }) - 5
 
 describe('points being placed', () => {
   it('start where the sheet has them, with nothing new', () => {

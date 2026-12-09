@@ -5,6 +5,7 @@ import type { Messages } from '../../i18n/en'
 import type { MoveChoice } from '../../battle/contract'
 import type { BattleText } from '../../data/battle-text'
 import type { EffectWords } from './effects'
+import { FEATURE_PROPOSALS, type FeatureWords, RIP_PROPOSALS } from './feature-proposals'
 import type { Choice } from './fight'
 import type { Telling } from './round-script'
 
@@ -60,11 +61,22 @@ export function effectWords(wording: Wording, battleText: BattleText): EffectWor
   }
 }
 
+/**
+ * The games' own sentence for a message, by our name for it, in the app's language; RIP's, which the games do not
+ * have, beside them (proposals until ruled, decision 664).
+ */
+export function officialText(battleText: BattleText, language: Language): (key: string) => string | undefined {
+  return (key) => battleText.messages[key]?.[language] ?? RIP_PROPOSALS[language].messages[key]
+}
+
 /** How a round's steps are put into words: the games' own sentences, Denborn's own for what the games do not have (decisions 86 and 154). */
 export function tellingOf(wording: Wording, battleText: BattleText): Telling {
   const own = wording.messages.battle.messages
+  // The features' names and sentences are proposals until the owner rules them on the board (decision 664).
+  const features: Readonly<Partial<Record<string, FeatureWords>>> = FEATURE_PROPOSALS[wording.language]
+  const featureSentences = Object.fromEntries(Object.entries(features).flatMap(([id, words]) => (words?.acts ? [[`feature.${id}`, words.acts]] : [])))
   return {
-    official: (key) => battleText.messages[key]?.[wording.language],
+    official: officialText(battleText, wording.language),
     own: {
       downed: own.downed,
       agonizing: own.agonizing,
@@ -81,7 +93,9 @@ export function tellingOf(wording: Wording, battleText: BattleText): Telling {
       dynamaxed: own.dynamaxed,
       gigantamaxed: own.gigantamaxed,
       dynamaxEnded: own.dynamaxEnded,
+      ...featureSentences,
     },
+    featureName: (id) => features[id]?.name ?? id,
     nameOf: wording.nameOf,
     moveName: (id) => moveName(id, wording),
     itemName: (id) => wording.pack.items[id]?.name[wording.language] ?? id,

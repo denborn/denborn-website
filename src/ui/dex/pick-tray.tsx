@@ -39,7 +39,7 @@ export interface PickTrayProps<Option extends { id: string; name: string }> {
 
 /**
  * Several things picked on a wheel, in a tray (decisions 576 and 577): the
- * generations and the types a campaign keeps, the roles it has on, its
+ * generations and the types a campaign keeps, the classes it has on, its
  * cutscenes (decision 594). Each row
  * has a lamp, lit once it is kept; a press on the row in the middle, or the
  * key beside what it is, keeps it or lets it go. One key keeps none, another

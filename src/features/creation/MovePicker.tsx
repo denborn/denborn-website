@@ -3,7 +3,7 @@ import type { DataPack } from '../../data/types'
 import type { Language } from '../../i18n'
 import type { Messages } from '../../i18n/en'
 import { ArrowButton, CategoryIcon, TypeLabel } from '../../ui'
-import { type About, DexKey, FilterWheel, type WheelSize } from '../../ui/dex'
+import { type About, DexKey, DexLamp, FilterWheel, type WheelSize } from '../../ui/dex'
 import { movesListed, typesOffered } from './move-list'
 
 /** The wheel of moves: shorter than a tray's own, under the bar that narrows it (decision 302). */
@@ -26,11 +26,30 @@ export interface MovePickerProps {
   isMarked: (id: string) => boolean
   /** Whether a move is known already, in another of the Pokémon's places: said beside its figures. */
   isKnown?: (id: string) => boolean
+  /** What stands at the end of a move's row: the mark of the class that opens it (decision 662). Nothing when left out. */
+  mark?: (id: string) => ReactNode
   still: boolean
   /** What a press on the row in the middle does. */
   onPress: (id: string) => void
   /** The keys beside what the move in the middle does, for that move; nothing while the wheel is empty. */
   keys: (id: string | undefined) => ReactNode
+}
+
+/** What a move is, in a line: its type and its category first, then its figures. A wheel's rows name it only. */
+export function MoveFacts({ pack, language, messages, id, known = false }: { pack: DataPack; language: Language; messages: Messages; id: string; known?: boolean }) {
+  const move = pack.moves[id]
+  const facts = messages.creation.dex.moves
+  if (!move) return null
+  return (
+    <p className="dn-dex-move-about__facts dn-dex-move-about__facts--full">
+      <TypeLabel type={move.type} text={pack.types[move.type.toLowerCase()]?.name[language] ?? move.type} />
+      <CategoryIcon category={move.category} label={messages.battle.category[move.category]} compact scale={0.8} />
+      <span>{facts.power(move.power)}</span>
+      <span>{facts.accuracy(move.accuracy)}</span>
+      <span>{messages.creation.moves.pp(move.pp)}</span>
+      {known && <span className="dn-dex-move-about__known">{facts.known}</span>}
+    </p>
+  )
 }
 
 /**
@@ -42,9 +61,8 @@ export interface MovePickerProps {
  * middle is and does: its type, its category, its figures, its text. What
  * the keys beside it do is the user's.
  */
-export function MovePicker({ pack, language, messages, label, moves, start, isMarked, isKnown, still, onPress, keys }: MovePickerProps) {
+export function MovePicker({ pack, language, messages, label, moves, start, isMarked, isKnown, mark, still, onPress, keys }: MovePickerProps) {
   const words = messages.creation.dex.species
-  const facts = messages.creation.dex.moves
   const [look, setLook] = useState<MoveLook>({ by: 'type', type: undefined })
   const field = useRef<HTMLInputElement>(null)
   // SEARCH puts the cursor in the field at once.
@@ -61,18 +79,7 @@ export function MovePicker({ pack, language, messages, label, moves, start, isMa
   const about = (id: string): About | undefined => {
     const move = pack.moves[id]
     if (!move) return undefined
-    // Its type and its category first: the wheel's rows name it only.
-    const lead = (
-      <p className="dn-dex-move-about__facts dn-dex-move-about__facts--full">
-        <TypeLabel type={move.type} text={typeName(move.type)} />
-        <CategoryIcon category={move.category} label={messages.battle.category[move.category]} compact scale={0.8} />
-        <span>{facts.power(move.power)}</span>
-        <span>{facts.accuracy(move.accuracy)}</span>
-        <span>{messages.creation.moves.pp(move.pp)}</span>
-        {isKnown?.(id) && <span className="dn-dex-move-about__known">{facts.known}</span>}
-      </p>
-    )
-    return { lead, text: move.description[language] }
+    return { lead: <MoveFacts pack={pack} language={language} messages={messages} id={id} known={isKnown?.(id) ?? false} />, text: move.description[language] }
   }
 
   const bar = (
@@ -116,6 +123,18 @@ export function MovePicker({ pack, language, messages, label, moves, start, isMa
       size={MOVES_WHEEL}
       none={words.noMove}
       options={shown.map((move) => ({ id: move.id, name: move.name[language] }))}
+      // With a mark to show, a row is the kit's own with the mark at its end.
+      {...(mark
+        ? {
+            row: (option: { id: string; name: string }, lit: boolean) => (
+              <span className={`dn-dex-bar dn-dex-row${lit ? ' dn-dex-bar--lit' : ''}`}>
+                <DexLamp on={isMarked(option.id)} />
+                <span className="dn-dex-bar__name">{option.name}</span>
+                <span className="dn-dex-bar__end">{mark(option.id)}</span>
+              </span>
+            ),
+          }
+        : {})}
       start={start}
       isKept={isMarked}
       about={about}

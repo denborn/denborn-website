@@ -65,11 +65,16 @@ import { intent, intentRefusal, playerFight } from './battle.ts'
  * 680): a device without it could not ask, and the game master's side of
  * before would refuse what is asked.
  *
+ * 14: the classes (decisions 610 to 665): the rules sent with `about` have
+ * classes where they had roles, a character has a class, RIP is a status, a
+ * fight tells a feature acting and may stop to ask a Lifekeeper a question,
+ * which a device of before could neither read nor answer.
+ *
  * The game master's music (decision 456) came without a new version: it is
  * presentation, and a device that does not know it skips the message and the
  * field, hears its own music, and loses nothing it needs.
  */
-export const SESSION_VERSION = 13
+export const SESSION_VERSION = 14
 
 /**
  * What a member asks to change of a sheet outside a fight (milestone 7):

@@ -1,6 +1,6 @@
 /** Reads and checks data-sources/bag-effects.json, the project's own table of what Bag items do. */
 import { join } from 'node:path'
-import type { BagEffect } from '../../../src/game-rules/bag-effects.ts'
+import { type BagEffect, MAJOR_STATUSES } from '../../../src/game-rules/bag-effects.ts'
 import { ROOT, readJson } from './pinned.ts'
 
 export interface BagTable {
@@ -16,7 +16,7 @@ export interface BagTable {
   excluded: Record<string, string>
 }
 
-const STATUSES = new Set(['psn', 'tox', 'brn', 'par', 'slp', 'frz'])
+const STATUSES: ReadonlySet<string> = new Set(MAJOR_STATUSES)
 const STATS = new Set(['atk', 'def', 'spa', 'spd', 'spe', 'accuracy'])
 const KEYS = new Set(['heal', 'cure', 'cureConfusion', 'cureInfatuation', 'revive', 'reviveAll', 'restorePp', 'boost', 'crit', 'guard'])
 

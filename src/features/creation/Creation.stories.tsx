@@ -5,17 +5,16 @@ import { type Invitation, encodeCharacterCode, encodeCreationCode, qrForm } from
 import type { CharacterDocument } from '../../shared/schema/character'
 import { newId } from '../../storage/ids'
 import { STEP_ICONS, itemSheetIcon } from '../../data/sprites'
-import { ROLE_IDS } from '../../game-rules/roles'
-import { DualScreen, DualScreenFrame, ItemIconImage, QrCode, RoleBadge, Screen } from '../../ui'
+import { CLASS_IDS } from '../../game-rules/classes'
+import { ClassBadge, DualScreen, DualScreenFrame, ItemIconImage, QrCode, Screen } from '../../ui'
 import { DexKey, Tray } from '../../ui/dex'
 import { Device, Note, Phone, Section, useLocale, usePack } from '../../ui/stories/board'
 import { Account } from '../account/Account'
+import { classWords } from '../classes/class-text'
 import { en } from '../../i18n/en'
 import { fr } from '../../i18n/fr'
 import { Creation } from './Creation'
 import { MovePicker } from './MovePicker'
-import { RolePicker } from './RolePicker'
-import { type CreationDraft, choose, emptyDraft } from './draft'
 import { RecapScreen } from './RecapScreen'
 import { readCampaignLink } from './campaign-link'
 import { FLOW_STEPS } from './flow'
@@ -162,7 +161,7 @@ export const OpeningThePokedex: StoryObj<typeof meta> = { name: 'Opening the Pok
  * A second item of Showdown's sheet for each step's icon, to set beside the one the app uses: the Weakness Policy, a
  * Premier Ball, the Spell Tag, the Metronome, the Power Weight, the Dubious Disc, the Big Nugget and the Zoom Lens.
  */
-const OTHER_ICONS: Record<(typeof FLOW_STEPS)[number], number> = { campaign: 609, species: 363, identity: 461, combat: 132, training: 360, moves: 113, items: 27, review: 574 }
+const OTHER_ICONS: Record<(typeof FLOW_STEPS)[number], number> = { campaign: 609, species: 363, identity: 461, class: 27, combat: 132, training: 360, moves: 113, review: 574 }
 
 /** The top screen with the longest of everything the game data has: what must still fit. */
 function Longest() {
@@ -212,7 +211,7 @@ function Longest() {
 
 /** What is still the owner's to rule, side by side. */
 function ToDecide() {
-  const names = en.creation.dex.stepNames
+  const names = { ...en.creation.dex.stepNames, class: classWords('en').word }
   return (
     <Phone>
       <Section title="The steps' icons">
@@ -337,57 +336,38 @@ function Pickers() {
   )
 }
 
-/** The roles' marks, and the tray a role is chosen in (decision 310). Denborn's own: the games have no roles. */
-function Roles() {
-  const pack = usePack()
+/** The classes' marks (decisions 310 and 610). Denborn's own: the games have no classes. */
+function ClassMarks() {
   const locale = useLocale()
-  const messages = locale === 'fr' ? fr : en
-  const context = { pack, rules: sampleRules(pack, 6) }
-  const [draft, setDraft] = useState<CreationDraft>(() => choose(emptyDraft, { choose: 'species', species: 'charmander' }, context))
+  const names = classWords(locale).names
   return (
     <Phone>
-      <Section title="The roles’ marks">
+      <Section title="The classes’ marks">
         <Note>
-          A disc of pixels in the role’s colour, its sign in white, as a party’s roles are marked in role-playing games: a cross (Lifekeeper), a
-          shield (Bastion), an axe (Berserker), a wall (Warden), two arrows (Striker), a star (Arcanist), a wisp of fire (Saboteur), the doll a
-          Substitute leaves (Trickster), a die (Gambler). Each drawn on 16 × 16 pixels, shown at its size in the app and twice as large.
+          A disc of pixels in the class’s colour, its sign in white, as a party’s classes are marked in role-playing games. Five keep the mark their
+          role had (decision 310): a cross (Lifekeeper), a shield (Bastion), a wall (Warden), two arrows (Striker), a star (Arcanist). Two are
+          proposed: a fist in the Berserker’s red (Brawler), a dumbbell in the Gambler’s gold (Fighter). Each drawn on 16 × 16 pixels, shown at its
+          size in the app and twice as large.
         </Note>
         <Screen kind="dex" label="Marks">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 'calc(4 * var(--dn-u))', padding: 'calc(6 * var(--dn-u))' }}>
-            {ROLE_IDS.map((role) => (
-              <div key={role} style={{ display: 'grid', justifyItems: 'center', gap: 'calc(3 * var(--dn-u))', padding: 'calc(3 * var(--dn-u))', background: 'var(--dn-dex-chrome)' }}>
+            {CLASS_IDS.map((id) => (
+              <div key={id} style={{ display: 'grid', justifyItems: 'center', gap: 'calc(3 * var(--dn-u))', padding: 'calc(3 * var(--dn-u))', background: 'var(--dn-dex-chrome)' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 'calc(6 * var(--dn-u))' }}>
-                  <RoleBadge role={role} large />
-                  <RoleBadge role={role} />
+                  <ClassBadge class={id} large />
+                  <ClassBadge class={id} />
                 </span>
-                <span style={{ fontSize: 'calc(8 * var(--dn-t))', lineHeight: 1.1 }}>{messages.roles[role].name}</span>
+                <span style={{ fontSize: 'calc(8 * var(--dn-t))', lineHeight: 1.1 }}>{names[id]}</span>
               </div>
             ))}
           </div>
         </Screen>
-      </Section>
-      <Section title="ROLES, in the Moves step">
-        <Note>
-          A Charmander, under a campaign that has every role on. OK puts the role’s two moves in the first places free, the Striker’s and
-          the Arcanist’s typed one of its first type; a lamp is lit on a role whose moves are in place. Below, the places as they stand.
-        </Note>
-        <Screen kind="dex" label={messages.creation.dex.roles.title}>
-          <Tray open title={messages.creation.dex.roles.title} closeLabel={messages.creation.dex.close} onClose={() => undefined}>
-            <RolePicker pack={pack} language={locale} messages={messages} context={context} draft={draft} still={false} onPick={(role) => setDraft(choose(draft, { choose: 'role', role }, context))} />
-          </Tray>
-        </Screen>
-        <Note>
-          {draft.moves.map((id) => pack.moves[id]?.name[locale] ?? id).join(' · ') || '—'}{' '}
-          <button type="button" onClick={() => setDraft({ ...draft, moves: [] })}>
-            Empty the places
-          </button>
-        </Note>
       </Section>
     </Phone>
   )
 }
 
 export const MovePickers: StoryObj<typeof meta> = { name: 'One move picker, two uses', render: () => <Pickers /> }
-export const RoleMarks: StoryObj<typeof meta> = { name: 'To decide: the roles’ marks', render: () => <Roles /> }
+export const ClassesMarks: StoryObj<typeof meta> = { name: 'To decide: the classes’ marks', render: () => <ClassMarks /> }
 export const TheLongest: StoryObj<typeof meta> = { name: 'The top screen, the longest of everything', render: () => <Longest /> }
 export const Rulings: StoryObj<typeof meta> = { name: 'To decide: icons, and the veil', render: () => <ToDecide /> }

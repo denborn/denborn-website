@@ -3,6 +3,7 @@
  * is asked to play. Characters come in as they are: their HP, PP and status
  * carry over (decision 58). Enemies start every fight whole.
  */
+import { featuresOf } from '../../game-rules/classes'
 import { engineWeatherOf } from '../../game-rules/encounter-weather'
 import type { BattleSetup, CombatantSetup } from '../../battle/contract'
 import type { DataPack } from '../../data/types'
@@ -38,6 +39,8 @@ function ofCharacter(character: CharacterDocument, pack: DataPack): CombatantSet
     hp: character.hp,
     // Players' Pokémon always go through Agony.
     agony: true,
+    // What its class brings at its level (decision 621); a character without a class has no feature.
+    ...(featuresOf(character).length > 0 ? { features: featuresOf(character) } : {}),
     ...(character.heldItem ? { item: character.heldItem } : {}),
     ...(character.status ? { status: character.status } : {}),
     // The G-Max Factor shows only in a Pokémon that has a Gigantamax form: one that will evolve into it keeps it until then.

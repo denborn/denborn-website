@@ -9,7 +9,6 @@ import { type MoveAccess, isEligible } from '../game-rules/eligibility.ts'
 import { STAT_IDS } from '../game-rules/stats.ts'
 import type { CampaignRules } from '../shared/schema/rules.ts'
 import { answers } from '../shared/text/plain.ts'
-import { campaignMovesFor, movesEveryoneHas } from './campaign-moves.ts'
 import { speciesEntry } from './species-entry.ts'
 
 export interface SpeciesFilter {
@@ -37,14 +36,12 @@ export const NO_FILTER: SpeciesFilter = { search: '', stage: 'any', legendary: '
 export interface LearnScope {
   level: number
   access: MoveAccess
-  /** The campaign's own moves (`campaignMovesFor`), which count too when given: a role's move of a type opens to that type only. */
-  bank?: Pick<CampaignRules, 'roles'>
 }
 
 /**
  * Whether a species can choose a move within a scope by its learnset: from a
- * source the ruling allows, at that level or under. The campaign's own moves
- * are added by the filter, which knows the game data.
+ * source the ruling allows, at that level or under. What a class opens does
+ * not count: it is its character's, not its species'.
  */
 export function canLearn(species: SpeciesData, move: string, scope: LearnScope): boolean {
   return species.learnset.some((entry) => entry.move === move && isEligible(entry, scope.level, scope.access))
@@ -83,11 +80,8 @@ export function statTotalRange(pack: DataPack): { min: number; max: number } {
 function passes(species: SpeciesData, filter: SpeciesFilter, pack: DataPack, language: keyof Localized, scope: LearnScope | undefined): boolean {
   if (!answers(species.name[language], filter.search)) return false
   if (filter.ability !== undefined && !species.abilities.includes(filter.ability)) return false
-  // With no scope to judge it against, a move anywhere in the learnset counts. The campaign's own moves are worked out
-  // only when a move is asked for: creation's wheel asks at each row it passes, and for every Pokémon of the game data
-  // they were nine tenths of the wait.
-  const bank = scope?.bank && filter.moves.length > 0 ? new Set(campaignMovesFor(scope.bank, species, pack)) : undefined
-  const learns = (move: string): boolean => (scope ? canLearn(species, move, scope) || Boolean(bank?.has(move)) : species.learnset.some((entry) => entry.move === move))
+  // With no scope to judge it against, a move anywhere in the learnset counts.
+  const learns = (move: string): boolean => (scope ? canLearn(species, move, scope) : species.learnset.some((entry) => entry.move === move))
   if (!filter.moves.every(learns)) return false
   if (filter.stage === 'first' && !isFirstStage(species, pack)) return false
   if (filter.stage === 'final' && !isFinalStage(species)) return false
@@ -108,7 +102,7 @@ export function speciesShown(pack: DataPack, filter: SpeciesFilter, language: ke
     .sort((a, b) => a.num - b.num)
 }
 
-const scopeOf = (rules: CampaignRules): LearnScope => ({ level: rules.startingLevel, access: rules.moveAccess, bank: rules })
+const scopeOf = (rules: CampaignRules): LearnScope => ({ level: rules.startingLevel, access: rules.moveAccess })
 
 /** The species a campaign lets a player create that the filters leave, in Pokédex order. A move is one the Pokémon could choose as it is created. */
 export function speciesOffered(pack: DataPack, rules: CampaignRules, filter: SpeciesFilter, language: keyof Localized): SpeciesData[] {
@@ -117,9 +111,8 @@ export function speciesOffered(pack: DataPack, rules: CampaignRules, filter: Spe
 }
 
 /**
- * The moves at least one of a campaign's species could choose as it is
- * created, but not every one: what a move filter has to offer. A move every
- * Pokémon has (a role's move for all) would filter nothing out. In no order.
+ * The moves at least one of a campaign's species could choose by its
+ * learnset as it is created: what a move filter has to offer. In no order.
  */
 export function movesLearnable(pack: DataPack, rules: CampaignRules): string[] {
   const scope = scopeOf(rules)
@@ -128,10 +121,8 @@ export function movesLearnable(pack: DataPack, rules: CampaignRules): string[] {
     const species = speciesEntry(pack, id)
     if (!species) continue
     for (const entry of species.learnset) if (isEligible(entry, scope.level, scope.access)) moves.add(entry.move)
-    for (const move of campaignMovesFor(rules, species, pack)) moves.add(move)
   }
-  const everyone = new Set(movesEveryoneHas(rules))
-  return [...moves].filter((move) => move in pack.moves && !everyone.has(move))
+  return [...moves].filter((move) => move in pack.moves)
 }
 
 /** The generations a list of species were brought in by: what a generation filter over them has to offer. Each once, in order. */

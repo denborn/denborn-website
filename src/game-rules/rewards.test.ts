@@ -36,8 +36,8 @@ describe('the EXP an enemy is worth', () => {
 describe('the Pokédollars an encounter is worth', () => {
   it('are each enemy’s level times its class’s base, added up', () => {
     // The owner's own example: a level 20 boss with two level 15 minions gives 2880.
-    expect(moneyFor([{ level: 20, class: 'boss' }, { level: 15, class: 'minion' }, { level: 15, class: 'minion' }])).toBe(2880)
-    expect(moneyFor([{ level: 10, class: 'elite' }])).toBe(600)
+    expect(moneyFor([{ level: 20, rank: 'boss' }, { level: 15, rank: 'minion' }, { level: 15, rank: 'minion' }])).toBe(2880)
+    expect(moneyFor([{ level: 10, rank: 'elite' }])).toBe(600)
     expect(moneyFor([])).toBe(0)
   })
 })

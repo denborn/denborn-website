@@ -9,18 +9,19 @@
  * check. `checkCreation` has the last word on the finished character.
  */
 import type { DataPack, Gender } from '../../data/types.ts'
-import { movesOpenFor } from '../../domain/campaign-moves.ts'
 import { type CreationProblem, checkCreation, maxHpOf } from '../../domain/character-check.ts'
+import { classProblem, classesOpenFor, isOfferedByClasses } from '../../domain/class-choice.ts'
 import { abilityAfterEvolving } from '../../domain/evolution.ts'
-import { type PackId, packOffered, startingItems } from '../../domain/item-packs.ts'
+import { movesOpenFor } from '../../domain/open-moves.ts'
 import { type PokemonNow, pokemonNow } from '../../domain/pokemon-now.ts'
 import { speciesEntry } from '../../domain/species-entry.ts'
+import { startingItems, suggestedHeld } from '../../domain/starting-items.ts'
 import { ATTRIBUTE_CAP, type AttributeId, type AttributePoints, CREATION_MIN, attributeTally, splitAttributes } from '../../game-rules/attributes.ts'
+import type { ClassId, Grown } from '../../game-rules/classes.ts'
 import { expForLevel } from '../../game-rules/exp.ts'
 import { MOVES_MAX } from '../../game-rules/moves.ts'
 import { type NicknameProblem, checkNickname, tidyNickname } from '../../game-rules/nickname.ts'
 import type { StatId, StatSpread } from '../../game-rules/stats.ts'
-import { ROLES, type RoleId, rolePreset } from '../../game-rules/roles.ts'
 import { checkTraining, tvCeiling, withTv } from '../../game-rules/training.ts'
 import type { Invitation } from '../../shared/codec/codes.ts'
 import { CHARACTER_SCHEMA_VERSION, type CharacterDocument } from '../../shared/schema/character.ts'
@@ -45,8 +46,8 @@ export interface CreationDraft {
   evs: StatSpread
   /** In the order chosen. */
   moves: string[]
-  /** Which of the item packs offered: a role's. None where the campaign has no role on. */
-  pack?: PackId
+  /** Its class (decision 621), one the campaign has on that its Pokémon unlocks. None where the campaign has none on; an enemy never has one. */
+  class?: ClassId
   heldItem?: string
 }
 
@@ -75,10 +76,8 @@ export type DraftChoice =
   | { choose: 'move'; move: string }
   /** Puts a move in one of the six places, in the place of the one there; with no move, empties the place. */
   | { choose: 'slot'; slot: number; move: string | undefined }
-  /** Puts a role's moves in the first places free (decision 310); those already in place stay where they are. */
-  | { choose: 'role'; role: RoleId }
-  /** Takes a pack, which comes with the item its role suggests held. */
-  | { choose: 'pack'; pack: PackId }
+  /** Takes a class, which comes with the item it suggests held. */
+  | { choose: 'class'; class: ClassId }
   | { choose: 'held'; item: string | undefined }
 
 /** What a choice is judged against: the game data and the campaign's rules. */
@@ -90,10 +89,15 @@ export interface CreationContext {
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, Math.round(value)))
 
 /** The highest an attribute can go with the others as they are: 95, or less when the level's extra points run out. */
-export function attributeCeiling(attributes: AttributePoints, attribute: AttributeId, level: number): number {
+export function attributeCeiling(attributes: AttributePoints, attribute: AttributeId, grown: Grown): number {
   let value = ATTRIBUTE_CAP
-  while (value > attributes[attribute] && attributeTally({ ...attributes, [attribute]: value }, level).extraLeft < 0) value--
+  while (value > attributes[attribute] && attributeTally({ ...attributes, [attribute]: value }, grown).extraLeft < 0) value--
   return value
+}
+
+/** How far the Pokémon being made has come: the campaign's starting level, and the class taken so far. */
+export function draftGrown(draft: Pick<CreationDraft, 'class'>, rules: Pick<CampaignRules, 'startingLevel'>): Grown {
+  return { level: rules.startingLevel, class: draft.class }
 }
 
 /**
@@ -105,43 +109,35 @@ export function draftPokemon(draft: Pick<CreationDraft, 'species' | 'gender' | '
   return draft.species ? pokemonNow(pack, { species: draft.species, gender: draft.gender ?? 'N', form: draft.form }) : undefined
 }
 
-/** The moves the Pokémon may choose from, under the campaign's rules, at its starting level. */
+/** The moves the Pokémon may choose from, under the campaign's rules, at its starting level: its species', and those its class opens. */
 export function movesOffered(draft: CreationDraft, { pack, rules }: CreationContext): string[] {
   const species = draftPokemon(draft, pack)
-  return species ? movesOpenFor(species, rules.startingLevel, rules, pack).filter((move) => move in pack.moves) : []
+  return species ? movesOpenFor(species, rules.startingLevel, rules, draft).filter((move) => move in pack.moves) : []
 }
 
-/** What a role would put in place for the Pokémon chosen: its moves, those not in place yet, and whether they fit in the places free. */
-export interface RolePick {
-  moves: string[]
-  missing: string[]
-  fits: boolean
-}
-
-export function rolePick(draft: CreationDraft, role: RoleId, context: CreationContext): RolePick {
-  const species = draftPokemon(draft, context.pack)
-  const moves = species && context.rules.roles.includes(role) ? rolePreset(ROLES[role], species.types[0] ?? '') : []
-  const missing = moves.filter((move) => !draft.moves.includes(move))
-  const offered = movesOffered(draft, context)
-  return { moves, missing, fits: draft.moves.length + missing.length <= MOVES_MAX && missing.every((move) => offered.includes(move)) }
+/** The classes the Pokémon chosen may take: those the campaign has on that it unlocks. None before a Pokémon is chosen. */
+export function classesOffered(draft: CreationDraft, { pack, rules }: CreationContext): ClassId[] {
+  const pokemon = draftPokemon(draft, pack)
+  return pokemon ? classesOpenFor(pokemon, rules) : []
 }
 
 /**
- * The role whose moves are all in place, the one placed first when several
- * are: the item pack the Items step opens on. Nothing when there is none.
+ * The draft once its Pokémon or its class is another: a class the Pokémon no longer opens is let go, an item held that
+ * it would no longer receive goes back, and a move no longer offered is dropped. An enemy, made under rules with no
+ * class on, keeps what it holds: its item is the game master's pick, not one it receives.
  */
-export function roleInPlace(draft: CreationDraft, context: CreationContext): RoleId | undefined {
-  const placed = context.rules.roles.flatMap((role) => {
-    const { moves, missing } = rolePick(draft, role, context)
-    return moves.length > 0 && missing.length === 0 ? [{ role, at: Math.min(...moves.map((move) => draft.moves.indexOf(move))) }] : []
-  })
-  return placed.sort((a, b) => a.at - b.at)[0]?.role
+function fitted(draft: CreationDraft, context: CreationContext): CreationDraft {
+  const next: CreationDraft = { ...draft }
+  if (next.class !== undefined && !classesOffered(next, context).includes(next.class)) delete next.class
+  if (context.rules.classes.length > 0 && !startingItems(context.rules, next.class).some((stack) => stack.item === next.heldItem)) delete next.heldItem
+  const offered = new Set(movesOffered(next, context))
+  next.moves = next.moves.filter((move) => offered.has(move))
+  return next
 }
 
 /** The draft after one choice. */
 export function choose(draft: CreationDraft, choice: DraftChoice, context: CreationContext): CreationDraft {
   const { pack, rules } = context
-  const level = rules.startingLevel
   switch (choice.choose) {
     case 'species': {
       const species = speciesEntry(pack, choice.species)
@@ -160,7 +156,7 @@ export function choose(draft: CreationDraft, choice: DraftChoice, context: Creat
       const ability = draft.ability && abilities.includes(draft.ability) ? draft.ability : abilities[0]
       if (ability) next.ability = ability
       else delete next.ability
-      return next
+      return fitted(next, context)
     }
     case 'nickname':
       return { ...draft, nickname: choice.nickname }
@@ -171,9 +167,7 @@ export function choose(draft: CreationDraft, choice: DraftChoice, context: Creat
       const before = draftPokemon(draft, pack)
       const after = draftPokemon(next, pack)
       if (before && after && draft.ability) next.ability = abilityAfterEvolving(draft.ability, before, after)
-      const offered = new Set(movesOffered(next, context))
-      next.moves = draft.moves.filter((move) => offered.has(move))
-      return next
+      return fitted(next, context)
     }
     case 'form': {
       // Another form is another Pokémon (decision 389): its Ability keeps its place (decision 431), its genders apply as a
@@ -188,20 +182,18 @@ export function choose(draft: CreationDraft, choice: DraftChoice, context: Creat
       const onlyGender = after.genders.length === 1 ? after.genders[0] : undefined
       if (onlyGender) next.gender = onlyGender
       else if (next.gender !== undefined && !after.genders.includes(next.gender)) delete next.gender
-      const offered = new Set(movesOffered(next, context))
-      next.moves = draft.moves.filter((move) => offered.has(move))
-      return next
+      return fitted(next, context)
     }
     case 'nature':
       return { ...draft, nature: choice.nature }
     case 'ability':
       return { ...draft, ability: choice.ability }
     case 'attribute': {
-      const value = clamp(choice.value, CREATION_MIN, attributeCeiling(draft.attributes, choice.attribute, level))
+      const value = clamp(choice.value, CREATION_MIN, attributeCeiling(draft.attributes, choice.attribute, draftGrown(draft, rules)))
       return { ...draft, attributes: { ...draft.attributes, [choice.attribute]: value } }
     }
     case 'tv':
-      return { ...draft, ...withTv(draft, choice.stat, clamp(choice.value, 0, tvCeiling(draft, choice.stat, level))) }
+      return { ...draft, ...withTv(draft, choice.stat, clamp(choice.value, 0, tvCeiling(draft, choice.stat, draftGrown(draft, rules)))) }
     case 'move': {
       if (draft.moves.includes(choice.move)) return { ...draft, moves: draft.moves.filter((move) => move !== choice.move) }
       if (draft.moves.length >= MOVES_MAX || !movesOffered(draft, context).includes(choice.move)) return draft
@@ -216,24 +208,21 @@ export function choose(draft: CreationDraft, choice: DraftChoice, context: Creat
       // The places fill from the first: a move put in a place further on takes the first one free.
       return draft.moves.length >= MOVES_MAX ? draft : { ...draft, moves: [...draft.moves, choice.move] }
     }
-    case 'role': {
-      const { missing, fits } = rolePick(draft, choice.role, context)
-      return missing.length === 0 || !fits ? draft : { ...draft, moves: [...draft.moves, ...missing] }
-    }
-    case 'pack': {
-      const offered = packOffered(rules, choice.pack)
-      if (!offered || choice.pack === draft.pack) return draft
-      const next: CreationDraft = { ...draft, pack: choice.pack }
-      // An item held that this pack does not give goes back with the other; the pack comes with the item its role suggests held.
-      if (!offered.items.some((stack) => stack.item === draft.heldItem)) delete next.heldItem
-      if (next.heldItem === undefined && pack.items[offered.held]?.holdable) next.heldItem = offered.held
+    case 'class': {
+      // One the campaign has on that the Pokémon unlocks (decisions 611 and 625).
+      if (choice.class === draft.class || !classesOffered(draft, context).includes(choice.class)) return draft
+      // An item held that this class does not give goes back with the other class's, and so do the moves that one opened;
+      // the class comes with the item it suggests held.
+      const next = fitted({ ...draft, class: choice.class }, context)
+      const suggested = suggestedHeld(choice.class)
+      if (next.heldItem === undefined && suggested !== undefined && pack.items[suggested]?.holdable) next.heldItem = suggested
       return next
     }
     case 'held': {
       const next: CreationDraft = { ...draft }
-      // Any item it receives that can be held (decision 580): one of its role's pack or of the campaign's objects.
-      const received = startingItems(rules, draft.pack)
-      const holdable = choice.item !== undefined && pack.items[choice.item]?.holdable && received?.some((stack) => stack.item === choice.item)
+      // Any item it receives that can be held (decision 580): one of its class's or of the campaign's objects.
+      const received = startingItems(rules, draft.class)
+      const holdable = choice.item !== undefined && pack.items[choice.item]?.holdable && received.some((stack) => stack.item === choice.item)
       if (holdable && choice.item !== undefined) next.heldItem = choice.item
       else delete next.heldItem
       return next
@@ -247,9 +236,10 @@ export function choose(draft: CreationDraft, choice: DraftChoice, context: Creat
 
 export type SpeciesProblem = 'none-chosen' | 'not-playable'
 
-export function speciesProblem(draft: CreationDraft, rules: CampaignRules): SpeciesProblem | undefined {
+/** A Pokémon is playable when the campaign has its species and, with a class on, it can take one of them (decision 662). */
+export function speciesProblem(draft: CreationDraft, { pack, rules }: CreationContext): SpeciesProblem | undefined {
   if (!draft.species) return 'none-chosen'
-  return rules.species.includes(draft.species) ? undefined : 'not-playable'
+  return rules.species.includes(draft.species) && isOfferedByClasses(pack, rules, draft.species) ? undefined : 'not-playable'
 }
 
 export interface IdentityProblems {
@@ -272,37 +262,38 @@ export function identityProblems(draft: CreationDraft, { pack, rules }: Creation
   return problems
 }
 
-/** The steps of creation, in the order the owner set (decisions 101 and 302). */
-export const STEPS = ['species', 'identity', 'combat', 'training', 'moves', 'items', 'review'] as const
+/** The steps of creation, in the order the owner set (decisions 101, 302 and 621): its class second, where its item pack was chosen last. */
+export const STEPS = ['species', 'class', 'identity', 'combat', 'training', 'moves', 'review'] as const
 export type StepId = (typeof STEPS)[number]
 
 /** Whether a step has what it needs for the player to go on. */
 export function isStepDone(step: StepId, draft: CreationDraft, context: CreationContext): boolean {
   switch (step) {
     case 'species':
-      return speciesProblem(draft, context.rules) === undefined
+      return speciesProblem(draft, context) === undefined
+    case 'class': {
+      // A class taken where one is open to it (decision 662); where the campaign has none on, there is none to take.
+      const pokemon = draftPokemon(draft, context.pack)
+      if (!pokemon || classProblem(pokemon, draft.class, context.rules) !== undefined) return false
+      // The item held is one it receives, and one a Pokémon can hold.
+      const received = startingItems(context.rules, draft.class)
+      return draft.heldItem === undefined || (context.pack.items[draft.heldItem]?.holdable === true && received.some((stack) => stack.item === draft.heldItem))
+    }
     case 'identity': {
       // Its name and its sex (decision 302). Its roleplay points may wait (decision 307), but none beyond what its level gives.
       const { nickname, gender } = identityProblems(draft, context)
-      return !nickname && !gender && attributeTally(draft.attributes, context.rules.startingLevel).extraLeft >= 0
+      return !nickname && !gender && attributeTally(draft.attributes, draftGrown(draft, context.rules)).extraLeft >= 0
     }
     case 'combat':
       // Its Ability (decisions 302 and 306).
       return !identityProblems(draft, context).ability
     case 'training':
       // Its nature (decision 306), and TV that may wait. A choice past the budget is never taken, but a draft may come from elsewhere.
-      return !identityProblems(draft, context).nature && checkTraining(draft, context.rules.startingLevel).length === 0
+      return !identityProblems(draft, context).nature && checkTraining(draft, draftGrown(draft, context.rules)).length === 0
     case 'moves': {
       // One at least (decision 293), six at most, each still offered: another species has other moves.
       const offered = movesOffered(draft, context)
       return draft.moves.length >= 1 && draft.moves.length <= MOVES_MAX && draft.moves.every((move) => offered.includes(move))
-    }
-    case 'items': {
-      // A pack taken where packs are offered; where none is, there is nothing to take.
-      const received = startingItems(context.rules, draft.pack)
-      if (!received) return false
-      // The item held is one it receives, and one a Pokémon can hold.
-      return draft.heldItem === undefined || (context.pack.items[draft.heldItem]?.holdable === true && received.some((stack) => stack.item === draft.heldItem))
     }
     case 'review':
       return true
@@ -327,8 +318,7 @@ export function toCharacter(draft: CreationDraft, invitation: Invitation, pack: 
   const rules = invitation.rules
   const context = { pack, rules }
   if (!STEPS.every((step) => isStepDone(step, draft, context))) return undefined
-  const received = startingItems(rules, draft.pack)
-  if (!draft.species || !draft.gender || !draft.ability || !received) return undefined
+  if (!draft.species || !draft.gender || !draft.ability) return undefined
   const level = rules.startingLevel
   const character: CharacterDocument = {
     kind: 'denborn.character',
@@ -344,13 +334,14 @@ export function toCharacter(draft: CreationDraft, invitation: Invitation, pack: 
     exp: expForLevel(level),
     ...(rules.natures === 'chosen' && draft.nature ? { nature: draft.nature } : {}),
     ability: draft.ability,
+    ...(draft.class ? { class: draft.class } : {}),
     attributes: splitAttributes(draft.attributes),
     ivs: draft.ivs,
     evs: draft.evs,
     moves: draft.moves.map((move) => ({ id: move, ppUps: 0, pp: pack.moves[move]?.pp ?? 0 })),
     ...(draft.heldItem ? { heldItem: draft.heldItem } : {}),
     ...(draft.form ? { form: draft.form } : {}),
-    bag: startingBag(received, draft.heldItem),
+    bag: startingBag(startingItems(rules, draft.class), draft.heldItem),
     money: rules.startingMoney,
     hp: 0,
     condition: { state: 'standing' },

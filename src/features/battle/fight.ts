@@ -20,9 +20,11 @@ import {
   type RoundAction,
   type RoundInput,
   type RoundResult,
+  type SacrificeAnswer,
+  type SacrificeAsk,
 } from '../../battle/contract'
 import type { BagEffect, BagUse } from '../../game-rules/bag-effects'
-import type { MobClass } from '../../game-rules/rewards'
+import type { Rank } from '../../game-rules/rewards'
 import type { ItemStack } from '../../shared/schema/common'
 import type { BattleScene, Enemy } from '../../shared/schema/encounter'
 
@@ -83,9 +85,24 @@ export interface Timer {
   expired: boolean
 }
 
+/**
+ * A round stopped on a Lifekeeper's question (decisions 632 and 663): it waits for the answer, with no timer, and is
+ * then played on. Until then the engine's fight stands as it did before the round; how everyone stood at the question
+ * is kept here, for the screens.
+ */
+export interface Asking {
+  ask: SacrificeAsk
+  /** The answers given to the round's earlier questions. */
+  answers: readonly SacrificeAnswer[]
+  combatants: CombatantView[]
+  field: FieldView
+}
+
 export interface PlayedRound {
   /** The round that was played; 0 for the Pokémon entering. */
   round: number
+  /** Which part of its round this is, in a round a question cut: 0 for what came before the first question. */
+  part?: number
   /** The engine's lines, in order, with each Pokémon named by its combatant id in the place of the engine's own name for it. */
   log: string[]
   events: DenbornEvent[]
@@ -118,6 +135,8 @@ export interface Fight {
   last: PlayedRound
   /** Set once the fight is over. */
   outcome: Outcome | undefined
+  /** The question the round being played waits on. */
+  asking?: Asking | undefined
 }
 
 /** Who speaks: the game master, or the player of one character. */
@@ -142,6 +161,8 @@ export type FightCommand =
   | { do: 'clock' }
   /** Plays a round in which nobody is left to choose. A round is otherwise played by its last lock. */
   | { do: 'play' }
+  /** The Lifekeeper's answer to the question its round waits on (decision 632): the round is then played on. */
+  | { do: 'sacrifice'; who: string; accept: boolean }
 
 export interface FightContext {
   engine: FightEngine
@@ -176,6 +197,8 @@ export type Refusal =
   | 'cannot-switch'
   | 'no-such-ask'
   | 'not-ready'
+  /** The round waits on a Lifekeeper's answer: nothing else is done meanwhile. */
+  | 'asking'
 
 export interface FightStep {
   fight: Fight
@@ -249,6 +272,7 @@ function engineRefusal(attempt: () => void): string | undefined {
 function carriedOut(fight: Fight, author: Author, command: FightCommand, context: FightContext): FightStep {
   if (command.do === 'clock') return ranOut(fight, context) ? expired(fight, context) : done(fight)
   if (fight.outcome !== undefined) return refusal(fight, 'over')
+  if (fight.asking || command.do === 'sacrifice') return command.do === 'sacrifice' ? answered(fight, author, command, context) : refusal(fight, 'asking')
 
   switch (command.do) {
     case 'timer':
@@ -292,6 +316,20 @@ function carriedOut(fight: Fight, author: Author, command: FightCommand, context
     case 'withdraw':
       return done({ ...fight, asks: fight.asks.filter((entry) => !(entry.kind === command.kind && entry.from === who.id)) })
   }
+}
+
+/**
+ * The Lifekeeper's answer to the question its round waits on: its own player's, or the game master's for a player who
+ * is away (decision 632). The round is played again with it, and goes on to its end or to its next question.
+ */
+function answered(fight: Fight, author: Author, command: Extract<FightCommand, { do: 'sacrifice' }>, context: FightContext): FightStep {
+  const asking = fight.asking
+  if (!asking || asking.ask.holder !== command.who) return refusal(fight, 'no-such-ask')
+  const holder = asking.combatants.find((combatant) => combatant.id === command.who)
+  if (!holder) return refusal(fight, 'unknown-combatant')
+  if (!mayCommand(author, holder, context)) return refusal(fight, 'not-yours')
+  const { ask } = asking
+  return played({ ...fight, asking: { ...asking, answers: [...asking.answers, { holder: ask.holder, ally: ask.ally, at: ask.at, accept: command.accept }] } }, context)
 }
 
 /**
@@ -459,12 +497,14 @@ function played(fight: Fight, context: FightContext): FightStep {
     if (entry.extra.length > 0) extraMoves[id] = [...entry.extra]
   }
 
-  const before = engine.combatants()
-  const weather = engine.field().weather?.id
-  const terrain = engine.field().terrain?.id
+  // A round a question cut is told part by part: each part starts from how everyone stood at the question before it.
+  const asking = fight.asking
+  const before = asking?.combatants ?? engine.combatants()
+  const weather = (asking?.field ?? engine.field()).weather?.id
+  const terrain = (asking?.field ?? engine.field()).terrain?.id
   let result: RoundResult
   try {
-    result = engine.resolveRound({ actions, extraMoves })
+    result = engine.resolveRound({ actions, extraMoves, ...(asking ? { answers: asking.answers } : {}) })
   } catch (error) {
     // The engine plays nothing when it refuses a round: the Pokémon it names chooses again.
     if (!(error instanceof BattleRuleError) || error.combatant === undefined) throw error
@@ -482,9 +522,24 @@ function played(fight: Fight, context: FightContext): FightStep {
     else bags = { ...bags, [owner]: oneLess(bags[owner] ?? [], event.item) }
   }
 
-  const last: PlayedRound = { round: fight.round, log: named(result.log, engine), events: result.events, before, ...(weather ? { weather } : {}), ...(terrain ? { terrain } : {}) }
+  const part = asking ? (fight.last.part ?? 0) + 1 : result.ask ? 0 : undefined
+  const last: PlayedRound = {
+    round: fight.round,
+    ...(part === undefined ? {} : { part }),
+    log: named(result.log, engine),
+    events: result.events,
+    before,
+    ...(weather ? { weather } : {}),
+    ...(terrain ? { terrain } : {}),
+  }
+  // The round stopped on a question: everything chosen stays as it is until the answer comes, and the round is played on.
+  if (result.ask && result.paused) {
+    const waiting: Fight = { ...fight, bags, enemyBag, last, asking: { ask: result.ask, answers: asking?.answers ?? [], combatants: result.paused.combatants, field: result.paused.field } }
+    return { fight: waiting, played: last }
+  }
   const next: Fight = {
     ...fight,
+    asking: undefined,
     round: engine.round,
     locked: {},
     takenBack: [],
@@ -565,7 +620,8 @@ function expired(fight: Fight, context: FightContext): FightStep {
  */
 function settled(fight: Fight, context: FightContext): Fight {
   const { timer } = fight
-  const runs = timer.seconds !== undefined && !timer.paused && !timer.expired && fight.outcome === undefined && !awaitsAbsent(fight, context)
+  // No timer while a Lifekeeper is asked: the fight waits (decision 632).
+  const runs = timer.seconds !== undefined && !timer.paused && !timer.expired && fight.outcome === undefined && !fight.asking && !awaitsAbsent(fight, context)
   if (runs && timer.deadline === undefined) return { ...fight, timer: { ...timer, deadline: context.now + timer.left } }
   if (!runs && timer.deadline !== undefined) return { ...fight, timer: { ...timer, deadline: undefined, left: Math.max(0, timer.deadline - context.now) } }
   return fight
@@ -580,8 +636,8 @@ function awaitsAbsent(fight: Fight, context: FightContext): boolean {
 // What each side is shown
 // ---------------------------------------------------------------------------
 
-/** An enemy's sheet as players see it: everything but its class, which is the game master's own label (decision 133). */
-export type EnemySheet = Omit<Enemy, 'class'>
+/** An enemy's sheet as players see it: everything but its rank, which is the game master's own label (decision 133). */
+export type EnemySheet = Omit<Enemy, 'rank'>
 
 export interface FightView {
   encounter: { id: string; name: string }
@@ -612,12 +668,14 @@ export interface FightView {
     expired: boolean
   }
   last: PlayedRound
+  /** The question the round waits on (decision 632): everyone is then shown as they stood when it came, and nothing is chosen. */
+  asking?: SacrificeAsk
 }
 
 /** What only the game master is shown, on top of everything else. */
 export interface TableView extends FightView {
-  /** Each enemy's class, by its id. */
-  classes: Record<string, MobClass>
+  /** Each enemy's rank, by its id. */
+  ranks: Record<string, Rank>
   enemyBag: ItemStack[]
   /** Everyone who has a choice has locked. */
   ready: boolean
@@ -628,7 +686,9 @@ export interface TableView extends FightView {
 /** The whole table, for the game master. */
 export function tableView(fight: Fight, context: FightContext): TableView {
   const { engine } = context
-  const combatants = engine.combatants()
+  const { asking } = fight
+  // While a round waits on a question, the engine's fight stands as before the round: the screens show the question's moment.
+  const combatants = asking?.combatants ?? engine.combatants()
   const actions: Record<string, RoundAction | undefined> = {}
   for (const [id, entry] of Object.entries(fight.locked)) actions[id] = actionOf(entry.choice, context)
   const { timer } = fight
@@ -638,13 +698,14 @@ export function tableView(fight: Fight, context: FightContext): TableView {
     round: fight.round,
     outcome: fight.outcome,
     combatants,
-    field: engine.field(),
+    field: asking?.field ?? engine.field(),
     enemies: fight.enemies.map(sheetOf),
-    requests: Object.fromEntries(combatants.map((combatant) => [combatant.id, engine.request(combatant.id)])),
+    requests: asking ? {} : Object.fromEntries(combatants.map((combatant) => [combatant.id, engine.request(combatant.id)])),
     locked: { ...fight.locked },
     takenBack: [...fight.takenBack],
     asks: [...fight.asks],
-    order: engine.turnOrder(actions),
+    order: asking ? [] : engine.turnOrder(actions),
+    ...(asking ? { asking: asking.ask } : {}),
     bags: Object.fromEntries(Object.entries(fight.bags).map(([id, bag]) => [id, [...bag]])),
     timer: {
       seconds: timer.seconds,
@@ -653,7 +714,7 @@ export function tableView(fight: Fight, context: FightContext): TableView {
       expired: timer.expired,
     },
     last: fight.last,
-    classes: Object.fromEntries(fight.enemies.map((enemy) => [enemy.id, enemy.class])),
+    ranks: Object.fromEntries(fight.enemies.map((enemy) => [enemy.id, enemy.rank])),
     enemyBag: [...fight.enemyBag],
     ready: isReady(fight, context),
     paused: timer.paused,
@@ -662,7 +723,7 @@ export function tableView(fight: Fight, context: FightContext): TableView {
 
 function sheetOf(enemy: Enemy): EnemySheet {
   const sheet: Partial<Enemy> = { ...enemy }
-  delete sheet.class
+  delete sheet.rank
   return sheet as EnemySheet
 }
 
@@ -691,5 +752,6 @@ export function partyView(fight: Fight, context: FightContext): FightView {
     bags: table.bags,
     timer: table.timer,
     last: table.last,
+    ...(table.asking ? { asking: table.asking } : {}),
   }
 }

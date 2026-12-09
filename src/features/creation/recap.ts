@@ -6,18 +6,19 @@
  * this gives.
  */
 import type { DataPack, Gender, NatureData, SpeciesData } from '../../data/types.ts'
-import { packsOffered, startingItems } from '../../domain/item-packs.ts'
+import { classProblem } from '../../domain/class-choice.ts'
 import { type EnemyStart, gigantamaxFormOf } from '../../domain/mega-and-gigantamax.ts'
 import { abilityNow, pokemonNow } from '../../domain/pokemon-now.ts'
 import type { SheetNumbers } from '../../domain/sheet.ts'
 import type { AttributePoints } from '../../game-rules/attributes.ts'
 import { expForLevel } from '../../game-rules/exp.ts'
-import type { MobClass } from '../../game-rules/rewards.ts'
+import { type ClassId, baseStatsWith } from '../../game-rules/classes.ts'
+import type { Rank } from '../../game-rules/rewards.ts'
 import { type NatureEffect, STAT_IDS, type StatSpread, computeStats } from '../../game-rules/stats.ts'
 import { tvOf } from '../../game-rules/training.ts'
 import type { Invitation } from '../../shared/codec/codes.ts'
 import type { CharacterDocument } from '../../shared/schema/character.ts'
-import { STEPS, draftPokemon } from './draft.ts'
+import { STEPS, draftGrown, draftPokemon } from './draft.ts'
 import type { Flow } from './flow.ts'
 
 /** The top of the profile graph's scale: the highest base stat the games have. */
@@ -38,6 +39,8 @@ export interface Recap {
   nature: NatureData | undefined
   /** The campaign makes every Pokémon neutral: there is no nature to wait for. */
   neutral: boolean
+  /** Its class (decision 621), once it has taken one. */
+  class?: ClassId | undefined
   /** Once what it starts with is known: the item it holds of it, if any. */
   held: { item: string | undefined } | undefined
   /** The six roleplay attributes, once the player has been to their step. */
@@ -50,9 +53,9 @@ export interface Recap {
   gigantamax?: string | undefined
   /**
    * It is an enemy being made (decision 582): what only an enemy has, shown where a character has its EXP and its
-   * roleplay attributes. Its class, how it starts every fight, and whether at 0 HP it agonizes as a character does.
+   * roleplay attributes. Its rank, how it starts every fight, and whether at 0 HP it agonizes as a character does.
    */
-  enemy?: { mobClass: MobClass; start: EnemyStart | undefined; agony: boolean } | undefined
+  enemy?: { rank: Rank; start: EnemyStart | undefined; agony: boolean } | undefined
 }
 
 export interface Vitals {
@@ -85,6 +88,10 @@ export function recapOf(flow: Flow, invitation: Invitation | undefined, pack: Da
   const species = rules ? draftPokemon(draft, pack) : undefined
   const nature = rules?.natures === 'chosen' && draft.nature ? pack.natures[draft.nature] : undefined
   const been = (step: (typeof STEPS)[number]): boolean => STEPS.indexOf(flow.reached) >= STEPS.indexOf(step)
+  // What it starts with is known once its class is taken; where it has none to take, once the player has been to that step.
+  const classSettled = rules !== undefined && species !== undefined && been('class') && classProblem(species, draft.class, rules) === undefined
+  // What Enraged adds to a Brawler's Attack shows as soon as its punch moves are chosen (decision 653).
+  const baseStats = species && rules ? baseStatsWith(species.baseStats, draftGrown(draft, rules), draft.moves) : undefined
   return {
     campaign: invitation?.campaign.name,
     level,
@@ -95,15 +102,15 @@ export function recapOf(flow: Flow, invitation: Invitation | undefined, pack: Da
     ability: species ? draft.ability : undefined,
     nature,
     neutral: rules?.natures === 'neutral',
-    // What it starts with is known once a pack is taken; where the campaign offers none, once the player has been to that step.
-    held: rules && startingItems(rules, draft.pack) !== undefined && (packsOffered(rules).length > 0 || been('items')) ? { item: draft.heldItem } : undefined,
+    class: species ? draft.class : undefined,
+    held: classSettled ? { item: draft.heldItem } : undefined,
     attributes: rules && been('identity') ? draft.attributes : undefined,
     profile:
-      species && level !== undefined
+      species && baseStats && level !== undefined
         ? {
-            base: species.baseStats,
-            trained: trainedProfile(species.baseStats, tvOf(draft), nature ?? {}),
-            stats: computeStats({ baseStats: species.baseStats, fixedHp: species.maxHp, ivs: draft.ivs, evs: draft.evs, level, nature: nature ?? {} }),
+            base: baseStats,
+            trained: trainedProfile(baseStats, tvOf(draft), nature ?? {}),
+            stats: computeStats({ baseStats, fixedHp: species.maxHp, ivs: draft.ivs, evs: draft.evs, level, nature: nature ?? {} }),
           }
         : undefined,
   }
@@ -113,6 +120,8 @@ export function recapOf(flow: Flow, invitation: Invitation | undefined, pack: Da
 export function recapOfCharacter(character: CharacterDocument, numbers: SheetNumbers, pack: DataPack): Recap {
   const species = pokemonNow(pack, character)
   const nature = character.nature === undefined ? undefined : pack.natures[character.nature]
+  const known = character.moves.map((slot) => slot.id)
+  const baseStats = species && baseStatsWith(species.baseStats, character, known)
   return {
     campaign: character.campaign.name,
     level: character.level,
@@ -124,9 +133,10 @@ export function recapOfCharacter(character: CharacterDocument, numbers: SheetNum
     ability: abilityNow(pack, character),
     nature,
     neutral: character.nature === undefined,
+    class: character.class,
     held: { item: character.heldItem },
     attributes: numbers.attributes,
-    profile: species ? { base: species.baseStats, trained: trainedProfile(species.baseStats, numbers.tv, nature ?? {}), stats: numbers.stats } : undefined,
+    profile: baseStats ? { base: baseStats, trained: trainedProfile(baseStats, numbers.tv, nature ?? {}), stats: numbers.stats } : undefined,
     vitals: { hp: character.hp, maxHp: numbers.stats.hp, status: character.status, condition: character.condition },
     gigantamax: character.gigantamaxFactor && species ? gigantamaxFormOf(pack, species.engineSpecies)?.move : undefined,
   }

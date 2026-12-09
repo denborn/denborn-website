@@ -4,6 +4,7 @@
  * itself is played elsewhere; this only writes its outcome into the document.
  */
 import type { DataPack, EvolutionNeed } from '../data/types.ts'
+import { MAJOR_STATUSES } from '../game-rules/bag-effects.ts'
 import { MAX_LEVEL, expForLevel, levelForExp } from '../game-rules/exp.ts'
 import type { CharacterDocument, MoveSlot } from '../shared/schema/character.ts'
 import type { ItemStack } from '../shared/schema/common.ts'
@@ -40,7 +41,7 @@ export interface FightLeft {
   dynamax?: { hp: number; maxHp: number } | undefined
 }
 
-const STATUSES = ['psn', 'tox', 'brn', 'par', 'slp', 'frz'] as const
+const STATUSES = MAJOR_STATUSES
 /** The most Pokédollars a sheet holds (the saved form's own limit). */
 export const MONEY_MAX = 999_999_999
 

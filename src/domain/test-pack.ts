@@ -78,8 +78,8 @@ export function testRules(changes: Partial<CampaignRules> = {}): CampaignRules {
     natures: 'chosen',
     forms: 'free',
     moveAccess: 'level-up',
-    // No role on: a character starts with the campaign's objects alone.
-    roles: [],
+    // No class on: a character has none, and starts with the campaign's objects alone.
+    classes: [],
     items: [
       { item: 'potion', quantity: 3 },
       { item: 'berry', quantity: 1 },

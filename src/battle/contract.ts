@@ -5,6 +5,7 @@
  * downloading it; `denborn-battle.ts` is the one that plays.
  */
 import type { BagUse, MajorStatus } from '../game-rules/bag-effects'
+import type { FeatureId } from '../game-rules/class-features'
 import type { LineSide } from '../game-rules/reach'
 
 // ---------------------------------------------------------------------------
@@ -45,6 +46,12 @@ export interface CombatantSetup {
   gigantamax?: boolean
   /** An enemy that starts the fight Dynamaxed, and stays so to its end, like a Max Raid boss (decisions 560 and 561). */
   giant?: boolean
+  /**
+   * The features its class gives it at its level (decision 621), worked out before the fight (`featuresAt`,
+   * src/game-rules/classes.ts). None for a Pokémon with no class, an enemy among them (decision 624): its fight is then
+   * played as it always was.
+   */
+  features?: readonly FeatureId[]
 }
 
 export interface BattleSetup {
@@ -96,6 +103,32 @@ export interface RoundInput {
   actions: Record<string, RoundAction>
   /** Extra moves the GM gives an enemy this round, in the order they were entered. */
   extraMoves?: Record<string, MoveChoice[]>
+  /**
+   * The answers given so far to the questions this round asked (`RoundResult.ask`), in the order they were asked. The
+   * round is played again from its start with them, the same as it was told up to each: it then goes on from the last.
+   */
+  answers?: readonly SacrificeAnswer[]
+}
+
+/**
+ * A Lifekeeper's Sacrifice, asked in the middle of a round (decisions 613, 632, 638 and 663): an ally just dropped to
+ * 0 HP, or its Agony just reached 0 stacks, and the Lifekeeper has half its HP or more. YES: it loses `cost` HP, half
+ * its maximum, and the ally comes back with as many.
+ */
+export interface SacrificeAsk {
+  holder: string
+  ally: string
+  cause: 'downed' | 'died'
+  cost: number
+  /** Where in the round the question came: given back with its answer, for the round played again to be held to it. */
+  at: number
+}
+
+export interface SacrificeAnswer {
+  holder: string
+  ally: string
+  accept: boolean
+  at: number
 }
 
 // ---------------------------------------------------------------------------
@@ -119,6 +152,8 @@ export interface CombatantView {
   disguisedAs?: string
   hp: number
   maxHp: number
+  /** The HP it holds above its maximum, which a Lifekeeper's heals left it (decision 633): beside its HP, taken first by damage, gone with the fight. */
+  overHp?: number
   status: string
   downed: boolean
   dead: boolean
@@ -218,11 +253,27 @@ export type DenbornEvent =
   | { type: 'pp'; id: string; move: string; pp: number }
   /** A Pokémon that waited: its turn came, nothing stopped it, and it did nothing. */
   | { type: 'wait'; id: string }
+  /** The HP a Pokémon holds above its maximum changed (decision 633): how many it now holds. */
+  | { type: 'overhp'; id: string; hp: number }
+  /**
+   * A class's feature acted (decision 628): whose it is, on whom when it is on someone (itself included), and by how
+   * much when it has a number (HP given or taken). What it changed is in the engine's own lines that follow. `named`: it
+   * is only named, those lines saying what it did in the games' own words (a stat that rose). `moveType`: the type of
+   * move it is about, by its engine name (Natural Adaptation).
+   */
+  | { type: 'feature'; id: string; feature: FeatureId; target?: string; amount?: number; named?: true; moveType?: string }
 
 export interface RoundResult {
   /** The engine's protocol lines for the round, with nothing hidden, Denborn's own lines included in order. */
   log: string[]
   events: DenbornEvent[]
+  /**
+   * The round stopped on a question, and the fight stands as it did before the round: `log` and `events` are what
+   * happened up to the question and was not handed out before, `paused` how everyone stood when it came. The round is
+   * resolved again with the answer added to its `answers`.
+   */
+  ask?: SacrificeAsk
+  paused?: { combatants: CombatantView[]; field: FieldView }
 }
 
 export type Outcome = 'players' | 'enemies' | 'tie'

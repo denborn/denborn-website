@@ -13,6 +13,7 @@
  * this module does not know at all is listed in `unknown`, so that a test can
  * say so.
  */
+import { MAJOR_STATUSES } from '../../game-rules/bag-effects'
 import type { PlayerFight } from '../../shared/protocol/battle'
 
 type Combatant = PlayerFight['combatants'][number]
@@ -31,6 +32,18 @@ export interface Said {
   ability?: string | undefined
   type?: string | undefined
   number?: number | undefined
+  /** The feature of a class that acted (decision 628). */
+  feature?: string | undefined
+}
+
+/** A class's feature named on the scene, in the band an Ability's name comes in (decision 628). */
+const FEATURE_BAND = 'feature'
+/** What a feature says once named, by the feature: `own.feature.lifeline`. */
+const FEATURE_SENTENCE = 'own.feature.'
+
+/** What a step names in a band on its Pokémon's side, instead of saying it in the message band: an Ability that acts (decision 165), or a class's feature (decision 628). */
+export function isBand(said: Said | undefined): boolean {
+  return said?.key === 'ability' || said?.key === FEATURE_BAND
 }
 
 export interface Step {
@@ -45,6 +58,8 @@ export interface Step {
     id: string
     hp?: number
     maxHp?: number
+    /** The HP it now holds above its maximum (decision 633); 0 for none left. */
+    overHp?: number
     status?: string
     downed?: boolean
     dead?: boolean
@@ -172,7 +187,7 @@ export function transformAnimations(by: Transform, form: string): readonly [stri
 /** Effects whose lines the games word as another's: Max Guard protects as Protect does. */
 const SAID_AS: Record<string, string> = { maxguard: 'move: Protect' }
 
-const STATUSES = new Set(['brn', 'par', 'slp', 'psn', 'tox', 'frz'])
+const STATUSES: ReadonlySet<string> = new Set(MAJOR_STATUSES)
 const STATS = new Set(['atk', 'def', 'spa', 'spd', 'spe', 'accuracy', 'evasion'])
 /** The stats as the engine spells them where a drop was stopped. */
 const STAT_IDS: Record<string, string> = { Attack: 'atk', Defense: 'def', 'Special Attack': 'spa', 'Special Defense': 'spd', Speed: 'spe' }
@@ -187,7 +202,7 @@ const ABILITIES_THAT_STOP_A_MOVE = new Set(['ability: Damp', 'ability: Dazzling'
 const ABILITIES_THAT_ABSORB = new Set(['dryskin', 'eartheater', 'voltabsorb', 'waterabsorb'])
 const TAKES_AN_ITEM = new Set(['thief', 'covet', 'bestow', 'magician', 'pickpocket'])
 /** What a Pokémon cannot be given twice: the failure says it already has it. */
-const ALREADY = new Set(['brn', 'frz', 'par', 'psn', 'slp', 'substitute', 'shedtail'])
+const ALREADY = new Set(['brn', 'frz', 'par', 'psn', 'slp', 'rip', 'substitute', 'shedtail'])
 const WEATHER_MOVES = new Set(['sunnyday', 'raindance', 'sandstorm', 'hail', 'snowscape', 'chillyreception'])
 /**
  * The forms whose coming and going the games say in an Ability's own words, as Pokémon Showdown's client reads them: by
@@ -895,7 +910,7 @@ export function roundScript(played: Pick<Played, 'log' | 'events'> & Partial<Pic
 }
 
 /** Denborn's own events (Agony, the Bag, WAIT), with the wording the owner approved (decision 86) under `own.…`. */
-function ownSteps([event = '', a = '', b = '', c = '', d = '']: readonly string[]): Step[] {
+function ownSteps([event = '', a = '', b = '', c = '', d = '', e = '', f = '']: readonly string[]): Step[] {
   switch (event) {
     case 'downed':
       return [{ said: { key: 'own.downed', pokemon: [a] }, show: [a], change: { id: a, hp: 0, downed: true, stacks: Number(b), status: '' } }]
@@ -920,6 +935,19 @@ function ownSteps([event = '', a = '', b = '', c = '', d = '']: readonly string[
       ]
     case 'wait':
       return [{ said: { key: 'own.waited', pokemon: [a] }, show: [a] }]
+    case 'overhp':
+      // The HP above its maximum, as they come and go: its HP are shown with them.
+      return [{ show: [], change: { id: a, overHp: Number(b) } }]
+    case 'feature': {
+      // A class's feature that acted (decision 628): its name in a band, then its sentence, which names its holder, then
+      // the Pokémon it acted on, and has its number and the type of move it is about. What it changed is in the engine's
+      // own lines that follow; a feature only named leaves the saying to them, in the games' words.
+      const band: Step = { said: { key: FEATURE_BAND, pokemon: [a], feature: b }, show: [a] }
+      if (e === 'named') return [band]
+      const number = d === '' ? {} : { number: Number(d) }
+      const type = f === '' ? {} : { type: f }
+      return [band, { said: { key: `${FEATURE_SENTENCE}${b}`, pokemon: [a, c || a], ...number, ...type }, show: c && c !== a ? [a, c] : [a] }]
+    }
     default:
       // PP given back: nothing is said.
       return []
@@ -927,13 +955,13 @@ function ownSteps([event = '', a = '', b = '', c = '', d = '']: readonly string[
 }
 
 /**
- * The Ability named on the scene at a step of the playback (decision 165): the
- * one this step shows, or the one the step before showed, which stays while
- * what it did is said. A move announced next is another matter: the band is
- * gone by then.
+ * The Ability named on the scene at a step of the playback (decision 165), or
+ * the class's feature (decision 628): the one this step shows, or the one the
+ * step before showed, which stays while what it did is said. A move announced
+ * next is another matter: the band is gone by then.
  */
 export function abilityShownAt(steps: readonly Step[], at: number): Said | undefined {
-  const shows = (step: Step | undefined): Said | undefined => (step?.said?.key === 'ability' ? step.said : undefined)
+  const shows = (step: Step | undefined): Said | undefined => (isBand(step?.said) ? step?.said : undefined)
   const now = steps[at]
   // A step that only plays an animation (a round's end) does not stand between a band and what it did.
   let before = at - 1
@@ -976,6 +1004,7 @@ export function standingAfter(before: readonly Combatant[], steps: readonly Step
     const { id, revealed, dynamax, ...changes } = change
     const next: Combatant = { ...combatant, ...changes }
     if (revealed) delete next.disguisedAs
+    if (next.overHp === 0) delete next.overHp
     // Its maximum HP as it grows is its own again as it shrinks; the HP lines that follow double them or give them back.
     if (dynamax === null) {
       if (combatant.dynamax) next.maxHp = combatant.dynamax.maxHp
@@ -989,12 +1018,14 @@ export function standingAfter(before: readonly Combatant[], steps: readonly Step
 export interface Telling {
   /** The games' own messages, by our name for each, in the app's language. */
   official: (key: string) => string | undefined
-  /** Denborn's own messages, by name: each takes the names it speaks of, then an item's name. */
+  /** Denborn's own messages, by name: each takes the names it speaks of, then an item's name, then its number. */
   own: Record<string, ((...names: string[]) => string) | undefined>
   nameOf: (id: string) => string
   moveName: (id: string) => string
   itemName: (id: string) => string
   abilityName: (id: string) => string
+  /** The name of a class's feature. */
+  featureName: (id: string) => string
   typeName: (id: string) => string
   /** The gender and number of an item's French name: m, f, mp or fp. */
   itemGrammar: (id: string) => string | undefined
@@ -1028,10 +1059,15 @@ function withArticle(article: string, name: string, grammar: string | undefined)
 
 /** What a step says, in words; nothing when no sentence is known for it, or when the sentence names something the step does not have. */
 export function sentence(said: Said, telling: Telling): string | undefined {
+  // A feature's band is worded as an Ability's, in the games' own words, with the feature's name where the Ability's is.
+  if (said.key === FEATURE_BAND) return sentence({ ...said, key: 'ability', ability: said.feature }, { ...telling, abilityName: telling.featureName })
   if (said.key.startsWith('own.')) {
     const names = (said.pokemon ?? []).map(telling.nameOf)
     const own = telling.own[said.key.slice(4)]
-    return own ? own(...names, ...(said.item ? [telling.itemName(said.item)] : [])) : undefined
+    if (!own) return undefined
+    // A feature's sentence takes its holder, the Pokémon it acted on, its number and the type it is about, each in its place.
+    if (said.key.startsWith(FEATURE_SENTENCE)) return own(names[0] ?? '', names[1] ?? '', said.number === undefined ? '' : String(said.number), said.type ? telling.typeName(said.type) : '')
+    return own(...names, ...(said.item ? [telling.itemName(said.item)] : []))
   }
   const template = telling.official(said.key)
   if (template === undefined) return undefined

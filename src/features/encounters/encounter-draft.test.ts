@@ -16,7 +16,7 @@ const draft = (changes: Partial<EncounterDraft> = {}): EncounterDraft => ({ ...N
 describe('an enemy being built', () => {
   it('starts at the level characters start at, a minion that faints, with the rest to choose', () => {
     const added = newEnemy('enemy-0001', testRules({ startingLevel: 12 }))
-    expect(added).toMatchObject({ level: 12, class: 'minion', agony: false })
+    expect(added).toMatchObject({ level: 12, rank: 'minion', agony: false })
     expect(enemyState(added, rules, testPack)).toEqual({ gaps: ['species', 'gender', 'nature', 'ability', 'moves'], problems: [] })
     expect(enemyOf(added, rules)).toBeUndefined()
   })
@@ -82,7 +82,7 @@ describe('an encounter being prepared', () => {
   })
 
   it('reads back from its saved form as it was', () => {
-    const elder = golem('enemy-0001', { level: 30, class: 'boss', agony: true, build: { ...golemBuild, nickname: 'Old Stone', heldItem: 'berry' } })
+    const elder = golem('enemy-0001', { level: 30, rank: 'boss', agony: true, build: { ...golemBuild, nickname: 'Old Stone', heldItem: 'berry' } })
     const saved = encounterOf(draft({ enemies: [elder], bag: [{ item: 'potion', quantity: 2 }] }), 'encounter-0001', rules)
     expect(saved).toBeDefined()
     if (saved) expect(encounterOf(draftOfEncounter(saved), 'encounter-0001', rules)).toEqual(saved)

@@ -18,7 +18,7 @@ const golem = (changes: Partial<Enemy> = {}): Enemy => ({
   evs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
   moves: [{ id: 'tackle', ppUps: 0 }],
   agony: false,
-  class: 'minion',
+  rank: 'minion',
   ...changes,
 })
 
@@ -83,7 +83,7 @@ describe('what an encounter is worth', () => {
   const hero = (id: string, level: number) => newcomer({ id, level })
 
   it('gives each character its own EXP by its level, a fifth more once it could have evolved, and the same Pokédollars to all', () => {
-    const boss = fight({ enemies: [golem({ class: 'boss' }), golem({ id: 'enemy-0002', level: 10 })] })
+    const boss = fight({ enemies: [golem({ rank: 'boss' }), golem({ id: 'enemy-0002', level: 10 })] })
     const worth = rewardDefaults(boss, [hero('hero-low-01', 10), hero('hero-high-1', 15), hero('hero-ready-1', 16)], evolving)
     // Base EXP 50 in the test pack: the level 20 enemy is worth 200 before the levels are weighed, the level 10 one 100.
     expect(worth.money).toBe(20 * 120 + 10 * 16)

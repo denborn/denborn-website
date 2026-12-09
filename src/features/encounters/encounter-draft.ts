@@ -13,7 +13,7 @@ import { type EncounterProblem, type EnemyProblem, checkEncounter, checkEnemy } 
 import { type EnemyStart, startFields, startOf } from '../../domain/mega-and-gigantamax.ts'
 import { tidyNickname } from '../../game-rules/nickname.ts'
 import { LINE_MAX } from '../../game-rules/party.ts'
-import type { MobClass } from '../../game-rules/rewards.ts'
+import type { Rank } from '../../game-rules/rewards.ts'
 import { sameValue } from '../../shared/same-value.ts'
 import type { CampaignDocument } from '../../shared/schema/campaign.ts'
 import type { ItemStack } from '../../shared/schema/common.ts'
@@ -25,7 +25,7 @@ export interface EnemyDraft {
   /** Tells it from the other enemies, from the moment it is added. */
   id: string
   level: number
-  class: MobClass
+  rank: Rank
   /** True for an enemy that agonizes like a character instead of fainting. */
   agony: boolean
   /** Its species, name, gender, nature, Ability, IVs, EVs, moves and held item, as a character being created has them. */
@@ -52,14 +52,17 @@ export function newEncounter(place: string): EncounterDraft {
   return { ...NEW_ENCOUNTER, scene: { ...NEW_ENCOUNTER.scene, background: place } }
 }
 
-/** The rules an enemy is built under: the campaign's, at the enemy's own level, with every species of the game data to choose from. */
+/**
+ * The rules an enemy is built under: the campaign's, at the enemy's own level, with every species of the game data to
+ * choose from and no class to take (decision 624).
+ */
 export function enemyContext(rules: CampaignRules, pack: DataPack, level: number): CreationContext {
-  return { pack, rules: { ...rules, startingLevel: level, species: Object.keys(pack.species) } }
+  return { pack, rules: { ...rules, startingLevel: level, species: Object.keys(pack.species), classes: [] } }
 }
 
 /** An enemy just added: at the level characters start at, a minion that faints, with everything else to choose. */
 export function newEnemy(id: string, rules: CampaignRules): EnemyDraft {
-  return { id, level: rules.startingLevel, class: 'minion', agony: false, build: emptyDraft, ppUps: {} }
+  return { id, level: rules.startingLevel, rank: 'minion', agony: false, build: emptyDraft, ppUps: {} }
 }
 
 /**
@@ -92,7 +95,7 @@ export function enemyOf(draft: EnemyDraft, rules: CampaignRules): Enemy | undefi
     ...(build.form ? { form: build.form } : {}),
     agony: draft.agony,
     ...startFields(draft.start),
-    class: draft.class,
+    rank: draft.rank,
   }
 }
 
@@ -113,7 +116,7 @@ export function draftOfEnemy(enemy: Enemy): EnemyDraft {
   }
   const ppUps = Object.fromEntries(enemy.moves.filter((slot) => slot.ppUps > 0).map((slot) => [slot.id, slot.ppUps]))
   const start = startOf(enemy)
-  return { id: enemy.id, level: enemy.level, class: enemy.class, agony: enemy.agony, build, ppUps, ...(start ? { start } : {}) }
+  return { id: enemy.id, level: enemy.level, rank: enemy.rank, agony: enemy.agony, build, ppUps, ...(start ? { start } : {}) }
 }
 
 export function draftOfEncounter(encounter: Encounter): EncounterDraft {
@@ -210,7 +213,7 @@ export type EncounterAction =
   | { do: 'add'; id: string }
   | { do: 'remove'; id: string }
   | { do: 'move'; id: string; by: -1 | 1 }
-  /** What only an enemy has: its level, its class, what happens to it at 0 HP, how it starts, its PP Ups. */
+  /** What only an enemy has: its level, its rank, what happens to it at 0 HP, how it starts, its PP Ups. */
   | { do: 'enemy'; id: string; changes: Partial<Omit<EnemyDraft, 'id' | 'build'>> }
   /** A choice of a character's creation, made for an enemy under the rules read at its own level. */
   | { do: 'build'; id: string; choice: DraftChoice }
@@ -280,7 +283,7 @@ export function enemyStepStates(enemy: EnemyDraft, rules: CampaignRules, pack: D
     training: isStepDone('training', build, context),
     // Its moves, and the PP Ups they were given.
     moves: isStepDone('moves', build, context) && !wrong('pp-ups-not-allowed'),
-    // What it holds and how it starts; its class and what happens to it at 0 HP always have a value.
+    // What it holds and how it starts; its rank and what happens to it at 0 HP always have a value.
     fight: !wrong('held-item', 'starts-as'),
   }
   const state = (step: EnemyStep): EnemyStepState => ({ done: chosen && done[step], open: step === 'species' || chosen })

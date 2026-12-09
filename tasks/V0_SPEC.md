@@ -27,7 +27,7 @@
 
 - Later-generation species are **not** playable in V0. Their regional forms and special transformations are **TBD**, not automatically included just because their base species debuted in Gen 1. *(Since decision 378 (2026-12-02) the species of Generations 2 to 5 are playable, and since decision 387 (2026-12-03) those of Generations 6 to 9. Forms: "for now base only, but know that soon all forms are going to be usable"; the forms a fight itself brings are shown, decision 383.)*
 - No trainer characters, tactical grid, database, autonomous enemy AI, or automatic narrative/combat transition.
-- No invented combat stats, custom damage formulas, new Ability system, or custom co-op mechanics.
+- No invented combat stats, custom damage formulas, new Ability system, or custom co-op mechanics. *(Since decision 621 (2026-12-09) a character's class is the exception: its features, at levels 5, 25, 50, 75 and 100, are the owner's own, written in decisions 613 to 617 and 651. Nothing else is invented.)*
 
 ## 2. Tabletop / out-of-combat layer — CONFIRMED
 
@@ -150,7 +150,7 @@ Use **Gen 9 Pokémon** as the battle calculation reference: combat stats, types,
 ### Existing cooperation, not a new system
 
 - Existing Pokémon combinations, move priorities, redirection/protection, terrain, type synergies and Abilities apply wherever Gen 9 rules support them.
-- The earlier idea of **unlockable/equippable team techniques** remains **unresolved**: no cost, unlock, or new-effect mechanics were approved after the explicit direction to stay close to the original combat system. **Do not invent a cooperative skill tree** in V0.
+- The earlier idea of **unlockable/equippable team techniques** remains **unresolved**: no cost, unlock, or new-effect mechanics were approved after the explicit direction to stay close to the original combat system. **Do not invent a cooperative skill tree** in V0. *(Since decision 621 (2026-12-09) the classes' features are the exception: the owner wrote each of them, and `tasks/CLASS_REWORK_PLAN.md` builds those and no other.)*
 
 ## 6. V0 visual specification — CONFIRMED
 

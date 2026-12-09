@@ -15,12 +15,12 @@
  * data is the business of src/domain, as for any document.
  */
 import { z } from 'zod'
-import { ROLE_IDS } from '../../game-rules/roles.ts'
+import { CLASS_IDS } from '../../game-rules/classes.ts'
 import type { CampaignDocument } from '../schema/campaign.ts'
 import { CHARACTER_KIND, CHARACTER_SCHEMA_VERSION, type CharacterDocument, characterDocument } from '../schema/character.ts'
 import { documentId } from '../schema/common.ts'
 import { type CampaignLook, ICON_KINDS, campaignLook } from '../schema/look.ts'
-import { type CampaignRules, FORMS_RULES, campaignRules } from '../schema/rules.ts'
+import { type CampaignRules, FORMS_RULES, ROLES_BEFORE, campaignRules, classesAfterRoles } from '../schema/rules.ts'
 import { fromBase32, fromBase64Url, pack, toBase32, unpackBytes } from './packing.ts'
 import { maskToNumbers, numbersToMask } from './species-mask.ts'
 
@@ -30,16 +30,19 @@ import { maskToNumbers, numbersToMask } from './species-mask.ts'
  * (decision 389), one more field, and to 4 with the objects a campaign gives
  * and its look (decisions 573 and 578), one more field of the rules and one
  * beside them, the common moves, item packs and move groups leaving their
- * places empty; a role added later needs 5, since an older app could not tell
- * what it is. Characters went to 2 with their play
+ * places empty; and to 5 with the classes (decision 610), one more field, the
+ * roles leaving theirs empty: a class added later needs 6, since an older app
+ * could not tell what it is. Characters went to 2 with their play
  * record (decision 328), two fields at the end, to 3 with the moves they
  * sketched (decision 386), one more, to 4 with their uses of the moves an
  * evolution counts (decisions 397 and 398), one more, to 5 with their form
  * and what the evolutions of three forms count (decisions 389, 428 and 430),
- * three more, and to 6 with the G-Max Factor (decision 563), one more.
+ * three more, to 6 with the G-Max Factor (decision 563), one more, and to 7
+ * with their class (decision 621), one more, RIP being a status an older app
+ * does not know (decision 634).
  */
-const RULES_FORMAT = 4
-const CHARACTER_FORMAT = 6
+const RULES_FORMAT = 5
+const CHARACTER_FORMAT = 7
 const RULES_TAG = 'dnr'
 const CHARACTER_TAG = 'dnc'
 /** Longest code read, in characters, and the most it may inflate to, in bytes. */
@@ -130,12 +133,14 @@ function rulesToFields(rules: CampaignRules, species: SpeciesIndex): unknown[] {
     // Where the common moves and the game master's item packs were (decision 578): every field keeps its place.
     0,
     0,
-    // The roles on, one bit each in their order.
-    rules.roles.reduce((mask, role) => mask | (1 << ROLE_IDS.indexOf(role)), 0),
+    // Where the roles were (decision 610).
+    0,
     // Where the move groups were.
     0,
     FORMS_RULES.indexOf(rules.forms),
     rules.items.map((stack) => [stack.item, stack.quantity]),
+    // The classes on, one bit each in their order.
+    maskOf(CLASS_IDS, rules.classes),
   ]
 }
 
@@ -154,10 +159,15 @@ function fieldsToLook(fields: unknown): unknown {
   return { ...(icon ? { icon } : {}), cutscenes, scene }
 }
 
-/** The roles of a mask; nothing when it has a bit no role of this app stands for. */
-function rolesOf(mask: unknown): unknown {
-  if (typeof mask !== 'number' || !Number.isInteger(mask) || mask < 0 || mask >= 2 ** ROLE_IDS.length) return undefined
-  return ROLE_IDS.filter((_, at) => (mask & (1 << at)) !== 0)
+/** The ids of a list that are on, one bit each in the list's order. */
+function maskOf<Id extends string>(ids: readonly Id[], on: readonly Id[]): number {
+  return on.reduce((mask, id) => mask | (1 << ids.indexOf(id)), 0)
+}
+
+/** The ids a mask has on; nothing when it has a bit no id of the list stands for. */
+function idsOf<Id extends string>(ids: readonly Id[], mask: unknown): Id[] | undefined {
+  if (typeof mask !== 'number' || !Number.isInteger(mask) || mask < 0 || mask >= 2 ** ids.length) return undefined
+  return ids.filter((_, at) => (mask & (1 << at)) !== 0)
 }
 
 /**
@@ -168,7 +178,7 @@ function rolesOf(mask: unknown): unknown {
 function fieldsToRules(fields: unknown, format: number, species: SpeciesIndex): { rules: unknown } | { unknownSpecies: number } {
   if (!Array.isArray(fields)) return { rules: undefined }
   // The seventh, eighth and tenth fields held the common moves, the item packs and the move groups, which no rules have any more (decision 579).
-  const [version, mask, startingLevel, startingMoney, natures, moveAccess, , , roles, , forms, items] = fields as unknown[]
+  const [version, mask, startingLevel, startingMoney, natures, moveAccess, , , roles, , forms, items, classes] = fields as unknown[]
   const numbers = typeof mask === 'string' ? maskToNumbers(mask) : undefined
   if (!numbers) return { rules: undefined }
   const byNumber = new Map(Object.values(species).map((entry) => [entry.num, entry.id]))
@@ -181,8 +191,8 @@ function fieldsToRules(fields: unknown, format: number, species: SpeciesIndex): 
     startingMoney,
     natures: NATURES[natures as number],
     moveAccess: MOVE_ACCESS[moveAccess as number],
-    // A code of the first format was made before roles: it has none.
-    roles: format < 2 ? [] : rolesOf(roles),
+    // A code made before the classes has those its roles make (decision 630); one of the first format was made before roles, and has none.
+    classes: format >= 5 ? idsOf(CLASS_IDS, classes) : format < 2 ? [] : classesAfterRoles(idsOf(ROLES_BEFORE, roles)),
     // A code made before the rule on forms has none: forms change freely, as they did (decision 389).
     forms: format < 3 ? 'free' : FORMS_RULES[forms as number],
     // One made before campaigns gave objects gives none (decision 578).
@@ -260,6 +270,7 @@ export function encodeCharacterCode(character: CharacterDocument): string {
     character.critsInOneFight ?? 0,
     character.recoilTaken ?? 0,
     character.gigantamaxFactor ? 1 : 0,
+    character.class ?? 0,
   ])}`
 }
 
@@ -304,6 +315,8 @@ export function decodeCharacterCode(text: string): CodeResult<CharacterDocument>
     recoilTaken = 0,
     // One of the first five, before the G-Max Factor.
     gigantamaxFactor = 0,
+    // One of the first six, before the classes: it has none (decision 629).
+    characterClass = 0,
   ] = opened.value.fields
   const absent = (value: unknown): unknown => (value === 0 ? undefined : value)
   const parsed = characterDocument.safeParse({
@@ -348,6 +361,7 @@ export function decodeCharacterCode(text: string): CodeResult<CharacterDocument>
     critsInOneFight: absent(critsInOneFight),
     recoilTaken: absent(recoilTaken),
     gigantamaxFactor: gigantamaxFactor === 1 ? true : absent(gigantamaxFactor),
+    class: absent(characterClass),
   })
   return parsed.success ? { ok: true, value: parsed.data } : { ok: false, reason: 'damaged' }
 }

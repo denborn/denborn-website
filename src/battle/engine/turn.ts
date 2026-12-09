@@ -6,6 +6,7 @@
  * for a move.
  */
 import type { Battle, Pokemon } from '@pkmn/sim'
+import { rowBroken } from './features/brawler'
 import { emit, stateOf } from './state'
 
 /**
@@ -26,6 +27,8 @@ export function comesToItsTurn(battle: Battle, pokemon: Pokemon, target: Pokemon
     return false
   }
   battle.clearActiveMove()
+  // It acts, and with no move: a Brawler's row of punch moves ends there (decision 653).
+  rowBroken(pokemon)
   return true
 }
 
